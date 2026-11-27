@@ -161,7 +161,7 @@ inferred releases.
     found. A shape's constants are read along the family's condition, and the wider law over the inputs
     and the condition is judged by the route on the pooled table.
   - *The route* (`apedp_dyn/discovery_l2/family_route.py`): each member by the route in force as today;
-    then its siblings' shapes; then the wider law; then the fallbacks. A member whose first reading
+    then the family's shapes; then the wider law; then the fallbacks. A member whose first reading
     reported a law keeps it and is never read again. Later readings replay laws and run no search.
   - *The other three, as fallbacks* (`apedp_dyn/discovery_l2/fallbacks.py`), tried in this order and only
     for a member still without a law: solved cases (`proposers/experience.py`); the tensor-train reading
@@ -172,13 +172,57 @@ inferred releases.
   - *What is not built of the designs*: the joint template search (the shapes scored are those the
     single searches listed); remembered parts as operators; more than one condition; and the redesigns of
     the three fallbacks, which stand in their 27 November forms.
-  - *Tests*: `tests/test_across_tables.py` (14), `tests/test_family_route.py` (7, one through the route
-    in force), `tests/test_fallbacks.py` (6), `tests/test_tensor_train_reading.py` (6),
-    `tests/test_study_symbolic_tensor_train.py` (now 2), `tests/test_study_family_stream.py` (9).
+  - *Tests*: `tests/test_across_tables.py` (16), `tests/test_family_route.py` (10, two through the route
+    in force), `tests/test_fallbacks.py` (7), `tests/test_tensor_train_reading.py` (6),
+    `tests/test_study_symbolic_tensor_train.py` (now 2), `tests/test_study_family_stream.py` (10),
+    `tests/test_study_list_sensitivity.py` (4).
   - *The measurement* (development, not a result): `scripts/study_family_stream.py` and
-    `.github/workflows/family-stream.yml`. Sixteen families of five tables at 1 %, 5 % and 10 % noise,
-    read table by table, as families, with the fallbacks, with the wrong family as the control, and by
-    searching the pooled table directly.
+    `.github/workflows/family-stream.yml`. Families of five tables at 1 %, 5 % and 10 % noise, read table
+    by table, as families, with the fallbacks, with the wrong family as the control, and with the pooled
+    table searched directly.
+  - *The first run, and the flaw it showed in the build*
+    (`benchmarks/family_stream/dev_run1.json`; 16 families, 240 tables). Laws reported: the route table
+    by table 85, the family route 104, with the fallbacks 116, none inaccurate. But the control, each
+    table put into a family it does not belong to, reported 98. Against it the family gained 10 tables
+    and lost 4 (p = 0.18 over hidden shapes). Of the 19 the family route added, 6 were a sibling's shape,
+    and of the 12 the fallbacks added, 1 was by the record a fallback's own law.
+  - *The cause, as far as it is known.* What the referee reports on a table depends on the list of laws
+    before it. `scripts/study_list_sensitivity.py`
+    (`benchmarks/family_stream/dev_list_sensitivity.json`): 160 tables with a fixed list of ten ordinary
+    laws, 37 reported; with six unrelated laws at the head of the list 35, three tables gaining a report
+    and five losing theirs; no unrelated law reported, none inaccurate. The route as first built read
+    again only the tables without a law, with the handed laws at the head of the list, and counted
+    whatever law was then reported. It could only collect the changes in its favour.
+  - *Changed for it, the same day*: a re-reading counts only if the law it reports is one that was
+    handed in for it, judged on the law as the referee confirmed it (`family_route.brought_in`, and the
+    same in `fallbacks.try_in_order`), and anything else it reports is written down as passed over; laws
+    handed in take turns with the table's own, the table's own first (`across_tables.beside`: the route
+    gives a search ten of the twelve candidates its referee contrasts, in the order given); a family
+    also scores shapes a member's search proposed too low on its list to reach its referee; the pooled
+    table can be searched too, the family's wider laws standing beside that search (`pooled_stage`); a
+    reading the route cannot make is written down as no law, as the product does. The study gained arms
+    that show the first build's effect beside the changed route.
+  - *The wider law in the first run*: reported for 13 of 48 family readings, all accurate at values of
+    the condition no row was measured at, against 9 for searching the pooled table directly (6 only by
+    the family, 2 only by the search; p = 0.29). Not a fair comparison: that search had 30 seconds
+    where the members together had 150.
+  - *The second run, with the changed route* (`benchmarks/family_stream/dev_run2_summary.json`; 16 new
+    families, 240 tables; two units failed in the route's own fitting step and were read again, records
+    `dev_run2_as_run.json` and `dev_run3_two_units.json`). The route table by table 118 laws; a table's
+    own laws replayed 118. The first build's way 138 with the table's own family and 133 with the wrong
+    one (2 inaccurate); of what it added, 10 of 20 and 11 of 15 were the table's own laws. Under the two
+    rules: the family route 124, the control 120; with the fallbacks 129 (the tensor-train reading 4,
+    three of them the law itself, all products; the solved cases 1). None inaccurate under the rules.
+  - *Why the family adds so little to single tables*: of the 122 tables without a law, the referee
+    already had an accurate law among its own candidates on 91, and the law itself on 30. More
+    candidates are not what those tables lack.
+  - *The wider law at equal search time*: the family's own laws alone 12 of 48, the pooled table
+    searched directly 22 (6 the law itself), both 24; all accurate, also between the measured values of
+    the condition. The pooled search is ahead of building the law from constants. Those 24 laws cover
+    120 tables, 42 of them without a law of their own (26 at 10 % noise); accuracy on each such table by
+    itself was not measured.
+  - *Open, in the route in force and known before* (whiteboard row 38): a reading can end in a fitting
+    error on a law a search proposed. Two of this run's 240 first readings did.
 
 - **A design for each of the four things that showed no gain, and one feasibility check (2026-11-27, the
   owner's word of 10:23: do not retire them, find a solution).** New
