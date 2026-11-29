@@ -22,7 +22,7 @@ When modifying, auditing, or extending this codebase, you **MUST** follow these 
 - All preregistered thresholds (e.g. tactical active window $[5\%, 90\%]$, $DSR \ge 0.95$, Diebold-Mariano $p < 0.01$, literature $R^2 < 0.85$, referee FPR/CAR/VRR) are defined in [`specifications/canonical_preregistered_spec_v1.json`](specifications/canonical_preregistered_spec_v1.json).
 - `apedp_referee/canonical_spec.py` (also importable as `apedp_dyn.conf.canonical_spec`, the same module) enforces a SHA-256 hash check upon import. The referee package ships a byte-identical copy of the specification at `apedp_referee/canonical_preregistered_spec_v1.json`.
 - **Rule:** Never define arbitrary hardcoded threshold literals. Always import from `apedp_dyn.conf.canonical_spec` (or `apedp_referee.canonical_spec` inside the referee package). Never modify `canonical_preregistered_spec_v1.json` without updating its pinned hash, copying it into `apedp_referee/`, and documenting the rationale in `CHANGELOG.md`.
-- The discovery routes' thresholds are named in [`specifications/discovery_checks_v1.json`](specifications/discovery_checks_v1.json) and pinned by `apedp_dyn/conf/discovery_checks.py`: the accuracy line that defines a wrong law, and the last checks' level and power. The signed governance manifest does not cover that file yet.
+- The discovery routes' thresholds are named in [`specifications/discovery_checks_v1.json`](specifications/discovery_checks_v1.json) and pinned by `apedp_dyn/conf/discovery_checks.py`: the accuracy line that defines a wrong law, the last checks' level and power, and (since 2026-11-25) the limit on the share of wrong laws among those reported, with the upper bound that share must also meet (`apedp_dyn/discovery_l2/report_share.py`). The owner decided on 2026-11-25 that the trustees sign for this file together with the canonical specification; until they have, the signed governance manifest does not cover it (`docs/GOVERNANCE_RESIGNING_REQUEST.md`, section 8).
 - **Rule:** Import a threshold by what it means. Never borrow an entry defined for another test because its value fits; if no named threshold means what is needed, add one, with a new pin, a `CHANGELOG.md` entry and the owner's word.
 
 ### 1.4 Documentary & Repository Integrity
@@ -38,6 +38,10 @@ When modifying, auditing, or extending this codebase, you **MUST** follow these 
 - The agent that builds a check also writes its benchmark, its expectations and its record. A preregistration stops goalposts moving after a run, not easy goalposts chosen before it.
 - **Rule:** Before a preregistration is frozen, and before its result is recorded, a separate reviewer that did not take part in the work checks it cold: the plan's denominators, limits and consequences against what the runner computes, and every number of the record against the raw outputs. Its findings, and what was done about each, go into the record.
 - **Rule:** A blind test of a check includes traps the check was not developed against: at least one arm drawn from a red-team search aimed at the frozen check after freezing, or from a generator other than the one used in development. A test whose traps all come from the development generator measures in-distribution performance and says so.
+
+### 1.7 Branches: `stage` First
+- All work is pushed to `stage`. `master` receives nothing directly.
+- **Rule:** `master` changes only by merging `stage` into it, on the owner's word, after `stage`'s checks have run. A run branch (`*-run-*`) starts a workflow and is never merged.
 
 ---
 

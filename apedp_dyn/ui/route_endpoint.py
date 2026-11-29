@@ -56,10 +56,12 @@ from fastapi import Depends, FastAPI
 from apedp_dyn.discovery_l2 import default_route, series_route, vouched_route_v2
 from apedp_dyn.market.assets import compute_strictly_causal_features, load_series_with_dates
 from apedp_dyn.orchestration.competition import RETIRED_ENGINES
+from apedp_dyn.safety import plain_names
 from apedp_dyn.ui.helpers import _audit, _json_obj, _require_api_key
 
 SEARCH_SECONDS_VARIABLE = "APEDP_UI_SEARCH_SECONDS"
 MAX_SEARCH_SECONDS = 300.0
+MAX_SEARCH_SECONDS_VARIABLE = "APEDP_UI_MAX_SEARCH_SECONDS"
 POOL_SHARE = 0.3
 MIN_ROWS = 24
 
@@ -70,7 +72,20 @@ def _search_budget(requested: float | None) -> float:
             requested = float(os.environ.get(SEARCH_SECONDS_VARIABLE, "0") or 0.0)
         except ValueError:
             requested = 0.0
-    return float(min(max(requested, 0.0), MAX_SEARCH_SECONDS))
+    return float(min(max(requested, 0.0), _ceiling()))
+
+
+def _ceiling() -> float:
+    """The most seconds a reading's searches may be given: ``MAX_SEARCH_SECONDS``, unless the environment raises it.
+
+    The ceiling protects a web request. A measurement of what longer searches find (the budget ladder) sets
+    ``APEDP_UI_MAX_SEARCH_SECONDS`` for its own process; nothing else does.
+    """
+    try:
+        asked = float(os.environ.get(MAX_SEARCH_SECONDS_VARIABLE, "") or MAX_SEARCH_SECONDS)
+    except ValueError:
+        asked = MAX_SEARCH_SECONDS
+    return max(asked, 0.0)
 
 
 def _proposer(budget: float) -> tuple[Any, str]:
@@ -84,13 +99,44 @@ def _proposer(budget: float) -> tuple[Any, str]:
     except Exception as exc:  # noqa: BLE001 - a missing package and a failed Julia start are the same answer here
         return None, f"unavailable: PySR could not be loaded ({type(exc).__name__}); first pass alone"
     from apedp_dyn.discovery_l2 import stage_in_force
+    from apedp_dyn.proposers import hard_exit, warm_pool
 
+    if warm_pool.asked_for():
+        # the same searches in processes kept from one table to the next; only where the environment asks
+        # (APEDP_SEARCH_PROCESSES=warm). Development: whether it finds more is being measured.
+        kept: tuple[Any, str] = warm_pool.stage_in_force_warm(budget)
+        return kept
+    if hard_exit.in_force():
+        # the same searches, with search processes that cannot stop a reading for ever: the default by the owner's
+        # decision of 2026-11-25 (hard_exit.DECISION). APEDP_SEARCH_PROCESSES=wait builds the stage as frozen.
+        bounded: tuple[Any, str] = hard_exit.stage_in_force_that_cannot_hang(budget)
+        return bounded
     stage: tuple[Any, str] = stage_in_force.search_stage(budget)
     return stage
 
 
+def _search_processes() -> dict[str, Any]:
+    """How the search stage's processes are stopped, for the status block: what is in force, by whose word, and the switch."""
+    from apedp_dyn.proposers import hard_exit, warm_pool
+
+    bounded = hard_exit.in_force()
+    how = ("leave at once after their answer; one that has not gone 20 s after it was told to is killed"
+           if bounded else "as frozen: the search stage waits for them however long they take")
+    if warm_pool.asked_for():
+        how = "kept from one table to the next (asked for by the environment; development, not the default)"
+    return {"in_force": how,
+            "decision": hard_exit.DECISION,
+            "measured": ("wider-conditions run 4, development: 120 readings, none stopped; of 80 search processes sent the "
+                         "stop signal while alive, those that never went were killed about 20 s later "
+                         "(benchmarks/wider_conditions/dev_run4.json). With the stage as frozen every shard of run 2 "
+                         "stopped for ever"),
+            "switch": f"{hard_exit.ENVIRONMENT_VARIABLE}={hard_exit.WAIT} builds the stage as frozen"}
+
+
 def _clean(X: Mapping[str, Any], y: Any) -> tuple[list[str], np.ndarray, np.ndarray]:
-    names = [str(n) for n in X]
+    # A column's name ends up inside formulas the routes evaluate, so it must be a name and nothing more
+    # (``safety.plain_names``; outside audit of 27 November 2026: a name such as ``q.subs(q, 7)`` was run as code).
+    names = plain_names(X)
     columns = np.column_stack([np.asarray(X[n], dtype=float).ravel() for n in X]) if names else np.empty((0, 0))
     target = np.asarray(y, dtype=float).ravel()
     if not names or len(target) != len(columns):
@@ -209,7 +255,14 @@ def discover_route(req: dict[str, Any]) -> dict[str, Any]:
 
 
 def mount(app: FastAPI) -> None:
-    """Register this module's endpoint on the UI app, behind the same key check as the others."""
+    """Register this module's endpoint on the UI app, behind the same key check as the others.
+
+    Also puts the request limits in front of every route of the app (``request_limits``): the server module that
+    declares the other routes is pinned by the v1.18 freeze record and calls this function while it is built.
+    """
+    from apedp_dyn.ui import request_limits
+
+    request_limits.install(app)
     app.post("/api/discover/route", dependencies=[Depends(_require_api_key)])(discover_route)
 
 
@@ -272,6 +325,7 @@ def status_block() -> dict[str, Any]:
                      "(PREREG-MAIN-SEARCH-2026-11). Kept importable."),
         },
         "search_stage": _proposer(_search_budget(None))[1],
+        "search_processes": _search_processes(),
         "search_stage_measured": ("four searches side by side: SRBench, 73 and 63 of 103 problems recovered against 61 and "
                                   "61 for one search (preregistration/RESULT-PORTFOLIO-SEARCH-2026-11.md). A memory of "
                                   "reported laws beside them: 23 of 80 new laws recovered against 17, none lost, no wrong "

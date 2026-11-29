@@ -200,7 +200,11 @@ def test_the_seal_covers_the_referee_the_thresholds_and_the_last_checks() -> Non
     sealed = judge.seal()
     for name in ("specifications/canonical_preregistered_spec_v1.json", "specifications/discovery_checks_v1.json",
                  "apedp_dyn/discovery_l2/vouching_v2.py", "apedp_dyn/discovery_l2/measured_range.py",
-                 "apedp_dyn/recursion/judge.py", "apedp_dyn/recursion/progress.py", "apedp_referee/canonical_spec.py"):
+                 "apedp_dyn/recursion/judge.py", "apedp_dyn/recursion/mdl.py", "apedp_dyn/recursion/progress.py",
+                 "apedp_referee/canonical_spec.py",
+                 # what decides adoption and carries a measurement across processes (outside audit, 2026-11-24)
+                 "apedp_dyn/recursion/levels.py", "apedp_dyn/recursion/chain.py", "apedp_dyn/recursion/library.py",
+                 "scripts/run_recursion.py"):
         assert name in sealed
     judge.check(sealed)
 
@@ -240,9 +244,29 @@ def test_the_verdict_separates_solved_wrong_and_not_reported() -> None:
     right = judge.verdict({"reported": True, "law": "1.3*x0/(x0 + 0.7)"}, ["x0"], 1.3 * x0 / (0.7 + x0), X, clean)
     wrong = judge.verdict({"reported": True, "law": "0.2*x0"}, ["x0"], 1.3 * x0 / (0.7 + x0), X, clean)
     silent = judge.verdict({"reported": False, "law": None, "tentative_law": "1.3*x0/(x0 + 0.7)"}, ["x0"], x0, X, clean)
-    assert (right["solved"], right["wrong"], right["same_form"]) == (True, False, True)
-    assert (wrong["solved"], wrong["wrong"]) == (False, True)
-    assert (silent["reported"], silent["solved"], silent["wrong"]) == (False, False, False)
+    assert (right["accurate"], right["solved"], right["wrong"], right["same_form"]) == (True, True, False, True)
+    assert (wrong["accurate"], wrong["solved"], wrong["wrong"]) == (False, False, True)
+    assert (silent["reported"], silent["accurate"], silent["solved"], silent["wrong"]) == (False, False, False, False)
+
+
+def test_an_accurate_approximation_longer_than_the_law_is_not_the_law() -> None:
+    """A ratio of cubics reaches the accuracy line on a saturating law without being it. The first run counted such laws solved."""
+    x0 = sp.Symbol("x0")
+    X = np.linspace(1, 5, 400).reshape(-1, 1)
+    truth = 1.3 * sp.exp(-0.45 * x0)
+    clean = 1.3 * np.exp(-0.45 * X[:, 0])
+    top, bottom = np.polyfit(X[:, 0], clean, 3), [1.0]
+    for _ in range(30):                                        # a rational fit by repeated linear solves
+        design = np.column_stack([X[:, 0] ** 3, X[:, 0] ** 2, X[:, 0], np.ones(len(X)), -clean * X[:, 0], -clean * X[:, 0] ** 2])
+        solved, *_ = np.linalg.lstsq(design, clean, rcond=None)
+        top, bottom = solved[:4], [1.0, solved[4], solved[5]]
+    a, b = [float(v) for v in top], [float(v) for v in bottom]
+    approx = f"({a[0]!r}*x0**3 + {a[1]!r}*x0**2 + {a[2]!r}*x0 + {a[3]!r})/(1.0 + {b[1]!r}*x0 + {b[2]!r}*x0**2)"
+    found = judge.verdict({"reported": True, "law": approx}, ["x0"], truth, X, clean)
+    assert found["accurate"] is True and found["wrong"] is False
+    assert found["solved"] is False and found["bits"] > found["truth_bits"]
+    exact = judge.verdict({"reported": True, "law": "1.3*exp(-0.45*x0)"}, ["x0"], truth, X, clean)
+    assert exact["solved"] is True and exact["bits"] == exact["truth_bits"]
 
 
 def test_the_judge_uses_the_named_accuracy_line() -> None:
@@ -291,10 +315,18 @@ def test_varied_settings_stay_the_searchers_own_and_inside_bounds() -> None:
 
 
 def test_a_variant_is_adopted_only_if_faster_per_cpu_and_no_more_wrong() -> None:
-    incumbent = {"per_cpu_hour": 10.0, "wrong": 1}
-    assert levels.better({"per_cpu_hour": 12.0, "wrong": 1}, incumbent)
-    assert not levels.better({"per_cpu_hour": 12.0, "wrong": 2}, incumbent)
-    assert not levels.better({"per_cpu_hour": 10.0, "wrong": 0}, incumbent)
+    incumbent = {"solved": 5, "per_cpu_hour": 10.0, "cpu_seconds": 1800.0, "wrong": 1}
+    assert levels.better({"solved": 6, "per_cpu_hour": 12.0, "cpu_seconds": 1800.0, "wrong": 1}, incumbent)
+    assert not levels.better({"solved": 6, "per_cpu_hour": 12.0, "cpu_seconds": 1800.0, "wrong": 2}, incumbent)
+    assert not levels.better({"solved": 6, "per_cpu_hour": 9.0, "cpu_seconds": 2400.0, "wrong": 1}, incumbent)   # more, but slower per law
+    assert not levels.better({"solved": 4, "per_cpu_hour": 20.0, "cpu_seconds": 720.0, "wrong": 0}, incumbent)
+
+
+def test_a_copy_that_solves_the_same_is_not_taken_for_a_few_seconds_of_timing_noise() -> None:
+    """In the first run a copy with the same problems solved and 2 % less CPU replaced the incumbent, seven times of eight."""
+    incumbent = {"solved": 3, "per_cpu_hour": 24.637, "cpu_seconds": 438.36, "wrong": 0}
+    assert not levels.better({"solved": 3, "per_cpu_hour": 25.092, "cpu_seconds": 430.42, "wrong": 0}, incumbent)
+    assert levels.better({"solved": 3, "per_cpu_hour": 36.0, "cpu_seconds": 300.0, "wrong": 0}, incumbent)
 
 
 def test_without_a_coding_model_the_code_is_not_varied_and_the_record_says_so() -> None:
@@ -362,6 +394,22 @@ def test_level_two_compares_ways_of_improving_from_the_same_start(monkeypatch: p
     assert out["meta"] == out["rounds"][-1]["chosen"]
 
 
+def test_a_later_round_run_alone_draws_other_problems_and_reports_each_run_as_it_ends(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(levels, "run_batch", _fake_batch)
+    seen: list[dict[str, object]] = []
+    start = levels.Meta(variants=1, study=4, selection=4)
+    first = levels.run_level2(levels.Searcher(), rounds=1, metas=2, generations=2, seed=4, measure=5, meta=start, on_run=seen.append)
+    second = levels.run_level2(levels.Searcher(), rounds=1, metas=2, generations=2, seed=4, measure=5,
+                               meta=levels.Meta(**first["meta"]), first_round=2, on_run=seen.append)
+    assert [(item["round"], item["index"]) for item in seen] == [(1, 0), (1, 1), (2, 0), (2, 1)]
+    assert first["rounds"][0]["round"] == 1 and second["rounds"][0]["round"] == 2
+    assert second["rounds"][0]["incumbent"] == first["meta"]
+    generations: list[dict[str, object]] = []
+    levels.run_level1(levels.Searcher(), generations=2, meta=start, seed=4, measure=5, on_generation=generations.append)
+    assert [g["generation"] for g in generations] == [0, 1, 2] and all("rows" not in g for g in generations)
+
+
 def test_a_varied_meta_differs_in_exactly_one_thing() -> None:
     rng = np.random.default_rng(1)
     meta = levels.Meta()
@@ -369,3 +417,152 @@ def test_a_varied_meta_differs_in_exactly_one_thing() -> None:
         copy = levels.vary_meta(meta, rng)
         changed = [k for k in meta.as_dict() if meta.as_dict()[k] != copy.as_dict()[k]]
         assert len(changed) <= 1
+
+
+# ------------------------------------------------- with the route's searches
+def test_the_search_stage_is_a_bounded_setting_and_stands_first_beside_the_library() -> None:
+    assert levels.DEFAULT_SETTINGS["search_seconds"] == 0.0            # off unless asked for
+    with pytest.raises(judge.SettingRefused):
+        levels.Searcher({"search_seconds": 500})
+    alone = levels.Searcher({"search_seconds": 30}).proposer(3)
+    assert alone is not None and type(alone).__name__ == "FitGuardProposer"
+    both = levels.Searcher({"search_seconds": 30}, laws=LAWS).proposer(3)
+    assert type(both).__name__ == "CompositeProposer" and len(both._members) == 2 and both._max == levels.MAX_PROPOSALS
+    rng = np.random.default_rng(0)                                     # a searcher without searches cannot switch them on
+    assert all(levels.vary_settings(dict(levels.DEFAULT_SETTINGS), 0.9, rng)["search_seconds"] == 0.0 for _ in range(50))
+
+
+# ------------------------------------------------------------------- chain
+def _through_json(record: dict[str, object]) -> dict[str, object]:
+    import json
+
+    return json.loads(json.dumps(record))
+
+
+def test_level_one_in_steps_hands_its_state_on_and_measures_both_arms_on_the_same_problems(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    from apedp_dyn.recursion import chain
+
+    monkeypatch.setattr(levels, "run_batch", _fake_batch)
+    state = _through_json(chain.plan(levels.Searcher(), generations=2, measure=6,
+                                     meta=levels.Meta(variants=1, study=4, selection=4), seed=3))
+    drawn_first = {p["key"] for problems in state["measurement"].values() for p in problems}
+    assert len(drawn_first) == 18 and set(state["measurement"]) == {"0", "1", "2"}
+    measured = [chain.measure_step(state, 0)]
+    improved = []
+    for k in (1, 2):
+        state, record = chain.improve_step(state, k)
+        state = _through_json(state)
+        improved.append(record)
+        for arm in chain.ARMS:
+            measured += [chain.measure_step(state, k, arm=arm, shard=shard, shards=2) for shard in (0, 1)]
+    assert state["generation"] == 2 and len(state["searcher"]["laws"]) > 0 and state["start"]["laws"] == []
+    measured_shapes = {curriculum.structure(curriculum.Problem(**p).truth) for ps in state["measurement"].values() for p in ps}
+    assert measured_shapes <= set(state["curriculum"]["seen"])                 # so no later batch could draw one of them
+    record = chain.collect(state, improved, measured)
+    assert [m["generation"] for m in record["measurements"]] == [0, 1, 2] == [m["generation"] for m in record["measurements_start"]]
+    assert record["incomplete"] == [] and record["measurements_start"][0] == record["measurements"][0]
+    assert all(m["problems"] == 6 for m in record["measurements"])
+    for pair in record["paired"]:
+        assert pair["solved_current"] - pair["solved_start"] == pair["gained"] - pair["lost"]
+    assert sum(pair["gained"] for pair in record["paired"]) > 0               # the fake searcher solves more once it has learned
+    assert record["progress"]["verdict"] in ("recursive", "improved, not shown recursive", "not shown")
+
+
+def test_a_step_refuses_the_wrong_generation_a_missing_shard_is_listed_and_a_changed_judge_stops_it(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    from apedp_dyn.recursion import chain
+
+    monkeypatch.setattr(levels, "run_batch", _fake_batch)
+    state = chain.plan(levels.Searcher(), generations=1, measure=4, meta=levels.Meta(variants=1, study=4, selection=4), seed=8)
+    with pytest.raises(ValueError, match="cannot follow"):
+        chain.improve_step(state, 2)
+    with pytest.raises(ValueError, match="not 1"):
+        chain.measure_step(state, 1, arm="current")
+    after, record = chain.improve_step(state, 1)
+    pieces = [chain.measure_step(state, 0), chain.measure_step(after, 1, shard=0, shards=2),
+              chain.measure_step(after, 1, arm="start")]
+    collected = chain.collect(after, [record], pieces)
+    assert collected["incomplete"] == [{"generation": 1, "arm": "current", "rows": 2, "expected": 4}]
+    assert [m["generation"] for m in collected["measurements"]] == [0] and collected["paired"][-1]["generation"] == 0
+    tampered = {**after, "sealed": {**after["sealed"], "apedp_dyn/recursion/judge.py": "changed"}}
+    with pytest.raises(judge.JudgeChanged):
+        chain.measure_step(tampered, 1)
+    with pytest.raises(judge.JudgeChanged):
+        chain.improve_step({**state, "sealed": tampered["sealed"]}, 1)
+
+
+def _script() -> object:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("run_recursion", ROOT / "scripts" / "run_recursion.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_script_runs_the_steps_as_separate_calls_and_collects_them(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                                         capsys: pytest.CaptureFixture[str]) -> None:
+    import json
+
+    monkeypatch.setattr(levels, "run_batch", _fake_batch)
+    script = _script()
+    sizes = ["--measure", "4", "--study", "4", "--selection", "4", "--variants", "1"]
+    everything = tmp_path / "all"
+    assert script.main(["plan", "--out", str(everything), "--generations", "2", *sizes]) == 0
+    script.main(["measure", "--state", str(everything / "state_0.json"), "--generation", "0", "--out", str(everything)])
+    for k in (1, 2):
+        script.main(["improve", "--state", str(everything / f"state_{k - 1}.json"), "--generation", str(k), "--out", str(everything)])
+        for arm in ("current", "start"):
+            for shard in ("0", "1"):
+                script.main(["measure", "--state", str(everything / f"state_{k}.json"), "--generation", str(k), "--arm", arm,
+                             "--shard", shard, "--shards", "2", "--out", str(everything)])
+    assert script.main(["chain-collect", "--inputs", str(everything), "--out", str(tmp_path / "out")]) == 0
+    record = json.loads((tmp_path / "out" / "chain.json").read_text(encoding="utf-8"))
+    assert [m["generation"] for m in record["measurements"]] == [0, 1, 2] and record["incomplete"] == []
+    assert len(record["paired"]) == 3 and len(record["generations"]) == 2
+    capsys.readouterr()
+
+
+def test_the_script_runs_a_round_of_level_two_as_separate_runs_and_chooses_as_one_process_would(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    import json
+
+    monkeypatch.setattr(levels, "run_batch", _fake_batch)
+    script = _script()
+    sizes = ["--generations", "2", "--measure", "5", "--study", "4", "--selection", "4", "--variants", "1", "--metas", "3",
+             "--seed", "4"]
+    runs = tmp_path / "runs"
+    for index in ("0", "1", "2"):
+        script.main(["level2-one", "--round", "1", "--index", index, "--out", str(runs), *sizes])
+    script.main(["level2-choose", "--round", "1", "--inputs", str(runs), "--out", str(tmp_path / "r1"), *sizes])
+    apart = json.loads((tmp_path / "r1" / "level2.json").read_text(encoding="utf-8"))
+    together = levels.run_level2(levels.Searcher(), rounds=1, metas=3, generations=2, seed=4, measure=5,
+                                 meta=levels.Meta(variants=1, study=4, selection=4))
+    assert apart["meta"] == together["meta"] and apart["rounds"][0]["missing"] == []
+    assert [run["meta"] for run in apart["rounds"][0]["runs"]] == [run["meta"] for run in together["rounds"][0]["runs"]]
+    assert [run["g"] for run in apart["rounds"][0]["runs"]] == [run["g"] for run in together["rounds"][0]["runs"]]
+    second = tmp_path / "runs2"                                             # round 2 starts from what round 1 chose
+    script.main(["level2-one", "--round", "2", "--index", "0", "--meta-from", str(tmp_path / "r1" / "level2.json"),
+                 "--out", str(second), *sizes])
+    assert json.loads((second / "level2_r2_m0.json").read_text(encoding="utf-8"))["meta"] == apart["meta"]
+    with pytest.raises(SystemExit):
+        script.main(["level2-one", "--round", "1", "--index", "7", "--out", str(runs), *sizes])
+    capsys.readouterr()
+
+
+def test_asking_for_searches_without_pysr_stops_before_anything_runs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import builtins
+
+    real = builtins.__import__
+
+    def no_pysr(name: str, *args: object, **kwargs: object) -> object:
+        if name == "pysr":
+            raise ImportError("no pysr here")
+        return real(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", no_pysr)
+    monkeypatch.delitem(__import__("sys").modules, "pysr", raising=False)
+    with pytest.raises(SystemExit, match="PySR cannot be imported"):
+        _script().main(["plan", "--out", str(tmp_path), "--searches", "90"])
+    assert not (tmp_path / "state_0.json").exists()

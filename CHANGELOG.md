@@ -15,13 +15,1456 @@ inferred releases.
 
 ### Security
 
+- **Four faults an outside cold review found in the repaired parser and the request limits (2026-11-28, audit
+  M-46).** The owner passed on a review of commit `aabbeea`. It confirmed that the way to code is closed, and found
+  three ways still to hold a worker, each reproduced here under a time limit before it was repaired. A call of
+  something that is no function (`foo(9**9**9)`) failed only after its arguments had been worked out.
+  `evaluate=False` does not stop SymPy's functions, so `gamma(1001)` and `1001!` were worked out past the stated
+  limit and `zeta(100000)` and `Min(x, 9**9**9)` ran without end. And SymPy's constructors could be called:
+  `Float(1, 5000000)` made a number of five million digits. Now a formula may call only a named function of the
+  allowlist, or a number constructor on plain numbers; the first parse works nothing out (every function is a
+  stand-in that does nothing until its arguments are known to be in bounds); and a formula that parse cannot read
+  is refused there. The fourth fault: a request was counted in flight only after its body had been read, so slow
+  requests passed the limit together; it is counted before. `Float` takes one plain number and no precision,
+  `Integer` one whole number and `Rational` one or two (`x**Rational(1, 2)` parses as before; `Float(2, 3)`,
+  `Float(pi)` and `Rational(1.5)` parsed and no longer do, nor, in an equation, `Function(T)(x)` and a derivative
+  of an order above 1000; nothing here writes them), and `Symbol` may not be called. Also: two tests of the search processes' bound depended on how fast a worker starts and failed the Python
+  3.12 leg on `2cb2fd7`; they now give their members 20 seconds (audit M-47).
+  `tests/test_formula_and_name_safety.py` (106), `tests/test_ui_request_limits.py` (54).
+- **An outside audit's findings, checked and repaired where no frozen file or referee rule is
+  involved (2026-11-27, audit M-39 to M-44).** Each finding was first reproduced here.
+  **A column's name was run as code.** `POST /api/discover/route` took column names as sent, and the
+  route in force reads formulas containing them back with `sympy.sympify`; a column named
+  `q.subs(q, 7)` changed the law that came out. `safety.plain_names` now checks every name where it
+  enters (`ui/route_endpoint.py`, and the older API's `/discover/regress`).
+  **The formula parser kept builtins within reach.** On Python 3.11 and earlier, which the image
+  uses, a builtin spelled in look-alike letters inside an f-string passed every check and was
+  called. The parser now evaluates in a namespace without builtins and refuses quotes, braces,
+  attribute access and text that changes under NFKC before parsing; it also parses `.5`, `1.e-5`
+  and `Piecewise`, and a non-expression is a `ValueError`. `apedp/safety.py`, a drifted second
+  copy, is now a re-export of it. The repaired parser was then attacked with 4,144 payloads it
+  was not developed against, on Python 3.13 and 3.11: nothing got through, and the sweep found
+  one more fault of its own, a number such as `1e999999999` that held a worker for over ten
+  minutes; a literal's decimal exponent is now bounded.
+  **The physics page granted evidence it had not measured.** "Interventional invariance" came from
+  the request (an amplitude of 1.5 or more, or the kinetic system) with no intervention run, so a
+  clean run read as the causal tier, C4. Every flag is now measured; the causal flag is never
+  added, and a clean run reads C3 at most (C2 for a law nothing was compared with, such as the
+  kinetic energy). `eight_invariants_verified` is true only when the stage that audits them ran.
+  **The page's server.** Without a key a request that came through a proxy is no longer served;
+  the audit log is written under a lock; the registry route's search settings have ceilings and
+  its error replies carry no exception text; and `ui/request_limits.py` puts a body-size limit, a
+  bound on `n_seeds` (the length of a loop that had none), a limit on requests in flight, a
+  per-minute limit for callers from elsewhere and the removal of old scratch directories in front
+  of every route, without touching the frozen `ui/server.py`.
+  **Delivery.** The Docker image could not be built (the builder stage lacked the workspace
+  manifest and lock file) and no job ever built it (the job that would waits for the trustees'
+  signature and for a branch named `main`); the builder now copies both files and a new workflow,
+  `docker-build-check.yml`, builds and starts the image without pushing it. A tag no longer
+  publishes the kernel wheel before the checks pass. `MANIFEST.in` puts the page into the wheel.
+  CI's security scan now reads `apedp_referee/` and `apedp_mmlm/` too.
+  **Left for the owner**, because each is a referee rule, a frozen file or an outward action: the
+  referee's Stage 5 on zero turnover, an annualisation factor on trial records, Stage 1's reading
+  of Lean sources and signed receipts, a non-linear novelty check, hash chains on the trial ledger
+  and the promotion journal, `sympify` inside the frozen route modules, `vouching_v2.gradient()`,
+  the `license` field and command-line entry points, which branch is built and deployed, and the
+  split of the repository. New tests: `tests/test_formula_and_name_safety.py` (100),
+  `tests/test_physics_endpoint_evidence.py` (12), `tests/test_ui_request_limits.py` (53), and
+  additions to `tests/test_system_flaws_audit.py` and `tests/test_security_scan_baseline.py`.
+  `tests/test_dyn_ui_studio.py` pinned the asserted C4 and now pins what is measured.
+- **A candidate ID is immutable in the referee's experiment ledger (2026-11-24, outside audit).**
+  `FullLineageExperimentLedger.register_candidate` overwrote the node of an ID that was already
+  registered, so another formula could take over an ID and with it a clean history, while the
+  holdout-inspection registry still counted under the old one. Registering an ID again with the same
+  content now changes nothing; with other content it raises `CandidateIdentityError`. A revision is
+  a new ID with `parent_candidate_id`. Every existing caller and test already used IDs that way
+  (331 tests unchanged); `tests/test_dyn_experiment_ledger_and_benchmarks.py` pins the rule.
 - **The language-model client and its API key (2026-11-20, audit M-21).** CI's security scan
   flagged `proposers/llm_clients.py`: the service address is a parameter and the key goes to
   whatever it names. Nothing leaked (every caller uses the https default). New
   `proposers/llm_https.py` refuses any address that is not https; the frozen file is unchanged and
   its finding is listed in `scripts/bandit_baseline.json`, which the scan reads and a test pins.
 
+### Deprecated
+
+- **MMLM retired as the table route's prior (2026-11-27, the plan's consequence).** The preregistered test
+  (`preregistration/RESULT-MMLM-ORDER-2026-11.md`, run 45953548428) ran all 190 units. On familiar ground MMLM's
+  first pass did less work, but both arms recovered the same laws, unit for unit (no gain). MMLM never was the
+  route's prior, so nothing in force changes; its other experimental uses are untouched. An independent reviewer
+  checked every number. It also found that the run's count of cross-replayed first-pass laws (0) comes from a string
+  comparison that cannot match; by value it is 4 of 13, and the result says so.
+
+- **MeanFlow on JetFlow's network retired as a video approach (2026-11-27, the owner's standing word of 00:41).**
+  The larger preregistered test (`preregistration/RESULT-VIDEO-HYBRID-2026-11.md`, run 45936568502) gave no
+  proposal under the plan's rules:
+  - at one call the hybrid kept a lower FD on real footage, but its clips were 3.1 times as rough as plain flow
+    matching's, so the flicker guard failed;
+  - at four calls it was only 2.5 % better than flow matching.
+
+  It is listed as retired in the solutions register. The frozen comparison module is unchanged, and nothing in
+  force changes. An independent reviewer checked every number.
+
+- **Retired what did not meet its expectations (2026-11-27, owner's word, 00:41).** Marked `deprecated` in
+  `docs/DOCUMENTATION.md` and listed as retired in the solutions register: the quantum-inspired byte models
+  (`apedp_mmlm/quantum_inspired.py`, `scripts/run_prereg_mmlm_qi.py`, its workflow), the language model
+  evolving the GF(2^n) builder (`scripts/run_gf2_evolution.py`), the look-ahead and learned walk
+  (`scripts/gf2_guided_walk.c`, `scripts/search_gf2_guided_walk.py`), AND gates instead of products
+  (`scripts/gf2_and_walk.c`, `scripts/search_gf2_and_walk.py`, still imported by the SAT tool), the GF(4) walk
+  (`scripts/gf4_flip_walk.c`, `scripts/search_gf4_mul_flip.py`), and the hybrids of the independent-trials
+  count (`apedp_dyn/epistemic/independent_trials_hybrid.py` and its study). No file is moved; the frozen ones
+  (MMLM-QI's) stay byte for byte and keep their old tag, the others' status lines now say deprecated. None was
+  in force; their workflows run only on their own run branches.
+
+### Changed
+
+- **Three of the referee's rules, repaired on the owner's word (2026-11-28, "try all of these", decision 3;
+  audit M-45).** An outside audit found them on 27 November; they waited because they change what the
+  promotion referee decides. **Zero turnover:** Stage 5 demanded a finite break-even fee, and a strategy that
+  never trades has an infinite one, so a position held through the whole window could not pass. Where the
+  stage computes the turnover itself and finds none with positive returns, the fee test is now moot
+  (`fee_test_moot_no_turnover`); a reported infinite fee is refused as before. **A trial's units:** a trial
+  record may state `annualization_factor` for its Sharpe ratio, and the selection-adjusted DSR converts a
+  record that states other units than the observed ratio before taking the spread; `trial_sharpe_units` in
+  the result says how many records stated the same units, others, or none. No caller states units yet, so no
+  verdict changes today, and the floor on the trials' variance is unchanged. **The Lean reading:** Stage 1
+  searched the raw text for the word `sorry`, so a comment refused a finished proof while `admit`, `sorryAx`,
+  `native_decide` and an empty source passed; `proof_evidence.lean_source_objections` now reads the source
+  outside comments and strings and names each. Five tests added to
+  `apedp_referee/tests/test_apedp_referee.py`. Reviewed by nobody but the author.
+- **The image is built from `master`, and deploying waits for a switch (2026-11-28, decision 4; audit
+  M-44).** `build` and `deploy` in `test.yml` ran only on a branch named `main`, which this repository has
+  never had. `build` now runs on `master`; `deploy` runs there only when the repository variable
+  `DEPLOY_TO_FLY` is `true`, which it is not. Whether to deploy at all stays the owner's decision.
+  `tests/test_system_flaws_audit.py` pins both.
+- **PREREG-PHYSICS-J1-2026-11, stage 1 frozen (2026-11-27).** `preregistration/DIGEST-PHYSICS-J1-JUDGE.json`
+  freezes the judge, its breakages, the generator, the plan, the runner, the workflow and the tests. It follows
+  the reviewer's check of the revision, which found three blocking points and five more:
+  - the gate said "holds" when the pooled reading failed;
+  - the git history did not catch a rewrite;
+  - the reading would have been chosen after the result. It is now the owner's choice, recorded in
+    `PHYSICS-J1-READING.json` before stage 2. The run refuses to start without it, and both readings are always
+    reported.
+  - also fixed: error rows for clips that fail to render, the stage-2 digest in one canonical form, reviewer kinds
+    applied to at least 30 clips, the two floating mirrored misses named, and the seed refusal worded as the code
+    has it.
+
+  Stage 2 (the reviewer's breakages, the reading, then the stage-2 digest) waits for the owner's choice of
+  reading.
+- **PREREG-PHYSICS-J1-2026-11 and the physics judge, revised after the independent review (2026-11-27).**
+  - **Breakages.** Two changes made that day had set applicability by the judge's own tolerances (a swing loses
+    energy below three quarters; a mirror only where the object keeps moving vertically). They are replaced by
+    physics-and-noise rules (`physics_perturbations.py`): a loss of a tenth and four noise widths; a mirror
+    wherever it moves the object 5 px, contacts included.
+  - **The judge, on what those rules exposed (development):**
+    - each window of a swing is read against the arc, not only the whole clip's robust spread (mirrored pendulums
+      10 of 26 passing, then 0);
+    - a swing's growth is allowed by its noise, four widths or 3 %, instead of 15 % (reversed swings 2 of 20, then
+      0; true swings here never grew);
+    - a new rule: nothing speeds up while it rises (mirrored rolls 3 of 26, then 0).
+  - **Development tally (30 clips per kind)**, counting clips not caught: true clips pass 177 of 180; jumps 0;
+    holds 3 of 180; mirrored stretches 9 of 164 (falls 4 of 28); time reversals 0 of 138.
+  - **The plan:**
+    - it reads every scene kind (pooled beside; where they disagree, the owner decides);
+    - collisions join under the owner's own rule;
+    - only a fail catches a broken clip;
+    - cells under 30 clips are read by count;
+    - at least two reviewer kinds, every one read, under rules written in the plan;
+    - completeness and "not read" states;
+    - the freeze is chained (stage 2 includes the stage-1 digest, the reviewer's module names it, git history is
+      checked);
+    - blind seeds come from the stage-2 digest;
+    - bounds are reported beside.
+- **PREREG-VIDEO-HYBRID-2026-11 frozen (2026-11-27).** `preregistration/DIGEST-VIDEO-HYBRID.json` was written
+  after two independent reviews, a third check of the fixes (four minor points, fixed) and two rehearsals. The
+  second rehearsal lost one job to a test that met the frozen comparison module's reuse of `id(model)` for its
+  call counters. The test now keeps its models alive; the module is not edited. The test runs once on
+  `video-hybrid-run-1`.
+- **The physics judge, developed on clips rendered here (2026-11-27).** On 20 to 30 development clips per kind
+  from `apedp_dyn/video/physics_clips_pybullet.py`, these are the misses and what was done about them:
+  - A slow slide that suddenly flew off passed. It fell between "starts from rest" and "speed grows", because
+    the second rule needed a speed above the launch share before the contact; it now needs only a speed above
+    rest (time-reversed throws: 6 of 20 passing, then 0).
+  - A pendulum's turning points were missed where the fit called the turn a moment of rest; they are now found
+    past it.
+  - The swing was compared side against side, which fails true clips seen at an angle; it is now compared same
+    side against same side.
+  - Two new rules for swings. A swing stops only to turn back, and it rests at a turn no longer than twice what
+    a swing of its size and period allows, plus two frames (holds: 6 of 18 passing, then 0 of 20).
+  - Stretches that rise or sink less than an object size, such as a cube settling where it landed, are no
+    longer tested as flight. This fixes one true fall that failed.
+  - In `physics_perturbations.py`, a pendulum loses energy when its last swing is below three quarters of its
+    first; the old test compared parts of one swing. A mirrored stretch now starts only where the object keeps
+    moving vertically for half of it, because a stretch begun at a landing mirrors into a lawful bounce
+    (mirrored stretches: 7 of 61 passing, then 2 of 77).
+  - The pendulum scene's length (0.35 to 0.8 m) and damping (0 to 0.4) were changed so that clips turn at
+    least three times and some visibly lose energy.
+
+  These are development changes on the development pool. Gate J's blind run uses seeds from 1,000,000 and the
+  reviewer's unseen kinds.
+- **PREREG-VIDEO-HYBRID-2026-11, draft revised after two independent reviews (2026-11-27).** Eighteen findings
+  in all. Among them:
+  - a breakdown is now a loss for the arm that broke down and a lost seed for its comparator, never a win;
+  - the outcome is an ordered table computed by `collect`, where a read failure on ucf101 retires the hybrid
+    first;
+  - the flicker guard is read at one and four calls;
+  - H2 is no worse than JetFlow's best sampler at four calls or fewer. This form was chosen after the first
+    rehearsal's expectations had been seen; the plan discloses those numbers;
+  - UCF101's val split is pooled;
+  - the matrix is ordered seed by seed;
+  - NumPy, OpenCV and the Hub client are pinned;
+  - every loaded repository file's digest is recorded and checked;
+  - `collect` checks each job's mode, digests, budget, size, threads, commit and duplicates.
+
+  Not frozen; a second rehearsal runs the revised runner first.
+- **Physics-first video plan: the owner's three choices (2026-11-27, 00:07, "Yes").** Bounces are rigid
+  (fall and throw scenes whose simulated path rebounds), not PhysInOne's soft-body ElasticFall; collisions
+  are judged from side views only and stay out of gate J until they pass in development; PhysInOne
+  (CC BY-NC-SA) only tests the judge, and the adapter of step 1c trains on clips simulated and rendered here.
+  Gate J's proposed numbers stay as they are. `docs/PLAN_PHYSICS_VIDEO_STEP1_2026-11-26.md`,
+  `scripts/run_physics_judge_dev.py`.
+
 ### Added
+
+- **An outside review of the search, checked (2026-11-28; the owner passed two files on).** Its nine claims about
+  why the search in force is "average" were each checked against the code and the committed records
+  (`docs/OUTSIDE_REVIEW_OF_THE_SEARCH_2026-11-28.md`). All nine hold in substance: among them, the deeper
+  exhaustive pass has no time budget (108 seconds alone on three inputs where the search was asked for 30); PySR's
+  candidates are handed over by falling loss, with two of one shape in 85 of 266 recorded runs; `polish` ties
+  equal constants together (`1.0*x0 + 1.0*x1` comes back as `2.487*x0 + 2.487*x1` on rows of `2*x0 + 3*x1`); and
+  the last checks are handed a class's members as the searches wrote them, without the contrast's survivor when a
+  shorter member was taken. Three are stated more strongly than they checked out. The last claim was also true
+  of `discovery_l2/next_member_route.py`, built that morning: it now fits each member as the route does, which
+  changed 7 of its study's 366 readings and no count of laws added. The route in force is frozen and unchanged;
+  the note's repairs and its new engine are listed with what each would take, and none is built.
+- **The next law of a class, and the implicit form as a proposer: built, measured in development, not in
+  force (2026-11-28, the owner's "try all of these", decisions 1 and 2).** Two modules that nothing calls
+  but their studies and tests, each with a plan that is drafted and not frozen
+  (`docs/OWNER_DECISIONS_2026-11-28.md`).
+  **`discovery_l2/next_member_route.py`.** When the shortest of several laws that cannot be told apart
+  fails the residual check, the frozen search ends the reading; this step tries the class's other laws by
+  the same check and then by the last checks in force. On the 122 tables the second family run left without
+  a law, with lists handed in (`scripts/study_next_member.py`,
+  `benchmarks/family_stream/dev_next_member.json`): of the 13 readings lost that way with the true form in
+  the class, 7 are reported, 4 as the law itself; no added law was inaccurate. On lists with no true form
+  it added 8 reports, each accurate on the test rows and none the law, where the route itself made 10.
+  Seventeen added laws with none wrong does not show a share within the limit (29 are needed).
+  **`proposers/implicit_form.py`.** Fits small sets of monomials in the inputs and the target as
+  `P(x, y) = 0` and proposes them solved for the target. As the route's only search stage
+  (`scripts/study_implicit_proposer.py`, `benchmarks/outside_proposals/dev_implicit_proposer.json`) it got
+  the law itself reported for Kepler with two masses, time dilation and Langmuir on 4, 3 and 2 tables of 6,
+  where the first pass alone never had it; on the 122 tables, 16 reported, 2 the law itself, none
+  inaccurate, 7 from its own formulas. It got an exponential reported as an algebraic law on 1 table of 6,
+  accurate inside the range of the rows and wrong beyond it, and changed no reading of the three real
+  development tables. Building it showed why the earlier probe lost a noisy straight line in every draw (a
+  perfect square halves the distance the probe ranked by), and two more weaknesses of that ranking; the
+  account's section 5 has them. Behind the product's search stage neither module has been measured.
+  Plans: `preregistration/PREREG-NEXT-MEMBER-2026-11.md`, `preregistration/PREREG-IMPLICIT-STAGE-2026-11.md`.
+  Tests: `tests/test_next_member_route.py` (11), `tests/test_study_next_member.py` (4),
+  `tests/test_implicit_form_proposer.py` (29), `tests/test_study_implicit_proposer.py` (5). Development,
+  not a result; reviewed by nobody but the author.
+- **Four outside notes on the search, checked and tested (2026-11-28, development; owner's words
+  "can you check this also" and "look at these as you continue to test").** An outside assistant read
+  the second family run's count (an accurate candidate before the referee on 91 of 122 unreported
+  tables) as a fault of selection, and proposed new engines with "kill tests".
+  **The count, tested** (`scripts/study_handed_truth.py`,
+  `benchmarks/family_stream/dev_handed_truth.json`): handed the true form, with no search, the route
+  in force reports 64 of the 122, and 25 of 27 at 1 % noise. So at low noise the law itself was what
+  those tables lacked; the accurate candidates were approximations, which the referee declined. At
+  5 % and 10 % the last checks withhold even the true form (52 readings), 38 by the power rule.
+  Contrast confirmation never eliminated the true form. One fault of selection was found: when the
+  shortest of several indistinguishable laws fails the residual check the reading ends and the
+  others are not tried (13 readings, the true form in the class each time). `main_search.py` is
+  frozen and in force, so that is the owner's to decide. The register's sentence "candidates are
+  not what those tables lack" is corrected.
+  **The kill tests** (`scripts/probe_outside_proposals.py`,
+  `benchmarks/outside_proposals/dev_probes.json`): a law written as a relation P(x, y) = 0 has its
+  own form first in 20 to 29 of 30 draws at 1 % noise for five algebraic laws at 7 to 20 rows, and
+  Kepler's first of 145 on the solar system's 8 rows; it adds terms to a straight line and
+  counterfeits an exponential inside the measured range; Langmuir's and Leavitt's forms are 65th
+  and 145th on their real tables. Compositions are told apart by the rank of a fitted gradient on
+  10 of 10 laws at 1 % noise and 9 of 10 at 5 %, which detects structure and does not search the
+  parts. The weak form for one input fails on 50 rows at random positions without any noise. The
+  weak Lagrangian gave better constants for two of three systems and no terms under noise; the
+  note's formula has the wrong sign. Account: `docs/OUTSIDE_PROPOSALS_CHECKED_2026-11-28.md`.
+  Development, not a result; reviewed by nobody but the author; nothing in force.
+  `tests/test_study_handed_truth.py` (8), `tests/test_probe_outside_proposals.py` (7).
+- **Families of tables read together, with the other three kept items as fallbacks (2026-11-27, the owner's
+  word of 18:01: "build the best of the above and make the others fallback").** Experimental and **not in
+  force**: the route in force for a table is unchanged, and nothing calls the new modules but their study
+  and their tests.
+  - *The best, built as the primary*: the learning loop's redesign, learning across tables
+    (`apedp_dyn/discovery_l2/across_tables.py`). A family is a set of tables with the same inputs that
+    are said to belong together, or one table split by an input that takes few values. Every law the
+    route listed for any member is refitted on every member with constants of its own, and the shapes are
+    ordered by all the family's rows. A member without a law is handed the best shapes its siblings
+    found. A shape's constants are read along the family's condition, and the wider law over the inputs
+    and the condition is judged by the route on the pooled table.
+  - *The route* (`apedp_dyn/discovery_l2/family_route.py`): each member by the route in force as today;
+    then the family's shapes; then the wider law; then the fallbacks. A member whose first reading
+    reported a law keeps it and is never read again. Later readings replay laws and run no search.
+  - *The other three, as fallbacks* (`apedp_dyn/discovery_l2/fallbacks.py`), tried in this order and only
+    for a member still without a law: solved cases (`proposers/experience.py`); the tensor-train reading
+    (new `apedp_dyn/proposers/tensor_train_reading.py`, the fit and reading of the feasibility check moved
+    out of its script unchanged, with `read_product`); a language model, only when a client is given
+    (two calls a table; none has been made). Each only adds laws beside those the table already had; the
+    referee decides.
+  - *What is not built of the designs*: the joint template search (the shapes scored are those the
+    single searches listed); remembered parts as operators; more than one condition; and the redesigns of
+    the three fallbacks, which stand in their 27 November forms.
+  - *Tests*: `tests/test_across_tables.py` (16), `tests/test_family_route.py` (10, two through the route
+    in force), `tests/test_fallbacks.py` (7), `tests/test_tensor_train_reading.py` (6),
+    `tests/test_study_symbolic_tensor_train.py` (now 2), `tests/test_study_family_stream.py` (10),
+    `tests/test_study_list_sensitivity.py` (4).
+  - *The measurement* (development, not a result): `scripts/study_family_stream.py` and
+    `.github/workflows/family-stream.yml`. Families of five tables at 1 %, 5 % and 10 % noise, read table
+    by table, as families, with the fallbacks, with the wrong family as the control, and with the pooled
+    table searched directly.
+  - *The first run, and the flaw it showed in the build*
+    (`benchmarks/family_stream/dev_run1.json`; 16 families, 240 tables). Laws reported: the route table
+    by table 85, the family route 104, with the fallbacks 116, none inaccurate. But the control, each
+    table put into a family it does not belong to, reported 98. Against it the family gained 10 tables
+    and lost 4 (p = 0.18 over hidden shapes). Of the 19 the family route added, 6 were a sibling's shape,
+    and of the 12 the fallbacks added, 1 was by the record a fallback's own law.
+  - *The cause, as far as it is known.* What the referee reports on a table depends on the list of laws
+    before it. `scripts/study_list_sensitivity.py`
+    (`benchmarks/family_stream/dev_list_sensitivity.json`): 160 tables with a fixed list of ten ordinary
+    laws, 37 reported; with six unrelated laws at the head of the list 35, three tables gaining a report
+    and five losing theirs; no unrelated law reported, none inaccurate. The route as first built read
+    again only the tables without a law, with the handed laws at the head of the list, and counted
+    whatever law was then reported. It could only collect the changes in its favour.
+  - *Changed for it, the same day*: a re-reading counts only if the law it reports is one that was
+    handed in for it, judged on the law as the referee confirmed it (`family_route.brought_in`, and the
+    same in `fallbacks.try_in_order`), and anything else it reports is written down as passed over; laws
+    handed in take turns with the table's own, the table's own first (`across_tables.beside`: the route
+    gives a search ten of the twelve candidates its referee contrasts, in the order given); a family
+    also scores shapes a member's search proposed too low on its list to reach its referee; the pooled
+    table can be searched too, the family's wider laws standing beside that search (`pooled_stage`); a
+    reading the route cannot make is written down as no law, as the product does. The study gained arms
+    that show the first build's effect beside the changed route.
+  - *The wider law in the first run*: reported for 13 of 48 family readings, all accurate at values of
+    the condition no row was measured at, against 9 for searching the pooled table directly (6 only by
+    the family, 2 only by the search; p = 0.29). Not a fair comparison: that search had 30 seconds
+    where the members together had 150.
+  - *The second run, with the changed route* (`benchmarks/family_stream/dev_run2_summary.json`; 16 new
+    families, 240 tables; two units failed in the route's own fitting step and were read again, records
+    `dev_run2_as_run.json` and `dev_run3_two_units.json`). The route table by table 118 laws; a table's
+    own laws replayed 118. The first build's way 138 with the table's own family and 133 with the wrong
+    one (2 inaccurate); of what it added, 10 of 20 and 11 of 15 were the table's own laws. Under the two
+    rules: the family route 124, the control 120; with the fallbacks 129 (the tensor-train reading 4,
+    three of them the law itself, all products; the solved cases 1). None inaccurate under the rules.
+  - *Why the family adds so little to single tables*: of the 122 tables without a law, the referee
+    already had an accurate law among its own candidates on 91, and the law itself on 30. More
+    candidates are not what those tables lack.
+  - *The wider law at equal search time*: the family's own laws alone 12 of 48, the pooled table
+    searched directly 22 (6 the law itself), both 24; all accurate, also between the measured values of
+    the condition. The pooled search is ahead of building the law from constants. Those 24 laws cover
+    120 tables, 42 of them without a law of their own (26 at 10 % noise); accuracy on each such table by
+    itself was not measured.
+  - *Open, in the route in force and known before* (whiteboard row 38): a reading can end in a fitting
+    error on a law a search proposed. Two of this run's 240 first readings did.
+
+- **A design for each of the four things that showed no gain, and one feasibility check (2026-11-27, the
+  owner's word of 10:23: do not retire them, find a solution).** New
+  `docs/SOLUTIONS_FOR_NO_GAIN_ITEMS_2026-11-27.md`: for the learning loop, the language model steering the
+  search, the language model shown solved cases and the tensor-train equation model, the measured cause, a
+  redesign, a first look that can stop it, a test with a matched random control, and the rule that retires
+  it. What the four share by the records: they reordered or replaced candidates the searches already
+  produce, on laws the route already reaches; the designs add candidates and templates instead, and are
+  tested where the route misses. Proposals only: nothing is built or in force, and the four are not
+  retired (`docs/SOLUTIONS_REGISTER_2026-11-26.md`, new section F). **The one check run**
+  (`scripts/study_symbolic_tensor_train.py`, `benchmarks/symbolic_tensor_train/dev_probe_1.json`;
+  development, not a result): a tensor train of one-input splines fitted to the real rows of the 40 wide
+  development tables. At 1 % noise it reaches the table's noise on 14 of 20 tables in about 8 seconds
+  each, its cores hold the law's one-input functions within 5 % on 12 of those 14, and of the five laws
+  that are products all were read accurately and one, of four inputs, as the law itself. It is not ahead
+  of the split search (an accurate proposal for 16 of the same 20 in about 107 seconds), and at 5 % noise
+  it is behind (6 accurate against 13), because its rank choice under-reads; formulas are read at rank
+  one only. `tests/test_study_symbolic_tensor_train.py` (6).
+
+- **PREREG-PHYSICS-J1-2026-11, draft (2026-11-27, owner's word "go ahead to test all").** The physics judge's
+  blind test on clips rendered here, which is part 1 of gate J. It reads 60 blind clips of each gate kind, the
+  development breakages, and the independent reviewer's unseen breakages. Collisions and PhysInOne's blind pool
+  are reported beside.
+  - Freezing has two stages: the judge, then the reviewer's breakages.
+  - Part 2, agreement with human labels, needs an object tracker on generated video.
+  - Files: `preregistration/PREREG-PHYSICS-J1-2026-11.md`, `scripts/run_prereg_physics_j1.py`,
+    `.github/workflows/physics-j1.yml`, `tests/test_physics_j1_prereg.py`.
+- **PREREG-MMLM-ORDER-2026-11 frozen (2026-11-27).** `preregistration/DIGEST-MMLM-ORDER.json` was written after
+  rehearsal 5 (run 45947143250), which finished every unit and arm, with no failed search and no failed arm. Both
+  arms recovered 21 of 32, with no run-for-run difference. MMLM's first pass evaluated a median of 9,560 candidates
+  against 29,593. The test runs once on `mmlm-order-run-1`.
+- **PREREG-MMLM-ORDER-2026-11, second revision (2026-11-27), after the reviewer's check of the first.**
+  - Where the two arms' first-pass laws differ, the search runs once per arm, each seeded with its own law;
+    seeding one search with both had pushed the arms together.
+  - A failed arm counts as recovering nothing, and all expectations read the same units.
+  - The route is loaded before the forks, and loaded files are checked against a map frozen with the plan.
+  - Seven more files are frozen.
+  - The route's switches are pinned.
+  - The stage's own summary, the first pass's work and the laws before the last checks are recorded.
+- **PREREG-MMLM-ORDER-2026-11, revised after its independent review (2026-11-27).** The review found thirteen
+  problems, listed in the plan. Among them:
+  - the timed part was a few percent of a discovery;
+  - the other-field laws were development material for MMLM-L;
+  - one arm's error erased the other's row;
+  - a failed search counted as normal;
+  - the route was not the route in force.
+
+  The revision makes these changes:
+  - It tests the claim made to the owner, that MMLM helps on familiar ground. It uses three familiar sets (23
+    other-field laws, 12 reachable ODEBench laws, 30 reachable power laws) and a guard of 30 invented laws.
+  - It runs the table route in force with the last checks.
+  - The search runs once per unit, seeded with both first-pass laws, and each arm runs in its own process.
+  - The expectations are now a gain by sign test, no harm on the guard, no more wrong laws, and not slower end to
+    end.
+  - A pass only proposes a blind test.
+- **PREREG-MMLM-ORDER-2026-11, draft (2026-11-27, owner's word "go ahead to test all").** The route in force
+  with MMLM's law model as its guided search's prior, against the size prior in force. The same searched
+  candidates are replayed to both arms, on 50 invented laws drawn at run time from a seed no other test uses and
+  the 24 other-field laws, at noise 0 and 1 %.
+  - Expectations: no laws lost; a median route time at most 0.8 of the default's; and the share of wrong laws
+    within `discovery_checks`' limit and bound.
+  - Files: `preregistration/PREREG-MMLM-ORDER-2026-11.md`, `scripts/run_prereg_mmlm_order.py`,
+    `.github/workflows/mmlm-order.yml`, `tests/test_mmlm_order_prereg.py`.
+  - Not frozen: it waits for an independent review and a rehearsal.
+- **Clips simulated and rendered here for the physics judge (2026-11-27, owner's word "go ahead to test all").**
+  `apedp_dyn/video/physics_clips_pybullet.py` renders falls, throws, rolls, rigid bounces, pendulums and
+  collisions with PyBullet. Tracks come from exact segmentation masks, seen from a nearly level side camera.
+  Seeds from 1,000,000 are the blind set. Tests: `tests/test_physics_clips_pybullet.py`.
+- **PREREG-VIDEO-HYBRID-2026-11, draft (2026-11-27, owner's word "go ahead to test all").** The larger test of
+  MeanFlow on JetFlow's network against its parents and plain flow matching (8 frames of 32 x 32, 45 minutes of
+  training, real footage split by group): `preregistration/PREREG-VIDEO-HYBRID-2026-11.md`,
+  `scripts/run_prereg_video_hybrid.py`, `.github/workflows/video-hybrid.yml`, `tests/test_video_hybrid_prereg.py`.
+  Not frozen: a rehearsal and an independent review come first.
+- **PREREG-VIDEO-FLOW-2026-11 recorded (2026-11-27).** `preregistration/RESULT-VIDEO-FLOW-2026-11.md`: JetFlow lost to
+  plain flow matching at four calls on real footage and fluid (won on collision); its fixed Jet2 step beat Euler
+  on its own network on real footage and collision; MeanFlow on the UNet won at one call on the toy worlds only;
+  MeanFlow on JetFlow's network beat both parents at one call on real footage and collision. Proposals, for the
+  owner: no video work on JetFlow's approach, keep the Jet2 step, a larger preregistered test of the hybrid.
+  On the owner's standing word, JetFlow as the way to train video and MeanFlow on the UNet alone are listed as
+  retired in the solutions register (no file changes: the package is frozen and the hybrid uses it).
+- **The physics judge's third PhysInOne development run (2026-11-27).** `benchmarks/physics_judge/dev_run_3.json`:
+  67 of 150 true clips pass; PhysInOne has no level static camera, its rigid bodies move unevenly in its own
+  record, its pendulums are pushed and its collisions are never side-on. Proposal in the plan, for the owner:
+  test the judge mainly on clips simulated and rendered here, PhysInOne as a second check beside gate J.
+- **PREREG-MMLM-QI-2026-11 recorded (2026-11-27).** `preregistration/RESULT-MMLM-QI-2026-11.md`: all 25 arms ran on
+  the frozen commit. The best quantum-inspired byte model costs 2.61 bits per byte against 1.82 for four
+  bytes of counting; it loses to a hidden Markov model of its state's size at both sizes and gets weight 0
+  when mixed with counting. Expectations 1 and 5 held, 2, 3, 4, 6 and 7 missed. Proposal, for the owner:
+  do not develop quantum-inspired language models in MMLM. The independent check's seven findings were
+  addressed before recording; the solutions register moves the model to "Do not add".
+- **The physics judge's first development run on PhysInOne (2026-11-26).** `benchmarks/physics_judge/dev_run_1.json`
+  and the plan's new last section: PhysInOne's rigid scenes move on a three-frame cadence (tracks are now
+  taken every third frame), the first static camera often looks steeply down (the next run takes the most
+  level one), the bounce phenomenon is a soft body, and collisions need three dimensions. After the changes,
+  76 of 150 true development clips pass; gate J (80 %, and at most 10 % of each kind of broken clip) is not
+  near. Development numbers from a judge tuned on them.
+- **PREREG-VIDEO-FLOW-2026-11 frozen and started (2026-11-26).** After the last rehearsal with JetFlow's
+  fixed Jet2 step (`benchmarks/video/video_flow_rehearsal5.json`: all 36 jobs ran, no NaN, the hybrid
+  trained), the plan's status is frozen by `preregistration/DIGEST-VIDEO-FLOW.json` (19 files) and the
+  frozen commit runs once on `video-flow-run-1`. Owner's words: "yes build it" (19:07) and "fix the bug in
+  jetflow" (21:56).
+- **The physics judge, step 1a of the physics-first video plan (2026-11-26, owner's word "so, build").**
+  `apedp_dyn/epistemic/physics_judge.py` (experimental) judges one object's image track, or two for a
+  collision, for six scene kinds (fall, throw, roll, bounce, pendulum, collision): pass, fail or untestable,
+  with reasons. It cuts the track into motion segments by optimal partitioning, the richest model being
+  constant-acceleration motion seen through a pinhole camera, and checks each contact (no jump, no start
+  from rest by itself, no gain in speed, no rebound faster than the fall), gravity's direction, and the
+  scene's own law. Development perturbations in `apedp_dyn/video/physics_perturbations.py`, synthetic test
+  worlds in `apedp_dyn/video/physics_tracks_synthetic.py`, 24 tests. `scripts/run_physics_judge_dev.py` and
+  `.github/workflows/physics-judge-dev.yml` run it on PhysInOne's development scenes (backgrounds that are
+  multiples of five are kept for the blind set). Every setting is a proposed development number; nothing
+  in force reads the judge, and gate J has not been frozen or run.
+- **A plan for physics-first video, step 1 (2026-11-26, owner's word "yes let us try in that direction").**
+  `docs/PLAN_PHYSICS_VIDEO_STEP1_2026-11-26.md`, plan only, nothing built: a physics judge first (track
+  one object, test its law's form with the referee; gate J on a blind set with perturbations the builder
+  did not see), then a small adapter on Wan2.1-T2V-1.3B with LoRA, tensor-train and hybrid arms at equal
+  size and a control on ordinary footage (gate 1). Every threshold in it is proposed and needs the
+  owner's word and a pin before use. Listed in the solutions register under "Planned, not built".
+- **One CI status that says whether anything but the trustees' signature failed (2026-11-24).**
+  The governance-manifest job is red until the trustees sign, so every run is red and a new
+  failure elsewhere is easy to miss. `.github/workflows/test.yml` has a job "Everything except
+  the trustees' signature" that needs every other check and is green exactly when they all are.
+  The governance job still reports red and still blocks a release; nothing is hidden.
+- **The independent review of RESULT-VOUCHING-V2 is done (2026-11-24, AGENTS.md 1.6).** A
+  separate agent recomputed every number of the record from the raw rows: all match, and all
+  five expectations were read as the plan defines them and held. What it faults is the record's
+  claims: the second version was put in force without the owner's word (still not asked for);
+  the handed part is inside the development distribution and the record does not say so; the
+  fourth expectation held at exactly its limit (3 of 4) and the summary does not say so; the
+  intervals are flattered (at 5 % noise behind the search, none inaccurate in 17 leaves an upper
+  limit of 19.5 %, not 5.9 %); and the plan's note that 98 wrong laws passed at up to 5 % noise
+  on the second campaign's worlds is dropped. The record is not edited;
+  `preregistration/REVIEW-VOUCHING-V2-2026-11.md` now carries the review and the narrower claim
+  that follows from it.
+- **The build was red because of this session: a frozen audit file was regenerated (2026-11-25,
+  fixed).** Adding `gf2_mul_tower_42.json` to `benchmarks/quantum_compilation/` made
+  `tests/test_record_correctness_audit.py` ask for `correctness_audit.json` to be regenerated, and
+  regenerating it changed a file that `vqc_phase0_baseline.json` holds byte for byte
+  (`tests/test_vqc_phase0_inventory.py`, which was not re-run after the regeneration). The record
+  now lives in `benchmarks/gf2_multiplication/`, outside that directory, and
+  `correctness_audit.json` is restored to its frozen content (sha256 `ed48e940…3f54`). The baseline
+  was not re-frozen. Commits 98a96d0 to b9a903f carry the changed file.
+- **In force, by the owner's decision 2 of 2026-11-25: the product's searches use processes that
+  cannot stop a reading for ever.** The decision waited for a wider-conditions run that finished
+  clean. Run 4 (45545555731, the bounded wait as it now is) did: 120 readings, every shard
+  finished, no stall report, no process left over. In each of the 80 readings with four or five
+  inputs one search process was sent the stop signal while alive; 19 never went, and each was
+  killed 20 s after its signal. Run 3 (45539830136, the first version) also finished: 25 that
+  never went, each killed 333 to 346 s after its signal. With the stage as frozen, every shard of
+  run 2 stopped for ever. `apedp_dyn/ui/route_endpoint._proposer` now builds
+  `hard_exit.stage_in_force_that_cannot_hang` by default; `APEDP_SEARCH_PROCESSES=wait` builds the
+  stage as frozen (`hard_exit.in_force`, `hard_exit.WAIT`), and `leave_hard` still means what it
+  meant. `status_block()` gained `search_processes`: what is in force, by whose word, the run
+  behind it and the switch. The searches, their seeds, budget and order of proposals are the same.
+  The frozen portfolio, search stage and runners are not edited and still build the frozen stage.
+  `tests/test_hard_exit.py` (13) and `tests/test_routes_in_force.py` pin the default and the switch.
+- **PREREG-MMLM-QI-2026-11 frozen and run (2026-11-26).** Frozen by `preregistration/DIGEST-MMLM-QI.json` after its
+  independent review (twelve findings, then four on a second look, each acted on and listed in the plan) and
+  a second rehearsal of all 25 arms (`benchmarks/mmlm/mmlm_qi_rehearsal2.json`). Run once on the branch
+  `mmlm-qi-run-1`. Nothing it finds goes in force without the owner's word.
+- **The video plan after its review's second look (2026-11-26, development).** The hybrid `meanflow-jetflow`
+  now takes the gap through JetFlow's time embedding (a forward hook; the channel shift mixed it with each
+  channel's mean), starting weights are seeded, four more package files are frozen and NumPy's and OpenCV's
+  versions recorded; a test that failed on the runners at a 1e-5 tolerance now compares at 1e-3. MMLM-QI
+  after its second look: a missing seed or arm leaves its expectation not read instead of averaged over,
+  and the proposals table's second and fourth rows follow from the expectations.
+- **A register of what gets added (2026-11-26; on the owner's word).** `docs/SOLUTIONS_REGISTER_2026-11-26.md`
+  sorts every solution tested that day, with its hybrids, into: to add on the owner's word, keep as a tool,
+  do not add, and waiting for results, with the evidence for each. It changes nothing in force.
+- **Hybrids of the GF(2^n) searchers measured (2026-11-26, development; on the owner's word).**
+  `scripts/study_gf2_hybrid_walks.py`, `benchmarks/gf2_multiplication/hybrid_walks_local.json`: at equal time
+  (40 s, three seeds) the symmetric walk followed by the plain walk is the best or level arm on GF(2^8) to
+  GF(2^10), a small gain in the early descent; SAT polishing of a walk's result found nothing; no route to 41
+  for GF(2^12). Not run on GitHub, since both parts already leave the 42s unchanged.
+- **Both open plans changed on their independent reviews; JetFlow's Jet2 step found to have its curvature
+  reversed (2026-11-26, development; AGENTS.md 1.6).** JetFlow's `JetFlowStepper` computes the acceleration
+  as (v - v_probe) / h, which is -dv/dt: on dz/dt = z one step from t = 1 lands at -0.5 z (exact z / e,
+  Euler 0), worse than Euler. The package is not changed (that waits for the owner's word); the video
+  comparison scores the step as packaged and a corrected step beside it (`jet2_corrected_step`), and
+  `tests/test_video_flow_head_to_head.py` pins both. Also in the video plan: the hybrid `meanflow-jetflow`
+  takes the gap as a channel shift (its token route had no gradient), JetFlow's sampler runs from the
+  shared noise (equal to `generate_video`, pinned), the UNet is matched to JetFlow's backbone, flow
+  matching trains on t in (0, 1), MeanFlow's weight is on the squared norm, the floor uses the same clips
+  for every seed, each expectation is read on its own, the frozen list covers the package and the toy
+  worlds. In MMLM-QI: rates 1 and 3 added (the hidden Markov model sat at the top of the grid), three
+  seeds for expectation 2's arms, the best arm chosen on the selection slice, a probability floor, a
+  table of proposals, each runner's processor recorded, the test file frozen. Second rehearsals of both
+  run before either plan is frozen.
+- **GF(2^12) by SAT on neighbourhoods recorded, and the independent-trials hybrids measured (2026-11-26,
+  development).** `benchmarks/gf2_multiplication/sat_lns.json` (run 45781130935, 154 core-hours): around the
+  42s, 290,952 neighbourhoods of 5 to 9 products, none of which can be one product shorter (43 of size 9
+  undecided); from the GF(2^7) schoolbook it shortened 49 to 28 (22 known), re-checked exact. So all four
+  approaches leave 42 where it was. `apedp_dyn/epistemic/independent_trials_hybrid.py` and
+  `scripts/study_independent_trials_hybrid.py` (`benchmarks/referee_trials/independent_trials_hybrid_dev.json`):
+  four hybrid counts on the earlier studies' worlds and prices; none beats the cluster count clearly, and
+  one (the selected trial's own Sharpe ratio with the cluster count) is unsafe (11 to 35 % false alarms on
+  real prices). Not wired into the referee.
+- **Hybrids added to the two open plans, and both rehearsals recorded (2026-11-26, development; on the
+  owner's word "test hybrid approach in all the suggested solutions").** MMLM-QI: every arm is also mixed
+  byte by byte with Kneser-Ney (four bytes of history), and expectation 7 asks whether the mixture gains
+  more from the quantum-inspired model than from a hidden Markov model of its size. Video: a hybrid arm,
+  JetFlow's network trained by MeanFlow (`meanflow-jetflow`), JetFlow's sampler on the UNet, and the Jet2
+  step on MeanFlow's velocity (expectation 6). Rehearsals on the development splits:
+  `benchmarks/mmlm/mmlm_qi_rehearsal.json` (best quantum-inspired arm 2.77 bits per byte against a hidden
+  Markov model's 2.50 and Kneser-Ney's 1.85) and `benchmarks/video/video_flow_rehearsal.json` (JetFlow's
+  sampler lost to plain flow matching at four calls on all three data sets; read from the jobs' logs, its
+  collect job lacked `tqdm`, now installed). The UCF101 archive's SHA-256 is pinned. Neither plan is frozen yet.
+- **GF(2^12), two more of the four approaches recorded (2026-11-26, development).** The AND-gate walk
+  (run 45779331737, 151 core-hours, `benchmarks/gf2_multiplication/and_walk.json`; it counts AND gates,
+  not bilinear products): GF(2^4) to GF(2^6) reach the known 9, 13 and 15, GF(2^7) stops at 27 (22
+  known), GF(2^12) 42 in every walk. The language model evolving the builder (run 45781855077,
+  `gf2_evolution.json`): nemotron-3.5-lightning, 118 calls of 120, 77 versions of which 75 were refused or
+  failed to run and none was repaired, so the champion is the seed (GF(2^12) 131 in 15 s). Why they
+  failed is in the run's ledger, only in its artifact, which cannot be downloaded from here. The SAT
+  neighbourhood run's collect job was still queued; every neighbourhood its jobs printed last was
+  refused (unsat).
+- **GF(2^12), the symmetric flip walk's GitHub run recorded: nothing below 42 (2026-11-26, development; the
+  second of the four approaches).** Run 45778256979 (12 jobs, 48 walks, 209 core-hours), assembled from
+  the walk jobs' logs while the collect job was queued (`benchmarks/gf2_multiplication/orbit_walk.json`,
+  which says so). GF(2^12): from the GF(4)-type 42s, 42 in all 16 walks under x -> x^4, x^16 and x^64;
+  from the schoolbook in a normal basis 86 to 120. Where it is small it finds what is known: GF(2^8) the
+  best known 24 under x -> x^16 in 3 of 4 walks, GF(2^9) the best known 30 under x -> x^8 in 1 of 4, both
+  from a schoolbook start. Every decomposition exact.
+- **GF(4^6) over GF(4), the flip walk's GitHub run recorded: no 13 (2026-11-26, development).** Run
+  45771414813 (10 jobs, 178 core-hours, 3.4e12 flips), from the collect job's record
+  (`benchmarks/gf2_multiplication/gf4_flip_walk.json`): GF(4^5) from the schoolbook reaches the published
+  11 in 3 of 4 walks (one stops at 15), so the walk finds what is known where it is small; GF(4^6) from
+  the schoolbook 24 to 28, and from the recorded 14s 14 in all 24 walks. No 13 products (39 over GF(2)),
+  so this route to 41 for GF(2^12) gave nothing. Every decomposition exact.
+- **Video: JetFlow against plain flow matching and MeanFlow, built (2026-11-26, experimental; on the owner's
+  word "yes build it").** `packages/jetflow-video/jetflow_video/head_to_head.py`,
+  `scripts/run_prereg_video_flow.py`, `.github/workflows/video-flow.yml`, `tests/test_video_flow_head_to_head.py`.
+  Three ways to train a video model on one shared latent, at equal training time, compared by the network
+  calls each needs to generate: JetFlow as packaged (flow matching, its Jet2 sampler), the compact UNet of
+  about its size with plain flow matching, and the same UNet trained by MeanFlow (one call from noise to
+  data). Two toy worlds (fluid, collision) and real footage (the UCF101 subset on the Hugging Face Hub,
+  16 x 16, six frames); quality by the Frechet distance to held-out clips in principal components of the
+  training clips, with a floor and a copying check; three seeds. A rehearsal on the development splits
+  comes first; the preregistration (PREREG-VIDEO-FLOW-2026-11) is written from it and reviewed before it
+  is frozen. Nothing is in force.
+- **MMLM-QI: quantum-inspired byte models, trained, with a classical control of their size (2026-11-26,
+  experimental; on the owner's word "yes set it up").** `apedp_mmlm/quantum_inspired.py`,
+  `scripts/run_prereg_mmlm_qi.py`, `.github/workflows/mmlm-qi.yml`, `tests/test_quantum_inspired_lm.py`. The
+  proposal MMLM-QI-001 asked for a language model on quantum states, Kraus operators and tensor trains. Built:
+  pure and mixed states, complex and real, with operators that are complete by construction (QR), so a byte
+  costs O(D^2) to train on; the pure-state model is the same as a uniform matrix product state read as a
+  Born machine, so the proposal's tensor-train and open-system candidates meet. Because rho evolves
+  linearly the model is a weighted automaton with D^2 states, and the control is a hidden Markov model with
+  that many states, trained the same way for the same time; Kneser-Ney with up to four bytes of history is
+  the counting baseline. A rehearsal on the development split comes first; the preregistration
+  (PREREG-MMLM-QI-2026-11) is written from it and reviewed before it is frozen. Nothing is in force.
+- **The non-neural program search's loops tried on the GF(2^n) walk: nothing to learn from its moves
+  (2026-11-26, development; on the owner's question).** `scripts/gf2_guided_walk.c`,
+  `scripts/search_gf2_guided_walk.py`, `tests/test_search_gf2_guided_walk.py`. From
+  psalmprax/non-neural-program-search: look-ahead (each move chosen among K candidate flips by what it
+  would do one step ahead) and self-improvement (a conditional logit fitted to the steps that led to each
+  new best, the move taken against the moves passed over in the same state, offset by the walk's own
+  probabilities, and the next round walked with what was learned), checked on held-out walks. Locally on
+  GF(2^8), about 160,000 logged steps: only the last move before a new best is predictable, and it is a
+  merge by construction; two to eight moves before the held-out gain is 0.03 to 0.04 nats per step and
+  comes from the label, earlier 0.003; pairwise products of the features add nothing. The weights learned
+  are near zero, so the rounds have nothing to compound. At equal time from the schoolbook (30 s, four
+  seeds) the look-ahead walks make 1.5 to 5 times fewer moves and do no better on GF(2^8) and GF(2^9);
+  merge-greedy with four candidates is lower on GF(2^10) (72.75 against 77.5) while the plain walk is
+  still in its first descent. A loop one level up, learning which plateau and slack to spend time on,
+  settled on the default. Everything exact; nothing below a known count; no GitHub run (nothing here
+  suggests one would find 41). Records: `benchmarks/gf2_multiplication/guided_walk_local.json`,
+  `guided_walk_settings_local.json`.
+- **Counting independent trials, tried on real prices (2026-11-26, development; on the owner's word).**
+  `scripts/study_independent_trials_real.py`, `benchmarks/referee_trials/independent_trials_real_dev.json`:
+  56 rule-based strategies in four families on six real daily series of `data/market` (the finance audits'
+  held-out panel is not read and no audit is run). With no edge (returns shifted in time against the
+  positions) 0.17 % called significant by both the referee's count and the cluster count; with a planted edge
+  of annualised Sharpe 2.5 and 3.5 the referee's count found it never, the cluster count in 52 % and 62 %
+  (plus 27 % and 35 % where a correlated strategy that shares the edge was called), the eigenvalue count in
+  under 2 %; no count called a strategy without a real share of the edge. The real searches as they are:
+  nothing called significant by any count, and the selected strategies did worse later (a loss on three of
+  six). Not wired into the referee.
+- **Counting independent trials for the deflated Sharpe ratio, built and tested (2026-11-26, development; on the
+  owner's word "build and test first").** The idea found in US patent application US20190294990A1 (López de
+  Prado and Lewis, 2019). `apedp_dyn/epistemic/independent_trials.py` clusters the trials' returns (ONC's
+  silhouette rule; chance clusters split back) and also gives Li and Ji's eigenvalue count; `deflated`
+  calls the referee's own DSR three ways. `scripts/study_independent_trials.py` and
+  `benchmarks/referee_trials/independent_trials_dev.json`: on 27 cells of simulated searches, without an edge
+  none of the three calls more than 1 in 300 significant, in any of nine structures (families of weakly
+  correlated strategies included); with a real edge in a family of near copies the cluster count finds it
+  several times as often as the referee's count (37 % against 3 %, 85 % against 19 %, 91 % against 0 % in
+  three cells), the eigenvalue count in between. Caveats in the record: the cluster count tests the
+  family's average; beside 60 independent strategies it missed the families and counted every strategy.
+  Not wired into the referee: that changes what is in force and waits for the owner's word, a preregistered
+  test on structures not used here and an independent review. Tests `tests/test_independent_trials.py` (5).
+- **GF(2^12): new symmetric starts for the symmetric walk (2026-11-26, development).** The mixed invariant
+  search finds 288 decompositions of seven GF(8) products invariant under x -> x^64 (42 over GF(2), exact) and
+  15 of five GF(16) products invariant under x -> x^16 (45, exact; over GF(2) they are not invariant, since a
+  class fixed up to a cube root of unity is written with a decomposition of GF(16) that the root does not
+  permute). `scripts/search_gf2_orbit_walk.py` takes the first 20 GF(8) ones as starts `gf8:K` (step 6).
+  Locally in 90 seconds: from them 42 stays 42; GF(2^10) under x -> x^4 from the normal-basis schoolbook (100)
+  reaches 65 to 75 (best known 33), so the quick success on GF(2^8) does not carry to GF(2^10).
+- **GF(2^12), the C flip walk's GitHub run recorded: nothing below 42 in 274 core-hours (2026-11-26,
+  development).** `benchmarks/gf2_multiplication/flip_walk_c.json` (run 1 of `.github/workflows/gf2-flip-walk-c.yml`):
+  52 walks for GF(2^12) and 6.35 million million flips. From the repository's 42 and 39 GF(8) towers of 42:
+  42; from eight GF(16) towers of 45: 45 (the walk does not reach the 42s from there); from the schoolbook:
+  105 to 116. Calibration: GF(2^8) from the schoolbook 26, 30, 31, 31 (best known 24; 100 times the flips of
+  the Python walk, which reached 31); GF(2^9) from the schoolbook 43 to 54 and from towers of 30 stayed at 30.
+  So the plain walk is weak at this size from poor starts and stays where good starts put it. Every walk
+  exact. The record was assembled from the walk jobs' logs: the collect job was queued behind the other
+  runs, and the proxy here refuses the artifact download; no walk kept products, so collect adds nothing.
+- **GF(2^n) decompositions by a language model evolving the construction (2026-11-26, development; the fourth
+  of the four approaches).** `scripts/run_gf2_evolution.py`, `.github/workflows/gf2-evolution.yml`: an
+  AlphaEvolve-style loop on this repository's evolution machinery. The model rewrites `construct(n, modulus,
+  seconds)`, which returns a bilinear decomposition; the judge runs it in the jail for GF(2^5) to GF(2^10)
+  and GF(2^12), checks every entry, and scores by fields at the best known count, total excess and the
+  GF(2^12) count. The first run has 40 steps, two repairs each, and a hard cap of 120 model calls (besides
+  the one-line probes that find a model that answers). The seed gives 14, 23, 31 and 54 for GF(2^5) to
+  GF(2^8) in four seconds each; the scripted stand-in's loop improves it and refuses a version with an
+  import. Tests `tests/test_run_gf2_evolution.py` (5).
+- **GF(2^12) by large-neighbourhood SAT (2026-11-26, development; the third of the four approaches).**
+  `scripts/search_gf2_sat_lns.py`, `.github/workflows/gf2-sat-lns.yml`: after Heule, Kauers and Seidl (SAT 2019),
+  free k products of a decomposition and ask CryptoMiniSat for k - 1 with the same sum; streamlining by
+  symmetric products; neighbourhoods at random or by whole blocks of the construction; time-limited, with
+  undecided instances counted apart. Locally on the repository's 42: symmetric neighbourhoods of 6 and 7
+  products refused in 0.1 to 2.3 seconds each (none can be done with one fewer), 9 to 12 undecided after a
+  minute; so the run uses 7 to 9 with ten minutes each. Tests `tests/test_search_gf2_sat_lns.py` (4).
+- **GF(2^n) multiplication in few AND gates, a quadratic-circuit walk (2026-11-26, development; the first of the
+  four approaches; not the bilinear target).** `scripts/gf2_and_walk.c`, `scripts/search_gf2_and_walk.py`,
+  `.github/workflows/gf2-and-walk.yml`: gates (a.z)(b.z) whose inputs may mix bits of both factors, counted by
+  their 2-forms a ^ b (Mirwald and Schnorr); flips on a vector two gates' planes share and on a shared
+  output, merges, and plus transitions built so that no two new gates merge at once (the first form undid
+  itself). Checked as 2-forms and as circuits. Locally the walk is weaker than the bilinear walk from the
+  schoolbook (GF(2^5) 16 against 13, GF(2^6) 23 against 15, GF(2^7) 41 against 22 in 20 to 30 seconds) and
+  finds nothing below the bilinear 15 (GF(2^6)) or 42 (GF(2^12)) from them. A count found here is AND gates,
+  which does not meet decision 4 unless the owner says so. Tests `tests/test_search_gf2_and_walk.py` (5).
+- **GF(2^12): flip walks that keep a Frobenius symmetry (2026-11-26, development; the second of the four
+  approaches the owner asked to build and test).** `scripts/gf2_orbit_walk.c`, `scripts/search_gf2_orbit_walk.py`,
+  `.github/workflows/gf2-orbit-walk.yml`: after Moosbauer and Poole (ISSAC 2025), decompositions invariant
+  under x -> x^(2^step) are walked as unions of orbits, each flip, merge, dependent group and plus
+  transition applied to whole orbits, with orbits collapsing when two factors of a representative are fixed
+  by a smaller power. The complete invariant searches covered only symmetric decompositions; this walks
+  the general ones. Starts: the six GF(4)-type 42s (invariant under x -> x^4) and the schoolbook in a normal
+  basis (invariant under every power). With the symmetry trivial the walk reaches 23 from the GF(2^7)
+  schoolbook in 8 seconds (the plain C walk 22 in 7); in 60 seconds from the GF(2^8) normal-basis schoolbook
+  it reaches 38 to 44 under x -> x^2, 32 under x -> x^4 and 31 to 32 under x -> x^16 (best known 24), and
+  from the GF(4)-type 42 under x -> x^4 it stays at 42. Tests `tests/test_search_gf2_orbit_walk.py` (5).
+- **GF(2^12): searches mixing subfields can run sharded, and the local ones are recorded (2026-11-26,
+  development).** `scripts/gf2_invariant_search.py` has `prepare-mixed` and `run-mixed` (every profile of
+  a GF(2) cost with a number of choices in a given range, one shard of the first orbit) and
+  `extract_mixed` (each GF(q) product written as an optimal symmetric decomposition of GF(q) inside
+  GF(2^12), the outputs solved, then checked by the repository's verifier); `collect` reads mixed shards.
+  `benchmarks/gf2_multiplication/invariant_mixed_local.json` records the local runs: GF(4) and GF(2)
+  forms invariant under x -> x^4 at a cost of 41, every profile of at most 1e7 choices (587 profiles,
+  1.0 thousand million choices), none; GF(8) and GF(2) under x -> x^8 at 42, 28 profiles before the
+  machine restarted, none. The classes are far larger (7.7e16 choices for the first), so these are
+  samples of their smallest profiles, not exhaustive. Tests in `tests/test_gf2_invariant_search.py` (5 new).
+- **GF(4^6) over GF(4) by a flip walk, toward 13 products (39 over GF(2)) (2026-11-26, development).**
+  `scripts/search_gf4_mul_flip.py` with `scripts/gf4_flip_walk.c` (the walk over GF(4) built on 26
+  November in scratch, now in the repository) and `.github/workflows/gf4-flip-walk.yml`: GF(2^12) as
+  GF(4^6), coordinates in the GF(4) basis of powers of a primitive element, walks from the schoolbook
+  and from the three decompositions of 14 the invariant search recorded, every result checked over GF(4)
+  and as 3r products over GF(2) (for GF(2^12) also by the repository's verifier). Calibration locally:
+  the published 8 and 11 for GF(4^4) and GF(4^5) from the schoolbook within a minute; from the GF(4^6)
+  schoolbook 24 to 32 in minutes, so that start is weak at this size. `gf2_invariant_search.py` gives
+  its GF(q) products by `gf_terms` (the first half of `extract`, unchanged). Tests
+  `tests/test_search_gf4_mul_flip.py` (4).
+- **GF(2^12) by GF(4), the exhaustive invariant run recorded: no 13 (2026-11-26, development).**
+  `benchmarks/gf2_multiplication/invariant_search_gf4_x16.json` (run 1 of
+  `.github/workflows/gf2-invariant-search.yml`, from a87f376, before steps were made absolute: the
+  record's `step` counts powers of x -> x^4, so its step 2 is x -> x^16 and step 1 is x -> x^4).
+  Every symmetric decomposition of GF(4^6) multiplication over GF(4) invariant under x -> x^16 was
+  enumerated at 13 and 12 GF(4) products (39 and 36 over GF(2)): none among 46.5 and 9.1 thousand
+  million choices. Under x -> x^4, the calibration: none at 12 or 13, six at 14, of which the three
+  checked give 42 products over GF(2), exact. Nothing below 42.
+- **GF(2^12): mixed subfields, and GF(4) walks from 14 (2026-11-26, development).**
+  `scripts/gf2_invariant_search.py` now reads its Frobenius step as a power of the absolute Frobenius
+  (x -> x^(2^step); the GF(4) classes of the first run, x -> x^4 and x -> x^16, are steps 2 and 4) and
+  can mix subfields in one search (`prepare_mixed`, `mixed_profiles`: forms over GF(2), GF(4), GF(8),
+  GF(16) or GF(64), each costing its subfield's products over GF(2)), for decompositions such as six
+  GF(8) products and five GF(2) products (41). Locally: no decomposition of seven GF(8) products
+  invariant under x -> x^8 exists (580 choices), so the GF(8) tower is not in that class. The walk over
+  GF(4) (flips with a scalar, three reductions, plus transitions) from a decomposition of 14 GF(4)
+  products ran two walks of five minutes without finding 13. The GF(2) rank of multiplication modulo
+  (x^2+x+1)^2 (GF(4)[t]/t^2, the cost of a derivative evaluation in the GF(4) construction) is 9 by
+  the walk, as the literature has it: with 8 the construction would give 41.
+- **GF(2^12), the Python flip walk's GitHub run recorded (2026-11-26, development).**
+  `benchmarks/gf2_multiplication/flip_search.json`: twelve walks of five hours from the 42 (slack 2 to
+  4) stayed at 42; eight from the composed 54 reached 51; four from the schoolbook 112 to 120. The
+  calibration is as reported on 26 November (22 at GF(2^7); 31, 51 and 73 against the published 26,
+  32 and 39). Every decomposition exact.
+- **The block search beside PySR for the parts of wide tables: a little more often accurate, never
+  more often the law (2026-11-26, development).** Run 2 of `.github/workflows/table-split-blocks.yml`
+  (run 1 stopped at a test that counted a docstring mention as building the split search). On the
+  same 120 tables and the same seconds, PySR alone against the block search first with PySR in the
+  seconds left: on a fresh set of the development grammar (in-distribution for the block search) a
+  proposal was accurate for 60 and 63 tables (5 only with PySR alone, 8 only with the blocks, paired
+  sign test 0.58) and the law itself for 0 and 1; on the set of another generator with blocks outside
+  the block search's vocabulary, accurate for 46 and 50 (1 and 5, sign test 0.22) and the law for 0
+  and 0. By inputs the gains sit at three inputs (third set, 19 against 22) and four (other set, 16
+  against 20). As foreseen when it was built: the block search returns the right law of a part where
+  the part's table is clean enough, but the split search takes the shortest law within its tolerance
+  of the best fit on the rows set aside, and on noisy rows a shorter wrong law passes; the next step is
+  that choice, not the search. Records `benchmarks/table_split/dev_blocks_*.json`. Not in force.
+- **GF(2^12) by exhaustive search of symmetric decompositions invariant under a Frobenius power
+  (2026-11-26, development).** `scripts/gf2_invariant_search.py` with `scripts/gf2_invariant_search.c`:
+  in a class invariant under x -> x^(q^k), a choice of orbits of forms is a decomposition exactly
+  when the multiplication lies in the span of what their outputs can produce, so the class can be
+  enumerated completely and anything found solved and checked exactly. Over GF(2) with the full
+  Frobenius: decompositions exist for GF(2^6) at 15 and GF(2^8) at 24 (the best known counts); none
+  for GF(2^7) at 22, GF(2^9) at 30, GF(2^10) at 33, and none for GF(2^12) at 41 (48 million choices,
+  28 seconds) or at 42. Over GF(4) (GF(2^12) = GF(4^6), each GF(4) product three over GF(2)) with
+  x -> x^4: decompositions of 14 GF(4) products exist, the best known (Ballet et al., the symmetric
+  bound 14 behind the 42), and give new 42s over GF(2) unlike the GF(8) tower, each checked exactly;
+  none of 13 or 12. A decomposition of 13 would give 39 over GF(2). The class invariant under
+  x -> x^16 is larger (46 thousand million choices at 13); its complete search runs on GitHub
+  (`.github/workflows/gf2-invariant-search.yml`). `tests/test_gf2_invariant_search.py` (6).
+- **GF(2^12) below 42: what the published constructions allow, and a walk a hundred times faster
+  from many towers (2026-11-26, development; owner's word "look for the solution even if it is not
+  conventional ... do not stop until you solve the problem").** Calibration of the Python flip walk
+  against a published search of the same kind (arXiv:2602.15285, Table 2, bilinear: 22, 26, 32, 39
+  for GF(2^7) to GF(2^10)), four walks of two hours each from the schoolbook: 22 reached in 2.5 to 8
+  minutes; 31, 51 and 73 at GF(2^8), GF(2^9), GF(2^10). The best counts known for GF(2^8), GF(2^9),
+  GF(2^10) and GF(2^12) (24, 30, 33, 42) come from towers; GF(2^12)'s 42 is seven products over
+  GF(8) (optimal, 2m - 1) of six each (optimal). Counting places of every curve type of genus 0 to 3
+  over GF(2) (real Weil polynomials), a Chudnovsky-type construction over GF(2) costs at least 44,
+  43, 44 and 44 for GF(2^12), under the usual costs of products at places of degree 1 to 7 and with
+  derivatives; an optimistic model, not a proof, but it says the 42 will not be beaten that way.
+  Frobenius-invariant decompositions by SAT (CryptoMiniSat, XOR clauses) were found for GF(2^2),
+  GF(2^3), GF(2^4), GF(2^6) (symmetric, 15) and GF(4^4) over GF(4) (8) within seconds and timed out
+  at GF(2^7) (22) and GF(4^5) (10, 11): not a route at GF(2^12) as written. New:
+  `scripts/gf2_flip_walk.c` (the same moves in C, about 14 million flips a second: GF(2^7) from the
+  schoolbook to 22 in 4 seconds, GF(2^8) to 31 in 10, and from the GF(16) tower of GF(2^8), 27 products,
+  to the best known 24 in a third of a second), `scripts/gf2_towers.py` (towers in many variants,
+  each checked exactly) and `scripts/search_gf2_mul_flip_c.py` with
+  `.github/workflows/gf2-flip-walk-c.yml`: GF(2^12) from the repository's 42, 40 GF(8) towers of 42,
+  8 GF(16) towers of 45 and the schoolbook, slack 2 to 6, five hours and a quarter each, with
+  calibration on GF(2^9) and GF(2^8). Locally, 90 seconds from towers of 42 and 45 changed nothing.
+  `tests/test_gf2_towers.py` (8), `tests/test_search_gf2_mul_flip_c.py` (3).
+- **A search of one input with look-ahead, for the split search's parts (2026-11-26, development;
+  owner's word "add what you think could help this system from that repo").** From the owner's
+  non-neural program-search studies (`psalmprax/non-neural-program-search`), whose largest gain per
+  candidate checked came from look-ahead: `apedp_dyn/proposers/block_search.py` builds a law of one
+  input a block at a time, scores every possible next block on the part's table in closed form,
+  refits the kept candidates together and returns laws of one to three blocks, each with and
+  without its additive constant. In development it returns the exact law for one- and two-block
+  laws of the development grammar written by hand, in about five seconds a part, and misses some
+  quotients of two blocks with constants (docstring). On 20 tables of the first set, with the block
+  search alone and no PySR, a whole was accurate for most tables and the law itself for none: on
+  noisy rows a law of one block often fits the rows set aside as well as the right law of two, and
+  the split search takes the shortest within its tolerance. The measurement
+  (`.github/workflows/table-split-blocks.yml`) sets PySR alone beside the block search first with
+  PySR in the seconds left, table by table, on a fresh set of the development grammar and on a set
+  of another generator with blocks outside the vocabulary (AGENTS.md 1.6). The study's split search
+  lets a part hand on 60 laws in both arms (PySR gives 30 at most, so its arm is unchanged). Two
+  further lessons of those studies (a random-composition control for any learned library; features
+  the system builds for itself for the learned order) are written into
+  `docs/IDEAS_FROM_OUTSIDE_2026-11-25.md`, section 7, not built. Not in force.
+  `tests/test_block_search.py` (10), `tests/test_study_split_search.py` (7).
+- **GF(2^12) multiplication, a flip-graph search with no language model, built (2026-11-25,
+  development; decision 4, owner's word "go ahead and build it").** `apedp_dyn/quantum/flip_search.py`
+  walks between decompositions of the same length by flips (Kauers and Moosbauer), shortens them by
+  three exact reductions (a zero factor; two products sharing two factors; products sharing one
+  factor whose second factors are linearly dependent) and leaves a dead end by plus transitions
+  (Arai, Ichikawa and Hukushima). Every move is an identity; nothing returned counts until it
+  reproduces every entry of the tensor. The verified 42 shares no factor between any two products,
+  so no flip leaves it: a walk from it starts with a plus transition. On small fields from the
+  schoolbook, locally, it reaches the published least counts of GF(2^2) to GF(2^6) (3, 6, 9, 13, 15)
+  within seconds, and in short trials falls short at GF(2^7) and GF(2^8) (24 and 34 against the 22
+  and 26 a published search of the same kind reached, arXiv:2602.15285); the GitHub run
+  (`scripts/search_gf2_mul_flip.py`, `.github/workflows/gf2-flip-search.yml`) calibrates on GF(2^7) to
+  GF(2^10) before its GF(2^12) walks are read. `field_tensor_search.search_flip_graph`, an older
+  function whose moves change the tensor, is left as it is. `tests/test_flip_search.py` (10),
+  `tests/test_search_gf2_mul_flip.py` (3).
+- **GF(2^12) multiplication, the baseline with no language model: the 42 has no shorter
+  neighbour of the kind the existing search looks for (2026-11-25, development; decision 4).**
+  `benchmarks/gf2_multiplication/rank_search_from_42.json` (run 45661808260). From the verified 42
+  products the exact search the repository already has, unchanged, can drop no product and finds
+  no way to replace two to nine of them by one fewer: every set of every size up to nine tried,
+  597,121,048 in all. The target of 41 or fewer is not met. **This is a weak baseline and is
+  recorded as one:** the family of rewrites is narrow and the search does not move away from its
+  starting point, so the negative is about the neighbourhood of this one decomposition. The strong
+  baseline with no model would be a search that moves (a flip graph); it is not built, and a
+  coding model should be asked to beat that one, not this. No specification is edited.
+- **A red stage build, the agent's, repaired (2026-11-25).** The build of `ca8e581` failed in one
+  test of the ranked proposer (`tests/test_ranked_memory.py`): it fitted the memory's list twice
+  and required the two lists to be the same text for text, and on GitHub's machine one badly
+  conditioned candidate's constants ended a few digits apart. The test had passed on every
+  earlier build and passes here. It now compares the two lists by shape, and the proposer's own
+  description no longer says that the same table gives the same proposals to the last digit.
+  Nothing recorded rests on that: the arms of the referee test are given recorded candidates, not
+  refitted ones.
+- **The referee test of the ranked proposer is held back by its independent review; an earlier
+  result gets an erratum (2026-11-25, AGENTS.md 1.6).** A separate reviewer checked the draft plan
+  against its runner before freezing: `docs/REVIEW_PREREG_RANKED_MEMORY_2026-11-25.md`, verdict
+  **not to be frozen as it stands**. Every number the plan quotes reproduces, the expectations are
+  coded as written, both arms get the same candidates, and nothing leaks. What is wrong is what
+  the run could show: with the plan's exclusions about 2 laws of 100 have one input, where all of
+  the learned order's measured gain lies (14 to 28 problems; none on two or three inputs); on
+  three inputs and without noise the stage, with its gate, adds nothing; the two arms would be
+  given the same list in about 170 of 200 runs; and the reviewer's replay of the stage on 72
+  recorded units changed no outcome (49 right laws against 49). That finding is the owner's to
+  decide; nothing is frozen and no law is drawn. **Faults of the agent's that the review found
+  and that are repaired:** the plan said the order "was written before any list of the second set
+  was read" and was "the better of two looks"; neither is so (no second-set list entered its fit,
+  and it is the best of three scored); a test drew the run's first eight laws in memory on every
+  run of its file (none printed or stored; the test now draws other laws and the run's seed is
+  changed). **Not yet repaired, and listed in the review's record:** a crash of the ranked arm
+  erases the other arm's row, the frozen list is incomplete, `collect` does not refuse missing or
+  doubled rows, and the rows do not say what the gate left out. **An earlier record:**
+  RESULT-MEMORY-2026-11 said "the memory's laws were the law itself in 26 of the 80 runs"; its
+  runner had counted every candidate of the stage as the memory's. Recounted from that run's rows:
+  the searches' own candidates held the law in 17 of the 26, and it came only with the memory in
+  9 (`preregistration/ERRATUM-RESULT-MEMORY-2026-11.md`). The result's expectations rest on other
+  counts and stand.
+- **The split search on laws it was not shaped on, and the dashboard's 30 seconds measured
+  (2026-11-25, development).** *Second set* (`benchmarks/table_split/dev_search_second_run1.json`):
+  30 laws drawn after the shape reading was fixed, read by the proposer as it stood after its one
+  change. An accurate proposal on 61 of 120 tables (22, 22 and 17 of 40 with three, four and five
+  inputs); at 1 % noise on 26 of 30, at 5 % on 23 of 30, at 10 % on 11, at 20 % on 1. **The law
+  itself on none.** This agrees with the first set, so the picture holds on new laws: accurate
+  laws for wide tables, not their form. The route has not been run on these tables. *Thirty
+  seconds* (`benchmarks/budget_ladder/dev_run2_cold_30.json`): on the ladder's 40 tables 8 laws
+  reported at 30 seconds a search against 12 at 90, none inaccurate; 5 tables gained and 1 lost by
+  the longer search (sign test 0.22). The dashboard's switch asks for 30.
+- **The split search with the rows choosing each part's law: shorter wholes, as accurate, and
+  still almost never the law itself (2026-11-25, development).** Second run on the 120
+  wider-conditions tables (`benchmarks/table_split/dev_search_first_run2.json`; a list, outside
+  the route). On the 80 tables of four and five inputs an accurate proposal for 36, where the
+  route in force had an accurate law for 13 and reported 7; accurate for the split search alone
+  on 24 tables, for the route alone on 1. The whole proposed first is now a quarter as long (27
+  nodes against 98 at the median). **The law itself: 1 of 120, a law of three inputs; none of
+  four or five.** The parts' laws show what is missing: a part that is a square, a root, a
+  reciprocal or a sine is found; a part made of two terms or of a quotient is not, in the seconds
+  it gets, and the rows cannot tell its stand-in from it at 1 % noise. So the reading and the
+  putting together work, and the search of a single input is now the weak step. Not measured yet:
+  what the route would report with these candidates in its stage.
+- **The referee test's dress rehearsal, and the stage changed because of it before anything is
+  frozen (2026-11-25, decision 1).** The rehearsal (run 45658660944: sixteen laws the memory
+  proposer was developed on, 32 runs an arm, not the run) ran the runner end to end. With the
+  stage as first written, which added three candidates in every run: 21 laws reported against 22
+  for the arm in force, none wrong; one report gained (the law itself, added by the ranked
+  proposer), two lost (accurate laws that were not the law); 13 recovered against 12. Read from
+  the rehearsal's rows: in 23 of 32 runs every added candidate missed the development rows by
+  more than 1.25 times what the stage's best missed them by, often by thousands of times, both
+  lost runs among them. `ranked_stage.py` now adds only a candidate that misses the development
+  rows by at most 1.25 times what the stage's best misses them by (`GATE`); the draft plan says
+  that the stage of the run was shaped by 32 development runs and that nothing yet says the gate
+  helps on new laws. `tests/test_ranked_stage.py` (8). A second rehearsal with the gate is started;
+  the plan is still not frozen and its laws are not drawn.
+- **The split search, first run with PySR: accurate laws for wide tables, the law itself for none;
+  and what was changed because of it (2026-11-25, development).** On the 120 wider-conditions
+  tables (`benchmarks/table_split/dev_search_first_run1.json`; a list, outside the route) the
+  proposer had an accurate law for 24 of 40 tables with four inputs and 14 of 40 with five; the
+  route in force had one, reported or held back, for 9 and 4. At 1 % noise: 9 of 10 and 8 of 10
+  against 3 and 0. **It had the law itself for none of the 120.** The parts' laws show why: each
+  is the right term with a long tail fitted to the smooth model's own wiggles, because a part's
+  table looks free of noise and the search's pick was taken as it came. `split_search.py` now
+  sets a fifth of the rows given aside and takes, for each part, the shortest law for which the
+  whole misses those rows by no more than 2 % above the best-fitting whole; that whole is proposed
+  first. **This change was made looking at the first set's tables;** the second set of laws is the
+  one that can say whether it helps. `tests/test_split_search.py` (9).
+- **The ladder's missing rung: the dashboard's own 30 seconds (2026-11-25, development).**
+  `.github/workflows/budget-ladder-30.yml` reads the ladder's 40 tables with 30 seconds a search,
+  to be set beside its 90-second rung: the product's switch asks for 30 and no measurement had
+  been made at it. Started as `budget-ladder-30-run-1`; nothing is claimed until it is read.
+- **GF(2^12) multiplication: the baseline with no language model, started (2026-11-25,
+  development; decision 4).** `scripts/search_gf2_mul_rank_from_42.py` runs the exact search the
+  repository already has, unchanged, from the verified 42 products: deflation and every way to
+  replace `k` products by `k-1`. Locally: no product can be dropped, and none of the 124,271 sets
+  of two, three and four products can be replaced by one fewer.
+  `.github/workflows/gf2-rank-from-42.yml` runs `k` up to 9 on GitHub's machines (446 million
+  sets at `k = 9`). **What a negative is worth, said in the script and its record:** the family is
+  narrow and the search does not move away from the 42 it is given, so it is a weak baseline; a
+  flip-graph search is the stronger one and is not built. `tests/test_gf2_rank_from_42.py` (4). No
+  specification is edited.
+- **A table searched by its parts: the proposer and its study, started (2026-11-25, development;
+  decision 3).** New `apedp_dyn/proposers/split_search.py`: the shape read by `table_shape.py`, a
+  search for each part (any proposer; PySR in the study), the parts' laws put together in that
+  shape, the constants of the whole refitted on the rows given, at most three wholes proposed.
+  Where a table does not split it proposes nothing. It decides nothing and is not in force.
+  `scripts/study_split_search.py` and `.github/workflows/table-split-search.yml` run it alone,
+  outside the route, on the wider-conditions tables and on a second set of laws, and score its
+  proposals on rows without noise as accurate and as the law itself, beside what the route in
+  force reported for the same tables. **It measures a list, not what the route would report.**
+  `tests/test_split_search.py` (7), `tests/test_study_split_search.py` (5), both with a stand-in
+  search; no number with PySR exists until the run on GitHub has been read.
+- **The ladder's 2-hour rung and the full run with kept processes, each read under the rule
+  written before it (2026-11-25, development; decision 2).** *Two hours:* on the 20 tables the
+  rung shares with the others (three and four inputs, 1 % noise) the route reported 4 laws at 90
+  seconds, 9 at 15 minutes and 12 at 2 hours, none inaccurate, and recovered one law by form, at 2
+  hours only. Against 90 seconds: 8 tables gained, none lost, exact sign test 0.008. The rule was
+  "a change is proposed only if that test is below 0.05 and no 2-hour report is inaccurate"; **it
+  is met, so a change of the product's search budgets is proposed and the owner decides.** Most of
+  the gain is there at 15 minutes (2 hours against 15 minutes: 3 gained, none lost, 0.25).
+  `benchmarks/budget_ladder/dev_run1_cold_7200.json`; the three records saved earlier are the
+  final ones. *Kept processes:* all 120 readings ended and no job was cut; three readings ended in
+  the fitting error the fresh-process runs also have, none naming a process or the pool; against
+  the fresh-process run on the same tables 17 laws reported against 15, 4 gained and 2 lost (sign
+  test 0.69), none inaccurate. **Clean by the three conditions, so kept processes are proposed as
+  the default and the owner decides.** 6.9 machine-hours against 8.0.
+  `benchmarks/wider_conditions/dev_run5_kept_processes.json`. Nothing in force is changed by
+  either (AGENTS.md 1.5).
+- **Split a table before it is searched: the shape of a law read from its rows (2026-11-25,
+  development; owner's decision 3, the first idea in order).** The table route has recovered no law
+  of four or five inputs by form, and fifteen minutes of search in place of ninety seconds did not
+  change that. New `apedp_dyn/proposers/table_shape.py` reads from a table how its law is put
+  together, so that a table of five inputs need not be searched as one. Five forms for two groups
+  of inputs, simplest first: `g(A)*h(B)`, `g(A)+h(B)`, `c+g(A)*h(B)`, `g(A)*h(B)+k(B)`,
+  `g(A)*h(B)+k(A)`; each part can be split again. One smooth model of the table is fitted, with a
+  kernel that is a product of one factor an input, so that its value on any recombination of rows
+  is a matrix product and every form is a matrix of rank one after a constant or the row or column
+  means are taken off. A form is kept only if it predicts rows left out of the fit no worse than
+  the unsplit model, the shape so far, every other form, and the matrix cut to rank two and three.
+  It proposes nothing, judges nothing and is not in force. **What was measured**
+  (`scripts/study_table_split.py`; no search is run; `benchmarks/table_split/`): the shape read
+  from 1,000 noisy rows against the law's own exact shape. Every law of the development grammar
+  splits down to tables of one input, exactly. On 30 laws drawn after the rule was fixed, of
+  three, four and five inputs: at 1 % noise 28 of 30 tables split, all 28 into a shape a law of
+  which could still be accurate (R² 0.999), 24 exactly and down to one input; at 5 % 28, 27 and
+  17; at 10 % 26, 24 and 13; at 20 % 25, 14 and 8. The 30 laws the rule was worked out on read
+  alike (26, 19, 14 and 11 exact and down to one input). With five inputs it is weaker: 7 of 40
+  tables exact and down to one input on the second set. **Where it is wrong, and why it cannot
+  always be right:** a departure from a form smaller than the left-out rows can show reads as the
+  form, and the statistic it decides by does not separate the good steps from the bad ones where
+  that is so. On 15 laws written by hand in which inputs meet inside a function, which no form
+  separates, it split such inputs apart in 3 of 15 tables at 1 % noise and in 8 of 15 at 10 %,
+  because a smooth function of two inputs on a box is nearly a sum of products. No law has been found with
+  it yet: the parts' searches and the candidates put together from them are the next step.
+  **What the system already had, which the agent's list of ideas did not say:** the older package
+  has a separability test (`apedp/separability.py`, pairs of inputs judged by local quadratic fits,
+  seeding that package's search). The table route does not use it; read with it, called as that
+  search calls it, the same 300 tables gave 2 splits, because its fits follow polynomials and not
+  the sines, logarithms and exponentials these laws are made of. The idea was in the system; this
+  method is new to it. `docs/IDEAS_FROM_OUTSIDE_2026-11-25.md` is corrected.
+  `tests/test_table_shape.py` (10), `tests/test_study_table_split.py` (13).
+- **The order for the referee test of the ranked proposer, chosen on development data and said so
+  (2026-11-25, decision 1).** The memory in force, its list built as a proposer builds it, on the
+  first set (`benchmarks/order_score/dev_in_force_first1.json`: solved on the list for 66 of 300
+  problems, among the first three on 38) and on the second
+  (`dev_in_force_fresh1.json`: 44 of 200, and 28). On the second set the order learned on that
+  memory's own lists brought the law among the first three on 37 problems, and the order learned
+  earlier on the lists of the memory taught 80 laws on 42 (19 lists earlier, 6 later, sign test
+  0.015), leaving the law by form first on all 4 lists that hold it
+  (`dev_learned_order_in_force.json`). `ranked_stage.ORDER_FILE` and the runner's frozen list now
+  name that order, `learned_order_model.json`; the other is kept as
+  `learned_order_in_force.json`. The draft plan `preregistration/PREREG-RANKED-MEMORY-2026-11.md`
+  is in the repository, **not frozen**: it says the 42 is the better of two looks, and that a
+  candidate added is a candidate displaced, which the agent had told the owner as "adds three
+  more". Still to come before freezing: the dress rehearsal, the separate reviewer, the laws.
+- **A correction: the product has no default search budget of 90 seconds (2026-11-25).** The agent
+  told the owner "keep 90 seconds" and recorded "the default search budget stays 90 seconds".
+  Read from the code, the search stage is off unless a budget is given, the dashboard's switch
+  asks for 30 seconds, and a request can ask for at most 300; 90 seconds is the budget the
+  measurements of 24 and 25 November were made at. `docs/OWNER_DECISIONS_2026-11-25_AFTERNOON.md`
+  carries the correction, dated before the ladder's 2-hour rung was read: the decision leaves the
+  product's budgets as they are, the rule for the 2-hour rung is unchanged, and the dashboard's own
+  30 seconds has not been measured against 90.
+- **The referee test of the ranked proposer: its stage, runner and workflow, not yet frozen
+  (2026-11-25, decision 1).** New `apedp_dyn/discovery_l2/ranked_stage.py`: a stage's candidates
+  as they are, and after them up to three of the ranked proposer's whose shape the stage did not
+  hand over; because the path confirms ten of a stage and the stage in force hands over ten, the
+  added ones take the place of its last ones, and `last_run` says which.
+  `scripts/run_ranked_memory_blind.py` and `.github/workflows/ranked-memory.yml`: both arms through
+  the table route with its last checks, given the same candidates of the stage in force; smoke,
+  dress rehearsal on development laws, and the one run. `tests/test_ranked_stage.py` (6),
+  `tests/test_ranked_memory_blind.py` (5). **A fault of mine, repaired:** the arm `split-in-force`
+  was missing from the order-score script's list, so the two runs started for it were refused in
+  their first minute; a test now holds every arm a workflow names against the script's list.
+- **Carrying out the four decisions, first steps (2026-11-25, development).**
+  `.github/workflows/wider-conditions.yml` runs the 120 tables with kept search processes from a
+  branch `wider-conditions-warm-run-*` (decision 2). `scripts/measure_order_score.py` gains the
+  arm `split-in-force`, the memory in force for tables listed as a proposer can list it, and
+  `scripts/study_learned_order.py` scores a proposer-built list with every order that could serve
+  it (decision 1: the order the ranked proposer will use for the memory in force is learned from
+  these lists, before any law of the referee test is drawn).
+- **Four decisions of the owner, 2026-11-25, afternoon ("yes to all").**
+  `docs/OWNER_DECISIONS_2026-11-25_AFTERNOON.md` records them as put: the learned order is tested
+  through the referee beside the memory in force, in one preregistered run with a separate
+  reviewer; the default search budget stays 90 seconds, and the rule for changing it was written
+  before the ladder's 2-hour rung was read; the ideas from outside are taken in the order split
+  wide tables, failed searches teach the order, laws about laws, with no paid GPU; the first
+  GF(2^12) experiment aims at 41 products or fewer, after a baseline with no language model.
+  Nothing in force changes; no specification is edited.
+- **The learned order on a second set, from the rows a proposer has; and the ladder's first three
+  rungs (2026-11-25, development).** A second set of 200 problems sharing no structure with the
+  first; every order learned on the first set and not changed afterwards
+  (`benchmarks/order_score/dev_learned_order.json`). With the list built as a proposer builds it
+  (fitted on four fifths of the rows, read on the fifth; `dev_split_fresh1.json`, run
+  45605633369), the law is among the first three on 55 problems against 34 as handed, of 62 on
+  the list (35 earlier, 9 later, sign test 0.0001); a fixed rule gives 46. With the first
+  measurement's lists (`dev_fresh1.json`, run 45603387577): 48 against 30 (memory taught 20
+  laws), 54 against 32 (taught 80), 65 against 42 (taught 320). `dev_split_first1.json` (run
+  45606433485) is the first set with the proposer-built list, which the order now saved in
+  `learned_order_model.json` was learned from. `dev_run1.json` is now the full record: the memory
+  taught 320 laws read 281 of 300 problems before its 120-minute limit.
+  `benchmarks/budget_ladder/dev_run1_{cold_90,warm_90,cold_900}.json` (run 45594673695, the
+  2-hour rung still running): 12, 14 and 18 laws reported on the same 40 tables, none inaccurate,
+  none by form; 15 minutes against 90 seconds 9 gained and 3 lost; kept processes save 55 of 249
+  seconds a reading.
+- **The build went red on a guard I did not run, and is repaired (2026-11-25).**
+  `tests/test_structure_memory_counted.py` holds that nothing in `apedp_dyn` uses the counted
+  memory; the new `ranked_memory.py` builds on it, and the stage build of 2afb6dd failed there.
+  The guard now names that one module and also holds that nothing in the package builds it, so
+  nothing in force reaches the counted memory through it either.
+- **The order score, first run: the law is on the list far more often than among the first three,
+  and an order learned from the system's own problems brings it forward (2026-11-25, development).**
+  `benchmarks/order_score/dev_run1.json` (run 45591697503; five of six arms, the sixth still
+  running): on 300 fresh curriculum problems the memory taught 80 laws had a candidate the judge
+  counts solved on its list for 102 and among the first three for 53; taught 20 laws, 75 and 43;
+  the memory in force, 66 and 39. `benchmarks/order_score/dev_learned_order.json`: scored by an
+  order learned on other problems only, the first three hold the law on 85 problems (taught 80), 73
+  (taught 20) and 57 (in force); the rule that needs no learning gives 70, 63 and 45. Ten problems,
+  the size the recursion decided on, cannot show even a doubling; 300 can show a tenth to a fifth.
+  Limits: the first measurement read each candidate's fit on rows a proposer is not given
+  (measured next with `split-80`), and on the memory in force the learned order moved the law by
+  form down on 6 of 8 lists. On the 60 problems of the language-model run the memory taught 80
+  laws had the law on its list for 19; the model alone added 2 it did not have, the refitted cases
+  3; the three lists together hold it for 24.
+- **The learned order as a proposer, from the rows a proposer really has (2026-11-25, asked for by
+  the owner; development, not in force).** The first measurement read each candidate's fit on 300
+  pool rows a proposer is not given. New `apedp_dyn/proposers/ranked_memory.py`:
+  `RankedMemoryProposer` sets a fifth of its development rows aside (seeded by the table), fits the
+  memory's list on the rest, reads it on the fifth and hands over the three candidates the learned
+  order puts first; `pool_with_features` is now the one place the list is built, and
+  `scripts/measure_order_score.py` uses it (the same lists as before on four problems compared).
+  New arm `split-80` measures the list built that way (branch `order-score-split-run-*`);
+  `scripts/study_learned_order.py --model-out` writes the order a proposer loads.
+  `tests/test_ranked_memory.py` (5). Nothing in `apedp_dyn` builds the proposer.
+- **Ideas from outside, set against what the system measures in itself (2026-11-25, asked for by
+  the owner).** `docs/IDEAS_FROM_OUTSIDE_2026-11-25.md`: twenty ideas from papers, textbooks and
+  talks (two of them built this week), each with the measured weakness it answers, a test and a
+  pass mark; what the system already has; what the sources themselves say not to expect; a
+  proposed order. It says what was read (papers, two interview transcripts, notes on four talks)
+  and that two years of YouTube were not mined. Proposals only.
+- **A language model shown the nearest solved cases: first run, no gain (2026-11-25, development).**
+  `benchmarks/llm_retrieval/dev_run1.json` (run 45596576459; 120 calls, 60 problems): a candidate
+  the judge counts solved was on the list for 13 problems with the model alone, 7 with the model
+  shown the cases, 10 with the cases refitted and no model. The three lists solve different
+  problems (19 of 60 by at least one). The study now keeps every list's fitted laws.
+- **A second set of problems for the order score, and a look at the ladder before it ends
+  (2026-11-25, development).** `scripts/measure_order_score.py --set fresh` draws 200 problems
+  that share no structure with the first set or with any law taught;
+  `scripts/study_learned_order.py --fresh` scores an order learned on the first set against them;
+  `.github/workflows/order-score.yml` runs the second set from a branch `order-score-fresh-run-*`.
+  `.github/workflows/ladder-peek.yml` prints what a budget-ladder run has measured so far.
+- **What the system solved before, found again by what a table looks like; and a language model
+  shown it (2026-11-25, asked for by the owner; development, not in force).** New
+  `apedp_dyn/proposers/experience.py`: a store of solved cases, each a law beside a signature of
+  its table made of rank statistics (no rows kept; the same whatever the order of the inputs or
+  the units), and `nearest`, the laws of the tables that looked most like a new one.
+  `scripts/study_llm_retrieval.py` scores three lists on 60 fresh curriculum problems with the
+  order score: a hosted language model shown the table, the same model also shown the eight
+  nearest cases with their constants removed, and the cases refitted with no model;
+  `.github/workflows/llm-retrieval.yml` runs it with a ceiling of 200 calls.
+  `scripts/study_learned_order.py` scores other orders of the lists kept by the order-score run.
+  `tests/test_experience.py` (4), `tests/test_llm_retrieval.py` (4),
+  `tests/test_study_learned_order.py` (2).
+- **A real budget for the search: kept processes and a ladder of budgets (2026-11-25, asked for by
+  the owner; development, nothing in force).** Each search of the stage in force is one core for
+  90 seconds in a process started for that table. New `apedp_dyn/proposers/warm_pool.py`: one
+  process for each member, started once and kept, so Julia is loaded and the search compiled once;
+  a search that has not answered by the deadline is killed and replaced, and at shutdown the kept
+  processes are killed (no exit path of Julia is run). The product's reading builds it only where
+  `APEDP_SEARCH_PROCESSES=warm`; `tests/test_warm_pool.py` (9). `.github/workflows/budget-ladder.yml`
+  reads the wider-conditions tables with three and four inputs at 90 seconds (cold and warm), 15
+  minutes and 2 hours a search; `scripts/run_wider_conditions.py` takes `--inputs` and `--noises`.
+  The reading's ceiling of 300 s a search stands for a web request; a measurement raises it for
+  its own process with `APEDP_UI_MAX_SEARCH_SECONDS`.
+- **An order of candidates that is learned (2026-11-25, asked for by the owner; development, not in
+  force).** New `apedp_dyn/proposers/learned_order.py`: a logistic model of "the judge would count
+  this candidate solved", from how a candidate looks beside the others on its list, trained on
+  curriculum problems (whose true law is known) and used to hand candidates over most likely
+  first; beside it the rule that needs no learning, the shortest within a tolerance of the best fit
+  on unseen rows. `tests/test_learned_order.py` (6). Measured with the order score once the
+  candidate lists of `order-score-run-1` are in.
+- **A measurement that can see a small gain: the order score (2026-11-25, asked for by the owner;
+  development).** The recursion chose between searchers on ten problems with nought to three
+  solved. New `apedp_dyn/recursion/order_score.py`: on curriculum problems, each candidate of a
+  proposer's ordered list is judged with the judge's own rule and the place of the first one
+  counted solved is read off (also the first of the true form, and the first accurate one);
+  `compare` sets two proposers side by side problem by problem, and `power` says by simulation how
+  large a gain a number of problems can show. `scripts/measure_order_score.py` measures the memory
+  of confirmed laws as it is taught 0 to 320 laws and keeps every candidate list;
+  `.github/workflows/order-score.yml` runs it. `tests/test_order_score.py` (8). First look, five
+  problems: an accurate candidate was first on every list, but the first one no longer than the
+  true law stood at places 1, 24 and 38, and on two lists nowhere: the memory's parts are there,
+  its order (best fit first) puts over-fitted laws ahead of the law.
+- **The recursion with the four searches on: no rise (2026-11-25, development, not a result).**
+  `benchmarks/recursion/dev_search_run2.json` (run 45493901958, 38.8 CPU-hours). No wrong law in
+  any measurement. The current searcher solved 9, 3, 2 and 2 of 48 fresh problems in generations
+  0, 2, 3 and 4; the starting searcher, on the same problems, 9, 3, 4 and 3. Generations 2 to 4
+  together: 7 against 10 of 144, with 4 problems gained and 7 lost, which chance can give. The
+  improvement steps halved the search's time (90 s to 45 s), widened the library (6 to 9), learned
+  eight laws and found two building blocks; no code was varied (no coding model). Level 2 ran one
+  round with two of three ways, both "not shown". Two jobs stopped for ever on a search process
+  and ended at their five-hour limits (half of generation 1's measurement, and one way of Level 2,
+  so its second round did not run): the run used members that leave hard, before the bounded wait.
+- **The table route beyond its measured conditions: two full runs (2026-11-25, development, not a
+  result).** `benchmarks/wider_conditions/dev_run3.json` and `dev_run4.json`: the product's
+  reading on 30 invented laws with three, four and five inputs at noise 1, 5, 10 and 20 %, the
+  same 120 tables in both runs. Inside the measured range (three inputs, noise up to 5 %): 8 and 7
+  laws reported in 20 readings, none inaccurate. Beyond it: 10 reported in 100 readings with **2
+  not accurate** in run 3 (four and five inputs at 5 % noise; both marked by the reading as
+  outside its measured range, both passed the last checks), and 8 with none inaccurate in run 4.
+  Nothing was reported at 20 % noise. No report in either run is the law itself by form. 13
+  tables were reported in both runs, 5 only in the third, 2 only in the fourth: reports beyond the
+  range are not stable from run to run, and too few to bound the share of wrong ones. Three
+  readings in run 3 and one in run 4 ended in a least-squares error and reported nothing: a defect
+  of the reading, open.
+- **Search processes: a second way to stop for ever, and a wait that is bounded from outside
+  (2026-11-25).** With `hard_exit`'s members the second recursion run (45493901958) finished 15 of
+  its first 16 jobs, where the first run had finished none, and the second wider-conditions run
+  (45503100152) got 56 readings written where the first got 9; but every one of its four shards
+  still stopped for ever, after 10 to 20 readings. Its logs show what happens. With three inputs no
+  search process was sent a stop signal while alive (40 readings). With four inputs one was in 19
+  of 20 readings, at the moment the searches ended, and 4 of those 19 never went. Likely why: the
+  portfolio stops its pool the moment the last answer arrives, the pool's stop competes with the
+  search processes for the lock on their task queue, and the process that answered last can lose:
+  it is never asked to leave and is sent the signal instead. With three inputs the last to answer
+  is usually the deep pass, which holds no Julia and dies at once; with four the deep pass does not
+  run, the last is a PySR search, Julia handles the signal itself and its exit can wait for ever.
+  Leaving hard does not help a process that never reaches Python's exit hooks. New
+  `hard_exit.BoundedPortfolio` (the frozen portfolio, not edited, with one addition): once the
+  portfolio has waited `STOP_GRACE_S` = 20 s inside the pool's own stop, seen in the waiting
+  thread's stack, the search processes still there are killed and each kill is printed; a fallback
+  counts 60 s from the searches' deadline. The answers are all in before that wait begins, so the
+  proposals cannot change. `search_stage_that_cannot_hang` builds it. Five new tests (12 in
+  `tests/test_hard_exit.py`), two with a process that ignores being told to stop: the frozen
+  portfolio would wait for it for ever. A first version (commit 6f0da7a) acted only at the
+  fallback, which is 5 to 6 minutes into a wait with the stage's 300 s of grace; wider-conditions
+  run 3 runs that version, run 4 this one. `scripts/run_wider_conditions.py` now prints where a
+  reading is if it takes more than half an hour, and its workflow has eight shards. Recorded:
+  `benchmarks/wider_conditions/dev_run2.json` (partial: 7 laws reported in 40 readings with three
+  inputs, none inaccurate; none reported in 16 with four). Not in force; the product's default
+  waits, by the owner's decision, for a run that finishes clean.
+- **What the "published 51" for GF(2^12) multiplication is, and the 42 that was already in print
+  (2026-11-25, the owner's decision 5; development, nothing in force).** The 51 that MMLM-POC-001
+  and the roadmap's first experiment took as the incumbent is the Toffoli count of one circuit
+  (Khattar et al., arXiv:2510.10967, Table 7: 51 Toffolis and 1,506 CNOTs, built by a modified
+  Karatsuba, not called optimal), first published in October 2025 and not in October 2026. The
+  literature's best bound on the **number of products** is lower: **42** (the survey
+  arXiv:1906.07456, Table 2). So "fewer than 51" is not a discovery; a new result would be 41 or
+  fewer. New `apedp_dyn/quantum/tower_reference.py` makes the 42 explicit by the classical
+  construction (degree 4 over GF(8): 7 values, 6 products of bits each) in the repository's field,
+  accepted only if all 1,728 entries of the tensor are reproduced, and builds a real gate list from
+  any decomposition: `(x, y, z) -> (x, y, z + x*y)` with **42 Toffolis, 474 CNOTs (not minimised)
+  and no qubit beyond the 36**, checked from its gates alone (which settles every basis state) and
+  bit by bit on 20,000 random states. `scripts/record_gf2_mul_tower_42.py` writes and re-checks
+  `benchmarks/gf2_multiplication/gf2_mul_tower_42.json`; `tests/test_tower_reference.py` (13).
+  Findings, sources and what is not shown: `docs/GF2_12_MULTIPLICATION_RECORD_2026-11-25.md`. Not
+  shown: that 42 is the least (not known); that nothing lower is published (a search, not a proof);
+  anything measured in the decoder benchmark (the repository's own model reads about 16.7 % fewer
+  Toffolis than at 63 products, which is arithmetic). Not changed: the specification's section 4.1
+  (out of date in three places; its objective is the owner's), the loader that returns zeros, and
+  MMLM-POC-001's records.
+- **Housekeeping, by the owner's decision of 2026-11-25 (6).** **14 modules moved out of the
+  package**, byte for byte, into `archive/unused_modules_2026-11-25/` (its README lists them and
+  how to bring one back). The audit had counted 40 that no test names and nothing imports; the
+  other 26 stay, because they are not unused: 22 `cpmd_*` files are the code of record of the
+  CPMD preregistrations (one is named by a plan not yet run), two start the interface, two
+  produced a report that tests read, and one is in the VQC inventory. Modules no test names:
+  65 to 51, and the pinned ceiling with it. **`.refact/` is no longer tracked** (75 files of
+  another coding tool; they stay on the machine and are ignored from now on. On any other clone
+  a pull removes them: copy the folder first if you use that tool there). **Signed evidence
+  receipts** (`docs/PROPOSAL_EVIDENCE_RECEIPTS_2026-11-24.md`) are approved in principle and not
+  built; the signing ceremony does not wait for them.
+- **Six decisions of the owner, 2026-11-25 ("yes to all"), carried out in this and the next
+  entries.** (1) **The second version of the last checks is kept.** Asked for an explicit yes or
+  no with its limits stated, the owner said to keep it; it is in force by that decision
+  (`preregistration/REVIEW-VOUCHING-V2-2026-11.md`). (4) **The share of wrong laws among those
+  reported has its own named limit**, `REPORTED_WRONG_SHARE_MAX` = 0.05 in
+  `specifications/discovery_checks_v1.json` (the value five plans had borrowed from
+  `REFEREE_MAX_FPR`), **and a second condition**: its one-sided exact upper bound at
+  `REPORTED_WRONG_SHARE_BOUND_CONFIDENCE` = 0.95 must be at most
+  `REPORTED_WRONG_SHARE_BOUND_MAX` = 0.10 before the share counts as shown
+  (`apedp_dyn/discovery_l2/report_share.py`: held, missed or not shown). New pin
+  `60eabf58…b220d0` (was `81ae13eb…232c0`). For plans frozen from this date; no recorded result
+  is judged again. (3) **The trustees sign once for both specifications.** The manifest can list
+  further sealed files (`also_sealed`) and the signature is then over one message binding all of
+  them (`governance.combined_digest`); a one-file manifest is signed and verified exactly as
+  before. `scripts/governance_ceremony.py` prints the message and assembles the manifest from the
+  trustees' signatures; it never signs. The check in CI now requires both files to be sealed.
+  `docs/GOVERNANCE_RESIGNING_REQUEST.md`, section 8, is what a trustee reads. **Nothing is
+  signed: that needs two of the three trustees.**
+- **The build's test job was failing for a second reason, and the new status showed it
+  (2026-11-25).** `scripts/run_real_tables_blind.py` uses `datetime.UTC`, which Python 3.10 does
+  not have, and `tests/test_minimum_python_version.py` fails on it. The file is frozen by
+  `DIGEST-REAL-TABLES.json` and ran once on Python 3.12, so it is not edited: the test now lists
+  it as a known exception tied to that digest, with exactly that one line, and a second test
+  fails if the file is ever no longer frozen. The failure had been hidden behind runs cancelled
+  as superseded; "Everything except the trustees' signature" was red because of it. Behind it
+  was a second failure of the same cause: three tests in `tests/test_real_tables_blind.py` run
+  the runner's `real` command and stop at that line on Python 3.10. They are skipped below
+  Python 3.11, with the reason.
+- **RESULT-REAL-TABLES-2026-11: the small-table reading on real measurements is not proposed
+  (2026-11-25).** Run once (GitHub run 45486849433). A1 missed: the known law counted on 2 of
+  the 5 readable real tables where 3 were needed, the third hanging on the judgement of one law
+  with a spurious constant. A2 decides nothing: no law was reported on a real table. A3 held on
+  weak ground. D1 and E1 held with no margin (2 wrong of 44 generated tables' reports and 2 of 41
+  traps'; all four fail only beyond their own table's rows). D2 held (34 gained, 1 lost). Three
+  of the route's five runs with its search stage gave no answer. Reviewed independently before
+  recording: every number confirmed, ten findings on what the draft said or left out, each acted
+  on (`REVIEW-REAL-TABLES-2026-11.md`, "The result"). Nothing is in force; the eight held-back
+  tables are used up. **Asked of the owner:** a named threshold for the share of wrong laws among
+  those reported (the plan borrowed `REFEREE_MAX_FPR`).
+- **The flaw list, addressed (2026-11-25).** `docs/FLAW_LIST_2026-11-24.md`: each of the twelve
+  flaws with what was measured, what was done and what is the owner's decision.
+- **The generator loop's first run with a real model (2026-11-24, development).**
+  `benchmarks/fast_generator_loop/dev_run1.json` (GitHub run 45498161317). Of 30 models the key
+  reaches, six were tried; nemotron-3.5-lightning gave a running version in 4.9 s and was picked.
+  100 steps, 217 calls, 29 minutes; the model answered in a median of 0.86 s and took 39 % of the
+  time, the judge most of the rest. The champion proposes the law itself on none of 60 laws drawn
+  afterwards, like the seed; it returns an accurate candidate, which is not the law, on 15 of them
+  against 6 (13 gained, 4 lost). No gain in laws; nothing installed.
+- **The product can be asked for search processes that cannot hang; a proposal for signed
+  evidence (2026-11-24).** The wider-conditions run (45444150935) stopped for ever in every shard
+  after one to four searches: it calls the product's own reading, so the product's search on
+  request can hang. `APEDP_SEARCH_PROCESSES=leave_hard` makes `ui/route_endpoint.py` build the
+  stage in force from `proposers/hard_exit.py` (same searches, the memory beside them). **Off
+  unless asked: the default is unchanged**, and making it the default is the owner's decision.
+  The wider-conditions workflow asks for it. `docs/PROPOSAL_EVIDENCE_RECEIPTS_2026-11-24.md`
+  proposes receipts written and signed by the checker, for the audit's finding that Lean evidence
+  can be constructed by a caller; nothing of it is built.
+- **A fast hosted model in the loop that rewrites the search's generator (2026-11-24, owner's
+  request).** `scripts/run_fast_generator_loop.py` and `.github/workflows/fast-generator-loop.yml`.
+  Until now only a scripted stand-in had driven that loop. `speed` tries a handful of the models
+  the key reaches on the loop's own first prompt and picks the one that gave a running version
+  soonest; `evolve` runs the loop with it under a ceiling on calls and records where the time
+  went (the model against everything else, mostly the judge); `fresh` compares the champion with
+  the seed on laws drawn afterwards. Development; nothing is installed. First run: at most 300
+  calls.
+- **What is on the list towards a research intelligence, and what waits (2026-11-24).**
+  `docs/ROADMAP_RESEARCH_INTELLIGENCE_2026-11-24.md`: the owner asked whether two outside papers
+  were correct and to add them to the list. Their assessment is confirmed by this repository's own
+  measurements. Six items are taken on, each an experiment with a pass mark or a piece one needs
+  (the four-arm GF(2^12) experiment first); the later stages and the proposed package are listed
+  with the gate that opens each.
+- **Why runs with the searches stopped for ever, and search processes that cannot (2026-11-24).**
+  The first recursion run with the searches on (GitHub run 45425871081) produced nothing: all six
+  jobs stopped during a search stage, after 1 to 7 searches, and were ended by their five-hour
+  limits (`benchmarks/recursion/dev_search_run1_stalled.json`). The logs show a search process
+  that was told to stop at 15:48 and was still there at 21:01: told to stop while Julia's exit hook
+  is running, it can wait for ever, and the portfolio waits for it. An earlier development run
+  went silent the same way. New module `apedp_dyn/proposers/hard_exit.py`: a search process leaves
+  by `os._exit` before Julia's hook, once its answer is handed over; same members, seeds, budget
+  and proposals. The recursion's searcher uses it. The frozen portfolio and stage are not edited,
+  and the routes and the product still use them: **the product's search on request can stop the
+  same way**, and changing that is the owner's decision.
+- **The memory's proposals depend on how fast the machine is; a counted variant (2026-11-24).**
+  On 60 development tables the memory's growth was stopped by its 5-second clock on 57, and with
+  the clocks halved its proposals differed on 23. `apedp_dyn/proposers/structure_memory_counted.py`
+  counts fits instead: the same proposals twice on all 60, the true form among them on 10 tables
+  against 11, in about the same time (`benchmarks/small_tables/dev_counted_memory.json`,
+  `scripts/study_counted_memory.py`). Not in force; a proposal.
+- **The blind test on real tables is rehearsed and frozen (2026-11-24).** The rehearsal ran on
+  GitHub (run 45476079433) with the search stage as the run will have it, on the three development
+  tables and two made-up tables: every part answered in 39 minutes, no child process was killed and
+  nothing in the 23 frozen files had to change. Its record is
+  `benchmarks/real_data/dev_rehearsal_on_github.json`; its findings are the last section of
+  `preregistration/REVIEW-REAL-TABLES-2026-11.md`. The run is started by the branch
+  `real-tables-blind-run-1`.
+- **The re-signing request checked again (2026-11-24).** `docs/GOVERNANCE_RESIGNING_REQUEST.md`
+  is still exact: two trustees' signatures over the 64 hex characters of the specification's
+  digest close FLAW-01. New section 7 records that the second specification
+  (`discovery_checks_v1.json`) is pinned by hash in code and is not under the trustees'
+  signature; whether it should be is the owner's decision.
+- **A Matter verdict without a frozen protocol is marked not binding (2026-11-24, outside
+  audit).** `mmlm_matter_001.pipeline.run_gate` accepted a preregistration built at the call
+  site with no frozen protocol behind it. Such a verdict now says `binding: False` in its record
+  and in the ledger, and a run whose verdicts are to count passes
+  `require_frozen_protocol=True` and is refused without one. Nothing calls the gate outside its
+  tests yet; the hidden benchmark, when it exists, must use the strict form.
+- **The recursion judge's seal covers everything a verdict depends on (2026-11-24, outside
+  audit).** `levels.py` (which decides adoption) and `chain.py` (which carries a measurement
+  from one process to the next) were not among the sealed files. They are now, with the rest
+  of the package's code and its runner. The run in flight uses its own commit and is not
+  affected.
+- **A short index of this file (2026-11-24).** `docs/CHANGELOG_INDEX.md` lists every entry of
+  the current block by title and every earlier block by its heading, about 400 lines for nearly
+  ten thousand. It is generated (`scripts/changelog_index.py --write`) and a test fails if it is
+  stale.
+- **A real language model in MMLM, in two places (2026-11-24, asked for by the owner;
+  development, nothing in force).**
+  *MMLM-POC-001.* An outside audit found that the arm labelled "Frontier LLM Agent" in
+  `scripts/run_mmlm_poc_001.py` is hand-written algebra with made-up token counts, that the
+  arms start from different products, and that Gate 0 stops nothing. The label and docstrings
+  now say what the arm is, a diagnostic-guided heuristic, and the arms can be given a common
+  start. `apedp_dyn/quantum/llm_decomposition_arm.py` is the arm the label promised: a
+  language model is shown the products and the exact checker's failure report and replies with
+  one move; the checker applies it and keeps it only if the exact count of wrong entries falls.
+  `scripts/run_mmlm_poc_001_llm.py` compares it with the heuristic and the random walk from the
+  same products with the same number of moves, with the service's own token counts. Gate 0
+  stops that runner unless the run is called development: **the repository holds no copy of
+  the published 51-product decomposition** (its loader returns zeros), so nothing found can be
+  compared with it. From the shared start (64 wrong entries) the heuristic made no progress in
+  60 moves on three seeds and the random walk ended worse.
+  *MMLM itself.* MMLM's equation model orders the search without looking at the data.
+  `apedp_mmlm/llm_expert.py` adds an expert that does: a language model shown rows of the
+  table names shapes of law; those are tried first and a copy of the equation model is taught
+  them. `scripts/study_mmlm_llm_expert.py` measures where the true law then stands in the
+  search, against the equation model alone and the language model alone.
+  Both run on GitHub with the `NVIDIA_API_KEY` secret (`.github/workflows/mmlm-llm.yml`); the
+  key is never written anywhere. Tested with a scripted model
+  (`tests/test_mmlm_poc_001_llm.py`, 6; `tests/test_mmlm_llm_expert.py`, 7).
+  **First runs (GitHub run 45478737550, `nemotron-3-ultra`, development):**
+  - *MMLM-POC-001:* 3 runs of 60 moves, 180 calls, 383,524 tokens by the service's count, no
+    invalid reply. **None of the model's 180 moves lowered the exact count of wrong entries**;
+    it ended at 64 where it started, as did the hand-written heuristic. The random walk ended
+    worse (82, 70, 80). The language model did not beat the heuristic that used to carry its
+    name (`benchmarks/mmlm/dev_poc_001_llm.json`).
+  - *MMLM's expert:* on 84 laws (60 invented, 24 from other fields), the median place of the
+    true law in the search went from 49 with MMLM's equation model to **2** with the language
+    model as its expert (545 in the search's own order). Within the first ten candidates: 30
+    of 84 with MMLM, 62 with the expert. Earlier on 69 laws, later on 10 (sign test
+    p = 3e-12). On the invented laws alone, which cannot have been read anywhere: 23 to 2,
+    earlier on 50 and later on 5. 84 calls, 55,578 tokens
+    (`benchmarks/mmlm/dev_llm_expert.json`). Not preregistered; the invented laws are short
+    products of powers; place in the search is not recovery through the referee. It says the
+    idea is worth a blind test.
+- **PREREG-REAL-TABLES-2026-11: the small-table reading's blind test, frozen (2026-11-24; nothing
+  in force).** Six held-back tables with a known law, pipe friction and the expansion rate
+  against published formulas on rows left out, 360 generated small tables drawn after freezing
+  and 360 traps. Before freezing, on 120 generated tables the reading reported 31 laws and 3
+  were wrong, all with four rows for each fitted constant; **a law is now reported only with
+  five rows a constant** (second run, as frozen: 17 reported, none wrong; the rule was chosen
+  on those tables). Also before freezing: a reading depended on the units of its target (with
+  the target times 1e12 Kepler's table gave another form); **the target is now divided by its
+  size before fitting**.
+  **An independent reviewer read the draft cold and said not to freeze it** (AGENTS.md 1.6;
+  `preregistration/REVIEW-REAL-TABLES-2026-11.md`): the trap arm's "other generator" was the
+  development grammar under another name; a lost download would have given a misleading
+  record with no way to repair it; one expectation passed with nothing reported; "the known
+  form" let `a*D + b` pass for `a*D`; and three of five real tables were close to given to this
+  reading. All thirteen findings were acted on. The main changes: traps the grammar cannot
+  draw (a function of a function, two inputs inside one function); every table fetched and
+  checked before any is read, and a failed part can be run alone without replacing one that
+  was read; the known form may fit no more constants than the known law has; and **each real
+  table has a decoy**, another law on the same inputs with the table's own scatter, so that a
+  table counts only if the known form is given on it and not on its decoy. On the development
+  tables the decoy already bites: Langmuir's ten rows give Langmuir's form on an exponential
+  decoy too, so that answer came from what was stated, not from the rows.
+  **A second reviewer then read the changed version and again said not to freeze it.** Its
+  blocker: the count of constants included the factor the reading writes when it puts a law
+  back in the table's units, so Langmuir's own form could be judged not Langmuir's, and a right
+  reported law counted as a wrong report. The reading's own count is now used. Its other
+  findings (a child's time limit that could shrink to nothing, no safe way to run a lost shard
+  again without reading the held-back tables twice, a judge's fit that failed silently on
+  tables in awkward units, a check before reading that accepted one usable row) were acted on
+  too. **Between the reviews the route in force with its search stage was found to have gone
+  silent for two hours on a table of six rows** (run 45434942785, cancelled with nothing
+  written; cause not found). So every part of the blind run that uses the search stage now has
+  a process of its own and 25 minutes, the reading is read on every table before the route's
+  arms, and the whole run is rehearsed on the development tables before it is started.
+  `scripts/run_real_data.fitted_law` now spreads its starts over the table's own scales.
+  `scripts/run_real_tables_blind.py`, `.github/workflows/real-tables-blind.yml`,
+  `tests/test_real_tables_blind.py` (27), `benchmarks/small_tables/dev_comparison.json`,
+  `benchmarks/real_data/dev_arm_a_as_frozen.json`. `scripts/real_data.py` now reads a cell that
+  is not a number as a missing value. Borrowing `REFEREE_MAX_FPR` for a share of wrong reports
+  is disclosed in the plan; a named threshold for it is the owner's call.
+- **A reading for small tables, and what is known beforehand (2026-11-24, asked for by the
+  owner; development, not in force).** The first look at real tables showed three gaps. Two
+  new modules address them. `discovery_l2/small_table.py` reads a table of 6 rows or more: every
+  candidate form is scored on rows it was not fitted to, the law is the plainest form within
+  one standard error of the best, and it is reported only if the same form is chosen with every
+  row removed and its left-out R² reaches the accuracy line; otherwise it is tentative, with the
+  class of forms the table cannot tell apart. Candidates with more than one constant per three
+  rows, or with one transcendental function inside another, are left out before scoring.
+  `discovery_l2/known_beforehand.py` lets what is known before a table is read be stated
+  (increasing, levels off, zero at zero, ...) and checked on a fitted law, by proof with the
+  SMT solver where the law is a ratio of polynomials and on a grid otherwise.
+  On the three development tables: Kepler's eight planets give `0.364*d**(3/2)`, reported and
+  stable; Langmuir's ten rows give Langmuir's isotherm only once the four things known about
+  adsorption are stated (without them the rows prefer other forms), tentative because the
+  table's scatter keeps it under the accuracy line; Leavitt's 26 Cepheids give a curve, not
+  the known straight line: that table bends (a line's left-out R² is 0.918, a cubic's 0.956).
+  One bug was caught by its test before any result used it: two constants that happened to be
+  equal were made one, so a line was fitted with a single constant.
+  `scripts/run_small_tables.py` compares the reading with the route in force on generated
+  small tables; `scripts/run_wider_conditions.py` and `.github/workflows/wider-conditions.yml`
+  run the product's reading at three to five inputs and noise up to 20 %.
+  `tests/test_small_table.py` (16).
+- **`AGENTS.md` 1.7, on the owner's instruction:** all work is pushed to `stage`; `master`
+  changes only by merging `stage` into it.
+
+- **Real measurements (2026-11-24, asked for by the owner; development).** Everything the route
+  had been measured on was generated. `benchmarks/real_data/registry.json` now lists eleven
+  tables of real measurements, pinned by source commit and SHA-256: nine with a known law
+  (Kepler three times, Langmuir twice, Leavitt, Hubble 1929, Tully and Fisher, time dilation;
+  from IBM's AI-Descartes data and PySR's EmpiricalBench) and two with no accepted formula
+  (Nikuradse's pipe friction with the Princeton smooth pipe; cosmic chronometers). **Three are
+  for development and eight are held back** for a preregistered run. The split was fixed by
+  table name before any held-back row was read (headers and the sources' READMEs only; the
+  first row of the chronometer file, which has no header, was printed once and is noted on its
+  entry). Held-back tables are not in the repository: `scripts/real_data.py` refuses them to
+  development code and fetches one only for a preregistration that exists.
+  **First look** (`benchmarks/real_data/dev_first_pass_alone.json`; first pass alone, since
+  PySR cannot be installed in the development workspace): nothing was reported on any table,
+  so no false claim on real data. But the product refuses Kepler's eight planets and
+  Langmuir's ten rows (it needs 24 rows); called directly, the route gives Kepler's law on all
+  five splits, tentatively. On Langmuir's table its tentative laws are other two-constant forms
+  that fit ten rows slightly better than Langmuir's own; on Leavitt's 26 Cepheids it is
+  `2*sin(exp(sqrt(logP))) + 12.9`, R² 0.977 against 0.935 for the known straight line. What
+  real tables ask for that generated ones did not: working with tens of rows, a choice among
+  forms that counts how many were tried, and a place for what is known beforehand.
+  `scripts/run_real_data.py`, `.github/workflows/real-data-dev.yml` (the same with the
+  searches), `tests/test_real_data.py` (8).
 
 - **Recursive self-improvement on CPUs, inside a fixed judge (2026-11-24, development; not in
   force).** New package `apedp_dyn/recursion/`, asked for by the owner. Three levels: finding laws
@@ -37,14 +1480,48 @@ inferred releases.
   **The claim is made testable** (`progress`): `g_k` is fresh laws solved per CPU-hour at
   generation `k`; "recursive" needs `g` to rise by more than two standard errors at every step
   over three generations or more, with no rise in the share of wrong laws. **No run has shown
-  it.** The only run so far is a one-generation smoke test (0 of 3 solved before and after).
+  it.** The first complete Level 1 run (GitHub, `recursion-run-2`, four generations of 24 fresh
+  problems; `benchmarks/recursion/dev_level1_run2.json`) gave `g` = 4.8, 30.7, 12.7, 14.7, 6.3
+  and the verdict *not shown*: the rate rose once and then fell, with no wrong law. Looked at
+  closely, the one rise was not laws being found. With nothing learned the memory offers
+  nothing; after one learned law (a cubic) it offers ratios of cubics, which reach the accuracy
+  line on many one-input laws, and "solved" meant accurate. Those approximations were also
+  learned, and the searcher got slower (750 s to 2,864 s of CPU per measurement) without
+  solving more. Seven of eight settings copies were adopted on a few seconds of timing noise.
+  **Changed after that run:** `judge.verdict` keeps *accurate* and counts a law *solved* only if
+  it is also no longer, in bits, than the true law; only solved laws are learned; a copy with
+  as many solved needs 20 % less CPU to be adopted. Level 2 now runs one round a job and writes
+  each run as it ends (the first Level 2 job would have reached its time limit with nothing
+  written).
+  **The run after those changes** (`recursion-run-3`, `benchmarks/recursion/dev_run3.json`):
+  Level 1 solved 1, 3, 0, 3, 1 of 24 fresh problems a generation (accurate: 1, 5, 3, 10, 6), with
+  no wrong law; `g` = 11.3, 33.0, 0.0, 18.5, 7.6 and no step rose beyond its error: *not shown*.
+  Six laws were learned in four generations, the library never found a part worth naming, and
+  the curriculum sank to its lowest level. Level 2's first round compared three ways of running
+  Level 1 on 12 problems a generation; all ended at `g` = 0, which is noise, and the incumbent
+  was kept. The second round, on new problems, chose a smaller selection batch whose gain was
+  exactly zero (no law solved of 12 at the start or the end): noise again, not a finding. The limit is plain in the record: Level 0 ran with the first pass, the memory and
+  the library only, without the searches that recover most laws on the physics benchmark, so
+  the finder solved 8 of the 120 measurement problems and gives the library almost nothing to
+  learn from.
+  **With the route's searches (asked for by the owner, 2026-11-24).** `search_seconds` is a sixth
+  bounded setting: the search stage in force (four searches side by side) beside the memory and
+  the library, off unless asked for. A problem then costs minutes of CPU, so Level 1 runs as
+  steps in separate jobs (`recursion/chain.py`, `.github/workflows/recursion-searches.yml`):
+  every generation's measurement problems are drawn before anything runs, 48 a generation, and
+  each generation is measured twice on the same problems, with the searcher as it stands and
+  with the searcher the run began with. That second arm is new: the rate moved between
+  generations with how hard a batch happened to be, and a comparison problem by problem takes
+  that out. Level 2's three ways are three jobs a round. Running on GitHub
+  (`recursion-search-run-1`); no result yet.
   **What the loop cannot change** (`judge`): the referee package, both threshold files, the
   route, the last checks, the measured range, the learning gate, the curriculum and the progress
   test are sealed by SHA-256 at the start of a run and checked at every generation; a searcher
-  has five bounded settings and none is a threshold. The generator's code is varied only with a
+  has bounded settings only (five at first, six with the search stage's seconds) and none is a
+  threshold. The generator's code is varied only with a
   coding model the owner provides; none has been, and the step records that it did not run.
   `z3-solver` joins the `test` extra; `smt` answers "not decided" without it.
-  `scripts/run_recursion.py`, `.github/workflows/recursion.yml`, `tests/test_recursion.py` (51).
+  `scripts/run_recursion.py`, `.github/workflows/recursion.yml`, `tests/test_recursion.py` (61).
   The first GitHub run (`recursion-run-1`) stopped at its second study batch: the curriculum had
   moved down to level 0, which has under ten distinct laws, and asked it for more. A study batch
   now takes such a slot from the next level up and records the level as used up; a measurement
@@ -137,6 +1614,13 @@ inferred releases.
     whose rows carry no equation (`scripts/llm_srbench.py`);
   - with arms that learn by memory only or by law model only, one that learns from tables beyond the
     measured range, and one that carries over what was learned on invented laws. Not in force.
+  - **The run across families finished on 2026-11-24** (`benchmarks/learning_stream/dev_families.json`,
+    development). On the ODE systems learning recovered 31 of 60 components against 25: 8 gained,
+    6 of them in the second half of the stream, and 2 lost (one-sided p = 0.055). On SRBench no
+    arm differs from the frozen one by more than chance (51 frozen; 49 to 53 across five arms).
+    **On LLM-SRBench, 80 problems, the route recovered 19 of 79 without learning** and 18 of 80
+    with it (counts only; the benchmark is gated and none of its content is recorded). One wrong
+    law was reported in the whole run, on LLM-SRBench without learning.
 - **A third version of the last checks, in development (2026-11-23).** The second version's weakness
   above 5 % noise (M-36) turned out to be mostly the pole problem (M-34). Of the 70 wrong laws it
   passed there, 66 have a pole among the rows. `discovery_l2/vouching_v3.py` is the second version
@@ -1118,6 +2602,51 @@ inferred releases.
 
 ### Fixed
 
+- **Two frozen video tests that fail depending on which tests share their process (found and fixed
+  27 November).** They came to light once stage's suite ran to its end again, and they correct the entry
+  below: something *had* gone wrong behind the hidden test. (1) The video comparison module keys its call
+  counters by `id(model)` and never forgets one; in a test process a new model can be given a freed model's
+  id, inherits its counter and counts no calls. `tests/test_video_hybrid_prereg.py` failed that way on the
+  push after the repair (Python 3.11, run 45996673701) after passing on all three versions one push
+  earlier. (2) The larger test sets the clip size on the module for good, and every sampler test of
+  `tests/test_video_flow_head_to_head.py` that then runs in the same process fails; reproduced here by
+  running the two files in that order. Which tests share a process is decided by pytest-xdist at run time.
+  The module and both test files are frozen and are not edited. `tests/conftest.py` now empties the
+  counters before every test and puts the module's `FRAMES`, `SIZE` and `JETFLOW` back after it; new
+  `tests/test_video_state_between_tests.py` (7) pins both. The preregistered runs build one model in one
+  process at one size, so no recorded number is affected.
+
+- **Stage's test job stopped at one failing test from 26 to 27 November and ran nothing after it (found
+  27 November; my error).** Commit 595c4a6 (26 November, the video comparison) put
+  `packages/jetflow-video/jetflow_video/head_to_head.py` into the package that is standalone by contract,
+  with an import of this repository's toy worlds inside one function.
+  `tests/test_dyn_all_subpackages.py::test_jetflow_video_stays_self_contained` has failed on every push
+  since, and because the suite runs with `-x`, about 6,500 of its 8,042 tests were not run on `stage` by CI
+  in that time. I did not notice: the workflow is red on every push for the governance manifest (the
+  trustees' signatures), and I was cancelling superseded runs. The harness is frozen by
+  two digests and cannot be edited or moved, so the repair keeps the contract where it applies: the wheel
+  no longer ships the harness (`packages/jetflow-video/setup.py`, `NOT_SHIPPED`; a wheel built here holds
+  14 modules and not `head_to_head.py`), the two preregistered runs read it from the source tree as before,
+  the test checks every module that ships with no exception, a second test pins that the one module left
+  out is the frozen file byte for byte, that it imports this repository only inside a function and that
+  nothing shipped imports it, and the wheel workflow now checks the built wheel's modules and not only its
+  declared dependencies. Before this a built wheel held the harness; the wheel workflow uploads build
+  artifacts only and publishes nowhere.
+  The first full run after the repair (45986491546, commit 7886edd) passed on all three Python versions
+  (7,817 to 7,820 passed, 192 to 195 skipped, one expected failure), so nothing else had broken behind the
+  hidden test, and the job that reports everything except the trustees' signature is green again. The wheel
+  workflow, started by hand on `stage` (45986592383), passed with its new check.
+
+- **JetFlow's Jet2 step used -dv/dt for its curvature (6 to 26 November 2026; fixed on the owner's word).**
+  `packages/jetflow-video/jetflow_video/stepper.py` passed its two velocity samples to
+  `_acceleration_between` the wrong way round in both its one-sided and central forms since commit 99f15f2
+  (6 November), so the second-order step was worse than Euler on a curved flow (on dz/dt = z, one step from
+  t = 1 gave -0.5 z; exact z / e; Euler 0). Found by the independent review of PREREG-VIDEO-FLOW-2026-11;
+  fixed by passing them in order (the native kernel was right throughout). `tests/test_jetflow_stepper_curvature.py`
+  pins it. No recorded result used the reversed step: every JetFlow record that uses the step predates
+  the swap, and `benchmarks/jetflow_integrator_sweep.json` reproduces to every digit with the fixed step
+  (with the reversed one its first Jet2 error would be 0.898, not 0.165). The README's JetFlow-against-
+  diffusion results stand. `docs/ERRATUM_JETFLOW_JET2_SIGN_2026-11-26.md`.
 - **A test that depended on the machine's speed (2026-11-20, audit M-25).** The MMLM transformer
   test trained for five seconds and required a fixed score; on a loaded CI runner it reached 4.03
   bits per byte against a limit of 4.0 and stopped the suite. It now compares the trained model

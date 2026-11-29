@@ -1,0 +1,77 @@
+{
+ "development": true,
+ "learned_on": {
+  "arm": "split-80",
+  "pools": [
+   "benchmarks/order_score/dev_run1_pools.json.gz",
+   "benchmarks/order_score/dev_split_first1_pools.json.gz"
+  ]
+ },
+ "model": {
+  "features": [
+   "place",
+   "fit_gap",
+   "held_gap",
+   "held_below_best",
+   "law_bits",
+   "bits_above_shortest",
+   "constants",
+   "small_constants",
+   "large_constants",
+   "operations",
+   "steps",
+   "held_minus_train"
+  ],
+  "mean": [
+   0.466718437985356,
+   2.185938093634404,
+   0.024265521615872625,
+   2.2007950416709794,
+   1.6824805857554832,
+   4.936400321721759,
+   5.099179054803638,
+   0.6585311737297537,
+   0.41646327934324384,
+   10.240071000665631,
+   1.24672731306856,
+   -0.024265521615872625
+  ],
+  "offset": -1.1031396472665127,
+  "scale": [
+   0.28934651866769756,
+   3.526429523544652,
+   0.27949067582853293,
+   3.524252799567297,
+   0.610111171574399,
+   3.809891339683853,
+   1.9181537284251802,
+   0.9147703831372619,
+   0.784430593937852,
+   3.9625561396418822,
+   0.8338361481482393,
+   0.27949067582853293
+  ],
+  "strength": 1.0,
+  "trained_on": {
+   "candidates": 4507,
+   "problems": 300,
+   "solved": 355
+  },
+  "weights": [
+   -0.303028771779223,
+   0.4458648368879547,
+   -0.050662878313816585,
+   -1.0069723673236528,
+   -1.5180379010204734,
+   -0.8623603222278935,
+   0.45375587661235783,
+   -0.28966513116368603,
+   -0.1983116325481975,
+   -0.276677929866309,
+   -0.013893921743861755,
+   0.050662878313816585
+  ]
+ },
+ "tag": "DEV-LEARNED-ORDER-2026-11",
+ "what": "an order of the memory's candidates learned on every list of one arm of the order-score run; development, not in force; read by apedp_dyn.proposers.ranked_memory.load_order"
+}
