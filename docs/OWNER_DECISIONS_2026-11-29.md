@@ -97,10 +97,71 @@ older six thresholds are untouched and still imported from the older module.
    engine has earned its build; if not, it joins the four sources of candidates that showed no
    gain beside the searches.
 
-*State when this entry was written:* none of the three is built. Each is recorded below as it is.
+*State when this entry was written:* none of the three is built.
 
 *Does not cover:* putting anything in force. A blind test needs a plan frozen after an
 independent review (AGENTS.md 1.6), and none could be started from the session.
+
+### Added the same evening: what was built, and what development showed
+
+**1. The route: built, and the recommendation does not hold as it was put.**
+`apedp_dyn/discovery_l2/fitted_class_route.py` has the three repairs. It was then measured in
+development (`scripts/study_fitted_class_route.py`): the 122 tables the second family run left
+without a law, with lists handed in three ways (the true form last of ten, alone, absent), 366
+readings, and every report counted as point 1 above decides.
+
+| last step | reported | the law | wrong | accurate beyond the table |
+|---|---|---|---|---|
+| the route in force | 134 | 111 | 14 | 9 |
+| the three repairs, as recommended | 155 | 113 | 24 | 18 |
+| comparing beyond the table, and nothing else | 118 | 104 | 5 | 9 |
+| that, and the class's next law | 129 | 107 | 7 | 15 |
+| that, and fitted rivals | 110 | 98 | 3 | 9 |
+| all three changes | 122 | 102 | 5 | 15 |
+
+* **The three repairs add 2 laws and 10 wrong reports.** Fitted rivals pass the checks' own tests
+  more often. When the law taken fails a test, the frozen checks report the smallest law that
+  passed in its place, and with fitted rivals that is often an approximation. The repair was
+  meant to let a rival speak against the law. It also lets a rival take the law's place.
+* **The route in force is itself over the limit on these tables by the new counting:** 14 wrong
+  of 134 reports, where the limit of 25 November is 5 in 100. These are the hard remainder of one
+  run with lists handed in, not a measured rate (audit M-48).
+* **A fourth change, which was not in the recommendation and which the owner's word did not
+  name,** lowers the wrong reports in every combination: the frozen checks' class rule also
+  compares the laws on rows from a range twice as wide as the table's. Alone it takes the wrong
+  reports from 14 to 5. It costs laws: 7 of 111, on tables where another law passed every test
+  and parts from the true one beyond the table. It uses point 1's three thresholds for what
+  "beyond the table" means; whether a rule inside the route should have thresholds of its own is
+  the owner's to say.
+* **On lists that do not hold the true form every version misses the limit** (3 wrong of 9
+  reports at best). No last step can tell that the law was never proposed.
+
+*What this does not show.* The lists were handed in, and the true form came with its exact
+constants, which a search does not give; that flatters the route in force's own choice. The
+fourth change was thought of on the same tables it was then counted on. So no version is chosen
+here. The run of point 3 reads all eight last steps behind the product's search, and the choice
+of what goes to a blind test waits for it.
+
+*Recommendation as it now stands:* not "three repairs". Test blind the one change that lowered
+wrong reports here, with or without the next law, once the run behind a search has shown which
+holds there. That needs a frozen plan, and a frozen plan needs a reviewer who is not the author.
+
+**2. The search stage: built, not measured.** `apedp_dyn/discovery_l2/search_stage_repaired.py`:
+the deeper pass with the searches' own budget (`proposers/deep_pass_budgeted.py`); a fourth
+search that rules out a function inside its own kind and hands its equations over across sizes
+(`proposers/pysr_across_sizes.py`); and copies taken out before the ten places are filled
+(`proposers/one_of_each_fit.py`). "Duplicates told apart by shape" was built as told apart by
+fit: two proposals are one when the path's own fit of each gives the same values on the rows,
+because two proposals of one shape whose refitted constants differ are different candidates.
+PySR does not run where these were written, so every test of them uses a stand-in but one, which
+runs on GitHub.
+
+**3. The engine's first test: a run on GitHub's runners.** `scripts/run_search_repairs_dev.py`
+reads 216 development tables three ways: the stage in force; the same with the implicit
+proposer's first three formulas in the last three of its ten places; and the repaired stage of
+2. Each reading goes through eight last steps, the route in force's and the seven variants of 1.
+It is development: nothing was fixed beforehand and no result is recorded from it. The engine is
+not started.
 
 ## 3. Deploying
 
@@ -129,5 +190,9 @@ every job was green except the trustees' signature.
 *What it started on `master`:* the main workflow; a check that the Docker image builds, which
 builds it, starts it and throws it away (nothing is published); the native wheels, kept as build
 artefacts and not published. Nothing was deployed.
+
+*The checks on `master` after the merge* (run 46268285217 on `01c5f76`): the full suite passed on
+Python 3.10, 3.11 and 3.12, and "Everything except the trustees' signature" is green. The
+workflow as a whole is red for the trustees' signature alone, as it is on `stage`.
 
 *What undoes it:* a revert of the merge commit on `master`, through `stage`.

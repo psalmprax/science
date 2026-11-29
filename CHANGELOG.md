@@ -252,6 +252,37 @@ inferred releases.
 
 ### Added
 
+- **The outside note's repairs, built and measured in development; none is in force (2026-11-29, the owner's
+  decision: "take the best the decision", point 2).** Three things were built on that word.
+  **(a) The route.** `apedp_dyn/discovery_l2/fitted_class_route.py` has the three repairs the answer named: the
+  last checks handed every other law of a class in fitted form, a proposal that would end the reading dropped
+  first (`proposers/path_fit_screen.py`), and the class's next law tried when the shortest fails. **Measured, the
+  three do not do what the answer said they would.** On the 122 tables the second family run left without a law,
+  with lists handed in three ways (366 readings) and reports counted as decided the same day, the route in force
+  reported 111 laws and 14 wrong ones; the three repairs as first built 113 and 24. Fitted rivals pass the checks'
+  tests more often, and the frozen checks then report the smallest law that passed in the failed one's place, which
+  with fitted rivals is often an approximation. A fourth change, which the owner's word did not name, lowers the
+  wrong reports in every combination: the frozen checks' class rule compares beyond the table as well, on rows
+  from a range twice as wide (alone: 104 laws, 5 wrong; with the next law: 107 and 7; with all three changes: 102
+  and 5). It costs laws. Each change can be switched off, and with both repairs off the module's last step came to
+  the route in force's own on all 366 readings (`scripts/study_fitted_class_route.py`,
+  `benchmarks/family_stream/dev_fitted_class_route.json`). The lists were handed in, with the true form's exact
+  constants, so this is not how the changes behave behind a search; and on lists without the true form every last
+  step misses the limit on the share of wrong reports (audit M-48).
+  **(b) The search stage.** `discovery_l2/search_stage_repaired.py`: the deeper pass with the searches' own budget
+  (`proposers/deep_pass_budgeted.py`), a fourth search that rules out a function inside its own kind and hands its
+  equations over across sizes (`proposers/pysr_across_sizes.py`), and copies taken out before the ten places are
+  filled (`proposers/one_of_each_fit.py`). PySR does not run where they were written: built and unit-tested, not
+  measured.
+  **(c) The engine's first test, and the run that measures (a) and (b) behind a search.**
+  `scripts/run_search_repairs_dev.py`, started by `.github/workflows/search-repairs-dev.yml`, reads 216
+  development tables on GitHub's runners three ways (the stage in force; the same with the implicit proposer's
+  first three formulas in its last three places; the repaired stage), each by eight last steps. Development: no
+  result is recorded from it.
+  Nothing is in force, no plan is frozen, and nobody but the author has reviewed any of it.
+  `tests/test_fitted_class_route.py` (28), `tests/test_path_fit_screen.py` (8), `tests/test_one_of_each_fit.py`
+  (6), `tests/test_pysr_across_sizes.py` (8), `tests/test_deep_pass_budgeted.py` (6),
+  `tests/test_search_stage_repaired.py` (6).
 - **An outside review of the search, checked (2026-11-28; the owner passed two files on).** Its nine claims about
   why the search in force is "average" were each checked against the code and the committed records
   (`docs/OUTSIDE_REVIEW_OF_THE_SEARCH_2026-11-28.md`). All nine hold in substance: among them, the deeper

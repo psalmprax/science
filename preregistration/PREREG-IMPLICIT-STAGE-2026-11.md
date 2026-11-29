@@ -120,7 +120,12 @@ Fixed before the run; the owner decides what is in force whatever the outcome (A
 
 1. The independent review.
 2. A rehearsal behind the product's stage on GitHub's runners: where the three formulas go, and
-   how often they displace a candidate that would have been reported.
+   how often they displace a candidate that would have been reported. *Its runner exists since
+   29 November 2026:* `scripts/run_search_repairs_dev.py`, started by
+   `.github/workflows/search-repairs-dev.yml`, on 216 development tables. It searches once and
+   replays the stage's own proposals with the three formulas in the last three places, so the
+   two arms differ in those places and in nothing else. What it gives is development and is not
+   this plan's run.
 3. T1's source, and whether T2 can exist.
 4. Settled on 29 November 2026: the wider rows decide, and the threshold has its name, pin and
    changelog entry (see the note under "Status"). As drafted on 28 November this point read: a

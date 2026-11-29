@@ -307,6 +307,62 @@ three preregistered expectations missed.
   **Still open:** for every caller in that list, the template engine still
   promotes a sole survivor that does not fit; and the guard on trajectory and
   time-ordered rows has not been measured.
+- **M-49 a proposal can still end a reading with the guard of 20 November in
+  its stage — KNOWN IN PRINCIPLE SINCE M-24, COUNTED 2026-11-28; A SCREEN THAT
+  COVERS IT IS BUILT 2026-11-29, NOT IN FORCE.** M-24's guard screens a
+  proposal as it was proposed. Two things get past it. The path refits a
+  proposal's constants before it fits it (`main_search.polish`), and a refit
+  can move a constant to where a term is no longer a finite number. And where
+  a table has units, the guard sits inside the units reduction: it sees the
+  formulas in the dimensionless products, and the path fits them in the
+  table's own columns. **Evidence:** ten readings in five committed
+  development records ended in `LinAlgError` with the guard in their stage
+  (`benchmarks/wider_conditions/dev_run3.json`, `dev_run4.json`,
+  `dev_run5_kept_processes.json`, `benchmarks/budget_ladder/dev_run2_cold_30.json`,
+  `benchmarks/family_stream/dev_run2_as_run.json`); the records keep the
+  error and not the step that raised it. The second gap is reproduced in a
+  test: `log(p0)`, harmless in the dimensionless product, ends the reading on
+  a table whose two lengths are equal on some rows and whose target is of
+  order 1e9. The first is shown with a stand-in for the refit only.
+  **Built:** `proposers/path_fit_screen.py` wraps the whole stage the path
+  asks, the reduction included, and puts each proposal through the path's
+  own three steps; one that would raise is dropped and recorded. It is used
+  by `discovery_l2/fitted_class_route.py`, which nothing in force calls.
+  **Open:** the route in force is unchanged; the first pass's own law, the
+  polynomial library and the fits made after a law is taken do not pass
+  through the screen.
+- **M-48 by the counting decided on 29 November the route in force reports
+  laws that fail beyond their table, and its class rule cannot see it — FOUND
+  IN DEVELOPMENT 2026-11-29; A CHANGE THAT LOWERS IT IS BUILT, NOT IN FORCE,
+  NOT TESTED BLIND.** The last checks withhold a law when another law that
+  passed every test differs from it by more than the accuracy claimed. They
+  compare on the rows and on the pool, and the benchmarks' pools come from the
+  rows' own range, where an approximation agrees with the law by
+  construction. M-31 already said that "an approximation inside the accuracy
+  line is, by that line, not an error, and stays reportable". Since the
+  owner's decision of 29 November such a report counts as wrong when it is
+  not accurate on rows from a range twice as wide
+  (`discovery_l2/wider_rows.py`). **Evidence**
+  (`scripts/study_fitted_class_route.py`, the 122 tables the second family
+  run left without a law, lists handed in three ways, 366 readings): of the
+  134 laws the route in force reported, 111 are the law and 14 are wrong by
+  that counting (3 of 60 with the true form last of ten, 7 of 64 with it
+  alone, 4 of 10 without it), where the limit of 25 November is 5 in 100.
+  **What was tried.** The three repairs to the last step recommended the same
+  day (fitted rivals, the screen of M-49, the class's next law) made it
+  worse: 24 wrong of 155, because fitted rivals pass the checks' tests more
+  often and the frozen checks then report the smallest law that passed.
+  Handing the frozen checks rows from the wider range as well, and changing
+  nothing else, lowered it to 5 of 118 and cost 7 of the 111 laws
+  (`discovery_l2/fitted_class_route.py`, `wider`). **Limits of the
+  evidence:** the lists were handed in, with the true form's exact constants;
+  the tables are the hard remainder of one run; the change was thought of on
+  the tables it was counted on; and "wrong" needs the true law, so none of it
+  is a rate on real tables. **Open:** on lists without the true form every
+  variant misses the limit (3 of 9 at best), since no last step can tell that
+  the law was never proposed; what the variants do behind the product's
+  search is being read on GitHub's runners
+  (`scripts/run_search_repairs_dev.py`); the route in force is unchanged.
 - **M-47 two tests of the search processes' bound depended on how fast a
   worker starts — FOUND BY CI 2026-11-28, FIXED.** The run on `2cb2fd7`
   failed on Python 3.12 at
