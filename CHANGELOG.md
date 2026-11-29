@@ -252,6 +252,21 @@ inferred releases.
 
 ### Added
 
+- **The run behind the product's search: none of the repairs is a gain (2026-11-29, development; the owner's
+  decision, point 2).** `scripts/run_search_repairs_dev.py` read 216 development tables on GitHub's runners at 30
+  seconds a search (`benchmarks/search_repairs/dev_run1.json`). Counted as decided the same day (reported / the
+  law / wrong / accurate beyond the table): **the route in force 60 / 35 / 17 / 8.** On the same readings, the
+  three repairs to the last step: 79 / 38 / 26 / 15, three more laws and nine more wrong reports. Comparing beyond
+  the table, which had lowered the wrong reports on the lists handed in: 19 / 12 / 4 / 3. It withholds 23 of the
+  35 laws to remove 13 of the 17 wrong reports, because a search hands over many laws that pass every test on a
+  table and the rule cannot tell which of them is the law. **No version of the route goes to a blind test.**
+  The repaired search stage: 53 / 33 / 12 / 8, three tables gained and five lost; its searches ended within 72
+  seconds on every table, where the stage in force took up to 304 on tables of three inputs. The implicit
+  proposer's three formulas in the stage's last three places: 57 / 36 / 12 / 9, four tables gained and three lost.
+  By the rule the point was adopted with, the outside note's engine has not earned its build. **What nobody
+  asked:** by the new counting the route in force is at 17 wrong reports in 60 on these tables, which were chosen
+  for being hard and are not its rate (audit M-48); and on 4 of the 216 readings a proposal would have ended its
+  reading in an error (audit M-49). What is in force is what was in force.
 - **The outside note's repairs, built and measured in development; none is in force (2026-11-29, the owner's
   decision: "take the best the decision", point 2).** Three things were built on that word.
   **(a) The route.** `apedp_dyn/discovery_l2/fitted_class_route.py` has the three repairs the answer named: the

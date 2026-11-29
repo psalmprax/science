@@ -3,8 +3,10 @@
 Status: experimental
 
 **Not in force. Development only: nothing here has been tested blind.** PySR
-does not run where this was written; what the two changes do to a search is for
-a run on other machines to say.
+does not run where this was written. It ran once on GitHub's runners as the
+fourth search of ``discovery_l2/search_stage_repaired.py`` (see there): PySR
+took the constraints, and no gain in laws was shown. That run does not tell
+these two changes from the stage's other repairs.
 
 **Why (an outside review of 28 November 2026, checked in
 ``docs/OUTSIDE_REVIEW_OF_THE_SEARCH_2026-11-28.md``, claim 2).** The frozen

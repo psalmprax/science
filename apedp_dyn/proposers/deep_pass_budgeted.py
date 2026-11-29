@@ -40,6 +40,12 @@ among expressions of one size means nothing. So with three inputs a short budget
 makes this a draw from the deeper expressions, not a pass over them.
 
 ``last_run`` says how far it got.
+
+**Measured once, in development,** as the second search of
+``discovery_l2/search_stage_repaired.py`` at 30 seconds: on tables of three
+inputs the four searches then ended within 72 seconds, where the stage in force
+took 181 at the median and up to 304 (``benchmarks/search_repairs/dev_run1.json``).
+What the budget costs in laws by itself that run does not say.
 """
 from __future__ import annotations
 

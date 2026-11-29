@@ -345,6 +345,14 @@ three preregistered expectations missed.
   asks, the reduction included, and puts each proposal through the path's
   own three steps; one that would raise is dropped and recorded. It is used
   by `discovery_l2/fitted_class_route.py`, which nothing in force calls.
+  **Counted behind the product's search the same evening**
+  (`benchmarks/search_repairs/dev_run1.json`, 216 development tables at 30
+  seconds a search): the screen dropped a proposal on 4 readings with the
+  stage in force, so the route in force would have ended those four in an
+  error (two tables of the family stream at 10 % noise, two of three and four
+  inputs at 5 %); none of the four reported a law once it was dropped. With
+  the repaired stage, which asks its searches for more, it was 8 readings,
+  two of which then reported the law itself.
   **Open:** the route in force is unchanged; the first pass's own law, the
   polynomial library and the fits made after a law is taken do not pass
   through the screen.
@@ -375,11 +383,26 @@ three preregistered expectations missed.
   evidence:** the lists were handed in, with the true form's exact constants;
   the tables are the hard remainder of one run; the change was thought of on
   the tables it was counted on; and "wrong" needs the true law, so none of it
-  is a rate on real tables. **Open:** on lists without the true form every
-  variant misses the limit (3 of 9 at best), since no last step can tell that
-  the law was never proposed; what the variants do behind the product's
-  search is being read on GitHub's runners
-  (`scripts/run_search_repairs_dev.py`); the route in force is unchanged.
+  is a rate on real tables. **Behind the product's search the same evening**
+  (`benchmarks/search_repairs/dev_run1.json`, 216 development tables at 30
+  seconds a search): the route in force reported 60 laws, 35 the law itself,
+  17 wrong and 8 accurate beyond the table. By set: the nine named laws at
+  three noise levels 34 reports with 6 wrong, all six on time dilation; the
+  122 tables of the family stream 15 with 5 wrong; three and four inputs 11
+  with 6 wrong and none the law. Comparing beyond the table did not survive
+  the search: it withheld 23 of the 35 laws to remove 13 of the 17 wrong
+  reports (19 reports, 4 wrong), because a search hands over many laws that
+  pass every test on a table and the rule cannot tell which is the law. The
+  three repairs gave 79 reports with 26 wrong. **So nothing built so far
+  lowers it at a price worth paying, and no blind test is proposed.**
+  **Limits of this count:** the tables were chosen for being hard (122 are
+  the ones an earlier run left without a law; 40 are beyond the conditions the
+  route was measured on), so 17 in 60 is not the route's rate; and the run
+  does not say how many of the 17 are wrong on their own table and how many
+  only beyond it. **Open:** where several laws pass on a table and part
+  beyond it, the rows cannot say which is the law, and the route in force
+  reports the shortest; on lists without the true form no last step can tell
+  that the law was never proposed; the route in force is unchanged.
 - **M-47 two tests of the search processes' bound depended on how fast a
   worker starts — FOUND BY CI 2026-11-28, FIXED.** The run on `2cb2fd7`
   failed on Python 3.12 at

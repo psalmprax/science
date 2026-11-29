@@ -40,8 +40,22 @@ With fewer than four cores this is the stage in force, unchanged: one frozen
 PySR search. The new search rules out forms that are real, and should not be
 the only one.
 
-**Not measured.** PySR does not run where this was written. What the three
-repairs do to the laws found is for a run on other machines to say.
+**Measured once, in development** (``scripts/run_search_repairs_dev.py`` on
+GitHub's runners, ``benchmarks/search_repairs/dev_run1.json``: 216 development
+tables, 30 seconds a search, the route in force's last step behind both stages).
+
+* *Time.* The four searches ended within 72 seconds on every table. With the
+  stage in force they took up to 304 seconds on tables of three inputs (181 at
+  the median, against 62 here) and up to 251 with one input.
+* *Copies.* Taken out on 187 of the 216 tables, 554 in all; the four searches
+  gave 25 proposals at the median.
+* *Laws.* 33 reported as the law itself against 35 with the stage in force: 3
+  tables gained it and 5 lost it, which is no difference (a sign test gives
+  0.73). Wrong reports: 12 against 17.
+
+So the repairs do what they were built for and show no gain in laws. The run
+does not tell the three apart. It is not a result: one run, development tables,
+nothing fixed beforehand.
 """
 from __future__ import annotations
 

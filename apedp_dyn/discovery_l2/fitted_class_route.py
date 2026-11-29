@@ -99,8 +99,41 @@ fitted, next and beyond          122      102      5               15
 its exact constants, which a search does not give, and that flatters the route
 in force's own switch. The tables are the hard remainder of one run. The eight
 last steps were compared on the same tables on which the fourth change was
-thought of. What they do behind the product's search is for the run of
-``scripts/run_search_repairs_dev.py`` to say, and nothing here is a result.
+thought of.
+
+**Behind the product's search** (``scripts/run_search_repairs_dev.py`` on
+GitHub's runners the same evening, record
+``benchmarks/search_repairs/dev_run1.json``): 216 development tables, the stage
+in force at 30 seconds a search, the same eight last steps on each reading.
+
+==========================  ========  =======  =====  ===============
+last step                   reported  the law  wrong  accurate beyond
+==========================  ========  =======  =====  ===============
+in force                          60       35     17                8
+beyond the table only             19       12      4                3
+next law only                     80       38     27               15
+next law, beyond                  22       12      5                5
+fitted rivals only                60       35     16                9
+fitted rivals, beyond             19       14      2                3
+fitted and next (repairs)         79       38     26               15
+fitted, next and beyond           23       14      4                5
+==========================  ========  =======  =====  ===============
+
+* Comparing beyond the table withholds 23 of the 35 laws to remove 13 of the 17
+  wrong reports. A search hands over many laws that pass every test on a table
+  (a class had ten members at the median), and nearly always some of them part
+  beyond it. The rule cannot tell which of them is the law, so it withholds
+  them all. On the lists handed in it had cost 7 laws of 111.
+* The three repairs add 3 laws and 9 wrong reports. Fitted rivals change next
+  to nothing behind a search, whose proposals come with their constants fitted.
+* No last step meets the limit on the share of wrong reports on these tables,
+  the route in force's included (17 of 60).
+
+**So nothing in this module is a candidate for a blind test as it stands.** What
+the run does show is the gap the fourth change points at: where several laws
+pass on a table and part beyond it, the rows cannot say which is the law, and
+the route in force reports the shortest. Neither run is a result: development
+tables, chosen for being hard, and nothing fixed beforehand.
 
 **What it does not do.** It does not search. It does not touch the first pass,
 the contrast or the checks' own tests: the frozen files are called and not

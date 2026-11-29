@@ -35,6 +35,12 @@ dropped one, the route in force would have ended in an error.
 Each reported law is counted as the owner decided on 29 November (``discovery_l2/wider_rows.py``). No law is
 written to the record.
 
+**Run once** (29 November 2026, branch ``search-repairs-run-1``, record ``benchmarks/search_repairs/dev_run1.json``).
+Two things that run cannot say, for whoever runs it again. It has no arm with the stage's first seven proposals
+alone, so a table gained with the implicit formulas may have been gained by the three proposals they displaced.
+And "wrong" is one count: a law that is not accurate on its own table and one that fails only beyond it are not
+kept apart.
+
     python scripts/run_search_repairs_dev.py run --out DIR --seconds 30 --shard 0 --shards 12
     python scripts/run_search_repairs_dev.py collect --out DIR
     python scripts/run_search_repairs_dev.py run --out DIR --seconds 30 --pick 0,60,180     # three named tables

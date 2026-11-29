@@ -126,6 +126,14 @@ Fixed before the run; the owner decides what is in force whatever the outcome (A
    replays the stage's own proposals with the three formulas in the last three places, so the
    two arms differ in those places and in nothing else. What it gives is development and is not
    this plan's run.
+   **It ran on 29 November** (`benchmarks/search_repairs/dev_run1.json`, 216 development tables):
+   with the three formulas the route reported the law itself on 36 tables against 35; 4 tables
+   gained it and 3 lost it; wrong reports 12 against 17. The formulas displaced a proposal on
+   every table, and the path took one of them on 20. That is no gain shown. By the note of 29
+   November above this plan is therefore **not to be frozen as it stands**, unless the owner says
+   otherwise. What a second rehearsal would need: an arm with the stage's first seven proposals
+   alone, since the run cannot tell a table gained by the formulas from one gained by the three
+   proposals they displaced.
 3. T1's source, and whether T2 can exist.
 4. Settled on 29 November 2026: the wider rows decide, and the threshold has its name, pin and
    changelog entry (see the note under "Status"). As drafted on 28 November this point read: a

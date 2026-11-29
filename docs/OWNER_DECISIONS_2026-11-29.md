@@ -163,6 +163,68 @@ proposer's first three formulas in the last three of its ten places; and the rep
 It is development: nothing was fixed beforehand and no result is recorded from it. The engine is
 not started.
 
+### The run behind the product's search (29 November, 16:13 to 18:01 UTC)
+
+216 development tables, 30 seconds a search, on GitHub's runners
+(`benchmarks/search_repairs/dev_run1.json`). Every reading ended; no search failed. Reports are
+counted as point 1 decides.
+
+**The route's last step, on the same readings of the stage in force:**
+
+| last step | reported | the law | wrong | accurate beyond the table |
+|---|---|---|---|---|
+| the route in force | 60 | 35 | 17 | 8 |
+| the three repairs, as recommended | 79 | 38 | 26 | 15 |
+| comparing beyond the table, and nothing else | 19 | 12 | 4 | 3 |
+| that, and the class's next law | 22 | 12 | 5 | 5 |
+| that, and fitted rivals | 19 | 14 | 2 | 3 |
+| all three changes | 23 | 14 | 4 | 5 |
+
+* **The three repairs: 3 more laws, 9 more wrong reports.** The same verdict as on the lists.
+* **Comparing beyond the table does not survive a real search.** It withholds 23 of the 35 laws
+  to remove 13 of the 17 wrong reports. A search hands over many laws that pass every test on a
+  table, some of them nearly always part beyond it, and the rule cannot tell which is the law,
+  so it withholds them all. On the lists it had cost 7 laws of 111.
+* **So no version goes to a blind test.** Nothing built for 1 is proposed for anything.
+
+**The search stage, with the route in force's last step behind both:**
+
+| stage | reported | the law | wrong | tables that gained / lost the law |
+|---|---|---|---|---|
+| in force | 60 | 35 | 17 | |
+| with the implicit proposer's three formulas | 57 | 36 | 12 | 4 / 3 |
+| repaired | 53 | 33 | 12 | 3 / 5 |
+
+* **The repaired stage does what it was built for and finds no more laws.** Its searches ended
+  within 72 seconds on every table; the stage in force took 181 seconds at the median on tables of
+  three inputs and up to 304. Copies were taken out on 187 tables. 3 tables gained the law and 5
+  lost it, which is no difference.
+* **The implicit proposer shows no gain behind the product's search:** 4 tables gained the law
+  and 3 lost it. *By the rule this point was adopted with, the engine has not earned its build,*
+  and the proposer joins the sources of candidates that showed no gain beside the searches. The
+  owner may overrule that. One thing in its favour is not a gain yet: on time dilation, where the
+  route in force reported a wrong law on all six tables, two became the law itself.
+
+**What the run found that nobody asked it:**
+
+* **By the counting of point 1 the route in force reported 17 wrong laws in 60 on these tables,**
+  behind its own search. The limit of 25 November is 5 in 100. On tables of three and four
+  inputs: 11 reports, none the law, 6 wrong. On time dilation: wrong on all six tables. *These
+  tables were chosen for being hard* (122 of them are the ones an earlier run left without a law;
+  40 are beyond the conditions the route was measured on), so 17 in 60 is not the route's rate.
+  And the run does not say how many of the 17 are wrong on their own table and how many only
+  beyond it. But it is what the new counting was adopted to show, and the route in force is as it
+  was (audit M-48).
+* **On 4 of the 216 readings a proposal would have ended the route in force's reading in an
+  error** (audit M-49). The screen dropped it; none of the four then reported a law.
+
+*Two things this run cannot say.* It has no arm with the stage's first seven proposals alone, so
+a table gained with the implicit formulas may have been gained by the three proposals they
+displaced. And two searches of one table do not always give the same laws, so a difference of two
+or three tables between stages is not a difference.
+
+*What is in force after all of point 2:* what was in force before it.
+
 ## 3. Deploying
 
 *As recommended:* not now. *Done:* nothing was changed; the repository variable `DEPLOY_TO_FLY`
