@@ -117,6 +117,33 @@ inferred releases.
 
 ### Changed
 
+- **A report that is accurate and not the law's own form no longer counts for a new step (2026-11-29, the owner's
+  decision: "take the best the decision", point 1).** Asked what the author would decide, the answer was: such a
+  report is not a discovery; keep the line that defines a wrong report, so that no recorded result moves; judge a
+  new step by the laws it finds in their own form; and hold every other report it adds to rows from a range twice
+  as wide. The owner adopted it. **Three named thresholds**, `WIDER_ROWS_WIDEN` (0.5), `WIDER_ROWS_CAP` (10) and
+  `WIDER_ROWS_MIN` (200), in a new file, `specifications/discovery_checks_additions_v1.json`, pinned by
+  `apedp_dyn/conf/discovery_checks_additions.py` (`d6df5247…bc7a50`). They are in a second file because
+  `discovery_checks_v1.json` and its pinning module are held byte for byte by PREREG-MMLM-ORDER-2026-11 since 27
+  November, and the first is one of the two files of the trustees' signing request; the six older thresholds are
+  untouched. The values are those of the audit of 21 November (`scripts/check_recoveries_out_of_range.py`, M-23),
+  unchanged, and a test holds them equal. `apedp_dyn/discovery_l2/wider_rows.py` applies them: a reported law
+  counts as the law, wrong, accurate beyond its table, or accurate and not testable beyond its table, and "wrong"
+  now also means accurate on its own range, not the law, and not accurate on the wider rows. For plans frozen from
+  this date; no recorded result is judged again, and nothing the route in force reports has changed. The two plans
+  drafted on 28 November are rewritten to it (`PREREG-NEXT-MEMBER-2026-11`, which is now folded into the plan of a
+  new route version and is not to be frozen, and `PREREG-IMPLICIT-STAGE-2026-11`). Not under the trustees' seal.
+  `tests/test_wider_rows.py` (10), `tests/test_discovery_checks_additions.py` (6).
+  `docs/OWNER_DECISIONS_2026-11-29.md` has each point as it was put, what it does not cover and what undoes it.
+- **`stage` merged into `master` (2026-11-29, on the owner's word; pull request #75).** `master` was the code of 24
+  November and had none of the security repairs of 27 and 28 November. It is now `01c5f76`, a merge commit with
+  exactly the files of `stage` at `ef6002c`, whose checks had run: the full suite passed on Python 3.10, 3.11 and
+  3.12 and every job was green but the trustees' signature. Nothing is published or deployed by it: the image is
+  built by the main workflow only once every gate is green, and `DEPLOY_TO_FLY` is not set. **An error corrected
+  first:** the answer the owner acted on said that `master` was the code of 16 November, 415 commits behind, and
+  that the merge decided on 24 November was never made. That merge was made (#66) and `master` was 139 commits
+  behind. The working copy fetched `stage` only, so its record of `master` was eight days old; it now fetches both.
+  The owner was told before the merge.
 - **Three of the referee's rules, repaired on the owner's word (2026-11-28, "try all of these", decision 3;
   audit M-45).** An outside audit found them on 27 November; they waited because they change what the
   promotion referee decides. **Zero turnover:** Stage 5 demanded a finite break-even fee, and a strategy that
