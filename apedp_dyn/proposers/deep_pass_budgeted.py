@@ -25,9 +25,11 @@ three differences:
 3. where no expression left clean residuals, the frozen pass runs the exhaustive
    search over all of them a second time and proposes its best. This one keeps
    the best by description length as it goes and proposes that, so nothing is
-   fitted twice. (On rows without noise the residual check sees rounding error
-   and passes nothing, so that second search is how the frozen pass finds an
-   exact law; here it is found the first time round.)
+   fitted twice. (On rows without noise the residuals are rounding error, and
+   whether the check passes them depends on the NumPy in use: with one version
+   it passed nothing and with another it passed the law. Where it passes
+   nothing, that second search is how the frozen pass finds an exact law; here
+   it is found the first time round either way.)
 
 **What a budget costs.** Listing the expressions takes 7 to 16 seconds for two or
 three inputs on one core before a single one is fitted, and about twelve

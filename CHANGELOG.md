@@ -283,6 +283,9 @@ inferred releases.
   `tests/test_fitted_class_route.py` (28), `tests/test_path_fit_screen.py` (8), `tests/test_one_of_each_fit.py`
   (6), `tests/test_pysr_across_sizes.py` (8), `tests/test_deep_pass_budgeted.py` (6),
   `tests/test_search_stage_repaired.py` (6).
+  **Corrected the same evening:** one of the new tests asserted something that depends on the NumPy version and
+  failed the Python 3.11 leg of `stage` on the first push (audit M-50); the assertion is gone, and the new tests
+  were run under that leg's versions before the next push.
 - **An outside review of the search, checked (2026-11-28; the owner passed two files on).** Its nine claims about
   why the search in force is "average" were each checked against the code and the committed records
   (`docs/OUTSIDE_REVIEW_OF_THE_SEARCH_2026-11-28.md`). All nine hold in substance: among them, the deeper

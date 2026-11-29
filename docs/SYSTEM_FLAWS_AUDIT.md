@@ -307,6 +307,23 @@ three preregistered expectations missed.
   **Still open:** for every caller in that list, the template engine still
   promotes a sole survivor that does not fit; and the guard on trajectory and
   time-ordered rows has not been measured.
+- **M-50 a test of the budgeted pass depended on the NumPy version — FOUND BY
+  CI 2026-11-29, FIXED.** The run on `cc6dfca` failed on Python 3.11 at
+  `tests/test_deep_pass_budgeted.py::test_within_its_budget_it_finds_what_the_unbudgeted_pass_finds`.
+  The test asserted that on rows without noise the residual check passes
+  nothing, because the residuals of an exact law are rounding error. That
+  held with NumPy 2.5, where the test was written and on the runner that
+  tried the new search, and not with NumPy 2.4.6, which the 3.11 leg
+  installs: there the exact law's residuals pass. Reproduced here with
+  Python 3.11 and that NumPy. The suite stops at its first failure, so the
+  other two versions were cancelled and most of the tests did not run on that
+  commit. **Fix:** the assertion is gone and the module's description no
+  longer states it; `BudgetedDeepPass` proposes the law either way, which the
+  test still holds. The other new test files were then run under Python 3.11
+  with that leg's NumPy, pandas, SciPy and SymPy before the next push; all
+  pass. Same kind as M-25 and M-47: the author ran the new tests with one
+  set of versions. **Not examined:** what a residual check that depends on
+  the NumPy version means for the frozen passes on rows without noise.
 - **M-49 a proposal can still end a reading with the guard of 20 November in
   its stage — KNOWN IN PRINCIPLE SINCE M-24, COUNTED 2026-11-28; A SCREEN THAT
   COVERS IT IS BUILT 2026-11-29, NOT IN FORCE.** M-24's guard screens a
