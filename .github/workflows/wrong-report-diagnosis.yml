@@ -2,15 +2,19 @@
 # 240 fresh development tables from the curriculum, each read twice by the stage and route in force (seeds 0 and 1);
 # every candidate and report kept, refitted and counted by the owner's counting of 29 November 2026.
 #   push to wrong-report-run-*  -> one table end to end, then sixteen shards, then one record printed to the log.
+#   push to wrong-report-traps-* -> the same on the red-team generator's 120 tables (apedp_dyn/recursion/trap_laws.py).
 # Branch pushes start it because workflow_dispatch only reaches the default branch.
 name: Wrong-report diagnosis (development)
 
 on:
   push:
-    branches: ['wrong-report-run-*']
+    branches: ['wrong-report-run-*', 'wrong-report-traps-*']
 
 permissions:
   contents: read
+
+env:
+  SET: ${{ startsWith(github.ref_name, 'wrong-report-traps-') && 'traps' || 'drawn' }}
 
 jobs:
   smoke:
@@ -32,7 +36,7 @@ jobs:
       - name: One table, end to end
         timeout-minutes: 60
         run: |
-          python scripts/run_wrong_report_diagnosis.py run --out trial --shard 0 --shards 240 --limit 1
+          python scripts/run_wrong_report_diagnosis.py run --set "$SET" --out trial --shard 0 --shards 240 --limit 1
           echo "=====BEGIN wrong report trial====="
           cat trial/rows_0.jsonl
           echo "=====END wrong report trial====="
@@ -59,7 +63,7 @@ jobs:
         timeout-minutes: 300
         env:
           SHARD: ${{ matrix.shard }}
-        run: python scripts/run_wrong_report_diagnosis.py run --out out --shard "$SHARD" --shards 16
+        run: python scripts/run_wrong_report_diagnosis.py run --set "$SET" --out out --shard "$SHARD" --shards 16
       - name: Print this shard's rows
         if: always()
         env:
@@ -96,7 +100,7 @@ jobs:
           merge-multiple: true
       - name: Collect and print
         run: |
-          python scripts/run_wrong_report_diagnosis.py collect --out got > summary.txt || true
+          python scripts/run_wrong_report_diagnosis.py collect --set "$SET" --out got > summary.txt || true
           tail -n 200 summary.txt
           echo "=====BEGIN wrong report====="
           if [ -f got/wrong_report_diagnosis.json ]; then gzip -9c got/wrong_report_diagnosis.json | base64 -w 60000; echo; fi

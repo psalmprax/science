@@ -48,3 +48,15 @@ def test_the_two_readings_are_compared_law_for_law() -> None:
             {"readings": [{"in_force": {"law": law}}, {"in_force": {"law": None}}]}]
     agreement = run.summarise(rows)["in_force_agreement"]
     assert agreement == {"wrong | different laws": 1, "wrong | reported by one reading only": 1, "wrong | same law": 1}
+
+
+def test_the_red_team_set_reads_the_trap_generator_s_tables(tmp_path: Path) -> None:
+    run = _runner()
+    traps = run.problems("traps")
+    assert len(traps) == run.TRAPS and all("|trap|" in p.key for p in traps)
+    assert run.main(["run", "--set", "traps", "--out", str(tmp_path), "--stub", "--limit", "1"]) == 0
+    assert run.main(["collect", "--set", "traps", "--out", str(tmp_path)]) == 0
+    import json
+
+    record = json.loads((tmp_path / "wrong_report_diagnosis.json").read_text(encoding="utf-8"))
+    assert record["set"] == "traps" and record["rows"][0]["set"] == "traps"

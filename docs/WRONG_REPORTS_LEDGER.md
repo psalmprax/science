@@ -54,7 +54,7 @@ candidates together. On the first real table of round 1, the true law was in onl
 `apedp_dyn/recursion/trap_laws.py` is a second generator, not the curriculum, for the trap arm AGENTS.md 1.6 asks of
 a blind test. Its laws turn just beyond the table: saturation, a late peak, an onset, a slow wave, a far pole, and a
 log singularity below the table. On most of them, the lowest polynomial that fits the table fails on the range twice
-as wide. An idea that passes development faces these tables before any plan is written.
+as wide. An idea that passes development faces these tables before any plan is written. A baseline is queued behind round 1: the same diagnosis on 120 trap tables (branch `wrong-report-traps-1`), so every idea is measured on them too.
 
 ## Ideas
 

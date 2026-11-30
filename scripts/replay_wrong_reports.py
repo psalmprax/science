@@ -109,7 +109,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     record = json.loads(args.record.read_text(encoding="utf-8"))
     if args.command == "run":
-        problems = {p.key: p for p in diagnosis.problems()}
+        problems = {p.key: p for which in diagnosis.SETS for p in diagnosis.problems(which)}
         mine = [row for row in record["rows"] if not any("error" in r for r in row["readings"])][args.shard::args.shards][: args.limit]
         with (args.out / f"replay_{args.shard}.jsonl").open("w", encoding="utf-8") as handle:
             for k, row in enumerate(mine, 1):

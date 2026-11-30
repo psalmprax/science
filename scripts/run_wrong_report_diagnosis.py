@@ -46,17 +46,22 @@ from apedp_dyn.discovery_l2 import (  # noqa: E402
     refined_search,
     vouched_route_v2,
 )
-from apedp_dyn.recursion import curriculum  # noqa: E402
+from apedp_dyn.recursion import curriculum, trap_laws  # noqa: E402
 
 TAG = "WRONG-REPORT-DIAGNOSIS-2026-12"
 SEED = 20261201                   #: not the rehearsal's (20261130) and not the frozen plan's (its digest)
 DRAWN = 240
+TRAPS = 120                       #: the red-team arm: laws from ``trap_laws``, not the curriculum
+SETS = ("drawn", "traps")
 READINGS = (0, 1)                 #: the seeds of the two independent readings
 SECONDS = nsb.SECONDS
 NOISE = nsb.NOISE
 
 
-def problems() -> list[curriculum.Problem]:
+def problems(which: str = "drawn") -> list[curriculum.Problem]:
+    """The run's tables: fresh curriculum tables (``drawn``), or the red-team generator's (``traps``)."""
+    if which == "traps":
+        return trap_laws.batch(TRAPS, f"{TAG}|traps")
     return list(curriculum.Curriculum(SEED).batch(DRAWN, f"{TAG}|drawn"))
 
 
@@ -134,7 +139,7 @@ def reading(problem: curriculum.Problem, rows: dict[str, np.ndarray], seed: int,
 def read(problem: curriculum.Problem, stub: bool) -> dict[str, Any]:
     rows = problem.rows()
     return {"key": hashlib.sha256(problem.key.encode()).hexdigest()[:16], "problem_key": problem.key, "truth": problem.text,
-            "inputs": problem.inputs, "noise": problem.noise, "level": problem.level,
+            "inputs": problem.inputs, "noise": problem.noise, "level": problem.level, "set": "traps" if "|trap|" in problem.key else "drawn",
             "readings": [reading(problem, rows, seed, stub) for seed in READINGS]}
 
 
@@ -167,10 +172,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--shards", type=int, default=1)
     parser.add_argument("--limit", type=int)
     parser.add_argument("--stub", action="store_true", help="replay three fixed laws in place of the search stage")
+    parser.add_argument("--set", choices=SETS, default="drawn", dest="which")
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
     if args.command == "run":
-        mine = problems()[args.shard::args.shards][: args.limit]
+        mine = problems(args.which)[args.shard::args.shards][: args.limit]
         path = args.out / f"rows_{args.shard}.jsonl"
         with path.open("w", encoding="utf-8") as handle:
             for k, problem in enumerate(mine, 1):
@@ -182,7 +188,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     for r in row["readings"]), flush=True)
         return 0
     rows = [json.loads(line) for path in sorted(args.out.glob("rows_*.jsonl")) for line in path.read_text(encoding="utf-8").splitlines() if line]
-    record = {"tag": TAG, "development_not_a_result": True, "seed": SEED, "readings": list(READINGS),
+    record = {"tag": TAG, "set": args.which, "development_not_a_result": True, "seed": SEED, "readings": list(READINGS),
               "settings": {"seconds": SECONDS, "noise_model": NOISE, "drawn": DRAWN},
               "what": ("fresh development tables from the curriculum generator, each read twice by the stage and route in "
                        "force (seeds 0 and 1); every candidate refitted and counted by the owner's counting; laws are "
