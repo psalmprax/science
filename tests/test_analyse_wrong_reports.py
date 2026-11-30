@@ -54,3 +54,13 @@ def test_the_tally_counts_against_the_route_in_force_by_the_ledger_s_kill_criter
     result = a.tally(rows, a.stable(a.in_force, "form"))
     assert (result["reported"], result["the_law"], result["wrong"]) == (9, 9, 0)
     assert result["laws_kept"] == "9 of 9" and result["wrong_removed"] == "3 of 3" and result["survives_kill_criterion"]
+
+
+def test_a_law_no_shorter_in_bits_than_a_rival_of_another_form_is_withheld() -> None:
+    a = _analysis()
+    law = _law("0.2*x0**2 + 1.0", "wrong", size=6, error=0.0100)
+    close = {**_law("exp(0.5*x0)", "wrong", size=4, error=0.0101), "source": "search"}
+    far = {**_law("exp(0.5*x0)", "wrong", size=4, error=0.5), "source": "search"}
+    assert a.margin(a.in_force, 10.0)(_row(law, None, [close])) is None
+    assert a.margin(a.in_force, 10.0)(_row(law, None, [far])) is not None
+    assert a.margin(a.in_force, 10.0)(_row(law, None, [])) is not None                    # no rival: nothing to beat

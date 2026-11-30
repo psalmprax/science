@@ -135,6 +135,34 @@ def identifiable(base: Step, slack: float) -> Step:
     return step
 
 
+#: Bits charged per unit of size in a description-length comparison: one symbol of a vocabulary of about 16.
+BITS_PER_SIZE = 4.0
+#: The smallest relative error counted, so that an exact fit on noise-free rows does not dominate the comparison.
+ERROR_FLOOR = 1e-9
+
+
+def description_bits(candidate: Law, rows: int) -> float:
+    """Two-part code length up to a constant shared by every candidate of a table: the residuals and the formula."""
+    error = max(float(candidate.get("table_error") or 0.0), ERROR_FLOOR)
+    return rows / 2 * float(np.log2(error ** 2)) + BITS_PER_SIZE * float(candidate.get("size") or 0)
+
+
+def margin(base: Step, bits: float) -> Step:
+    """Report only when the law is shorter, by at least ``bits``, than the shortest candidate of another form."""
+    def step(row: dict[str, Any]) -> Law | None:
+        law = base(row)
+        if law is None or law.get("size") is None:
+            return None
+        rivals = [c for c in row["readings"][0].get("candidates", [])
+                  if c.get("law") and c.get("size") is not None and skeleton(c["law"]) != skeleton(law["law"])]
+        if not rivals:
+            return law
+        best = min(description_bits(c, curriculum.ROWS) for c in rivals)
+        return law if best - description_bits(law, curriculum.ROWS) >= bits else None
+    step.__name__ = f"margin({base.__name__}, {bits} bits)"
+    return step
+
+
 def upper_bound(wrong: int, of: int) -> float:
     return 1.0 if of == 0 else float(stats.beta.ppf(REPORTED_WRONG_SHARE_BOUND_CONFIDENCE, wrong + 1, of - wrong)) if wrong < of else 1.0
 
@@ -165,6 +193,7 @@ def ideas() -> list[Step]:
         steps += [stable(base, "form"), stable(base, "beyond")]
         steps += [identifiable(base, slack) for slack in (0.0, 0.1, 0.5)]
     steps += [identifiable(stable(no_switch, "beyond"), 0.1)]
+    steps += [margin(base, bits) for base in (in_force, no_switch) for bits in (2.0, 10.0, 30.0)]
     return steps
 
 

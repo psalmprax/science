@@ -49,6 +49,13 @@ every development table tried. So a change to the route is tried on round 1's re
 variants are compared on identical candidates. Its first variant, *pooled*, runs the route on both readings'
 candidates together. On the first real table of round 1, the true law was in only one reading's list.
 
+### Red-team arm (30 Nov 2026)
+
+`apedp_dyn/recursion/trap_laws.py` is a second generator, not the curriculum, for the trap arm AGENTS.md 1.6 asks of
+a blind test. Its laws turn just beyond the table: saturation, a late peak, an onset, a slow wave, a far pole, and a
+log singularity below the table. On most of them, the lowest polynomial that fits the table fails on the range twice
+as wide. An idea that passes development faces these tables before any plan is written.
+
 ## Ideas
 
 Each idea has a kill criterion fixed before it is tried. On the recorded readings, an idea is killed if it removes
@@ -61,6 +68,7 @@ less than 30 % of the wrong reports or loses more than 10 % of the right ones.
 | 3 | identifiability | withhold when a candidate of equal or lower size also fits within the noise and diverges beyond the range; the loose form (any rival) lost 23 of 35 right laws on 29 Nov | to try on round 1's data, with the rivals restricted |
 | 4 | description-length margin | report only when the law beats the next candidate by a margin in bits | to try on round 1's data |
 | 5 | combinations of 1 to 4 | each combination is its own idea | after 2 to 4 |
+| 4 | (description length, built) | `margin(...)` in the analysis: report only when the law is shorter than the shortest candidate of another form by 2, 10 or 30 bits (4 bits per unit of size) | to try on round 1's data |
 | 7 | pooled searches | the route on the candidates of two independent searches together: more chances that the true form is on the list, at the cost of more rivals | to replay on round 1's data; kill if it adds wrong reports faster than laws (wrong share no lower than the route in force's) |
 | 6 | measurement beyond the range | ask the data source for rows outside the table (a simulator, or the user) | needs a source that can be asked; not available for a static table |
 | — | edge test | hold out each input's edges, refit, test | dropped 30 Nov: three faults; withheld 2 wrong reports and 0 right ones |
