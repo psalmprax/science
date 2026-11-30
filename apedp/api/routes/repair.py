@@ -7,8 +7,8 @@ import logging
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from apedp.repair import AgnosticClosedLoopAssuranceSystem, formula_kind
-from apedp.safety import parse_within
+from apedp.repair import AgnosticClosedLoopAssuranceSystem
+from apedp.safety import formula_kind, parse_within
 
 logger = logging.getLogger(__name__)
 router = APIRouter()

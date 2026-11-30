@@ -43,12 +43,6 @@ PROBE_SWALLOWED_ERRORS: tuple[type[Exception], ...] = (
 )
 
 
-def formula_kind(formula_str: str) -> str:
-    """``"pde"`` for a formula the stress test parses as an equation (it has a derivative or an integral), else
-    ``"expr"``: the ``kind`` to give :func:`apedp.safety.parse_within` for it."""
-    return "pde" if "Derivative" in formula_str or "Integral(" in formula_str else "expr"
-
-
 def _out_of_scope_pde_result(pde_expr: sp.Expr, validity_domain: str) -> dict[str, Any]:
     """The PDE/ODE refusal record, shared by both template-match outcomes."""
     return {
@@ -490,11 +484,6 @@ class AgnosticClosedLoopAssuranceSystem:
     ) -> dict[str, Any]:
         """Autonomously parses, audits for boundary singularities, and synthesizes regularized equations.
 
-        ``parsed`` is the formula already parsed, as :func:`apedp.safety.parse_within` returns it for a formula from
-        a request (``kind=formula_kind(formula_str)``); it is used in place of parsing ``formula_str`` again in this
-        process. An outside review of 30 November 2026 found the web routes bounding the parse in a process of its
-        own and then parsing the same text here without that bound.
-
         ``variable_units`` (name -> unit string) is forwarded to the unit
         inference and takes precedence over token guessing. Pass the true
         units whenever they are known. When ``strict_units`` is True,
@@ -507,18 +496,17 @@ class AgnosticClosedLoopAssuranceSystem:
         velocity-like symbols probe ``c_light`` when present; ±oo is not
         probed (unbounded growth there is not a defect).
 
-        All parsing uses :func:`apedp.safety.safe_parse_expr` and all
-        ``sp.limit`` calls are bounded by ``limit_timeout`` seconds.
-        Repaired results include Tier-3 asymptotic distortion
-        (``max_distortion`` on an operational grid), the ``eps_*`` symbols
-        introduced, and a ``validity_domain`` statement. Callers must supply
-        numeric values for ``eps_*`` symbols when evaluating repaired models.
+        All parsing uses :func:`apedp.safety.safe_parse_expr`, unless ``parsed`` is given: the formula as
+        :func:`apedp.safety.parse_within` parsed it in a bounded process (the web routes). All ``sp.limit`` calls
+        are bounded by ``limit_timeout`` seconds. Repaired results include Tier-3 asymptotic distortion (``max_distortion``
+        on an operational grid), the ``eps_*`` symbols introduced, and a ``validity_domain`` statement. Callers
+        must supply numeric values for ``eps_*`` symbols when evaluating repaired models.
 
         PDE/ODE residuals (``Derivative``/``Integral`` forms) are not repaired:
         they are template-matched via :mod:`apedp.pde_templates` and returned
         with ``status="OUT_OF_SCOPE"`` naming the shape (or unknown).
         """
-        if formula_kind(formula_str) == "pde":
+        if "Derivative" in formula_str or "Integral(" in formula_str:
             from apedp.pde_templates import TEMPLATES, recognize_pde
             from apedp.safety import safe_parse_pde
 

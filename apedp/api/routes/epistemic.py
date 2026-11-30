@@ -129,8 +129,8 @@ async def run_tournament(req: TournamentRequest) -> dict:
     tournament = AdversarialDeliberationTournament(_EPISTEMIC_GRAPH, _LIFECYCLE_MANAGER)
     try:
         # Parse formula to get falsification report if available
-        from apedp.repair import AgnosticClosedLoopAssuranceSystem, formula_kind
-        from apedp.safety import parse_within
+        from apedp.repair import AgnosticClosedLoopAssuranceSystem
+        from apedp.safety import formula_kind, parse_within
         repair_system = AgnosticClosedLoopAssuranceSystem()
         falsification_report = None
         try:

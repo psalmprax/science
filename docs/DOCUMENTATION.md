@@ -656,7 +656,7 @@ Automatic detection and repair of physical anomalies in equations.
 | `PhysicalAnomalyRepairEngine` | Domain-specific anomaly audit and repair |
 | `AgnosticClosedLoopAssuranceSystem` | Agnostic anomaly detection loop |
 
-`formula_kind(text)` says whether the stress test reads a formula as an equation (`"pde"`) or an expression, and `autonomous_stress_test_and_repair(..., parsed=...)` takes the formula already parsed, so the web routes that parse it in a process of their own (`apedp.safety.parse_within`) do not parse it again in the server's process (since 2026-11-30, an outside review).
+`apedp.safety.formula_kind(text)` says whether the stress test reads a formula as an equation (`"pde"`) or an expression, and `autonomous_stress_test_and_repair(..., parsed=...)` takes the formula already parsed, so the web routes that parse it in a process of their own (`apedp.safety.parse_within`) do not parse it again in the server's process (since 2026-11-30, an outside review).
 
 **Audit Methods:**
 - `audit_and_repair_bayes_factor()` — Bayesian anomaly detection

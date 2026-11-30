@@ -260,7 +260,7 @@ inferred releases.
   held to 1,000 bits like an exact number; `&`, `|` and `~` are read again, which the single parse had left out; and a random sweep after the repair found `re(cos(y)**1000)` holding the parser (it was so before), so the whole powers in an argument of `re` or `im` may add up to 100 at most. All
   53,659 repository formula strings parse as before. `/repair/anomalies` parses in a process of its own, and neither
   it nor the tournament route parses the formula a second time in the server's process
-  (`AgnosticClosedLoopAssuranceSystem.autonomous_stress_test_and_repair(..., parsed=...)`, `apedp.repair.formula_kind`).
+  (`AgnosticClosedLoopAssuranceSystem.autonomous_stress_test_and_repair(..., parsed=...)`, `apedp.safety.formula_kind`).
   Lean check (M-52): one lexer that reads names whole (`sorry'x'` is not `sorry`), names in guillemets as names, and
   the code in an interpolation's braces with its own comments. The no-switch plan: the review's findings applied (the
   drawn arm's own `W >= 2 L`, every kind of switched report counted apart, a drawn law that was a rehearsal law
