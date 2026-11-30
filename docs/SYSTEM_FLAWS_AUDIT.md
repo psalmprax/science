@@ -325,7 +325,8 @@ three preregistered expectations missed.
   `_root_.sorryAx _ false`, which leaves the goal unproven, read as a proof.
   **Fix:** `sorryAx` is refused with any prefix; two sources that use it so
   are among the refused sources in `apedp_referee/tests/test_apedp_referee.py`.
-  A dotted `sorry` or `admit` is still read as another name, as before.
+  A dotted `sorry` or `admit` is still read as another name, as before. A
+  second outside review confirmed the fix the same morning.
 - **M-51 an exponential of a huge decimal number held the formula parser —
   FOUND BY AN OUTSIDE REVIEW 2026-11-30, FIXED.** The bounds of 28 November
   left `exp`, `sinh` and `cosh` free at any argument, since they stay cheap at
@@ -334,9 +335,30 @@ three preregistered expectations missed.
   `exp(1e9999)`, and the same for `exp(1e9999 + I)`, `exp(2*1e9999)` and
   `exp(1e9999 + 0*x)`. Reproduced in a separate process under a time limit.
   **Fix:** the real part of a constant argument with a decimal number in it is
-  held to `safety.MAX_EXPONENTIAL_ARGUMENT` (1e100, which costs about 5 ms; a
-  float64 overflows from exp(710)). An exact argument is left as SymPy leaves
-  it. The repository's 53,659 formula strings parse the same before and after.
+  held to 1e100, which costs about 5 ms; a float64 overflows from exp(710).
+  The repository's 53,659 formula strings parse the same before and after.
+  **Reopened and widened the same morning** (a second outside review found
+  `sin(1e9999*I)` and a long product of `1000!`; a sweep of all 35 allowed
+  functions after it found the rest). The fix had looked at three functions
+  and at real parts only. Also held a worker: `cos`, `tan`, `tanh`, `erf`,
+  `erfc`, `gamma` and `zeta` of a number with a huge imaginary part; `Abs` and
+  `sqrt` of `1 + 10**999*I`; a root of a large exact integer (2.5 s for
+  `sqrt(1000! + 1)`: SymPy takes square factors out first); `Abs` or `cosh`
+  of numbers like `1000! - 1`, whose assumptions run a probable-prime test
+  (127 such calls in one formula took 17.6 s); and the product of 333 copies of
+  `1000!` (3.6 s, refused then only by Python's limit on converting long
+  integers to text). **Fix, second:** both parts of any constant argument with
+  a decimal number or an imaginary part are held to
+  `safety.MAX_COMPUTED_ARGUMENT` (1e100), for every function; `gamma`, `zeta`
+  and the Bessel functions keep their limit of 1,000, now on complex parts too;
+  an exact number given to a function or put under a root is held to
+  `safety.MAX_EXACT_ARGUMENT_BITS` (1,000 bits, 301 digits, where a root or a
+  primality test costs milliseconds); and a product or sum of exact numbers to
+  the 20,000 bits a power may have. This reverses one line of the first fix:
+  `exp(10**900)` and `sqrt(10**900)` are now refused. The sweep, run again,
+  finds no function slower than 0.5 s on any of ten huge or near-limit
+  arguments; a formula filled with calls just under the limits parses in
+  0.07 s.
 - **M-50 a test of the budgeted pass depended on the NumPy version — FOUND BY
   CI 2026-11-29, FIXED.** The run on `cc6dfca` failed on Python 3.11 at
   `tests/test_deep_pass_budgeted.py::test_within_its_budget_it_finds_what_the_unbudgeted_pass_finds`.
@@ -429,9 +451,19 @@ three preregistered expectations missed.
   the ones an earlier run left without a law; 40 are beyond the conditions the
   route was measured on), so 17 in 60 is not the route's rate; and the run
   does not say how many of the 17 are wrong on their own table and how many
-  only beyond it. **Open:** where several laws pass on a table and part
+  only beyond it. **Counted apart on 30 November**
+  (`benchmarks/edge_rows/dev_run1.json`, the same 216 tables searched again):
+  the route in force reported 56 laws, 28 the law, 16 wrong; 14 of the 16
+  are accurate on the table and wrong only beyond it, and one is not a number
+  on some rows there. Never switching to another law where the taken one
+  fails a test left 43, 28 and 11, with no law lost; an edge test on the
+  table's own rows withheld 2 more wrong reports and no right one, both
+  already withheld by never switching. 10 of the 11 left are accurate on the
+  table and smooth beyond it: no test of the table's rows can see them.
+  **Open:** where several laws pass on a table and part
   beyond it, the rows cannot say which is the law, and the route in force
-  reports the shortest; on lists without the true form no last step can tell
+  reports the shortest; rows measured beyond the table's range would reach
+  them, and the route may ask for rows (`measure`) only inside it; on lists without the true form no last step can tell
   that the law was never proposed; the route in force is unchanged.
 - **M-47 two tests of the search processes' bound depended on how fast a
   worker starts — FOUND BY CI 2026-11-28, FIXED.** The run on `2cb2fd7`

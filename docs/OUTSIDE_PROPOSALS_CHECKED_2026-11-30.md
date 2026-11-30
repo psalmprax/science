@@ -9,11 +9,17 @@ in force. Checked by the author of most of the code it criticises, and by nobody
 
 | claim | checked | done |
 |---|---|---|
-| `exp(1e9999)` holds the formula parser | Yes. `exp`, `sinh` and `cosh` of a constant with a decimal number in it are worked out to full precision; the cost grows faster than the number's digits (0.005 s at 1e100, 0.15 s at 1e600, 0.4 s at 1e999, over 20 s at 1e9999). `exp(1e9999 + I)`, `exp(2*1e9999)` and `exp(1e9999 + 0*x)` did the same. `apedp.safety` re-exports the same parser. | `apedp_dyn/safety.py`: the real part of such an argument is held to `MAX_EXPONENTIAL_ARGUMENT` (1e100). An exact argument (`exp(10**900)`) is left as SymPy leaves it, unevaluated. Audit M-51. |
+| `exp(1e9999)` holds the formula parser | Yes. `exp`, `sinh` and `cosh` of a constant with a decimal number in it are worked out to full precision; the cost grows faster than the number's digits (0.005 s at 1e100, 0.15 s at 1e600, 0.4 s at 1e999, over 20 s at 1e9999). `exp(1e9999 + I)`, `exp(2*1e9999)` and `exp(1e9999 + 0*x)` did the same. `apedp.safety` re-exports the same parser. | `apedp_dyn/safety.py`. The first fix looked at three functions and at real parts only; a second outside review the same morning found two more ways through, and a sweep of every allowed function found the rest. The fix as it now stands is in audit M-51. |
 | `_root_.sorryAx` passes the Lean check | Yes. The check refused `sorry`, `admit` and `sorryAx` only when no dot stood before them, so the same axiom by its full name passed. | `apedp_referee/proof_evidence.py`: `sorryAx` is refused with any prefix. Audit M-52. |
 
 The repository's 53,659 formula strings parse the same before and after the parser repair (the comparison of
-28 November, run again).
+28 November, run again after each of the two fixes).
+
+**A second outside review the same morning** confirmed the Lean fix and found two more ways through the parser:
+`sin(1e9999*I)` and a long product of `1000!`. Both were real. A sweep of all 35 allowed functions with huge
+complex and exact arguments then found more of the same kind, and all of them are now held (audit M-51). One line of
+the first fix is reversed by the second: `exp(10**900)` is now refused, since an exact number given to any function
+is held to 1,000 bits.
 
 ## 2. Its diagnosis, claim by claim
 
@@ -78,3 +84,36 @@ work. Nothing in it is measured, and building it is months of work. Not started.
    beyond it. About two hours on GitHub's runners. Then, only if one of them meets the limit on these tables, a plan
    for a blind test, frozen after a review by someone who is not the author.
 2. **Not now:** the new referee as a whole, the tensor trains of higher rank, the Rust core, Path B.
+
+## 6. The run of 30 November: no version meets the limit
+
+`scripts/run_edge_rows_dev.py` on GitHub's runners (`benchmarks/edge_rows/dev_run1.json`; branch `edge-rows-run-1` at
+`181b5e7`): the 216 development tables, each searched once by the stage in force at 30 seconds a search, four last
+steps on the one reading. One of twelve shards was lost when GitHub's runner shut down, and was run again. Counted as
+decided on 29 November (reported / the law / wrong / accurate beyond the table):
+
+| last step | reported | the law | wrong | accurate beyond | wrong on the table | wrong only beyond it |
+|---|---|---|---|---|---|---|
+| the route in force | 56 | 28 | 16 | 12 | 2 | 14 |
+| never switching | 43 | 28 | 11 | 4 | 1 | 10 |
+| the edge test | 54 | 28 | 14 | 12 | 1 | 13 |
+| both | 43 | 28 | 11 | 4 | 1 | 10 |
+
+* **Never switching cost no law here.** The switch reported 13 laws: 5 wrong, 8 accurate beyond the table, none the
+  law. Over this run and the one of 29 November together it reported 28: 15 wrong, 10 accurate beyond, 3 the law.
+* **The edge test withheld 2 wrong reports and no right one** (both on tables of three and four inputs), and nothing
+  that never switching did not already withhold.
+* **What is left is not in the table.** 10 of the 11 wrong reports left are accurate on the table's own range, and
+  none of them is a pole beyond it: they are smooth laws that agree with the true one on the table and its edges and
+  part from it further out. No test of the table's rows can see them, whatever it does with them. Three are time
+  dilation at 5 % and 10 % noise; seven are tables of the family stream or of three and four inputs.
+* **The share of wrong reports: 11 of 43 at best, against a limit of 5 in 100.** So no blind test is proposed. The
+  tables were chosen for being hard, so neither 16 of 56 nor 11 of 43 is the route's rate.
+
+*What would reach what is left:* rows from beyond the table's range, measured. The route already asks for rows it
+chooses (`measure`); in these benchmarks it may only ask inside the range. Where an experiment can be run, asking
+outside it is the one lever on this kind of wrong report. It is not built.
+
+*Never switching on its own* removed 15 wrong reports over two runs for 3 laws. It still misses the limit, so it
+meets no rule for a blind test. Whether to test it blind anyway, as a step that lowers the wrong reports without
+reaching the limit, is the owner's to decide.

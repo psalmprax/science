@@ -1,0 +1,105 @@
+# Development run approved by the owner on 30 November 2026 (docs/OUTSIDE_PROPOSALS_CHECKED_2026-11-30.md, section 5):
+# the 216 development tables of the run of 29 November, each searched once by the stage in force at 30 seconds a
+# search, and four last steps on the reading: the route in force's, the same without its switch, the same with the
+# edge test (apedp_dyn/discovery_l2/edge_rows.py), and both. Development only: nothing was fixed beforehand.
+#   push to edge-rows-run-*  -> one table of three inputs end to end; then twelve shards; then one record,
+#   printed to the log (scripts/run_edge_rows_dev.py).
+# Branch pushes start it because workflow_dispatch only reaches the default branch.
+name: Edge test and no switch behind the product's search (development)
+
+on:
+  push:
+    branches: ['edge-rows-run-*']
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies and PySR
+        run: |
+          python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,test]" pysr==2.7.2
+          python -c "import pysr; print('pysr', pysr.__version__)"
+      - name: The edge test's own tests
+        run: python -m pytest tests/test_edge_rows.py -v -p no:cacheprovider -o addopts=""
+      - name: One table of three inputs, end to end
+        timeout-minutes: 60
+        run: |
+          python scripts/run_edge_rows_dev.py run --out trial --seconds 30 --pick 180
+          echo "=====BEGIN edge rows trial====="
+          cat trial/rows_0.jsonl
+          echo "=====END edge rows trial====="
+
+  read:
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies and PySR
+        run: |
+          python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,test]" pysr==2.7.2
+      - name: 30 seconds a search, shard ${{ matrix.shard }} of 12
+        timeout-minutes: 180
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: python scripts/run_edge_rows_dev.py run --out out --seconds 30 --shard "$SHARD" --shards 12
+      - name: Print this shard's rows
+        if: always()
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          echo "=====BEGIN edge rows shard $SHARD====="
+          if [ -f "out/rows_$SHARD.jsonl" ]; then gzip -9c "out/rows_$SHARD.jsonl" | base64 -w 60000; echo; fi
+          echo "=====END edge rows shard $SHARD====="
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: edge-rows-${{ matrix.shard }}
+          path: out
+
+  collect:
+    needs: read
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,test]"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: edge-rows-*
+          path: got
+          merge-multiple: true
+      - name: Collect and print
+        run: |
+          python scripts/run_edge_rows_dev.py collect --out got --seconds 30 > summary.txt || true
+          tail -n 400 summary.txt
+          echo "=====BEGIN edge rows====="
+          if [ -f got/edge_rows_dev.json ]; then gzip -9c got/edge_rows_dev.json | base64 -w 60000; echo; fi
+          echo "=====END edge rows====="
