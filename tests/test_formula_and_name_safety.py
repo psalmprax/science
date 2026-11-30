@@ -8,6 +8,7 @@ an expression.
 """
 from __future__ import annotations
 
+import time
 import types
 from typing import Any
 
@@ -119,6 +120,25 @@ def test_the_two_packages_share_one_parser() -> None:
     assert apedp.safety.safe_parse_expr is safety.safe_parse_expr and apedp.safety.safe_parse_pde is safety.safe_parse_pde
     assert apedp.safety.plain_names is safety.plain_names and apedp.safety._SAFE_FUNCS is safety._SAFE_FUNCS
     assert apedp.safety.limit_with_timeout is safety.limit_with_timeout
+
+
+@pytest.mark.parametrize("text", ["exp(1e9999)", "exp(-1e9999)", "cosh(1e9999)", "sinh(-1e9999 + I)", "exp(1e9999 + I)",
+                                  "exp(2*1e9999)", "exp(1e9999 + 0*x)", "x*exp(1e9999)*exp(1e9999)"])
+def test_an_exponential_of_a_huge_constant_is_refused_at_once(text: str) -> None:
+    """SymPy works these out to full precision: exp(1e9999) held a worker for more than 20 seconds (30 November 2026)."""
+    started = time.perf_counter()
+    with pytest.raises(safety.FormulaResourceError):
+        safety.safe_parse_expr(text)
+    assert time.perf_counter() - started < 2.0
+
+
+def test_an_exponential_of_an_ordinary_constant_or_of_a_symbol_is_read_as_before() -> None:
+    assert float(safety.safe_parse_expr("2.0*exp(-3.7)")) == pytest.approx(2.0 * np.exp(-3.7))
+    assert safety.safe_parse_expr("exp(1e99)").is_Number                                     # at the limit's side, worked out
+    assert safety.safe_parse_expr("cosh(x)*exp(1)") == sp.E * sp.cosh(X)
+    assert safety.safe_parse_expr("exp(1e9999*x)").free_symbols == {X}                       # a symbol: nothing to work out
+    assert not safety.safe_parse_expr("exp(I*1e9999)").is_Number                            # no real part: SymPy leaves it
+    assert safety.safe_parse_expr("exp(10**900)") == sp.exp(sp.Integer(10) ** 900)          # exact: SymPy leaves it as it is
 
 
 def test_the_bounded_evaluation_guard_still_sees_every_formula() -> None:

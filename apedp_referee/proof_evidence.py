@@ -64,7 +64,7 @@ class LeanTheoremVerification:
     axiom_dependent: bool = False
 
 
-_UNPROVEN = re.compile(r"(?<![\w.'])(?:sorry|admit|sorryAx)(?![\w'])")
+_UNPROVEN = re.compile(r"(?<![\w.'])(?:sorry|admit)(?![\w'])|(?<![\w'])sorryAx(?![\w'])")   # also as _root_.sorryAx
 _TRUSTS_COMPILED_CODE = re.compile(r"(?<![\w'])(?:native_decide|ofReduceBool|reduceBool)(?![\w'])")   # also as Lean.ofReduceBool
 
 
