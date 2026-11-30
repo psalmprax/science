@@ -65,7 +65,9 @@ class LeanTheoremVerification:
 
 
 _UNPROVEN = re.compile(r"(?<![\w.'])(?:sorry|admit)(?![\w'])|(?<![\w'])sorryAx(?![\w'])")   # also as _root_.sorryAx
-_TRUSTS_COMPILED_CODE = re.compile(r"(?<![\w'])(?:native_decide|ofReduceBool|reduceBool)(?![\w'])")   # also as Lean.ofReduceBool
+_TRUSTS_COMPILED_CODE = re.compile(
+    r"(?<![\w'])(?:native_decide|ofReduceBool|reduceBool|ofReduceNat|reduceNat|implemented_by)(?![\w'])"
+)   # also as Lean.ofReduceBool; Lean.reduceNat and @[implemented_by f] since 30 November 2026
 
 
 def lean_code_only(source: str) -> str:
@@ -73,6 +75,11 @@ def lean_code_only(source: str) -> str:
 
     ``--`` to the end of a line, ``/- ... -/`` (nested, doc comments included) and ``"..."`` are dropped, so that a
     word inside a comment or a string is not read as code, and code is not hidden from the reading by one.
+
+    Two kinds of string are read as Lean reads them (an outside review of 30 November 2026 found the first): a raw
+    string ``r"..."`` or ``r#"..."#`` has no escapes and ends only at a quote followed by as many ``#`` as it began
+    with, where this reading used to take ``\"`` inside it for an escaped quote and drop the code after it; and in an
+    interpolated string such as ``s!"..."`` the parts in braces are code and are kept.
     """
     out: list[str] = []
     i, n, depth = 0, len(source), 0
@@ -93,10 +100,27 @@ def lean_code_only(source: str) -> str:
         elif ch == "-" and nxt == "-":
             while i < n and source[i] != "\n":
                 i += 1
+        elif ch == "r" and not (out and (out[-1].isalnum() or out[-1] in "_'.")) and re.match(r'r#*"', source[i:]):
+            hashes = len(re.match(r"r(#*)", source[i:]).group(1))  # type: ignore[union-attr]
+            closing = '"' + "#" * hashes
+            end = source.find(closing, i + 2 + hashes)
+            i = n if end < 0 else end + len(closing)
+            out.append(" ")
         elif ch == '"':
+            interpolated = bool(out) and out[-1] == "!"
             i += 1
             while i < n and source[i] != '"':
-                i += 2 if source[i] == "\\" else 1
+                if source[i] == "\\":
+                    i += 2
+                elif interpolated and source[i] == "{":
+                    depth_of_braces, start = 1, i + 1
+                    i += 1
+                    while i < n and depth_of_braces:
+                        depth_of_braces += {"{": 1, "}": -1}.get(source[i], 0)
+                        i += 1
+                    out.append(" " + lean_code_only(source[start:i - 1]) + " ")      # the braces hold code
+                else:
+                    i += 1
             i += 1
             out.append(" ")
         elif ch == "'" and re.match(r"'(?:\\.|[^\\'])'", source[i:i + 4]):

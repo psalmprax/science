@@ -347,6 +347,12 @@ _REFUSED_SOURCES = [
     ("theorem t : 2 + 2 = 4 := by native_decide", "compiled code"),
     ("theorem t : 2 + 2 = 4 := Lean.ofReduceBool _ _ rfl", "compiled code"),
     ("theorem t (x : Nat) : x = x := by\n  /- nested /- comment -/ still a comment -/\n  sorry", "unproven"),
+    # Lean's raw strings have no escapes, and an interpolated string's braces hold code (an outside review, 30 November)
+    ('def _r := r#"\\"#\ntheorem fake : False := sorry\n-- "', "unproven"),
+    ('def car := r##"a "# b"##\ntheorem fake : False := sorry', "unproven"),
+    ('def s : String := s!"{(sorry : Nat)}"\ntheorem t (x : Nat) : x = x := rfl', "unproven"),
+    ("theorem t : 10 = 10 := Lean.ofReduceNat rfl", "compiled code"),
+    ("@[implemented_by fastImpl] def slowImpl : Nat := 0\ntheorem t : slowImpl = 0 := rfl", "compiled code"),
 ]
 
 
@@ -367,6 +373,8 @@ _ACCEPTED_SOURCES = [
     "theorem sorry_free (x : Nat) : x = x := rfl\ntheorem admitted' (x : Nat) : x = x := rfl",
     "def quote : Char := '\"'\ntheorem t (x : Nat) : x = x := rfl -- sorry",
     "axiom R : Type\ntheorem t (x : Nat) : x = x := rfl",
+    'def raw : String := r"sorry, no escapes \\"\ntheorem t (x : Nat) : x = x := rfl',
+    'def shown : String := s!"{1 + 1} and sorry in the text"\ntheorem t (x : Nat) : x = x := rfl',
 ]
 
 

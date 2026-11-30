@@ -326,7 +326,15 @@ three preregistered expectations missed.
   **Fix:** `sorryAx` is refused with any prefix; two sources that use it so
   are among the refused sources in `apedp_referee/tests/test_apedp_referee.py`.
   A dotted `sorry` or `admit` is still read as another name, as before. A
-  second outside review confirmed the fix the same morning.
+  second outside review confirmed the fix the same morning. **A third found
+  another way past, and it was real:** `lean_code_only` read `\"` inside a
+  Lean raw string `r#"..."#` as an escaped quote, so the string ran on and
+  swallowed a following `theorem fake : False := sorry` line. The same
+  reading dropped the code in an interpolated string's braces, so
+  `s!"{(sorry : Nat)}"` passed as well (found while repairing the first).
+  **Fix:** raw strings end only at a quote with as many `#` as they began
+  with, and the braces of `s!"..."` are read as code; `ofReduceNat`,
+  `reduceNat` and `implemented_by` are counted as trusting compiled code.
 - **M-51 an exponential of a huge decimal number held the formula parser —
   FOUND BY AN OUTSIDE REVIEW 2026-11-30, FIXED.** The bounds of 28 November
   left `exp`, `sinh` and `cosh` free at any argument, since they stay cheap at
@@ -359,6 +367,52 @@ three preregistered expectations missed.
   finds no function slower than 0.5 s on any of ten huge or near-limit
   arguments; a formula filled with calls just under the limits parses in
   0.07 s.
+  **Reopened again that afternoon, and closed by design rather than by
+  case.** A third outside review reproduced 20 more ways past the bounds in
+  four classes, all under 60 characters, and every one was real: a stand-in
+  whose arguments were not plain numbers (`re(9 + I)`, `log(E)`,
+  `Min(9, 9 + pi)`, `Piecewise`) stayed inert in the check and was worked
+  out without bounds in the second, ordinary parse (`9**9**re(9 + I)`); a
+  named constant or a symbol beside a large number (`sin(pi + 1e9999*I)`,
+  `sqrt((1000! + 1)*x)`); powers, products and sums with a symbol beside the
+  numbers (`((1000!*x)**1000)**1000`, 22 characters); and the check's own
+  `as_real_imag` expanding `(1000! + I)**1000`. Also `u(2000)` in an
+  equation was refused for no reason, and a derivative's order worked out
+  from `re(100000 + I)` passed. **The cause was the design:** the check
+  replayed SymPy's unevaluated tree, threw the replay away, and parsed again
+  with SymPy evaluating freely; every way the two differed was a way past.
+  **Fix, third:** one parse. SymPy's parser only rewrites the text into a
+  line of Python; `safety._BoundedEvaluation` walks that line's syntax tree
+  and performs each operation as `eval` would, checking it first. Every
+  number in any function's argument, or under a root, is bounded whatever
+  stands beside it; the exact numbers a power, product or sum would build are
+  estimated before it is built; SymPy's special functions keep their limit of
+  1,000 and a function the formula merely names has none; a literal's
+  decimal exponent is held to 308, as far as a float64 goes (it was 9999). A
+  chained comparison, which the old parse refused because `bool` of a
+  relational raises, is refused as read, since the unevaluated tree keeps
+  only its first link. **Checked:** all 22 of the review's formulas are
+  refused within 0.03 s; all 53,659 formula strings of the repository parse
+  as before, to the same expression and the same decimals; 800 random
+  formulas built from large numbers, constants, symbols, functions and
+  powers, nested up to four deep, parse in under 0.75 s each. A first
+  attempt that returned SymPy's own unevaluated tree changed 109 of the
+  repository's strings in form, since that tree flattens `(a*b)*c`; the
+  evaluation of the Python line does not. **And a bound that does not
+  depend on the list of checks:** `safety.parse_within` parses in a process
+  of its own, stopped after 5 seconds or 1 GiB; the older API's two routes
+  that take a formula from a request use it, off the event loop. The
+  product's own server takes tables, not formula text.
+  **Found by CI the same evening:** on Python 3.12, in one test worker,
+  `"-" * 1900 + "x"` was accepted. Chains of signs or operators had no bound
+  of their own; they were refused only by the RecursionError the walk met at
+  the interpreter's recursion limit, and something in that worker had raised
+  the limit. Accepting it did no harm (0.01 s), but the answer depended on
+  what else had run in the process. **Fix:** `safety.MAX_FORMULA_DEPTH`,
+  500 levels of the parsed code's syntax tree, counted without recursion
+  before anything is evaluated. The repository's deepest formula text nests
+  30 levels; Python's tokenizer already stops brackets at 200. A test runs
+  the deep formulas at recursion limits 1,000 and 50,000.
 - **M-50 a test of the budgeted pass depended on the NumPy version — FOUND BY
   CI 2026-11-29, FIXED.** The run on `cc6dfca` failed on Python 3.11 at
   `tests/test_deep_pass_budgeted.py::test_within_its_budget_it_finds_what_the_unbudgeted_pass_finds`.

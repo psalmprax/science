@@ -252,6 +252,28 @@ inferred releases.
 
 ### Added
 
+- **How deep a formula may nest is now its own bound; the rehearsal of the no-switch plan (2026-11-30).** The stage
+  branch's CI accepted `"-" * 1900 + "x"` in one test worker: the only bound on chains of signs or operators had been
+  the RecursionError the interpreter's recursion limit raises, and something in that worker had raised the limit.
+  `MAX_FORMULA_DEPTH = 500` levels of the parsed code's syntax tree, counted without recursion, is now checked before
+  the formula is evaluated, so the answer is the same at any recursion limit. The deepest formula text in the
+  repository nests 30 levels; brackets were already stopped at 200 by Python's tokenizer. A test runs the deep cases at
+  recursion limits 1,000 and 50,000. The rehearsal of `preregistration/PREREG-NO-SWITCH-2026-11.md` (240 development
+  tables, `benchmarks/no_switch/rehearsal.json`): the switch reported 35 times, 15 wrong, 1 the law, 19 accurate
+  beyond the table, all on tables with 1 % noise and none without noise; the drawn arm stays at 240 tables. The plan
+  is not frozen; it goes to the outside reviewer with two questions the rehearsal raised.
+- **The formula parser rebuilt as one bounded parse; the Lean check reads raw and interpolated strings; a blind test of
+  the route without its switch drafted (2026-11-30, the owner's word).** A third outside review reproduced 20 more ways
+  past the parser's bounds, in four classes, and a raw-string way past the Lean check; all were real. The parser no
+  longer checks one parse and evaluates another: SymPy's parser only rewrites the text, and `_BoundedEvaluation` runs
+  the resulting line operation by operation as `eval` would, checking each step first. All 53,659 repository formula
+  strings parse to the same expression; 800 random large-number formulas parse in under 0.75 s; the literal exponent
+  limit is now 308. `parse_within` parses in a separate process stopped after 5 s or 1 GiB, and the older API's two
+  formula routes use it (audit M-51). The Lean check reads raw strings and interpolated strings as Lean does and counts
+  three more names as trusting compiled code (M-52). The edge test is dropped from further runs (deprecated, its
+  faults recorded). `apedp_dyn/discovery_l2/no_switch_route.py`, `scripts/run_no_switch_blind.py` and
+  `preregistration/PREREG-NO-SWITCH-2026-11.md`: a blind test of the route without its switch, drafted for the outside
+  reviewer's cold review, with a rehearsal on development laws first. Nothing in force changes.
 - **The run of 30 November: no version of the last step meets the limit (development).**
   `benchmarks/edge_rows/dev_run1.json`: the 216 development tables, one search each by the stage in force, four
   last steps (reported / the law / wrong): the route in force 56 / 28 / 16; never switching to another law where
