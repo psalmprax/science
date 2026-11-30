@@ -252,6 +252,15 @@ inferred releases.
 
 ### Added
 
+- **An outside diagnosis of the search, checked; two bugs it found repaired (2026-11-30; the owner passed it on).**
+  `docs/OUTSIDE_PROPOSALS_CHECKED_2026-11-30.md`. Both bugs it called live are real and are repaired: an exponential
+  of a huge decimal number held the formula parser for more than 20 seconds (`apedp_dyn/safety.py`,
+  `MAX_EXPONENTIAL_ARGUMENT`; audit M-51), and a Lean source that used `sorryAx` by its full name passed stage 1
+  (`apedp_referee/proof_evidence.py`; audit M-52). Every claim of its diagnosis that was checked holds. The most
+  useful: 10 of the route in force's 17 wrong reports behind the search came from its last checks' switch; counted
+  from the record, withholding instead of switching would leave 45 reports, 32 the law and 7 wrong, against 60, 35
+  and 17. Not built, not in force. Three Rust functions that do not do what their names say are recorded and not
+  repaired (M-53). Its two designs are assessed; one development run is proposed for the owner's word.
 - **The run behind the product's search: none of the repairs is a gain (2026-11-29, development; the owner's
   decision, point 2).** `scripts/run_search_repairs_dev.py` read 216 development tables on GitHub's runners at 30
   seconds a search (`benchmarks/search_repairs/dev_run1.json`). Counted as decided the same day (reported / the

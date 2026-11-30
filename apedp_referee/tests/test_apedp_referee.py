@@ -342,6 +342,8 @@ _REFUSED_SOURCES = [
     ("theorem t (x : Nat) : x = x := by sorry", "unproven"),
     ("theorem t (x : Nat) : x = x := by admit", "unproven"),
     ("theorem t (x : Nat) : x = x := sorryAx _", "unproven"),
+    ("theorem t (x : Nat) : x = x := _root_.sorryAx _ false", "unproven"),          # the same axiom by its full name
+    ("theorem t (x : Nat) : x = x := by\n  exact @_root_.sorryAx (x = x) false", "unproven"),
     ("theorem t : 2 + 2 = 4 := by native_decide", "compiled code"),
     ("theorem t : 2 + 2 = 4 := Lean.ofReduceBool _ _ rfl", "compiled code"),
     ("theorem t (x : Nat) : x = x := by\n  /- nested /- comment -/ still a comment -/\n  sorry", "unproven"),

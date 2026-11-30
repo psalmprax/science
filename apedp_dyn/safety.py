@@ -404,6 +404,13 @@ def _validate_formula_string(formula_str: str, max_length: int, may_call: Callab
 MAX_NUMERIC_EXPONENT = 1000
 MAX_NUMERIC_POWER_BITS = 20_000
 MAX_SPECIAL_FUNCTION_ARGUMENT = 1000
+#: The largest real part a constant argument of ``exp``, ``sinh`` or ``cosh`` may have. SymPy works these out to
+#: full precision, and the work grows faster than the number of digits of the argument: about 0.005 s at 1e100,
+#: 0.15 s at 1e600, 0.4 s at 1e999, and more than 20 s at 1e9999 (measured 30 November 2026). A float64 overflows
+#: from exp(710), so no law has an argument anywhere near this. Only an argument with a decimal number in it is held:
+#: SymPy leaves the exponential of an exact number unevaluated.
+MAX_EXPONENTIAL_ARGUMENT = sp.Float("1e100")
+_HELD_TO_THE_EXPONENTIAL_LIMIT = frozenset({"exp", "sinh", "cosh"})
 
 #: Functions whose value at a large numeric argument stays symbolic or is cheap.
 #: Every other function head (gamma, zeta, the Bessel family, factorial written
@@ -425,6 +432,23 @@ _NOT_HELD_TO_THE_LIMIT = _CHEAP_AT_LARGE_ARGUMENT | {"sqrt", "Min", "Max", "Piec
 
 #: Functions the parser's own rewriting calls (``n!``), by the name it calls them.
 _REWRITING_CALLS: dict[str, Any] = {"factorial": sp.factorial, "factorial2": sp.factorial2}
+
+
+def _real_size(arg: sp.Basic) -> sp.Basic | None:
+    """The size of a constant's real part where SymPy will work it out, else None.
+
+    None for an argument with a symbol, one whose real part is not a number, and one with no decimal number in it:
+    SymPy leaves ``exp`` of an exact number as it is (``exp(10**900)``), which costs nothing.
+    """
+    if arg.free_symbols or not arg.has(sp.Float):
+        return None
+    if arg.is_Number:
+        return abs(arg)
+    try:
+        part = arg.as_real_imag()[0]
+    except Exception:  # noqa: BLE001 - what cannot be split is left to the other bounds
+        return None
+    return abs(part) if part.is_Number else None
 
 
 def _guarded_rebuild(node: sp.Basic, real: Mapping[str, Any] | None = None) -> sp.Basic:
@@ -459,6 +483,13 @@ def _guarded_rebuild(node: sp.Basic, real: Mapping[str, Any] | None = None) -> s
         name = type(node).__name__
         stands_for = (real or {}).get(name)
         known_as = getattr(stands_for, "__name__", name) if stands_for is not None else name
+        if known_as in _HELD_TO_THE_EXPONENTIAL_LIMIT:
+            for arg in args:
+                size = _real_size(arg)
+                if size is not None and (size.is_finite is not True or size > MAX_EXPONENTIAL_ARGUMENT):
+                    raise FormulaResourceError(
+                        f"Numeric argument to {name!r} exceeds the limit of {MAX_EXPONENTIAL_ARGUMENT:.0e}"
+                    )
         if known_as not in _NOT_HELD_TO_THE_LIMIT:
             for arg in args:
                 if arg.is_Number and (

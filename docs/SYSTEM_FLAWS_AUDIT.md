@@ -307,6 +307,36 @@ three preregistered expectations missed.
   **Still open:** for every caller in that list, the template engine still
   promotes a sole survivor that does not fit; and the guard on trajectory and
   time-ordered rows has not been measured.
+- **M-53 three functions of the Rust kernel do not do what their names say —
+  FOUND BY AN OUTSIDE REVIEW 2026-11-30, CONFIRMED, NOT REPAIRED.**
+  `rust/apedp-kernel/src/dag.rs` `from_expression` does not parse: it stores
+  the text and a complexity of 1. `validation.rs` `noise_robustness_test`
+  returns the error times a formula of the noise level, measuring nothing,
+  and `bootstrap_estimate` averages circular shifts of the values, which all
+  have one mean, so the spread it returns is always zero. `probe_singularity`
+  in `lib.rs` sweeps one input at a time and cannot see a pole such as
+  `1/(x0 - x1)`. None of them is called by the table route; the validation
+  pipeline is used by the older package (`apedp/advanced_search.py`) and
+  `probe_singularity` by `apedp/model_synthesis.py`. **Open:** repair or
+  remove them; until then nothing should be read from their outputs.
+- **M-52 a Lean source that used `sorryAx` by its full name passed stage 1 —
+  FOUND BY AN OUTSIDE REVIEW 2026-11-30, FIXED.** `proof_evidence._UNPROVEN`
+  refused `sorry`, `admit` and `sorryAx` only with no dot before them, so
+  `_root_.sorryAx _ false`, which leaves the goal unproven, read as a proof.
+  **Fix:** `sorryAx` is refused with any prefix; two sources that use it so
+  are among the refused sources in `apedp_referee/tests/test_apedp_referee.py`.
+  A dotted `sorry` or `admit` is still read as another name, as before.
+- **M-51 an exponential of a huge decimal number held the formula parser —
+  FOUND BY AN OUTSIDE REVIEW 2026-11-30, FIXED.** The bounds of 28 November
+  left `exp`, `sinh` and `cosh` free at any argument, since they stay cheap at
+  an exact one. With a decimal number SymPy works them out to full precision,
+  and the cost grows faster than the number's digits: over 20 seconds for
+  `exp(1e9999)`, and the same for `exp(1e9999 + I)`, `exp(2*1e9999)` and
+  `exp(1e9999 + 0*x)`. Reproduced in a separate process under a time limit.
+  **Fix:** the real part of a constant argument with a decimal number in it is
+  held to `safety.MAX_EXPONENTIAL_ARGUMENT` (1e100, which costs about 5 ms; a
+  float64 overflows from exp(710)). An exact argument is left as SymPy leaves
+  it. The repository's 53,659 formula strings parse the same before and after.
 - **M-50 a test of the budgeted pass depended on the NumPy version — FOUND BY
   CI 2026-11-29, FIXED.** The run on `cc6dfca` failed on Python 3.11 at
   `tests/test_deep_pass_budgeted.py::test_within_its_budget_it_finds_what_the_unbudgeted_pass_finds`.
