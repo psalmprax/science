@@ -41,6 +41,14 @@ what is in force, and a solution goes to a frozen blind test with an outside col
 stage and route in force (seeds 0 and 1). It keeps the true law, every candidate refitted as the route refits and
 counted, and what each step reported and why. *Result: not yet run.*
 
+### Test bench (30 Nov 2026)
+
+`scripts/replay_wrong_reports.py`: the search is the slow and random part of a reading, and the route after it is
+fast and deterministic. Replaying a reading's recorded candidates through the route gave its recorded report again on
+every development table tried. So a change to the route is tried on round 1's readings without searching again, and
+variants are compared on identical candidates. Its first variant, *pooled*, runs the route on both readings'
+candidates together. On the first real table of round 1, the true law was in only one reading's list.
+
 ## Ideas
 
 Each idea has a kill criterion fixed before it is tried. On the recorded readings, an idea is killed if it removes
@@ -53,5 +61,6 @@ less than 30 % of the wrong reports or loses more than 10 % of the right ones.
 | 3 | identifiability | withhold when a candidate of equal or lower size also fits within the noise and diverges beyond the range; the loose form (any rival) lost 23 of 35 right laws on 29 Nov | to try on round 1's data, with the rivals restricted |
 | 4 | description-length margin | report only when the law beats the next candidate by a margin in bits | to try on round 1's data |
 | 5 | combinations of 1 to 4 | each combination is its own idea | after 2 to 4 |
+| 7 | pooled searches | the route on the candidates of two independent searches together: more chances that the true form is on the list, at the cost of more rivals | to replay on round 1's data; kill if it adds wrong reports faster than laws (wrong share no lower than the route in force's) |
 | 6 | measurement beyond the range | ask the data source for rows outside the table (a simulator, or the user) | needs a source that can be asked; not available for a static table |
 | — | edge test | hold out each input's edges, refit, test | dropped 30 Nov: three faults; withheld 2 wrong reports and 0 right ones |
