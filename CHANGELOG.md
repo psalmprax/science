@@ -252,6 +252,13 @@ inferred releases.
 
 ### Added
 
+- **The wrong-report research loop begins (2026-11-30, the owner's word: "do not stop until you find a top notch
+  solution").** `docs/WRONG_REPORTS_LEDGER.md` holds the system's main open problem: 16.9 % of reports wrong behind
+  the product's search on ordinary development tables, against a 5 % limit. It sets the bar for a solution, records
+  what is known, and gives every idea a kill criterion before it is tried. The records so far keep counts only, so
+  round 1 collects data: `scripts/run_wrong_report_diagnosis.py` (`.github/workflows/wrong-report-diagnosis.yml`)
+  reads 240 fresh development tables twice each and keeps every candidate, refitted and counted, and each step's
+  report with its reason. Tests: `tests/test_wrong_report_diagnosis.py` (3). Nothing in force changes.
 - **A fourth outside review: the parser, the formula routes and the Lean check repaired; PREREG-NO-SWITCH-2026-11
   frozen (2026-11-30, the owner's word).** The owner passed on a cold review of `e29194b`. Parser (audit M-51): every
   number a formula builds is now looked at once built and refused past 20,000 bits, a decimal by its integer part and
