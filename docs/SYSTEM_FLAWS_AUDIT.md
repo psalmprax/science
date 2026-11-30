@@ -403,6 +403,16 @@ three preregistered expectations missed.
   of its own, stopped after 5 seconds or 1 GiB; the older API's two routes
   that take a formula from a request use it, off the event loop. The
   product's own server takes tables, not formula text.
+  **Found by CI the same evening:** on Python 3.12, in one test worker,
+  `"-" * 1900 + "x"` was accepted. Chains of signs or operators had no bound
+  of their own; they were refused only by the RecursionError the walk met at
+  the interpreter's recursion limit, and something in that worker had raised
+  the limit. Accepting it did no harm (0.01 s), but the answer depended on
+  what else had run in the process. **Fix:** `safety.MAX_FORMULA_DEPTH`,
+  500 levels of the parsed code's syntax tree, counted without recursion
+  before anything is evaluated. The repository's deepest formula text nests
+  30 levels; Python's tokenizer already stops brackets at 200. A test runs
+  the deep formulas at recursion limits 1,000 and 50,000.
 - **M-50 a test of the budgeted pass depended on the NumPy version — FOUND BY
   CI 2026-11-29, FIXED.** The run on `cc6dfca` failed on Python 3.11 at
   `tests/test_deep_pass_budgeted.py::test_within_its_budget_it_finds_what_the_unbudgeted_pass_finds`.

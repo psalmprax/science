@@ -296,7 +296,27 @@ def test_a_formula_built_to_take_long_is_refused_at_once(text: str) -> None:
     assert time.monotonic() - started < 2.0
 
 
-@pytest.mark.parametrize("name", ["x\n", "x\r", "x ", " x", "x\t", "x\x00", "x,y", "x=1", 'x"', "x`", "x$", "x#", "x@", "x[0]",
+@pytest.mark.parametrize("limit", [1000, 50_000])
+def test_how_deep_a_formula_may_nest_does_not_depend_on_the_interpreter_s_recursion_limit(limit: int) -> None:
+    # On 30 November 2026 the stage branch's CI accepted "-" * 1900 + "x" in a worker where something had raised the
+    # recursion limit; the only bound had been the RecursionError the limit raises. The bound is now its own number.
+    import sys
+
+    before = sys.getrecursionlimit()
+    sys.setrecursionlimit(limit)
+    try:
+        for deep in ("-" * 1900 + "x", "+".join(["x"] * 999), "-" * safety.MAX_FORMULA_DEPTH + "x",
+                     "**".join(["x"] * 600)):
+            with pytest.raises(safety.FormulaResourceError, match="nested too deeply"):
+                safety.safe_parse_expr(deep)
+        assert safety.safe_parse_expr("-" * 400 + "x") == sp.Symbol("x")
+        assert safety.safe_parse_expr("+".join(["x"] * 450)) == 450 * sp.Symbol("x")
+        assert safety.safe_parse_expr("sin(" * 190 + "x" + ")" * 190).count(sp.sin) == 190
+    finally:
+        sys.setrecursionlimit(before)
+
+
+@pytest.mark.parametrize("name",["x\n", "x\r", "x ", " x", "x\t", "x\x00", "x,y", "x=1", 'x"', "x`", "x$", "x#", "x@", "x[0]",
                                   "x{", "x\\", "x:y", "x‍", "x́", "х", "x__", "None", "True", "class", 5, None,
                                   1.5, b"x", ("x",)], ids=lambda n: ascii(n)[:12])
 def test_more_things_that_are_not_names(name: Any) -> None:

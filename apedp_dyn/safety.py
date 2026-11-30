@@ -35,6 +35,7 @@ from sympy.parsing.sympy_parser import convert_xor, standard_transformations, st
 logger = logging.getLogger(__name__)
 
 __all__ = [
+    "MAX_FORMULA_DEPTH",
     "MAX_FORMULA_LENGTH",
     "MAX_NAME_LENGTH",
     "FormulaResourceError",
@@ -48,6 +49,16 @@ __all__ = [
 ]
 
 MAX_FORMULA_LENGTH = 2000
+
+#: How deeply a formula may nest, counted on the syntax tree of the code SymPy's parser writes for it (each sign,
+#: operator, call and name is one level). Python's own tokenizer already stops brackets at 200 levels, so only chains
+#: of signs or operators (``------x``, ``x+x+…+x``) go deeper. Until 30 November 2026 the only bound on them was the
+#: interpreter's recursion limit, so the same formula was refused or accepted depending on what else had run in the
+#: process: on the stage branch's CI something had raised the limit, and ``"-" * 1900 + "x"`` was accepted where it is
+#: refused under the default. The deepest of the 53,659 formula texts in the repository nests 30 levels; at the
+#: default limit of 1000, chains up to about 980 levels were accepted. 500 keeps every formula well inside the default
+#: limit, so the answer no longer depends on it.
+MAX_FORMULA_DEPTH = 500
 
 #: Rejected wherever they appear: dunder access, attribute access on the modules
 #: that lead to execution, calls to IO/execution primitives, statement separators
@@ -685,6 +696,17 @@ class _BoundedEvaluation:
                     )
 
 
+def _depth(tree: ast.AST) -> int:
+    """How many expression levels ``tree`` nests, counted without recursion (the count must not need the stack)."""
+    deepest, waiting = 0, [(tree, 0)]
+    while waiting:
+        node, depth = waiting.pop()
+        depth += isinstance(node, ast.expr)
+        deepest = max(deepest, depth)
+        waiting.extend((child, depth) for child in ast.iter_child_nodes(node))
+    return deepest
+
+
 def _bounded_parse(s: str, local_dict: dict[str, object], what: str = "formula") -> Any:
     """Parse ``s`` once, evaluating it step by step under the bounds; the result is the formula.
 
@@ -695,7 +717,10 @@ def _bounded_parse(s: str, local_dict: dict[str, object], what: str = "formula")
     global_dict = _parser_globals()
     try:
         code = stringify_expr(s, local_dict, global_dict, _TRANSFORMATIONS)
-        return _BoundedEvaluation(local_dict, global_dict)(ast.parse(code.strip(), mode="eval"))
+        tree = ast.parse(code.strip(), mode="eval")
+        if _depth(tree) > MAX_FORMULA_DEPTH:
+            raise FormulaResourceError(f"Formula is nested too deeply to evaluate safely (over {MAX_FORMULA_DEPTH} levels)")
+        return _BoundedEvaluation(local_dict, global_dict)(tree)
     except FormulaResourceError:
         raise
     except RecursionError as exc:

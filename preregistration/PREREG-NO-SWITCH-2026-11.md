@@ -74,7 +74,15 @@ the share of wrong reports (`report_share.verdict`).
 
 1. **Rehearsal** on development laws (`--mode rehearsal`, another seed), to see how often the switch reports anything on
    tables that were not chosen for being hard. If it is rare, 240 tables cannot reach `S >= 10`, and the size of the
-   drawn arm is changed here before freezing. *Result: not yet run.*
+   drawn arm is changed here before freezing. *Result (30 November 2026, GitHub run 46457816128 on commit `94365d2`,
+   record `benchmarks/no_switch/rehearsal.json`):* 240 development tables (seed 20261130), no errors. The switch
+   reported on 35 of them: `S = 35`, `W = 15`, `L = 1`, and 19 accurate beyond the table; the lower bound on `W / S` is
+   0.286, so the rule would propose adopting. The switch fired only on the 120 tables with 1 % noise (35 of them), never
+   on the 120 without noise. The step in force reported 142 laws, 24 wrong (16.9 %); never switching reported 107,
+   9 wrong (8.4 %); both miss the limit. `S` is well above 10, so the drawn arm stays at 240 tables. Two things for
+   the reviewer, not changed here because the builder has now seen development results: the rule weighs `W` against
+   `L` only, while never switching also withholds the reports that are accurate beyond the table (19 here, more than
+   the 15 wrong ones); and the curriculum gives half its tables no noise, where the switch did not fire at all.
 2. **Cold review** of this plan against `scripts/run_no_switch_blind.py` and `no_switch_route.py`: the denominators, the
    rule and its consequences against what the runner computes. Its findings and what was done about each go into the
    result.

@@ -1,0 +1,3005 @@
+{
+ "mode": "rehearsal",
+ "plan_sha256": null,
+ "rehearsal_decides_nothing": true,
+ "reviewer_laws_sha256": null,
+ "rows": [
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "877513d0f86b7b41",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 238.4,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "a2471fef8aa110b0",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 122.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "b2525a074106edeb",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 149.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "0a8b09a6e17b61c9",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 139.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "6b66f63bb63431b8",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 143.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "4b734db04f474888",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 126.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "b7b71148c0ec3119",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 155.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "f141a42085b00dbf",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 144.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "33de393e1d20c9ae",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 119.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "f4d75dddebefc86e",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 142.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "f06247c0b73aa20b",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 125.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "9b9d913b1fbaf811",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 149.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "0aaffb189d92a431",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 160.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "6d7c8f85e327faf2",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 141.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "36b43893e978370a",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 124.9,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "ea6310cc96b928d3",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 140.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "8fee0898fbdbabdb",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 144.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "f0df346a5a6d6f58",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 125.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "e4305a58af516888",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 144.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "7b2d93c0441f12b0",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 123.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "67c6d76d55e9a52c",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 201.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "2775795cbce6ae9b",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 76.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "e5e415ca42b006ec",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 71.3,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "c89ca6560746d2e9",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 84.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "410c2cdd2ab63016",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "accurate beyond its table"
+   },
+   "seconds": 72.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "d3fbdbaacbe30e91",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 72.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "d06e593d021a14f6",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 90.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "45421f9c6e467efb",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 97.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "b04ce6b4325a7d12",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "nothing"
+   },
+   "seconds": 94.1,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "2a4c040887d3bc06",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 71.9,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "29af4a87a9e1af5a",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "accurate beyond its table"
+   },
+   "seconds": 70.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "1c06cad05e74254c",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 75.3,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "e98b5eceba6ba7cc",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 72.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "5d7f8ba84a7b0b13",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 73.9,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "d9db03bcc17ff85c",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 72.0,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "71335285ea499d78",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 71.9,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "6129785b51aea56e",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "nothing"
+   },
+   "seconds": 71.3,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "8fcb9188f7f85327",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 72.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "9a173977d734ebd2",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 70.3,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "d472b2e7ea66e4a2",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 73.9,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "91d7b632a4976590",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 347.4,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "d2b471e60de7a902",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 210.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "1dc7c561117bb4b2",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 174.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "74c7393a7bbfd90c",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 166.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "7d27254dd6f340b9",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 215.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "927ac74ffb8637bf",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 214.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "0067a023e582c7b7",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 170.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "8043d45c2457d03c",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 210.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "b35967c0cb09f809",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 172.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "5240bde2943398db",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 169.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "2a2d48002c1a2c12",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 167.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "62aa7a9c738b3311",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 167.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "128687a1254c4ccf",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 171.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "20d4c2c613f327c7",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 97.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "d6a42bc50b7c34d6",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 225.4,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "7b21134199393203",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 166.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "69c654f85002c6c0",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 164.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "a5a04d2926dd983d",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 213.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "9fdb5e0b8dc8de43",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 179.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "991ea425613759e1",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 217.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "310d6c00b39f0e61",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 248.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "8b42791601099952",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "nothing"
+   },
+   "seconds": 149.5,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "a340afc693b26b16",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 142.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "de68a722e20f9312",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 142.5,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "e6f6edf61b0d5510",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "wrong"
+   },
+   "seconds": 148.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "76b08dbfb4244390",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 153.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "a4f4fdd60cffc63b",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 143.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "1286c9d26901b411",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 148.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "d1467832794384fb",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "nothing"
+   },
+   "seconds": 140.9,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "0f0760144fb278c8",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "wrong"
+   },
+   "seconds": 149.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "e3e687552741be57",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 146.3,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "93828b1e7ec9ddce",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 154.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "871a5fe32542ca1a",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 145.7,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "112a0535308c2364",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "accurate beyond its table"
+   },
+   "seconds": 143.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "d9cf70b413c4cd24",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "wrong"
+   },
+   "seconds": 141.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "f2a2c27905e5f1ef",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 138.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "abb90d7073d16c8f",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 141.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "001190cb7653f5fc",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 148.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "d2dda89ba8e34407",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 141.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "85677cdfcbdc9c4b",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 156.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "711ef5c00d0f5a5f",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 264.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "01098553d617b19f",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 119.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "fb12765ff43dfbde",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 116.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "52a086dbb43bdc91",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 103.9,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "6be72e626f1a8424",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 140.9,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "9d58c864f9750bba",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 142.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "7db547f0857d6a44",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 121.9,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "bea143e043e51858",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 141.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "62147c7dbe47ca50",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 122.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "f8ce7e55034a2c6a",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 126.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "9c0c18f8bb05752a",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 142.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "a1118f5ed7757c13",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 122.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "2e5b1afc5669eb13",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 142.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "1f5799119677f584",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 143.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "84027d751796fc4f",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 120.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "f2b7780fb2f8e74c",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 124.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "b59a44510fcfb2d4",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 111.9,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "dec9c754d080c3e6",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 128.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "2edada03709a185e",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 106.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "bfebf4fc47418ffe",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 117.9,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "f46e359f92244edb",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "nothing"
+   },
+   "seconds": 346.6,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "94c6c2af9b876afb",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 207.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "bd611358e11696f1",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 208.1,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "37c6aae8b52e41c4",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 212.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "9798a6fde4ee8ae2",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 154.6,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "dc5fe9fa3410b91d",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 220.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "2048d45a85dd3bda",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 207.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "2c39c8535e1f13fe",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "wrong"
+   },
+   "seconds": 213.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "78eb1a2171dfeeb0",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 207.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "2277cd03c5a89b0c",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 207.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "1b1e987db83d5c4f",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 216.4,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "c8234d7d04dabf53",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "wrong"
+   },
+   "seconds": 215.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "2d65cd56ce2ab272",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 208.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "d2cea30969bf0f78",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "accurate beyond its table"
+   },
+   "seconds": 209.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "135c572b05b66b3e",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "accurate beyond its table"
+   },
+   "seconds": 208.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "c76f15d4809abdf4",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "accurate beyond its table"
+   },
+   "seconds": 202.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "72b4fbaa4bc76d15",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "nothing"
+   },
+   "seconds": 212.6,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "34ec3aa41ac4330b",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 211.9,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "8c23b2df394893b5",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 205.6,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "9eaff97aaea3f3e4",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 209.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "522a4136d84b337a",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 344.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "65f7b2fb63520c46",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 167.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "7be7ebbdbc7a18d5",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 214.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "f0c25d184ca705ce",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 165.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "8ab0cfb4b14077f1",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 210.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "b3f325d8755364c4",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 216.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "d0b3de15927c612f",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 172.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "b495faae3826fd33",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 211.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "7a66b3787050dd6d",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 217.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "326ab5e6f30ef6de",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 178.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "c7fa3c015c080e46",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 171.4,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "b66d0a4cf35803e7",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 215.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "f58c22f206651fd3",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 213.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "37cc6c03a782e62d",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 213.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "5f8b4eaf9bd4abb7",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 214.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "1cddabef56cbb314",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 173.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "90a524ea03a23f37",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 208.4,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "b98503587643f765",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 168.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "a1b0080f05cc36fa",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 216.4,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "d6e74bac682d401c",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 218.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "9cf733aee5f914bc",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 318.7,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "12e22f97dfaaa7a4",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 244.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "3f5cdaa957cbc505",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 247.4,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "a2aaae722fa80f0c",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 94.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "5f8475df52e09719",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 101.7,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "656f9e1dda28d9b4",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 152.4,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "bd7d6ce827e96819",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 154.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "e1a094346d86b854",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 92.9,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "15febd9c9488bffb",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 95.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "19bc808d6eb9f5a8",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "nothing"
+   },
+   "seconds": 103.9,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "495d43f3c9fe5ec4",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "wrong"
+   },
+   "seconds": 98.9,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "b79edd0b614f94ba",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 253.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "b03e72283fe2bf9d",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 96.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "9a1d425ad57bbad1",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "accurate beyond its table"
+   },
+   "seconds": 96.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "545899dbc961eb45",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 245.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "93d402c01feea58a",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "accurate beyond its table"
+   },
+   "seconds": 104.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "66777fe9746e57f3",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "accurate beyond its table"
+   },
+   "seconds": 106.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "d4344483dc1ac485",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "accurate beyond its table"
+   },
+   "seconds": 97.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "4bf526b46fc698fa",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 98.8,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "0effe936b0bea4e5",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "nothing"
+   },
+   "seconds": 92.2,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "2347d72d0873fa74",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 334.4,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "0c07e8de8bf0c48a",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 174.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "ea08e28e6c74665d",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 97.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "da0fd47be8261213",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 204.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "317657f6e3bef66d",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 177.9,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "fffc7148904d5e1c",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 211.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "215f8f441b9acba4",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 165.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "3dda5407810d730e",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 220.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "cd23724e81cb953c",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 157.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "cb08a99829f94b32",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 206.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "62aaaa3fcbd6472a",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 215.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "66825922ffd0b9d8",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 168.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "9b4b1571bb20bd66",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 170.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "27c537edb2fd0edd",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 200.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "4c8a5029a44260c4",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 205.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "15f84b7ac55b1476",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 208.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "77d9df0770b7296c",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 169.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "53331c3eb8d5e4aa",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 203.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "f7eec7d56c2569d8",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 207.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "6840958b61a4822b",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 219.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "3a4463519a15f4f4",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "accurate beyond its table"
+   },
+   "seconds": 257.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "41738ec3c52c76a8",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 145.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "c1cf9d9203e9853e",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 137.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "d0f7435ac33201a8",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 117.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "f8507d0ee93a5bd8",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "nothing"
+   },
+   "seconds": 147.1,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "5b9ad34d2e0aa73a",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 148.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "e29b5814feb0b4e4",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "nothing"
+   },
+   "seconds": 117.9,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "cd38193a4bf4aaf5",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 139.9,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "2a3762485bbe54db",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 151.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "41516adf6387f622",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 137.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "007397fb969da814",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "nothing"
+   },
+   "seconds": 138.1,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "e0e2f86e2d34c0a0",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 145.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "51869b4327b0b56f",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 140.1,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "d5b53e4c63957b92",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "accurate beyond its table"
+   },
+   "seconds": 143.9,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "f14c3bb6381e8d2d",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "wrong"
+   },
+   "seconds": 139.2,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "702e1c2ce62a50c6",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "wrong"
+   },
+   "seconds": 138.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "3679c92f85af6f10",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "wrong"
+   },
+   "seconds": 139.4,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "b324272956394697",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "nothing"
+   },
+   "seconds": 148.6,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "b0d58ce7539d8d9d",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "nothing"
+   },
+   "seconds": 150.5,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "e75500e24cc15278",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 137.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "9ef1f64c4030730f",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 267.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "64b15ba9e49e6f4c",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 153.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "5e3d8ddc46d9e1d5",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 117.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "b0b122dc07fb1460",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 151.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "4b1b63103c0de0cb",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 128.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "d1831d64e4b386c7",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 149.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "52f1800bb7475074",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 153.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "fc524eba764a2f20",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 116.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "1f8268271cf76a56",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 114.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "f2225d4f61a38459",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 119.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "42c52b6a270a8437",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 120.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "d387f207d9ea5c39",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 147.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "8968b4fa97898665",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 124.4,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "e12f9f735f2cf05b",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 148.9,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "ca2a34448ddc58df",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 120.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "a4b5442ff10e6c43",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 140.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "80544b4770d92b2c",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 120.9,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "009cb8692b9948f1",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 150.4,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "cf0677f5ae90075f",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 141.0,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 2,
+   "key": "65b09c308cf21343",
+   "noise": 0.0,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 91.4,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "28c23889308eb187",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "nothing"
+   },
+   "seconds": 261.5,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "c961d2185ba9b869",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 246.3,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "718f51f7706c168b",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 94.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "eb0caac372d46405",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 145.4,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "1a47cd449d72bc3e",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 140.4,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "a84db68eed5d5e61",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 107.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "c632a163c9950567",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "nothing"
+   },
+   "seconds": 144.6,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "dbad06d6fa297e12",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 94.6,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "9885cab79d569b58",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 160.1,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "6acd8e3633533641",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 94.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "adb1b4846b8fb021",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 96.1,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "7508a719430f74fe",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 144.8,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "567413c60aaccea9",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 96.5,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "b64695927a6c2b2e",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "accurate beyond its table"
+   },
+   "seconds": 97.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "7a78efb24b2a3630",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 254.7,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "839963ec7ef8f6cd",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "nothing",
+    "no_switch": "nothing"
+   },
+   "seconds": 96.4,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "c8b140a1090d182f",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "the law",
+    "no_switch": "the law"
+   },
+   "seconds": 248.3,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "77a9381bbc4d6bdb",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "accurate beyond its table"
+   },
+   "seconds": 250.4,
+   "switched": false
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "b4cf6365f41d2b86",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "wrong",
+    "no_switch": "nothing"
+   },
+   "seconds": 94.2,
+   "switched": true
+  },
+  {
+   "arm": "drawn",
+   "inputs": 1,
+   "key": "1ed63413388abc76",
+   "noise": 0.01,
+   "outcomes": {
+    "in_force": "accurate beyond its table",
+    "no_switch": "nothing"
+   },
+   "seconds": 95.4,
+   "switched": true
+  }
+ ],
+ "settings": {
+  "drawn": 240,
+  "min_switched": 10,
+  "noise_model": "absolute",
+  "reviewer_noises": [
+   0.01,
+   0.05
+  ],
+  "seconds": 30.0,
+  "wrong_per_law": 2
+ },
+ "summary": {
+  "by_arm": {
+   "all": {
+    "in_force": {
+     "accurate beyond its table": 33,
+     "accurate, not testable beyond its table": 0,
+     "reported": 142,
+     "share_of_wrong": {
+      "reported": 142,
+      "share": 0.16901408450704225,
+      "share_allowed": 0.05,
+      "upper_bound": 0.22937812722836812,
+      "upper_bound_allowed": 0.1,
+      "upper_bound_confidence": 0.95,
+      "verdict": "missed",
+      "wrong": 24
+     },
+     "the law": 85,
+     "wrong": 24
+    },
+    "no_switch": {
+     "accurate beyond its table": 14,
+     "accurate, not testable beyond its table": 0,
+     "reported": 107,
+     "share_of_wrong": {
+      "reported": 107,
+      "share": 0.08411214953271028,
+      "share_allowed": 0.05,
+      "upper_bound": 0.14218592880598221,
+      "upper_bound_allowed": 0.1,
+      "upper_bound_confidence": 0.95,
+      "verdict": "missed",
+      "wrong": 9
+     },
+     "the law": 84,
+     "wrong": 9
+    },
+    "tables": 240,
+    "verdict": {
+     "accurate_beyond": 19,
+     "enough": true,
+     "limit": 0.05,
+     "lower_bound_on_the_wrong_share": 0.2858,
+     "proposal": "adopt: propose to the owner that the route stop switching",
+     "switched_reports": 35,
+     "the_law": 1,
+     "wrong": 15,
+     "wrong_at_least_twice_the_laws": true,
+     "wrong_share_above_the_limit": true
+    }
+   },
+   "drawn": {
+    "in_force": {
+     "accurate beyond its table": 33,
+     "accurate, not testable beyond its table": 0,
+     "reported": 142,
+     "share_of_wrong": {
+      "reported": 142,
+      "share": 0.16901408450704225,
+      "share_allowed": 0.05,
+      "upper_bound": 0.22937812722836812,
+      "upper_bound_allowed": 0.1,
+      "upper_bound_confidence": 0.95,
+      "verdict": "missed",
+      "wrong": 24
+     },
+     "the law": 85,
+     "wrong": 24
+    },
+    "no_switch": {
+     "accurate beyond its table": 14,
+     "accurate, not testable beyond its table": 0,
+     "reported": 107,
+     "share_of_wrong": {
+      "reported": 107,
+      "share": 0.08411214953271028,
+      "share_allowed": 0.05,
+      "upper_bound": 0.14218592880598221,
+      "upper_bound_allowed": 0.1,
+      "upper_bound_confidence": 0.95,
+      "verdict": "missed",
+      "wrong": 9
+     },
+     "the law": 84,
+     "wrong": 9
+    },
+    "tables": 240,
+    "verdict": {
+     "accurate_beyond": 19,
+     "enough": true,
+     "limit": 0.05,
+     "lower_bound_on_the_wrong_share": 0.2858,
+     "proposal": "adopt: propose to the owner that the route stop switching",
+     "switched_reports": 35,
+     "the_law": 1,
+     "wrong": 15,
+     "wrong_at_least_twice_the_laws": true,
+     "wrong_share_above_the_limit": true
+    }
+   }
+  },
+  "decision": "adopt: propose to the owner that the route stop switching",
+  "errors": 0,
+  "tables": 240
+ },
+ "tag": "PREREG-NO-SWITCH-2026-11"
+}
