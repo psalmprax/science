@@ -1,0 +1,192 @@
+# Decision memory: why each safeguard exists
+
+**Read this before you loosen, remove, bypass or "repair" a check, a gate, a bound, a threshold or a frozen file, and
+add an entry when you add or change one** (AGENTS.md 1.8). Any model working on this repository reads the same record.
+
+The habit comes from Google's *Self-Improvement Memory Enables Continual Recursive Self-Improvement* (arXiv
+2611.18856, November 2026). It found that a harness improved by one model and handed to another without the record of
+why each change was made did worse. Lacking that record, the next model took inherited safeguards for faults and broke
+them. A list of the problems alone did worse than the full record: what was tried, why, what was expected, and what was
+seen. (As its published summaries report; the paper itself was not read here.) The owner asked on 1 December 2026 that this repository keep such a record, readable by every assistant that
+works on it.
+
+Each entry gives:
+* **where** the safeguard lives and what pins it;
+* the **root cause**: the incident it answers;
+* **what was done and why**;
+* what was **expected**, and what was **observed**;
+* **who made it**, and **how to change it** without undoing the reason.
+
+The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each module's docstring.
+
+---
+
+## D-1 The formula parser's bounds
+
+* **Where:** `apedp_dyn/safety.py`: `_bounded_parse`, `_BoundedEvaluation`, `_built_within_reach` and the `MAX_*`
+  bounds. Pinned by `tests/test_formula_and_name_safety.py` (188 tests).
+* **Root cause:** SymPy's parser evaluates formula text as Python, and a short formula could hold a worker for minutes
+  or fill its memory. Examples: `exp(1e9999)`, `(1000!)**...`, `"-" * 1900 + "x"`, `((1e300)**1000)**1000 // 1` (a
+  996-million-bit integer), `Heaviside(sin(exp(10**9)))` and `re(cos(y)**1000)`. Four outside reviews, from 27 to 30
+  November 2026, each found more ways; audit M-51.
+* **What was done and why:** there is now one parse. SymPy only rewrites the text into code, and the code is run step
+  by step.
+  * **Before each step:** exact-number sizes, exponents, nesting depth (500 levels) and function arguments are
+    checked. A constant given to a function is held to 1,000 bits, like an exact number. Whole powers inside `re` and
+    `im` add up to 100 at most.
+  * **After each step:** every number built, decimal or constant, is held to 20,000 bits.
+  * **Each bound has its own number.** None relies on the interpreter's recursion limit, which CI had raised in one
+    worker, or on a second parse, which was the cause of three earlier holes.
+* **Expected:** every formula in the repository parses to the same expression as before, and hostile formulas are
+  refused at once.
+* **Observed:** all 53,659 repository formula strings parse the same. Every review formula is refused within 0.03 s.
+  900 random formulas ran with none hanging; two took 0.8 and 1.4 s while the machine was loaded.
+* **Who:** Claude Opus 5.5, 28 to 30 November 2026, from reviews passed on by the owner.
+* **How to change it:** raise a bound only for a named formula that needs it. Before doing so, compare old and new
+  over the repository's formula strings, and run the review payloads and a random sweep of 500 or more formulas, each
+  in a separate process under a time limit. Never make a refused formula pass by removing the check that refused it.
+
+## D-2 A formula from outside is parsed in a process of its own
+
+* **Where:** `apedp_dyn/safety.parse_within` (forkserver process, 5 s, 1 GiB) and `apedp.safety.formula_kind`. Used
+  by the older API's routes in `apedp/api/routes/metrology.py`, `epistemic.py` and `repair.py`, which hand the parse
+  on (`parsed=`) instead of parsing again. Pinned by the route tests in `tests/test_formula_and_name_safety.py`.
+* **Root cause:** a bounded parse inside the server's own process still shares its memory and its event loop. On
+  30 November an outside review found `/repair/anomalies` parsing in-process, and the tournament route parsing a
+  second time after its bounded parse.
+* **Expected and observed:** a formula that slips past every bound is stopped after 5 s without taking the server
+  down. A test stops a parse that takes too long.
+* **Who:** Claude Opus 5.5, 30 November 2026.
+* **How to change it:** a new route that takes formula text parses it with `parse_within` and passes the result on.
+
+## D-3 The Lean evidence check
+
+* **Where:** `apedp_referee/proof_evidence.py` (`lean_code_only`, `lean_source_objections`, `axiom_dependent`).
+  Pinned by `apedp_referee/tests/test_apedp_referee.py`.
+* **Root cause:** a proof that leaves a goal open (`sorry`, `admit`, `sorryAx`), or that trusts compiled code
+  (`native_decide`, `ofReduceBool`, `ofReduceNat`, `reduceNat`, `implemented_by`), was accepted as evidence when it
+  was hidden from the reading. It could hide behind `_root_.sorryAx`, a raw string, the braces of an interpolated
+  string, a guillemet name, or a comment inside an interpolation; a primed name gave a false alarm. Outside reviews of
+  30 November; audit M-52.
+* **What was done and why:** one lexer that reads as Lean reads: names whole, guillemet names as names (their text
+  kept as code), raw strings without escapes, and interpolated braces as code with their own comments.
+  * **A declared `axiom` is not refused outright.** The bridge declares the real field that way, so refusing every
+    axiom would refuse every proof it writes.
+  * **Instead, a theorem resting on an axiom is marked `axiom_dependent`, and Stage 1 refuses it.** A result that
+    postulates what it should prove is refused there. Compare the quantum-gravity paper of November 2026, whose
+    argument was criticised for assuming unitarity rather than proving it.
+* **Who:** Claude Opus 5.5, from outside reviews, 28 to 30 November 2026.
+* **How to change it:** test each Lean lexical form against Lean's own reading before changing the lexer.
+
+## D-4 Frozen plans and their digests
+
+* **Where:** `preregistration/DIGEST-*.json`. Each runner refuses to start if a file differs from its digest, and
+  tests pin the digests (for example `tests/test_no_switch_route.py`).
+* **Root cause:** a plan's consequences, fixed before its run, are what stop results being read to suit; a plan
+  edited after its data would no longer do that.
+* **What was done:** a plan is frozen by digest after an outside cold review (AGENTS.md 1.6), run once, and
+  recorded. A deviation is written beside the result, never into the frozen file.
+* **Who:** the owner's rule. PREREG-NO-SWITCH-2026-11 was frozen on 30 November 2026 by Claude Opus 5.5, after the
+  owner's reviewer's review.
+* **How to change it:** you don't. Record a deviation, or write a new plan.
+
+## D-5 The owner decides what is in force; `stage` first
+
+* **Where:** AGENTS.md 1.5 and 1.7, and the owner's standing preference.
+* **Root cause:** an agent read a preregistered consequence as authority to change what the system runs.
+* **What was done:** a result proposes, and the owner decides. All work goes to `stage`; `master` changes only by
+  merging `stage`, on the owner's word, after its checks. Deploying stays off until the owner says otherwise.
+* **How to change it:** only the owner can.
+
+## D-6 Line ceilings and the exception-hygiene ratchet
+
+* **Where:** `benchmarks/exception_hygiene_baseline.json`, `tests/test_dyn_exception_hygiene.py`, and the split
+  modules' ceilings (for example `apedp_referee/promotion_lifecycle.py` at 1,148 lines and `apedp_dyn/ui/server.py`
+  at 1,230).
+* **Root cause:** large modules with blanket exception handlers grew without bound, and silenced errors hid faults.
+* **What was done:** the count of silent handlers and the size of each listed module can only fall.
+* **Observed:** on 30 November 2026 a change made `apedp/repair.py` 1,100 lines against its 1,088. It was fixed by
+  moving a helper to `apedp/safety.py`, not by raising the ceiling.
+* **How to change it:** move or shrink code. Do not raise a ceiling to make new code fit.
+
+## D-7 Search processes that cannot hang
+
+* **Where:** `apedp_dyn/proposers/hard_exit.py`, pinned by `tests/test_hard_exit.py`. Inside `apedp_dyn`, only
+  `recursion/levels.py` and `ui/route_endpoint.py` use it directly.
+* **Root cause:** runs stopped forever. A search process told to stop could hang while its Julia runtime closed, and
+  with four or more inputs about one in four never left.
+* **What was done:** each search process leaves as soon as it has answered. One that has not gone 20 seconds after it
+  was told to is killed from outside, and every answer is in by then.
+* **Observed:** on GitHub, 120 readings ran and none stopped forever. 19 processes that would not go were killed.
+* **Who:** in force for the product since 25 November 2026, by the owner's decision 2.
+  `APEDP_SEARCH_PROCESSES=wait` gives the stage as frozen.
+
+## D-8 The last checks in force, and their switch
+
+* **Where:** `apedp_dyn/discovery_l2/vouched_route_v2.py`, the last step of the table route.
+  `APEDP_TABLE_VOUCHING=off` turns it off.
+* **Root cause:** near-miss rivals and counterfeit laws were reported. The second version passed its blind test on
+  23 November 2026: no wrong law in 189 handed reports.
+* **The switch:** when the law the route took fails a check, the smallest other member of its class that passed is
+  reported in its place.
+* **Observed:** behind the product's own search, the switch is where most wrong reports come from. In the no-switch
+  rehearsal, 15 of its 35 reports were wrong and 1 was the law.
+* **Status:** never switching is under a frozen blind test (PREREG-NO-SWITCH-2026-11), waiting for the reviewer's
+  laws.
+* **How to change it:** the switch stays until the owner decides on that result.
+
+## D-9 Counting a report beyond its table
+
+* **Where:** `apedp_dyn/discovery_l2/wider_rows.py` and `specifications/discovery_checks_additions_v1.json` (pinned;
+  a new threshold there needs the owner's word, its pin and a CHANGELOG entry).
+* **Root cause:** approximations accurate on the table and wrong beyond it were counted as right. On 28 November the
+  implicit proposer reported an exponential as an algebraic law.
+* **What was done:** by the owner's decision of 29 November 2026, a report that is not the law's own form is wrong
+  unless it stays accurate on rows from a range twice as wide.
+* **Observed:** on ordinary development tables, 16.9 % of the route in force's reports are wrong against a 5 % limit.
+  This is the system's main open problem (`docs/WRONG_REPORTS_LEDGER.md`).
+* **How to change it:** only on the owner's word. Recorded results keep the counting their plans fixed.
+
+## D-10 Holdouts and held-back data
+
+* **Where:** `FullLineageExperimentLedger` with `HoldoutContaminationError`, `real_data.load` (which refuses the
+  held-back real tables), and the development harness, which never reads the 40 held-back invented laws.
+* **Root cause:** looking at data meant to confirm a result lets the result be shaped to it.
+* **What was done:**
+  * a holdout slice a candidate failed on is burned for good;
+  * the eight held-back real tables are used up and locked;
+  * the finance panel's holdout (`panel_holdout.csv.gz`) is never opened;
+  * no finance audit runs without the owner's "run it".
+* **How to change it:** never rename slices, reset the burned registry or read held-back data to rescue a result
+  (AGENTS.md 1.2).
+
+## D-11 CI: "Everything except the trustees' signature"
+
+* **Where:** `.github/workflows/test.yml`. The job "Governance manifest covers the spec pin" stays red until two
+  registered trustees sign the request in `docs/GOVERNANCE_RESIGNING_REQUEST.md` section 8 (digests `a8177b25…f37329`
+  and `60eabf58…b220d0`).
+* **Root cause:**
+  * the build is red on every push for the missing signatures, so a real failure is easy to miss;
+  * from 26 to 27 November one failing test hid about 6,500 tests for a day, because the suite stops at its first
+    failure.
+* **What was done:** one aggregate job reports everything except the signature. It is read after every push, and a
+  failure is fixed on `stage` the same day.
+* **How to change it:** no agent forges signatures, generates replacement keys, lowers the quorum or reuses old
+  signatures.
+
+---
+
+## Proposed, not built
+
+### P-1 Give the repository's own improvement loops a record like this one
+
+* **Why:** two loops showed no gain. The recursion (improve the finder, then improve how it is improved) was no
+  better than its starting searcher over three generations. A coding model rewriting the search's candidate generator
+  was no better than its starting version on 60 later laws. Each improver saw scores, not a record of why earlier
+  changes failed. Self-Improvement Memory reports that such a record is what lets improvement carry on.
+* **Test, if the owner wants it:** a frozen plan comparing each loop with and without a structured record. The record
+  holds the change, its reason, the expected and observed effect, and the model. Development laws only, with the
+  number of language-model calls stated and capped before the run.
+* **Prediction before any data:** a small gain at most on curriculum laws, since neither loop's failure was shown to
+  come from repeating failed changes. Proposed by Claude Opus 5.5, 1 December 2026. Not built: it waits for the
+  owner's word.

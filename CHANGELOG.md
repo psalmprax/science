@@ -252,6 +252,15 @@ inferred releases.
 
 ### Added
 
+- **A decision memory read by every model, and predictions before data (2026-12-01, the owner's word).** After
+  Google's Self-Improvement Memory (arXiv 2611.18856), which found that a harness handed to another model without the
+  reasons for its changes did worse, and that a record of problems alone did worse than the full record.
+  `docs/DECISION_MEMORY.md` records why each safeguard exists: where it lives, the incident behind it, what was done
+  and why, what was expected and observed, who made it, and how to change it. It has eleven entries and one proposal
+  not built (P-1: give the repository's own improvement loops such a record). AGENTS.md gains section 1.8: read the
+  entry before loosening or repairing a safeguard, update it in the same commit, and state a prediction and who ran
+  it before an experiment's data. `docs/WRONG_REPORTS_LEDGER.md` now carries a prediction for each idea, written
+  before round 1's data was read, and who ran each step.
 - **The wrong-report research loop begins (2026-11-30, the owner's word: "do not stop until you find a top notch
   solution").** `docs/WRONG_REPORTS_LEDGER.md` holds the system's main open problem: 16.9 % of reports wrong behind
   the product's search on ordinary development tables, against a 5 % limit. It sets the bar for a solution, records

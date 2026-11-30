@@ -39,7 +39,7 @@ what is in force, and a solution goes to a frozen blind test with an outside col
 `scripts/run_wrong_report_diagnosis.py` (`.github/workflows/wrong-report-diagnosis.yml`, branch `wrong-report-run-1`):
 240 fresh curriculum tables (seed 20261201, neither the rehearsal's nor the frozen plan's), each read twice by the
 stage and route in force (seeds 0 and 1). It keeps the true law, every candidate refitted as the route refits and
-counted, and what each step reported and why. *Result: not yet run.*
+counted, and what each step reported and why. Run by Claude Opus 5.5, GitHub run 46526353894. *Result: not yet run.*
 
 ### Test bench (30 Nov 2026)
 
@@ -54,21 +54,31 @@ candidates together. On the first real table of round 1, the true law was in onl
 `apedp_dyn/recursion/trap_laws.py` is a second generator, not the curriculum, for the trap arm AGENTS.md 1.6 asks of
 a blind test. Its laws turn just beyond the table: saturation, a late peak, an onset, a slow wave, a far pole, and a
 log singularity below the table. On most of them, the lowest polynomial that fits the table fails on the range twice
-as wide. An idea that passes development faces these tables before any plan is written. A baseline is queued behind round 1: the same diagnosis on 120 trap tables (branch `wrong-report-traps-1`), so every idea is measured on them too.
+as wide. An idea that passes development faces these tables before any plan is written. A baseline is queued behind round 1: the same diagnosis on 120 trap tables (branch `wrong-report-traps-1`, GitHub run 46533925289, Claude Opus 5.5), so every idea is measured on them too. Prediction before its data: the route in force reports a law on fewer trap tables than on drawn ones, and a larger share of what it reports is wrong (above 25 %).
 
 ## Ideas
 
 Each idea has a kill criterion fixed before it is tried. On the recorded readings, an idea is killed if it removes
 less than 30 % of the wrong reports or loses more than 10 % of the right ones.
 
-| # | idea | mechanism | status |
-|---|---|---|---|
-| 1 | never switch | withhold where the last checks would swap in another member of the class | blind test frozen (PREREG-NO-SWITCH-2026-11), waiting for the reviewer's laws |
-| 2 | stability | report only a form that both independent readings reach (or both halves of the rows) | to try on round 1's data |
-| 3 | identifiability | withhold when a candidate of equal or lower size also fits within the noise and diverges beyond the range; the loose form (any rival) lost 23 of 35 right laws on 29 Nov | to try on round 1's data, with the rivals restricted |
-| 4 | description-length margin | report only when the law beats the next candidate by a margin in bits | to try on round 1's data |
-| 5 | combinations of 1 to 4 | each combination is its own idea | after 2 to 4 |
-| 4 | (description length, built) | `margin(...)` in the analysis: report only when the law is shorter than the shortest candidate of another form by 2, 10 or 30 bits (4 bits per unit of size) | to try on round 1's data |
-| 7 | pooled searches | the route on the candidates of two independent searches together: more chances that the true form is on the list, at the cost of more rivals | to replay on round 1's data; kill if it adds wrong reports faster than laws (wrong share no lower than the route in force's) |
-| 6 | measurement beyond the range | ask the data source for rows outside the table (a simulator, or the user) | needs a source that can be asked; not available for a static table |
-| — | edge test | hold out each input's edges, refit, test | dropped 30 Nov: three faults; withheld 2 wrong reports and 0 right ones |
+Since 30 November 2026 every idea also carries two more fields, after Google's Self-Improvement Memory (arXiv
+2611.18856): a **prediction written before its data**, scored against the result when the data come, and **who ran
+it** (model and session). A record of problems alone, without what was expected and what was seen, did worse in that
+paper than the full record. The predictions below were written by Claude Opus 5.5 on 30 November 2026, before any of
+round 1's data was read. Each is for round 1's 240 drawn tables (reading 0), against the route in force.
+
+| # | idea | mechanism | prediction before the data | status |
+|---|---|---|---|---|
+| 1 | never switch | withhold where the last checks would swap in another member of the class | removes 55 to 70 % of wrong reports, keeps at least 98 % of true laws, wrong share 6 to 10 %: survives the kill criterion, misses the bar alone | blind test frozen (PREREG-NO-SWITCH-2026-11), waiting for the reviewer's laws |
+| 2a | stability, same form | report only a form both independent readings reach | removes 50 to 70 %, keeps only 70 to 85 % of true laws (the search often finds the law once): killed by the law it loses | to try on round 1's data |
+| 2b | stability, beyond | report only when both readings report laws that agree on the range twice as wide | removes 45 to 65 %, keeps 80 to 92 %: on the edge of the kill criterion | to try on round 1's data |
+| 3 | identifiability | withhold when a candidate no larger, fitting about as well (slack 0, 0.1, 0.5), disagrees beyond the range; the loose form (any rival) lost 23 of 35 right laws on 29 Nov | at slack 0.1: removes 30 to 50 %, keeps 80 to 95 % | to try on round 1's data |
+| 4 | description-length margin | report only when the law is shorter than the shortest candidate of another form by 2, 10 or 30 bits (4 bits per unit of size) | at 10 bits: removes 20 to 40 %, keeps 85 to 95 %: likely killed for removing too few | to try on round 1's data |
+| 5 | combinations of 1 to 4 | each combination is its own idea; first: identifiability on top of stability beyond, without the switch | wrong share 3 to 6 %, keeps 75 to 90 %: nearest the bar, likely short of the 90 % kept | after 2 to 4 |
+| 6 | measurement beyond the range | ask the data source for rows outside the table (a simulator, or the user) | not predicted: no source to ask on a static table | needs a source that can be asked; not available for a static table |
+| 7 | pooled searches | the route on the candidates of two independent searches together: more chances that the true form is on the list, at the cost of more rivals | 3 to 10 % more true laws, wrong share within 2 points of the route in force's: killed by its own criterion unless the share falls | to replay on round 1's data; killed if its wrong share is no lower than the route in force's |
+| — | edge test | hold out each input's edges, refit, test | (not predicted before its run) | dropped 30 Nov: three faults; withheld 2 wrong reports and 0 right ones |
+
+Who ran each step: rounds 1 and the red-team baseline, the analysis, the replay bench and the trap generator were
+built and run by Claude Opus 5.5 (the owner's session of 30 November 2026); the cold reviews by the owner's outside
+reviewer. Each result row will name the model and the GitHub run.

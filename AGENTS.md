@@ -44,6 +44,11 @@ When modifying, auditing, or extending this codebase, you **MUST** follow these 
 - All work is pushed to `stage`. `master` receives nothing directly.
 - **Rule:** `master` changes only by merging `stage` into it, on the owner's word, after `stage`'s checks have run. A run branch (`*-run-*`) starts a workflow and is never merged.
 
+### 1.8 Decision Memory: Read Why Before You Change a Safeguard
+- More than one AI model works on this repository. A model that finds a check, gate, bound or frozen file without knowing why it is there tends to take it for a fault and loosen it. Google's Self-Improvement Memory (arXiv 2611.18856) measured that cost. [`docs/DECISION_MEMORY.md`](docs/DECISION_MEMORY.md) records why each safeguard exists: its root cause, what was done and why, what was expected and observed, who made it, and how to change it.
+- **Rule:** Before loosening, removing, bypassing or "repairing" a safeguard, read its entry. When you add or change one, add or update the entry in the same commit, naming your model.
+- **Rule:** An experiment states its prediction before its data and names who ran it, so the result can be scored against the prediction (the research ledgers, such as `docs/WRONG_REPORTS_LEDGER.md`, do this).
+
 ---
 
 ## 2. Standard Testing Commands
