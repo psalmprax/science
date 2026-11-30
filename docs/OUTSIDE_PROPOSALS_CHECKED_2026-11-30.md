@@ -117,3 +117,19 @@ outside it is the one lever on this kind of wrong report. It is not built.
 *Never switching on its own* removed 15 wrong reports over two runs for 3 laws. It still misses the limit, so it
 meets no rule for a blind test. Whether to test it blind anyway, as a step that lowers the wrong reports without
 reaching the limit, is the owner's to decide.
+
+## 7. A third review the same afternoon, and what was done
+
+The owner passed on a third review, with a reply that agreed: drop the edge test, draft a blind test of never
+switching for cold review, fix the parser by design rather than by case, and fix the Lean reading.
+
+* **The parser: every one of its 20 formulas was real**, in four classes, and so were `u(2000)` being refused and a
+  derivative's order slipping through. The cause was that the check and the evaluation were two parses. There is one
+  now (audit M-51), and a parse in a separate process with a time and memory limit for formulas from web requests.
+* **The Lean reading: the raw-string bypass was real,** and an interpolated string hid code the same way (M-52).
+* **The run's numbers it quotes match the record.** Its three findings in `edge_rows.py` are recorded there and not
+  repaired, since the edge test is dropped.
+* **Never switching:** a module, a runner and a plan, `preregistration/PREREG-NO-SWITCH-2026-11.md`, drafted for the
+  reviewer. A rehearsal on development laws comes first, to see whether the switch fires often enough on tables not
+  chosen for being hard; if it is rare, the plan's drawn arm is made larger before it is frozen.
+

@@ -15,10 +15,12 @@ This module is deliberately dependency-free (stdlib + sympy only).
 """
 from __future__ import annotations
 
+import ast
 import contextlib
 import io
 import keyword
 import logging
+import operator
 import re
 import threading
 import tokenize
@@ -28,7 +30,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from typing import Any
 
 import sympy as sp
-from sympy.parsing.sympy_parser import convert_xor, standard_transformations
+from sympy.parsing.sympy_parser import convert_xor, standard_transformations, stringify_expr
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +40,7 @@ __all__ = [
     "FormulaResourceError",
     "LimitTimeout",
     "limit_with_timeout",
+    "parse_within",
     "plain_names",
     "quiet_float_warnings",
     "safe_parse_expr",
@@ -203,7 +206,7 @@ def _parser_globals() -> dict[str, Any]:
 # A number such as ``1e999999999`` is twelve characters and held a worker for more than ten minutes: sympy builds the
 # power of ten exactly (found by this module's own adversarial sweep, 28 November 2026; it was so before the audit's
 # repairs too). A literal's decimal exponent is bounded like any other numeric exponent here; the limit is on work.
-_LITERAL_EXPONENT_LIMIT = 9999
+_LITERAL_EXPONENT_LIMIT = 308      # a float64 holds no more (lowered from 9999 on 30 November 2026)
 _MAX_EXPONENT_DIGITS = len(str(_LITERAL_EXPONENT_LIMIT))
 _DECIMAL_EXPONENT = re.compile(r"[eE]([+-]?[0-9_]+)[jJ]?\Z")
 
@@ -246,6 +249,30 @@ def _written_as_plain_numbers(tokens: Sequence[tokenize.TokenInfo], opening: int
     return False
 
 
+_COMPARISONS = frozenset({"<", ">", "<=", ">=", "==", "!="})
+
+
+def _chained_comparison(tokens: Sequence[tokenize.TokenInfo]) -> bool:
+    """Whether two comparisons stand in one bracket level, as in ``x > 1 > 0``.
+
+    Python reads that as ``(x > 1) and (1 > 0)``. An evaluated parse cannot decide the ``and`` and refused it; the
+    unevaluated parse the bounds are checked in keeps only ``x > 1``. Refused, as before 30 November 2026.
+    """
+    counts = [0]
+    for token in tokens:
+        if token.type != tokenize.OP:
+            continue
+        if token.string in "([{":
+            counts.append(0)
+        elif token.string in ")]}" and len(counts) > 1:
+            counts.pop()
+        elif token.string in _COMPARISONS:
+            counts[-1] += 1
+            if counts[-1] > 1:
+                return True
+    return False
+
+
 def _token_objection(s: str, may_call: Callable[[str], bool] | None = None) -> str | None:
     """Why the tokens of ``s`` are not a formula's, or ``None``.
 
@@ -264,6 +291,8 @@ def _token_objection(s: str, may_call: Callable[[str], bool] | None = None) -> s
     except (tokenize.TokenError, SyntaxError, IndentationError) as exc:
         return f"Unparseable formula {s!r}: {exc}"
     tokens = [token for token in tokens if token.type not in _NOT_PART_OF_THE_FORMULA]
+    if _chained_comparison(tokens):
+        return f"Unparseable formula {s!r}: a chained comparison is not a formula"
     before: tokenize.TokenInfo | None = None
     for index, token in enumerate(tokens):
         if may_call is not None and token.type == tokenize.OP and token.string == "(" and before is not None:
@@ -285,7 +314,8 @@ def _token_objection(s: str, may_call: Callable[[str], bool] | None = None) -> s
             return "Text literals are not allowed in formulas"
         if token.type == tokenize.NUMBER and token.string[:2].lower() not in ("0x", "0o", "0b"):
             exponent = _DECIMAL_EXPONENT.search(token.string)
-            if exponent is not None and len(exponent.group(1).replace("_", "").lstrip("+-0")) > _MAX_EXPONENT_DIGITS:
+            digits = exponent.group(1).replace("_", "").lstrip("+-0") if exponent is not None else ""
+            if len(digits) > _MAX_EXPONENT_DIGITS or (digits and int(digits) > _LITERAL_EXPONENT_LIMIT):
                 return (f"The number {token.string[:24]!r} has a decimal exponent beyond 1e{_LITERAL_EXPONENT_LIMIT}; "
                         "sympy would build it digit by digit")
     return None
@@ -436,134 +466,236 @@ class FormulaResourceError(ValueError):
 #: the rule for powers bounds, and the others compare or choose among their arguments.
 _NOT_HELD_TO_THE_LIMIT = _CHEAP_AT_LARGE_ARGUMENT | {"sqrt", "Min", "Max", "Piecewise"}
 
-#: Functions the parser's own rewriting calls (``n!``), by the name it calls them.
-_REWRITING_CALLS: dict[str, Any] = {"factorial": sp.factorial, "factorial2": sp.factorial2}
-
-
-def _parts(arg: sp.Basic) -> tuple[sp.Basic, sp.Basic] | None:
-    """The sizes of a constant's real and imaginary parts, or None for an argument with a symbol or parts not numbers."""
-    if arg.free_symbols:
-        return None
-    if arg.is_Number:
-        return abs(arg), sp.Integer(0)
-    try:
-        real_part, imaginary_part = arg.as_real_imag()
-    except Exception:  # noqa: BLE001 - what cannot be split is left to the other bounds
-        return None
-    if real_part.is_Number and imaginary_part.is_Number:
-        return abs(real_part), abs(imaginary_part)
-    return None
-
-
-def _worked_out_in_full(arg: sp.Basic, parts: tuple[sp.Basic, sp.Basic]) -> bool:
-    """Whether SymPy works a function of this constant out to full precision: it has a decimal or an imaginary part."""
-    return bool(arg.has(sp.Float)) or parts[1] != 0
-
-
-def _too_large(parts: tuple[sp.Basic, sp.Basic], limit: Any) -> bool:
-    return any(part.is_finite is not True or part > limit for part in parts)
 
 
 def _bits(number: sp.Rational) -> tuple[int, int]:
     return abs(int(number.p)).bit_length(), int(number.q).bit_length()
 
 
-def _guarded_rebuild(node: sp.Basic, real: Mapping[str, Any] | None = None) -> sp.Basic:
-    """Evaluate an unevaluated parse tree bottom-up, refusing unbounded steps.
+def _numbers_within_reach(arg: sp.Basic, where: str) -> None:
+    """Refuse a number inside a function's argument, or under a root, that SymPy would work on at length.
 
-    Children are evaluated first, so the check sees what SymPy would actually
-    compute: ``9**(9**(9 + x - x))`` reaches the outer power with the exponent
-    already folded to an integer, which a check on the source text would miss.
-
-    ``real`` maps the name of a stand-in function (see :func:`_assert_bounded_evaluation`) to the function it stands
-    for. A stand-in whose arguments have all come out as numbers within the bounds is then worked out with the real
-    function, so that ``gamma(gamma(8))`` reaches the outer call as ``gamma(5040)`` and is refused there.
+    Every number in ``arg`` counts, whatever stands beside it: ``sqrt((1000! + 1)*x)`` takes square factors out of the
+    integer though ``x`` is there, and ``sin(pi + 1e9999*I)`` works out ``sinh(1e9999)``. An exact number may have at
+    most ``MAX_EXACT_ARGUMENT_BITS`` bits; a decimal one at most ``MAX_COMPUTED_ARGUMENT`` in size.
     """
-    if not node.args:
-        return node
-    args = [_guarded_rebuild(arg, real) for arg in node.args]
-    if isinstance(node, sp.Pow) and len(args) == 2:
-        base, exponent = args
-        if exponent.is_Number:
-            if exponent.is_finite is not True or abs(exponent) > MAX_NUMERIC_EXPONENT:
-                raise FormulaResourceError(
-                    f"Numeric exponent exceeds the limit of {MAX_NUMERIC_EXPONENT}"
-                )
-            if base.is_Rational:
-                bits = max(abs(int(base.p)).bit_length(), int(base.q).bit_length())
-                if bits * (int(abs(exponent)) + 1) > MAX_NUMERIC_POWER_BITS:
-                    raise FormulaResourceError(
-                        "Numeric power is too large to evaluate "
-                        f"(over {MAX_NUMERIC_POWER_BITS} bits)"
-                    )
-                if exponent.is_Rational and not exponent.is_Integer and max(_bits(base)) > MAX_EXACT_ARGUMENT_BITS:
-                    raise FormulaResourceError(f"A root of a number of more than {MAX_EXACT_ARGUMENT_BITS} bits")
-        if not exponent.is_Integer:
-            for operand, limit in ((base, MAX_COMPUTED_ARGUMENT), (exponent, MAX_NUMERIC_EXPONENT)):
-                parts = _parts(operand)
-                if parts is not None and parts[1] != 0 and _too_large(parts, limit):
-                    raise FormulaResourceError(f"A complex constant in a power exceeds the limit of {limit}")
-    elif isinstance(node, (sp.Mul, sp.Add)):
-        exact = [_bits(arg) for arg in args if arg.is_Rational]
-        if len(exact) > 1:
-            numerators, denominators = [p for p, _ in exact], [q for _, q in exact]
-            grows_to = sum(numerators) + sum(denominators) if isinstance(node, sp.Mul) else max(numerators) + sum(denominators)
-            if grows_to > MAX_NUMERIC_POWER_BITS:
-                raise FormulaResourceError(
-                    f"Numeric {'product' if isinstance(node, sp.Mul) else 'sum'} is too large to evaluate "
-                    f"(over {MAX_NUMERIC_POWER_BITS} bits)"
-                )
-    elif isinstance(node, sp.Function):
-        name = type(node).__name__
-        stands_for = (real or {}).get(name)
-        known_as = getattr(stands_for, "__name__", name) if stands_for is not None else name
-        held = known_as not in _NOT_HELD_TO_THE_LIMIT
-        for arg in args:
-            parts = _parts(arg)
-            if parts is None:
-                continue
-            if held and (parts[1] != 0 or arg.is_Number) and _too_large(parts, MAX_SPECIAL_FUNCTION_ARGUMENT):
-                raise FormulaResourceError(
-                    f"Numeric argument to {name!r} exceeds the limit of {MAX_SPECIAL_FUNCTION_ARGUMENT}"
-                )
-            if _worked_out_in_full(arg, parts) and _too_large(parts, MAX_COMPUTED_ARGUMENT):
-                raise FormulaResourceError(f"Numeric argument to {name!r} exceeds the limit of {MAX_COMPUTED_ARGUMENT:.0e}")
-            if arg.is_Rational and max(_bits(arg)) > MAX_EXACT_ARGUMENT_BITS:
-                raise FormulaResourceError(
-                    f"An exact argument to {name!r} of more than {MAX_EXACT_ARGUMENT_BITS} bits"
-                )
-        if stands_for is not None and all(arg.is_Number for arg in args):
-            value = stands_for(*args)
-            return value if isinstance(value, sp.Basic) else node.func(*args)
-    return node.func(*args)
+    for atom in arg.atoms(sp.Number):
+        if atom.is_Rational:
+            if max(_bits(atom)) > MAX_EXACT_ARGUMENT_BITS:
+                raise FormulaResourceError(f"An exact number of more than {MAX_EXACT_ARGUMENT_BITS} bits {where}")
+        elif atom.is_finite is not True or abs(atom) > MAX_COMPUTED_ARGUMENT:
+            raise FormulaResourceError(f"A number beyond {MAX_COMPUTED_ARGUMENT:.0e} {where}")
 
 
-def _assert_bounded_evaluation(s: str, local_dict: dict[str, object], what: str = "formula") -> None:
-    """Raise :class:`FormulaResourceError` if parsing ``s`` would run unbounded, ``ValueError`` if it cannot be parsed.
+def _size(expr: Any, memo: dict[Any, int]) -> int:
+    """An upper bound, in bits, on the exact numbers SymPy builds from ``expr`` by its arithmetic.
 
-    Parses once with ``evaluate=False`` and replays the evaluation under :func:`_guarded_rebuild`. The caller then
-    performs its ordinary evaluated parse, so accepted formulas produce exactly the expression they did before this
-    guard existed.
-
-    **Nothing is worked out during that first parse.** ``evaluate=False`` stops SymPy's arithmetic and not its
-    functions: ``gamma(1001)``, ``1001!``, ``zeta(100000)`` and ``Min(x, 9**9**9)`` were all worked out while the
-    tree was being built, before the bounds were looked at, and the last two held a worker (an outside review of 28
-    November 2026 reproduced each). Every function is therefore replaced for this parse by a stand-in of the same
-    name that does nothing, and the rebuild works a stand-in out only once its arguments are known to be in bounds.
-
-    **A formula this parse cannot read is refused here.** It used to be left to the ordinary parse to report. That
-    parse works the arguments of a call out before it finds that the call itself cannot be made, so ``foo(9**9**9)``
-    failed only after the power had been attempted.
+    Only exact numbers grow: a decimal one keeps its precision, and a power of a sum or a function (``(x + 1)**512``,
+    ``sin(x)**512``) is left as it is written. An exact number counts its numerator's and denominator's bits; a sum or
+    a product the sum of its parts (a sum collects its terms' coefficients over a common denominator); a power to a
+    whole number ``n`` its base's exact coefficient ``n`` times, since SymPy raises that (``(1000!*x)**1000`` is
+    ``1000!**1000*x**1000``); anything else the largest of its parts.
     """
-    functions = {name: value for name, value in local_dict.items() if callable(value)}
-    inert: dict[str, Any] = {**local_dict, **{name: sp.Function(name) for name in functions}}
+    if not isinstance(expr, sp.Basic):
+        return 0
+    if expr in memo:
+        return memo[expr]
+    if expr.is_Rational:
+        size = sum(_bits(expr))
+    elif not expr.args:
+        size = 0
+    elif isinstance(expr, (sp.Add, sp.Mul)):
+        size = sum(_size(arg, memo) for arg in expr.args)
+    elif isinstance(expr, sp.Pow):
+        base, exponent = expr.args
+        size = _size(base, memo) + _size(exponent, memo)
+        if exponent.is_Integer:
+            size += _coefficient_size(base, memo) * int(min(abs(exponent), MAX_NUMERIC_EXPONENT + 1))
+    else:
+        size = max(_size(arg, memo) for arg in expr.args)
+    memo[expr] = size
+    return size
+
+
+def _coefficient_size(base: Any, memo: dict[Any, int]) -> int:
+    """The bits of the exact numbers a power to a whole number raises: the base itself, or a product's exact factors."""
+    if isinstance(base, sp.Basic) and base.is_Rational:
+        return _size(base, memo)
+    if isinstance(base, sp.Mul):
+        return sum(_size(arg, memo) for arg in base.args if arg.is_Rational)
+    return 0
+
+
+def _held(function: Any) -> bool:
+    """Whether a function is held to ``MAX_SPECIAL_FUNCTION_ARGUMENT``: one of SymPy's own that grows at length.
+
+    A function the formula names and SymPy does not define (``u(2000)`` in an equation) is not: nothing is worked out.
+    """
+    from sympy.core.function import UndefinedFunction
+
+    if isinstance(function, UndefinedFunction) or not isinstance(function, type):
+        return False
+    if function in (sp.Derivative, sp.Integral):         # left as they are written; a derivative's order has its own bound
+        return False
+    return getattr(function, "__name__", "") not in _NOT_HELD_TO_THE_LIMIT
+
+
+def _numeric_value(arg: sp.Basic) -> complex | None:
+    """A constant argument's value to 15 digits, or None where it has a symbol. Its numbers are bounded by then."""
+    if arg.free_symbols:
+        return None
     try:
-        unevaluated = sp.parse_expr(
-            s, local_dict=inert, transformations=_TRANSFORMATIONS, evaluate=False,
-            global_dict={**_parser_globals(), **{name: sp.Function(name) for name in _REWRITING_CALLS}},
-        )
-        if isinstance(unevaluated, sp.Basic):
-            _guarded_rebuild(unevaluated, {**functions, **_REWRITING_CALLS})
+        return complex(sp.N(arg, 15))
+    except (TypeError, ValueError, OverflowError, ZeroDivisionError):
+        return complex("nan")
+
+
+def _each_value(value: Any) -> Iterator[sp.Basic]:
+    """The SymPy objects in an argument: the argument, or the members of a tuple or list such as Piecewise's pairs."""
+    if isinstance(value, sp.Basic):
+        yield value
+    elif isinstance(value, (tuple, list)):
+        for member in value:
+            yield from _each_value(member)
+
+
+#: The constructors the parser's own rewriting writes (``Integer (2 )``, ``Float ('1.5' )``, ``Symbol ('x' )``). The
+#: token checks allow a formula to call them on plain numbers only, so their arguments need no other bound.
+_CONSTRUCTORS = frozenset({"Integer", "Float", "Rational", "Symbol", "Function", "Number"})
+
+_BINARY: dict[type, Callable[[Any, Any], Any]] = {
+    ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
+    ast.Pow: operator.pow, ast.Mod: operator.mod, ast.FloorDiv: operator.floordiv,
+}
+_UNARY: dict[type, Callable[[Any], Any]] = {ast.USub: operator.neg, ast.UAdd: operator.pos, ast.Not: operator.not_}
+_COMPARE: dict[type, Callable[[Any, Any], Any]] = {
+    ast.Gt: operator.gt, ast.GtE: operator.ge, ast.Lt: operator.lt, ast.LtE: operator.le, ast.Eq: operator.eq,
+    ast.NotEq: operator.ne,
+}
+
+
+class _BoundedEvaluation:
+    """Evaluate the code SymPy's parser writes for a formula, as ``eval`` would, checking each step before taking it.
+
+    SymPy's ``parse_expr`` rewrites a formula into a line of Python and ``eval``s it. This walks that line's syntax
+    tree instead and performs the same operations in the same order (the same operators on the same objects), so an
+    accepted formula comes out exactly as ``eval`` would give it, to the last bit of every decimal. Before a power, a
+    product, a sum or a function is worked out, its operands are checked, so nothing is worked out unbounded.
+
+    Since 30 November 2026 this is the parse. The guard before it replayed SymPy's own unevaluated tree, threw the
+    replay away and parsed a second time with SymPy evaluating freely. Every way the two differed was a way past the
+    bounds: a function whose arguments were not plain numbers (``re(9 + I)``, ``log(E)``, ``Min(9, 9 + pi)``) stayed
+    inert in the replay and was worked out without bounds in the second parse (an outside review of that day
+    reproduced 20 such formulas). SymPy's unevaluated tree cannot serve as the result either: it flattens ``(a*b)*c``
+    and ``a*(b*c)`` into one product, which builds a different expression from the one ``eval`` builds.
+    """
+
+    def __init__(self, local_dict: Mapping[str, Any], global_dict: Mapping[str, Any]) -> None:
+        self._local, self._global = local_dict, global_dict
+        self._memo: dict[Any, int] = {}
+
+    def size(self, value: Any) -> int:
+        return _size(value, self._memo)
+
+    def __call__(self, node: ast.AST) -> Any:
+        if isinstance(node, ast.Expression):
+            return self(node.body)
+        if isinstance(node, ast.Constant):
+            return node.value
+        if isinstance(node, ast.Name):
+            if node.id in self._local:
+                return self._local[node.id]
+            if node.id in self._global:
+                return self._global[node.id]
+            raise NameError(f"name {node.id!r} is not defined")
+        if isinstance(node, (ast.Tuple, ast.List)):
+            members = [self(member) for member in node.elts]
+            return tuple(members) if isinstance(node, ast.Tuple) else members
+        if isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY:
+            return _UNARY[type(node.op)](self(node.operand))
+        if isinstance(node, ast.BinOp) and type(node.op) in _BINARY:
+            left, right = self(node.left), self(node.right)
+            self.check_binary(type(node.op), left, right)
+            return _BINARY[type(node.op)](left, right)
+        if isinstance(node, ast.Compare) and all(type(op) in _COMPARE for op in node.ops):
+            left = self(node.left)
+            result: Any = True
+            for op, comparator in zip(node.ops, node.comparators, strict=True):
+                right = self(comparator)
+                result = _COMPARE[type(op)](left, right)
+                if len(node.ops) > 1 and not result:     # Python's ``a < b < c``: ``bool`` of a relational raises,
+                    return result                        # as it did in ``eval``
+                left = right
+            return result
+        if isinstance(node, ast.BoolOp):
+            outcome: Any = None
+            for member in node.values:
+                outcome = self(member)
+                if (not outcome) if isinstance(node.op, ast.And) else bool(outcome):
+                    return outcome
+            return outcome
+        if isinstance(node, ast.Call) and not any(isinstance(arg, ast.Starred) for arg in node.args):
+            function = self(node.func)
+            args = [self(arg) for arg in node.args]
+            if any(keyword.arg is None for keyword in node.keywords):
+                raise ValueError("a call with ** is not a formula")
+            keywords = {str(keyword.arg): self(keyword.value) for keyword in node.keywords}
+            self.check_call(function, args)
+            return function(*args, **keywords)
+        raise ValueError(f"{type(node).__name__} is not part of a formula")
+
+    def check_binary(self, op: type, left: Any, right: Any) -> None:
+        if op is ast.Pow:
+            if isinstance(right, sp.Basic) and right.is_Number and (
+                    right.is_finite is not True or abs(right) > MAX_NUMERIC_EXPONENT):
+                raise FormulaResourceError(f"Numeric exponent exceeds the limit of {MAX_NUMERIC_EXPONENT}")
+            whole = isinstance(right, sp.Basic) and bool(right.is_Integer)
+            if not whole:
+                for base in _each_value(left):
+                    _numbers_within_reach(base, "under a root or a power that is not a whole number")
+                for exponent in _each_value(right):
+                    _numbers_within_reach(exponent, "in an exponent that is not a whole number")
+            times = int(abs(right)) if whole else 0
+            estimate = self.size(left) + self.size(right) + _coefficient_size(left, self._memo) * times
+        else:
+            estimate = self.size(left) + self.size(right)
+        if estimate > MAX_NUMERIC_POWER_BITS:
+            names: dict[type, str] = {ast.Pow: "power", ast.Mult: "product", ast.Div: "quotient"}
+            what = names.get(op, "sum")
+            raise FormulaResourceError(f"Numeric {what} is too large to evaluate (over {MAX_NUMERIC_POWER_BITS} bits)")
+
+    def check_call(self, function: Any, args: Sequence[Any]) -> None:
+        name = getattr(function, "__name__", "")
+        if name in _CONSTRUCTORS and function is self._global.get(name, self._local.get(name)):
+            return
+        values = [value for arg in args for value in _each_value(arg)]
+        for value in values:
+            _numbers_within_reach(value, f"in an argument to {name!r}")
+        if function is sp.Derivative:
+            for value in values[1:]:
+                if value.is_Number and (value.is_finite is not True or abs(value) > MAX_NUMERIC_EXPONENT):
+                    raise FormulaResourceError(f"A derivative of order above {MAX_NUMERIC_EXPONENT}")
+        elif _held(function):
+            for value in values:
+                number = _numeric_value(value) if isinstance(value, sp.Expr) else None
+                if number is not None and not (abs(number.real) <= MAX_SPECIAL_FUNCTION_ARGUMENT
+                                               and abs(number.imag) <= MAX_SPECIAL_FUNCTION_ARGUMENT):
+                    raise FormulaResourceError(
+                        f"Numeric argument to {name!r} exceeds the limit of {MAX_SPECIAL_FUNCTION_ARGUMENT}"
+                    )
+
+
+def _bounded_parse(s: str, local_dict: dict[str, object], what: str = "formula") -> Any:
+    """Parse ``s`` once, evaluating it step by step under the bounds; the result is the formula.
+
+    Raises :class:`FormulaResourceError` if the evaluation would run unbounded, ``ValueError`` if it cannot be parsed.
+    SymPy's own rewriting (numbers, symbols, ``^``, ``n!``) writes the code; :class:`_BoundedEvaluation` runs it.
+    SymPy's parser itself works nothing out: it only rewrites the text.
+    """
+    global_dict = _parser_globals()
+    try:
+        code = stringify_expr(s, local_dict, global_dict, _TRANSFORMATIONS)
+        return _BoundedEvaluation(local_dict, global_dict)(ast.parse(code.strip(), mode="eval"))
     except FormulaResourceError:
         raise
     except RecursionError as exc:
@@ -607,11 +739,7 @@ def safe_parse_expr(
     for ident in set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", s)):
         if ident not in local_dict and ident not in _PARSER_INTERNALS:
             local_dict[ident] = sp.Symbol(ident)
-    _assert_bounded_evaluation(s, local_dict)
-    try:
-        expr = sp.parse_expr(s, local_dict=local_dict, global_dict=_parser_globals(), transformations=_TRANSFORMATIONS)
-    except Exception as e:
-        raise ValueError(f"Unparseable formula {s!r}: {e}") from e
+    expr = _bounded_parse(s, local_dict)
     if _a_safe_function_by_name(expr):
         return expr
     if not isinstance(expr, sp.Basic):
@@ -658,11 +786,7 @@ def safe_parse_pde(
     for ident in set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", s)):
         if ident not in local_dict and ident not in _PARSER_INTERNALS:
             local_dict[ident] = sp.Symbol(ident)
-    _assert_bounded_evaluation(s, local_dict, "PDE formula")
-    try:
-        expr = sp.parse_expr(s, local_dict=local_dict, global_dict=_parser_globals(), transformations=_TRANSFORMATIONS)
-    except Exception as e:
-        raise ValueError(f"Unparseable PDE formula {s!r}: {e}") from e
+    expr = _bounded_parse(s, local_dict, "PDE formula")
     if _a_safe_function_by_name(expr):
         return expr
     if not isinstance(expr, sp.Basic):
@@ -679,6 +803,83 @@ def safe_parse_pde(
             continue
         raise ValueError(f"Function {name!r} is not in the PDE allowlist")
     return expr
+
+
+#: The wall-clock seconds and the memory a parse in its own process may take (:func:`parse_within`).
+PARSE_SECONDS = 5.0
+PARSE_MEMORY_BYTES = 1 << 30
+_PROCESS_CONTEXT: Any = None
+_PROCESS_LOCK = threading.Lock()
+
+
+def _parse_in_a_child(connection: Any, text: str, kind: str, memory_bytes: int) -> None:
+    """In the child: hold its memory, parse, and send back the expression or the refusal."""
+    with contextlib.suppress(ImportError, ValueError, OSError):
+        import resource
+
+        resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
+    try:
+        parse = safe_parse_pde if kind == "pde" else safe_parse_expr
+        connection.send(("ok", parse(text)))
+    except Exception as exc:  # noqa: BLE001 - every refusal goes back to the caller by its kind
+        connection.send(("refused", type(exc).__name__, str(exc)))
+    finally:
+        connection.close()
+
+
+def _process_context() -> Any:
+    global _PROCESS_CONTEXT
+    with _PROCESS_LOCK:
+        if _PROCESS_CONTEXT is None:
+            import multiprocessing
+
+            if "forkserver" in multiprocessing.get_all_start_methods():
+                server = multiprocessing.get_context("forkserver")
+                server.set_forkserver_preload(["apedp_dyn.safety"])
+                _PROCESS_CONTEXT = server
+            else:
+                _PROCESS_CONTEXT = multiprocessing.get_context("spawn")
+        return _PROCESS_CONTEXT
+
+
+def parse_within(text: str, *, seconds: float = PARSE_SECONDS, memory_bytes: int = PARSE_MEMORY_BYTES,
+                 kind: str = "expr") -> Any:
+    """:func:`safe_parse_expr` (or, with ``kind="pde"``, :func:`safe_parse_pde`) in a process of its own, killed when
+    it takes more than ``seconds`` or asks for more than ``memory_bytes``.
+
+    For a formula that comes from outside, such as a web request. The bounds in this module are checks of what SymPy
+    would work out, and SymPy has more ways of working things out than any list of checks: three outside reviews in
+    three days found ways past them. This is the bound that does not depend on finding them all. A parse that is
+    stopped is refused with :class:`FormulaResourceError`. Each call starts a process from a server that has the
+    parser loaded already, which costs some milliseconds; the search's own parses do not go through it.
+    """
+    if not isinstance(text, str):
+        raise TypeError("formula must be a string")
+    context = _process_context()
+    receiver, sender = context.Pipe(duplex=False)
+    child = context.Process(target=_parse_in_a_child, args=(sender, text, kind, memory_bytes), daemon=True)
+    child.start()
+    sender.close()
+    try:
+        if not receiver.poll(seconds):
+            raise FormulaResourceError(f"Parsing the formula took longer than {seconds:g} s and was stopped")
+        try:
+            outcome = receiver.recv()
+        except EOFError as exc:
+            raise FormulaResourceError("Parsing the formula ran out of the memory it may use and was stopped") from exc
+    finally:
+        receiver.close()
+        if child.is_alive():
+            child.kill()
+        child.join(5)
+    if outcome[0] == "ok":
+        return outcome[1]
+    kind_of_refusal, message = outcome[1], outcome[2]
+    if kind_of_refusal == "FormulaResourceError":
+        raise FormulaResourceError(message)
+    if kind_of_refusal == "TypeError":
+        raise TypeError(message)
+    raise ValueError(message)
 
 
 class LimitTimeout(Exception):

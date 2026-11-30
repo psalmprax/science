@@ -1,11 +1,20 @@
 """The edge test of a reported law: hold out each input's edges in turn, refit inside, test on the edges.
 
-Status: experimental
+Status: deprecated
 
-**Not in force. Development only: nothing here has been tested blind.** Nothing
-calls it but its tests and a development run. The owner's word for it: an
-outside design of 30 November 2026, passed on and approved for a development
-run (``docs/OUTSIDE_PROPOSALS_CHECKED_2026-11-30.md``).
+**Dropped from further runs on the owner's word (30 November 2026), kept to reproduce the one run it had.** Behind the
+product's search it withheld 2 wrong reports of 16 and no right law, and both were already withheld by never switching
+(``benchmarks/edge_rows/dev_run1.json``): the wrong reports that are left agree with the true law on the table's edges
+too. Nothing calls it but its tests and that run's script.
+
+**Faults an outside review found in it the same day, not repaired since it will not run again:** a law with ``Abs``
+gives a gradient NumPy's printer cannot write, the refit is skipped, and the law is then tested as reported rather than
+refused (the test fails open); constants that are written alike are found as one (``atoms(sp.Float)``), so ``1.0`` in
+two places is refitted as one constant; and the stand-in residual for a row that is not a number, ``1e6`` times the
+size of the target, is in the target's units even under relative noise.
+
+The owner's word for building it: an outside design of 30 November 2026, passed on and approved for a development run
+(``docs/OUTSIDE_PROPOSALS_CHECKED_2026-11-30.md``).
 
 **Why.** By the counting decided on 29 November, a reported law that is not the
 law's own form is wrong unless it stays accurate beyond its table. The first

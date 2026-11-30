@@ -2,6 +2,7 @@
 """Epistemic endpoints — knowledge graph and requirements traceability."""
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 from pathlib import Path
@@ -129,11 +130,11 @@ async def run_tournament(req: TournamentRequest) -> dict:
     try:
         # Parse formula to get falsification report if available
         from apedp.repair import AgnosticClosedLoopAssuranceSystem
-        from apedp.safety import safe_parse_expr
+        from apedp.safety import parse_within
         repair_system = AgnosticClosedLoopAssuranceSystem()
         falsification_report = None
         try:
-            safe_parse_expr(req.formula_str)  # validation parse; raises on bad input
+            await asyncio.to_thread(parse_within, req.formula_str)  # validation parse in its own process, stopped after a few seconds
             repair_result = repair_system.autonomous_stress_test_and_repair(
                 req.formula_str,
                 variable_units=req.variable_units or None,

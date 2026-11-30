@@ -137,23 +137,41 @@ _WORKED_OUT_AT_LENGTH = [
 ]
 
 
+_WORKED_OUT_AT_LENGTH += [
+    # the same, under the literal limit of 1e308: refused while the formula is worked out, not as it is read
+    "exp(1e300)", "cosh(-1e300)", "sin(1e300*I)", "cos(1.0 + 1e300*I)", "erf(1.0 + 1e300*I)", "exp(1e300*x)",
+    # a second outside review of 30 November: what stayed inert in the check and was worked out in a second parse
+    "9**9**re(9 + I)", "9**9**(9*log(E))", "9**9**Min(9, 9 + pi)", "9**9**Piecewise((9, True))", "zeta(re(100000 + I))",
+    "exp(1e300*log(E))", "sin(1e300*I*log(E))", "sqrt(re(1000 + I)! + 1)", "gamma(re(100000 + I))", "(re(100000 + I))!",
+    # named constants and symbols beside a large number
+    "sin(pi + 1e300*I)", "cos(2*pi + 1e300*I)", "exp(2*pi*I + 1e300)", "sinh(2*pi*I + 1e300)", "sqrt((1000! + 1)*x)",
+    "Abs((1 + (1000! - 1)*I)*x)",
+    # powers, products and sums with a symbol or I beside the numbers
+    "(1000!*x)**1000", "((1000!*x)**1000)**1000", "(1000!*I)**1000", "+".join(f"x/(1000! + {k})" for k in range(1, 80, 2)),
+    "sin((1000! + I)**1000)", "Abs((1000! + I)**1000)", "(x*10**999)**(1/2)",
+]
+
+
 @pytest.mark.parametrize("text", _WORKED_OUT_AT_LENGTH, ids=[text[:30] for text in _WORKED_OUT_AT_LENGTH])
 def test_a_constant_sympy_would_work_out_at_length_is_refused_at_once(text: str) -> None:
-    """Each of these held a worker, from 1.5 s to more than 20 s (30 November 2026)."""
+    """Each of these held a worker, from 1.5 s to more than 20 s (30 November 2026). A literal beyond 1e308 is
+    refused as it is read (a ``ValueError``); the rest while the formula is worked out (``FormulaResourceError``)."""
     started = time.perf_counter()
-    with pytest.raises(safety.FormulaResourceError):
+    with pytest.raises(ValueError) as refused:
         safety.safe_parse_expr(text)
     assert time.perf_counter() - started < 2.0
+    assert isinstance(refused.value, safety.FormulaResourceError) or "beyond 1e308" in str(refused.value)
 
 
 def test_an_exponential_of_an_ordinary_constant_or_of_a_symbol_is_read_as_before() -> None:
     assert float(safety.safe_parse_expr("2.0*exp(-3.7)")) == pytest.approx(2.0 * np.exp(-3.7))
     assert safety.safe_parse_expr("exp(1e99)").is_Number                                     # at the limit's side, worked out
     assert safety.safe_parse_expr("cosh(x)*exp(1)") == sp.E * sp.cosh(X)
-    assert safety.safe_parse_expr("exp(1e9999*x)").free_symbols == {X}                       # a symbol: nothing to work out
+    assert safety.safe_parse_expr("exp(1e99*x)").free_symbols == {X}                         # within the limit, beside a symbol
     assert safety.safe_parse_expr("sin(1e99*I)").is_Number is False                          # at the limit's side
     assert safety.safe_parse_expr("Abs(3 + 4*I)") == 5 and safety.safe_parse_expr("sqrt(10**300 + 1)").is_Pow
-    assert safety.safe_parse_expr("(1000! + 1)**0.5").is_Number                              # a decimal power: no root taken
+    with pytest.raises(safety.FormulaResourceError):                                         # any power that is not whole
+        safety.safe_parse_expr("(1000! + 1)**0.5")
     assert safety.safe_parse_expr("exp(10**300)") == sp.exp(sp.Integer(10) ** 300)          # exact: SymPy leaves it as it is
 
 
@@ -186,7 +204,10 @@ def test_a_number_whose_decimal_exponent_would_take_minutes_to_build_is_refused_
 
 def test_ordinary_exponents_and_other_number_forms_still_parse() -> None:
     assert safety.safe_parse_expr("6.022e23*x", {"x": X}) == sp.Float("6.022e23") * X
-    assert safety.safe_parse_expr("1e-9999*x", {"x": X}).has(X)
+    assert safety.safe_parse_expr("1e-300*x", {"x": X}).has(X)
+    for beyond_a_float64 in ("1e-9999*x", "1e309", "1e9999"):       # refused as read since 30 November 2026
+        with pytest.raises(ValueError, match="decimal exponent beyond 1e308"):
+            safety.safe_parse_expr(beyond_a_float64)
     assert float(safety.safe_parse_expr("1e00000000000000005")) == 100000.0
     assert float(safety.safe_parse_expr("1e1_0_0")) == 1e100
     assert safety.safe_parse_expr("0x1e9") == 489 and safety.safe_parse_expr("0xFFe55555") == 0xFFE55555   # hex digits, not an exponent
@@ -377,22 +398,30 @@ def test_the_parser_for_equations_keeps_its_own_functions_and_the_same_bounds() 
             safety.safe_parse_pde(text)
 
 
-def test_a_formula_the_first_parse_cannot_read_is_refused_and_not_handed_on(monkeypatch: pytest.MonkeyPatch) -> None:
-    # it used to be handed to the ordinary parse, which works a call's arguments out before it finds the call cannot be made
-    real, seen = sp.parse_expr, []
-
+def test_sympy_s_parser_only_rewrites_the_text_and_nothing_parses_a_second_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Since 30 November 2026 the bounded evaluation is the parse: SymPy's ``parse_expr``, which evaluates freely, is
+    never called, and a formula the evaluation cannot read is refused rather than handed to anything else."""
     def parse_expr(text: str, **options: Any) -> Any:
-        seen.append(options.get("evaluate", True))
-        if options.get("evaluate", True) is False:
-            raise TypeError("a quirk of the unevaluated parse")
-        return real(text, **options)
+        raise AssertionError(f"parse_expr was called on {text!r}")
 
     monkeypatch.setattr(safety.sp, "parse_expr", parse_expr)
+    assert safety.safe_parse_expr("2*x + 1") == 2 * X + 1
+    assert safety.safe_parse_pde("Derivative(T(x), x) - x") == sp.Derivative(sp.Function("T")(X), X) - X
     for parse, what in ((safety.safe_parse_expr, "formula"), (safety.safe_parse_pde, "PDE formula")):
-        seen.clear()
-        with pytest.raises(ValueError, match=rf"Unparseable {what} 'x \+ 1': a quirk"):
-            parse("x + 1")
-        assert seen == [False]                                                  # the ordinary parse was never reached
+        with pytest.raises(ValueError, match=rf"Unparseable {what} .*IfExp is not part of a formula"):
+            parse("(x if x else 1)")                                            # Python, and no part of a formula
+
+
+def test_an_accepted_formula_is_what_eval_would_have_built_to_the_last_digit() -> None:
+    """SymPy's unevaluated tree flattens ``(a*b)*c``; ``eval`` multiplies pair by pair and distributes a number over a
+    sum as it goes. The evaluation here does the same as ``eval``, so the form and the decimals are the same."""
+    from sympy.parsing.sympy_parser import parse_expr
+
+    names = {"x0": sp.Symbol("x0"), "x1": sp.Symbol("x1"), "x2": sp.Symbol("x2")}
+    for text in ("((7.95425 - x0) * 0.057794183) * (7.960158 - x0)", "(-0.16001967*(x0 - 6.3619213)*(x0 - 2.502369) - 4.1)",
+                 "0.08369104*(-x0 + x1)/x2", "2*(x0 + 1)*3", "x0/(0.9044963/x0 - 0.2735553 + x0)*4.5007896", "-(x0 - 1)*2.5"):
+        built = parse_expr(text, local_dict={**safety._SAFE_FUNCS, **names}, transformations=safety._TRANSFORMATIONS)
+        assert sp.srepr(safety.safe_parse_expr(text, names)) == sp.srepr(built), text
 
 
 def test_only_the_functions_of_the_allowlist_may_be_called() -> None:
@@ -423,3 +452,39 @@ def test_a_number_may_be_spelt_with_sympy_s_constructors_on_plain_numbers_only()
         for text in texts:
             with pytest.raises(ValueError, match=f"may be given {takes} only"):
                 parse(text)
+
+
+def test_the_parse_is_the_checked_one_and_a_function_the_formula_names_is_not_held() -> None:
+    """Since 30 November 2026 the bounded evaluation is the result: no second parse works anything out unbounded."""
+    assert safety.safe_parse_pde("u(2000)") == sp.Function("u")(2000)                         # nothing to work out
+    assert safety.safe_parse_pde("Derivative(T(x), x, 2)") == sp.Derivative(sp.Function("T")(X), (X, 2))
+    with pytest.raises(safety.FormulaResourceError):
+        safety.safe_parse_pde("Derivative(T(x), x, re(100000 + I))")                        # order 100000, once worked out
+    assert safety.safe_parse_expr("gamma(re(5 + I))") == 24 and safety.safe_parse_expr("9**re(2 + I)") == 81
+    assert safety.safe_parse_expr("Min(x, 9**9)") == sp.Min(X, 387420489)
+    assert safety.safe_parse_expr("sqrt(8*x)") == 2 * sp.sqrt(2) * sp.sqrt(X)
+
+
+def test_a_formula_from_outside_is_parsed_in_a_process_that_is_stopped_when_it_takes_too_long() -> None:
+    """``parse_within``: the bound that does not depend on every way through SymPy having been found (30 November 2026)."""
+    assert safety.parse_within("2*x + sin(x)") == 2 * X + sp.sin(X)
+    assert safety.parse_within("u(2000)", kind="pde") == sp.Function("u")(2000)
+    with pytest.raises(safety.FormulaResourceError, match="Numeric exponent"):
+        safety.parse_within("9**9**9")                                          # the checks' own refusal, as it was
+    with pytest.raises(ValueError, match="Forbidden character"):
+        safety.parse_within("x[1]")
+    with pytest.raises(TypeError):
+        safety.parse_within(3)  # type: ignore[arg-type]
+    started = time.perf_counter()
+    with pytest.raises(safety.FormulaResourceError, match="took longer than"):
+        safety.parse_within("2*x", seconds=0.0001)                              # no answer in time: stopped
+    assert time.perf_counter() - started < 10.0
+
+
+def test_the_web_routes_that_take_a_formula_parse_it_in_its_own_process() -> None:
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    for route in ("apedp/api/routes/metrology.py", "apedp/api/routes/epistemic.py"):
+        source = (root / route).read_text(encoding="utf-8")
+        assert "asyncio.to_thread(parse_within," in source and "safe_parse_expr(" not in source, route
