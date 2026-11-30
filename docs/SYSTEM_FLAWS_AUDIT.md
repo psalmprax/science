@@ -335,6 +335,16 @@ three preregistered expectations missed.
   **Fix:** raw strings end only at a quote with as many `#` as they began
   with, and the braces of `s!"..."` are read as code; `ofReduceNat`,
   `reduceNat` and `implemented_by` are counted as trusting compiled code.
+  **A fourth review that evening found three more differences from Lean's
+  reading, all real:** a name in guillemets (`def «"»`, `«/-»`, `«--»`) has
+  a quote or a comment mark in it, which started a string or a comment and
+  hid the code after it; a brace inside a comment within an interpolation
+  (`s!"{ /- } -/ sorry }"`) ended the interpolation early; and a name with a
+  prime (`def sorry'x'`) was read as `sorry` followed by the character
+  `'x'`, a false objection. **Fix:** the reading is one lexer that reads a
+  name whole, a guillemet name as a name (its text kept as code, so
+  `«sorryAx»` is still refused), and the code in an interpolation's braces
+  with its own comments, strings and brackets.
 - **M-51 an exponential of a huge decimal number held the formula parser —
   FOUND BY AN OUTSIDE REVIEW 2026-11-30, FIXED.** The bounds of 28 November
   left `exp`, `sinh` and `cosh` free at any argument, since they stay cheap at
@@ -413,6 +423,28 @@ three preregistered expectations missed.
   before anything is evaluated. The repository's deepest formula text nests
   30 levels; Python's tokenizer already stops brackets at 200. A test runs
   the deep formulas at recursion limits 1,000 and 50,000.
+  **A fourth outside review that evening reproduced three more faults, all
+  real:** `((1e300)**1000)**1000 // 1` built a 996-million-bit integer in
+  0.16 s and `... % pi` held the parser (a decimal number may be of any
+  size and is cheap to build; only exact numbers were estimated);
+  `Heaviside(sin(exp(10**9)))` held it, since `exp(10**9)` passed every
+  bound and SymPy then worked out the sign of `sin` of it to more than a
+  thousand million bits (here also
+  `(exp(10**9) + 1)**2 - exp(2*10**9) - 2*exp(10**9) > 0`); and the single
+  parse had left out `&`, `|` and `~`, so
+  `Piecewise((x, (x > 0) & (x < 2)), (0, True))` was refused. And the
+  older API's `/repair/anomalies` still parsed in the server's process,
+  where the tournament route parsed a second time after its bounded parse.
+  **Fix:** every number a step builds is looked at once built and refused
+  past 20,000 bits, a decimal by its integer part and a constant such as
+  `exp(10**9)` by its value; a constant given to a function is held to
+  1,000 bits, as an exact number is; `&`, `|` and `~` are read again; both
+  routes parse in a process of their own and hand that parse to the stress
+  test. A random sweep of 500 formulas after the repair found one more way,
+  which was there before it: `re(cos(y)**1000)` and `im((x + I)**1000)` did
+  not end, since `re` and `im` write a power of anything that may be complex
+  out in full; the whole powers in their argument may now add up to 100. All of the review's formulas are refused at once; the repository's
+  53,659 formula strings parse as before.
 - **M-50 a test of the budgeted pass depended on the NumPy version — FOUND BY
   CI 2026-11-29, FIXED.** The run on `cc6dfca` failed on Python 3.11 at
   `tests/test_deep_pass_budgeted.py::test_within_its_budget_it_finds_what_the_unbudgeted_pass_finds`.

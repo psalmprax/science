@@ -458,6 +458,12 @@ MAX_COMPUTED_ARGUMENT = sp.Float("1e100")
 #: at 1,000 bits and 2.5 s for ``sqrt(1000! + 1)`` (8,530 bits), and ``Abs`` of 127 numbers like ``1000! - 1`` in
 #: one formula took 17.6 s (measured 30 November 2026).
 MAX_EXACT_ARGUMENT_BITS = 1000
+#: The largest sum of the whole exponents in an argument of ``re`` or ``im`` (100). They split the argument into its
+#: real and imaginary parts, and so write a power of anything that may be complex out in full: ``cos(y)**n`` becomes
+#: n + 1 terms with binomial coefficients, which took 0.2 s at n = 100, 1 s at 200 and did not end at 1,000 (found by a
+#: random sweep on 30 November 2026; ``re((x + I)**1000)`` too). The repository's formulas use ``re`` and ``im`` on
+#: plain arguments only.
+MAX_SPLIT_POWER = 100
 
 #: Functions whose value at a large numeric argument stays symbolic or is cheap.
 #: Every other function head (gamma, zeta, the Bessel family, factorial written
@@ -561,6 +567,79 @@ def _numeric_value(arg: sp.Basic) -> complex | None:
         return complex("nan")
 
 
+#: What ``_value_bits`` gives for a value that is not a finite number: more than any bound.
+_NOT_A_FINITE_NUMBER = 1 << 62
+
+
+def _magnitude_bits(number: sp.Float) -> int:
+    """How many bits the integer part of a decimal number has, or of its reciprocal below 1: its binary exponent."""
+    _sign, mantissa, exponent, bit_count = number._mpf_
+    if not mantissa:                                     # zero, or mpmath's infinity or nan
+        return 0 if number.is_zero else _NOT_A_FINITE_NUMBER
+    return abs(int(exponent) + int(bit_count))
+
+
+def _parts(value: sp.Expr) -> list[sp.Basic] | None:
+    """A constant's real and imaginary parts worked out to 15 digits.
+
+    ``None`` where SymPy leaves the constant as it is written, so nothing is worked out (an integral of a function the
+    formula names, ``Integral(T(x), (x, 0, 2000))``); ``[nan]`` where it has no finite value. The constant's own parts
+    are within the bounds by then, so working it out is quick: a function's constant argument is at most
+    ``MAX_COMPUTED_ARGUMENT`` and every other constant at most ``MAX_NUMERIC_POWER_BITS`` bits.
+    """
+    try:
+        real, imaginary = sp.N(value, 15).as_real_imag()
+    except (TypeError, ValueError, OverflowError, ZeroDivisionError, ArithmeticError):
+        return [sp.nan]
+    if any(part.has(sp.nan, sp.zoo, sp.oo, sp.S.NegativeInfinity) for part in (real, imaginary)):
+        return [sp.nan]
+    if not (real.is_Number and imaginary.is_Number):
+        return None
+    return [real, imaginary]
+
+
+def _value_bits(value: sp.Expr) -> int:
+    """The magnitude in bits of a constant's real and imaginary parts (the larger), as ``_magnitude_bits`` counts it."""
+    parts = _parts(value)
+    if parts is None:
+        return 0
+    bits = 0
+    for part in parts:
+        if isinstance(part, sp.Float):
+            bits = max(bits, _magnitude_bits(part))
+        elif part.is_Rational:
+            bits = max(bits, *_bits(part))
+        else:
+            return _NOT_A_FINITE_NUMBER
+    return bits
+
+
+def _built_within_reach(value: Any) -> None:
+    """Refuse a number a step built that is too large: a decimal or a constant beyond ``MAX_NUMERIC_POWER_BITS`` bits.
+
+    Exact numbers are estimated before they are built (``_size``). Decimal numbers and constants (``exp(10**9)``,
+    ``E**1000``) are cheap to build at any size, so they are looked at once built, before anything else uses them. A
+    decimal counts the bits its integer part has, which is what ``// 1`` builds from it: on 30 November 2026 an outside
+    review built a 996-million-bit integer from ``((1e300)**1000)**1000 // 1`` in 0.16 s and held the parser with
+    ``... % pi``. A constant counts the same of its value: ``exp(10**9)`` was accepted, and SymPy then worked out
+    ``Heaviside(sin(exp(10**9)))`` and ``(exp(10**9) + 1)**2 - exp(2*10**9) - 2*exp(10**9) > 0`` to more than a
+    thousand million bits to find their signs, without end.
+    """
+    if not isinstance(value, sp.Basic):
+        return
+    if isinstance(value, sp.Float):
+        numbers: list[sp.Basic] = [value]
+    elif value.args and isinstance(value, sp.Expr) and value.is_number:
+        if _value_bits(value) > MAX_NUMERIC_POWER_BITS:
+            raise FormulaResourceError(f"A constant beyond {MAX_NUMERIC_POWER_BITS} bits")
+        return
+    else:
+        numbers = [arg for arg in value.args if isinstance(arg, sp.Float)]
+    for number in numbers:
+        if _magnitude_bits(number) > MAX_NUMERIC_POWER_BITS:
+            raise FormulaResourceError(f"A decimal number beyond {MAX_NUMERIC_POWER_BITS} bits")
+
+
 def _each_value(value: Any) -> Iterator[sp.Basic]:
     """The SymPy objects in an argument: the argument, or the members of a tuple or list such as Piecewise's pairs."""
     if isinstance(value, sp.Basic):
@@ -577,8 +656,11 @@ _CONSTRUCTORS = frozenset({"Integer", "Float", "Rational", "Symbol", "Function",
 _BINARY: dict[type, Callable[[Any, Any], Any]] = {
     ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
     ast.Pow: operator.pow, ast.Mod: operator.mod, ast.FloorDiv: operator.floordiv,
+    ast.BitAnd: operator.and_, ast.BitOr: operator.or_,                 # ``(x > 0) & (x < 2)``: SymPy's And and Or
 }
-_UNARY: dict[type, Callable[[Any], Any]] = {ast.USub: operator.neg, ast.UAdd: operator.pos, ast.Not: operator.not_}
+_UNARY: dict[type, Callable[[Any], Any]] = {
+    ast.USub: operator.neg, ast.UAdd: operator.pos, ast.Not: operator.not_, ast.Invert: operator.invert,  # ``~``: Not
+}
 _COMPARE: dict[type, Callable[[Any, Any], Any]] = {
     ast.Gt: operator.gt, ast.GtE: operator.ge, ast.Lt: operator.lt, ast.LtE: operator.le, ast.Eq: operator.eq,
     ast.NotEq: operator.ne,
@@ -627,7 +709,9 @@ class _BoundedEvaluation:
         if isinstance(node, ast.BinOp) and type(node.op) in _BINARY:
             left, right = self(node.left), self(node.right)
             self.check_binary(type(node.op), left, right)
-            return _BINARY[type(node.op)](left, right)
+            built = _BINARY[type(node.op)](left, right)
+            _built_within_reach(built)
+            return built
         if isinstance(node, ast.Compare) and all(type(op) in _COMPARE for op in node.ops):
             left = self(node.left)
             result: Any = True
@@ -652,7 +736,9 @@ class _BoundedEvaluation:
                 raise ValueError("a call with ** is not a formula")
             keywords = {str(keyword.arg): self(keyword.value) for keyword in node.keywords}
             self.check_call(function, args)
-            return function(*args, **keywords)
+            built = function(*args, **keywords)
+            _built_within_reach(built)
+            return built
         raise ValueError(f"{type(node).__name__} is not part of a formula")
 
     def check_binary(self, op: type, left: Any, right: Any) -> None:
@@ -682,6 +768,16 @@ class _BoundedEvaluation:
         values = [value for arg in args for value in _each_value(arg)]
         for value in values:
             _numbers_within_reach(value, f"in an argument to {name!r}")
+            # A constant such as exp(1000) or 2*pi + 10**300 is held as an exact number is: SymPy works out its sign
+            # (Heaviside, Abs, sign, a comparison) to as many bits as it has.
+            if (isinstance(value, sp.Expr) and value.args and value.is_number
+                    and _value_bits(value) > MAX_EXACT_ARGUMENT_BITS):
+                raise FormulaResourceError(f"A constant of more than {MAX_EXACT_ARGUMENT_BITS} bits in an argument to {name!r}")
+        if function in (sp.re, sp.im):
+            split = sum(int(abs(power.exp)) for value in values for power in value.atoms(sp.Pow)
+                        if power.exp.is_Integer and not power.base.is_extended_real)
+            if split > MAX_SPLIT_POWER:
+                raise FormulaResourceError(f"Whole powers adding up to more than {MAX_SPLIT_POWER} in an argument to {name!r}")
         if function is sp.Derivative:
             for value in values[1:]:
                 if value.is_Number and (value.is_finite is not True or abs(value) > MAX_NUMERIC_EXPONENT):

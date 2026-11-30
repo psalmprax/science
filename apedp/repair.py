@@ -43,6 +43,12 @@ PROBE_SWALLOWED_ERRORS: tuple[type[Exception], ...] = (
 )
 
 
+def formula_kind(formula_str: str) -> str:
+    """``"pde"`` for a formula the stress test parses as an equation (it has a derivative or an integral), else
+    ``"expr"``: the ``kind`` to give :func:`apedp.safety.parse_within` for it."""
+    return "pde" if "Derivative" in formula_str or "Integral(" in formula_str else "expr"
+
+
 def _out_of_scope_pde_result(pde_expr: sp.Expr, validity_domain: str) -> dict[str, Any]:
     """The PDE/ODE refusal record, shared by both template-match outcomes."""
     return {
@@ -480,8 +486,14 @@ class AgnosticClosedLoopAssuranceSystem:
         critical_values: dict[str, list[float]] | None = None,
         limit_timeout: float = 2.0,
         strict_units: bool = False,
+        parsed: Any = None,
     ) -> dict[str, Any]:
         """Autonomously parses, audits for boundary singularities, and synthesizes regularized equations.
+
+        ``parsed`` is the formula already parsed, as :func:`apedp.safety.parse_within` returns it for a formula from
+        a request (``kind=formula_kind(formula_str)``); it is used in place of parsing ``formula_str`` again in this
+        process. An outside review of 30 November 2026 found the web routes bounding the parse in a process of its
+        own and then parsing the same text here without that bound.
 
         ``variable_units`` (name -> unit string) is forwarded to the unit
         inference and takes precedence over token guessing. Pass the true
@@ -506,12 +518,12 @@ class AgnosticClosedLoopAssuranceSystem:
         they are template-matched via :mod:`apedp.pde_templates` and returned
         with ``status="OUT_OF_SCOPE"`` naming the shape (or unknown).
         """
-        if "Derivative" in formula_str or "Integral(" in formula_str:
+        if formula_kind(formula_str) == "pde":
             from apedp.pde_templates import TEMPLATES, recognize_pde
             from apedp.safety import safe_parse_pde
 
             try:
-                pde_expr = safe_parse_pde(formula_str)
+                pde_expr = parsed if parsed is not None else safe_parse_pde(formula_str)
             except (TypeError, ValueError) as e:
                 logger.warning("Stress test rejected PDE formula '%s': %s", formula_str[:80], e)
                 return {"status": "REJECTED", "error": str(e)}
@@ -530,7 +542,7 @@ class AgnosticClosedLoopAssuranceSystem:
                 "PDE shape matched no known template; see eval_extended.",
             )
         try:
-            expr = safe_parse_expr(formula_str)
+            expr = parsed if parsed is not None else safe_parse_expr(formula_str)
             var_units = self.infer_units_for_expression(expr, variable_units, strict=strict_units)
             original_unit = self.compute_expression_dimensionality(expr, var_units)
 

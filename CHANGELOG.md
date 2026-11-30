@@ -252,6 +252,21 @@ inferred releases.
 
 ### Added
 
+- **A fourth outside review: the parser, the formula routes and the Lean check repaired; PREREG-NO-SWITCH-2026-11
+  frozen (2026-11-30, the owner's word).** The owner passed on a cold review of `e29194b`. Parser (audit M-51): every
+  number a formula builds is now looked at once built and refused past 20,000 bits, a decimal by its integer part and
+  a constant such as `exp(10**9)` by its value, so `((1e300)**1000)**1000 // 1` (a 996-million-bit integer) and
+  `Heaviside(sin(exp(10**9)))` (a sign worked out without end) are refused at once; a constant given to a function is
+  held to 1,000 bits like an exact number; `&`, `|` and `~` are read again, which the single parse had left out; and a random sweep after the repair found `re(cos(y)**1000)` holding the parser (it was so before), so the whole powers in an argument of `re` or `im` may add up to 100 at most. All
+  53,659 repository formula strings parse as before. `/repair/anomalies` parses in a process of its own, and neither
+  it nor the tournament route parses the formula a second time in the server's process
+  (`AgnosticClosedLoopAssuranceSystem.autonomous_stress_test_and_repair(..., parsed=...)`, `apedp.repair.formula_kind`).
+  Lean check (M-52): one lexer that reads names whole (`sorry'x'` is not `sorry`), names in guillemets as names, and
+  the code in an interpolation's braces with its own comments. The no-switch plan: the review's findings applied (the
+  drawn arm's own `W >= 2 L`, every kind of switched report counted apart, a drawn law that was a rehearsal law
+  marked, reviewer laws checked against what the plan allows) and recorded in its section 7; the plan, its runner, the
+  step, a new final-run workflow (`.github/workflows/no-switch-final.yml`) and what draws and counts the tables frozen
+  by `preregistration/DIGEST-NO-SWITCH.json`. Not run: it waits for the reviewer's laws. Nothing in force changes.
 - **How deep a formula may nest is now its own bound; the rehearsal of the no-switch plan (2026-11-30).** The stage
   branch's CI accepted `"-" * 1900 + "x"` in one test worker: the only bound on chains of signs or operators had been
   the RecursionError the interpreter's recursion limit raises, and something in that worker had raised the limit.

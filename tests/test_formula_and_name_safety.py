@@ -149,6 +149,13 @@ _WORKED_OUT_AT_LENGTH += [
     # powers, products and sums with a symbol or I beside the numbers
     "(1000!*x)**1000", "((1000!*x)**1000)**1000", "(1000!*I)**1000", "+".join(f"x/(1000! + {k})" for k in range(1, 80, 2)),
     "sin((1000! + I)**1000)", "Abs((1000! + I)**1000)", "(x*10**999)**(1/2)",
+    # a fourth outside review of 30 November: decimals and constants beyond any size, then made exact or given a sign
+    "((1e300)**1000)**1000 // 1", "((1e300)**1000)**1000 % pi", "exp(1e99) // 1", "(1e100)**999.5 // 1",
+    "Heaviside(sin(exp(10**9)))", "sign(sin(exp(10**9)))", "Abs(sin(exp(10**9)))", "Max(sin(exp(10**9)), 0)",
+    "Piecewise((1, sin(exp(10**9)) > 0), (0, True))", "(exp(10**9) + 1)**2 - exp(2*10**9) - 2*exp(10**9) > 0",
+    "Heaviside(sin(exp(694)))", "Heaviside(cos(E**2000))",
+    # found by a random sweep after it: re and im write out a power of anything that may be complex
+    "re((cos(y))**1000)", "im((x + I)**1000)", "re(sin(y)**60 + cos(y)**60)",
 ]
 
 
@@ -165,14 +172,29 @@ def test_a_constant_sympy_would_work_out_at_length_is_refused_at_once(text: str)
 
 def test_an_exponential_of_an_ordinary_constant_or_of_a_symbol_is_read_as_before() -> None:
     assert float(safety.safe_parse_expr("2.0*exp(-3.7)")) == pytest.approx(2.0 * np.exp(-3.7))
-    assert safety.safe_parse_expr("exp(1e99)").is_Number                                     # at the limit's side, worked out
+    assert safety.safe_parse_expr("sin(1e99)").is_Number                                     # at the limit's side, worked out
     assert safety.safe_parse_expr("cosh(x)*exp(1)") == sp.E * sp.cosh(X)
     assert safety.safe_parse_expr("exp(1e99*x)").free_symbols == {X}                         # within the limit, beside a symbol
-    assert safety.safe_parse_expr("sin(1e99*I)").is_Number is False                          # at the limit's side
+    assert safety.safe_parse_expr("atan(1e99*I)").is_Number is False                         # at the limit's side
     assert safety.safe_parse_expr("Abs(3 + 4*I)") == 5 and safety.safe_parse_expr("sqrt(10**300 + 1)").is_Pow
     with pytest.raises(safety.FormulaResourceError):                                         # any power that is not whole
         safety.safe_parse_expr("(1000! + 1)**0.5")
-    assert safety.safe_parse_expr("exp(10**300)") == sp.exp(sp.Integer(10) ** 300)          # exact: SymPy leaves it as it is
+    assert safety.safe_parse_expr("exp(13000)") == sp.exp(13000)                             # exact: SymPy leaves it as it is
+    assert safety.safe_parse_expr("re(x**2)") == sp.re(X) ** 2 - sp.im(X) ** 2               # re and im of small powers
+    assert safety.safe_parse_expr("re(cos(x)**100)").has(sp.sinh)                            # at the limit's side
+    # Since 30 November 2026 no number a formula builds may pass 20,000 bits, whatever its kind: exp(1e99) is a
+    # decimal number of 1.4e99 bits, and exp(10**300) a constant whose sign SymPy would work out to as many.
+    for text in ("exp(1e99)", "sin(1e99*I)", "exp(10**300)", "exp(14000)"):
+        with pytest.raises(safety.FormulaResourceError, match="beyond 20000 bits"):
+            safety.safe_parse_expr(text)
+
+
+def test_a_condition_joined_with_and_or_or_not_parses_as_sympy_reads_it() -> None:
+    # The single parse of 30 November 2026 left out ``&``, ``|`` and ``~``, which SymPy reads as And, Or and Not: an
+    # outside review found ``Piecewise((x, (x > 0) & (x < 2)), (0, True))`` refused that afternoon.
+    for text in ("Piecewise((x, (x > 0) & (x < 2)), (0, True))", "Piecewise((x, (x < 0) | (x > 2)), (1, True))",
+                 "Piecewise((x, ~(x > 1)), (0, True))", "(x > 1) & (x < 3)", "~(x > 1)"):
+        assert safety.safe_parse_expr(text) == sp.parse_expr(text, {"x": X}), text
 
 
 def test_the_bounded_evaluation_guard_still_sees_every_formula() -> None:
@@ -394,7 +416,7 @@ def test_a_function_is_worked_out_only_once_its_arguments_are_known_to_be_in_bou
     assert parse("zeta(2)") == sp.pi ** 2 / 6 and parse("zeta(1000)") == sp.zeta(1000)
     assert parse("sqrt(2000)") == 20 * sp.sqrt(5) and parse("sqrt(10**300)") == sp.Integer(10) ** 150       # a power, not held to 1000
     assert parse("min(a, b)") == sp.Min(a, b) and parse("Min(3, 5) + max(a, 2)") == sp.Max(2, a) + 3
-    assert parse("abs(x) + ln(y)", {"x": X}) == sp.Abs(X) + sp.log(y) and parse("exp(10**300)") == sp.exp(sp.Integer(10) ** 300)
+    assert parse("abs(x) + ln(y)", {"x": X}) == sp.Abs(X) + sp.log(y) and parse("exp(13000)") == sp.exp(13000)
     assert parse("Piecewise((x, x > 0), (0, True))", {"x": X}) == sp.Piecewise((X, X > 0), (0, True))
     assert parse("besselj(0, x) + erf(2000)", {"x": X}) == sp.besselj(0, X) + sp.erf(2000)
     assert parse("gamma(x)*zeta(y)", {"x": X}) == sp.gamma(X) * sp.zeta(y)
@@ -505,6 +527,32 @@ def test_the_web_routes_that_take_a_formula_parse_it_in_its_own_process() -> Non
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
-    for route in ("apedp/api/routes/metrology.py", "apedp/api/routes/epistemic.py"):
+    for route in ("apedp/api/routes/metrology.py", "apedp/api/routes/epistemic.py", "apedp/api/routes/repair.py"):
         source = (root / route).read_text(encoding="utf-8")
         assert "asyncio.to_thread(parse_within," in source and "safe_parse_expr(" not in source, route
+    for route in ("apedp/api/routes/epistemic.py", "apedp/api/routes/repair.py"):   # and the stress test uses that parse
+        assert "parsed=parsed" in (root / route).read_text(encoding="utf-8"), route
+
+
+def test_the_repair_route_parses_in_its_own_process_and_does_not_parse_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    # An outside review of 30 November 2026 found POST /repair/anomalies parsing in the server's own process, and the
+    # tournament route parsing again there after its bounded parse.
+    import asyncio
+
+    import apedp.repair
+    from apedp.api.routes import repair as route
+
+    def parsed_again(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("the formula was parsed again in the server's process")
+
+    monkeypatch.setattr(apedp.repair, "safe_parse_expr", parsed_again)
+    monkeypatch.setattr(apedp.repair, "safe_parse_pde", parsed_again, raising=False)
+    answer = asyncio.run(route.detect_and_repair(route.RepairRequest(formula="1/(x**2 + 1)")))
+    assert answer.status != "REJECTED" and answer.original_expression == "1/(x**2 + 1)"
+
+    def stopped(*_args: Any, **_kwargs: Any) -> Any:
+        raise safety.FormulaResourceError("Parsing the formula took longer than 5 s and was stopped")
+
+    monkeypatch.setattr(route, "parse_within", stopped)
+    answer = asyncio.run(route.detect_and_repair(route.RepairRequest(formula="x + 1")))
+    assert answer.status == "REJECTED" and "stopped" in (answer.error or "")
