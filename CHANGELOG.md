@@ -252,6 +252,20 @@ inferred releases.
 
 ### Added
 
+- **The parser's bounds widened after a second outside review, and a development run of two last-step changes
+  (2026-11-30; the owner approved the run).** The review found two more ways to hold the formula parser
+  (`sin(1e9999*I)`, a long product of `1000!`); a sweep of all 35 allowed functions found more of the same kind
+  (complex arguments to `cos`, `tan`, `tanh`, `erf`, `erfc`, `gamma`, `zeta`, `Abs` and `sqrt`; roots of large
+  exact integers; primality tests SymPy runs on large integer arguments). `apedp_dyn/safety.py` now holds both parts
+  of a decimal or complex constant argument to `MAX_COMPUTED_ARGUMENT` (1e100), an exact argument or a root to
+  `MAX_EXACT_ARGUMENT_BITS` (1,000 bits), and exact products and sums to 20,000 bits (audit M-51). The 53,659
+  repository strings parse as before. One line of the morning's fix is reversed: `exp(10**900)` is now refused.
+  The run: `apedp_dyn/discovery_l2/edge_rows.py`, an edge test of a reported law (each input's lowest and highest
+  15 % of rows held out in turn, constants refitted on the rest, a predictive F test on the held-out rows), and
+  `scripts/run_edge_rows_dev.py` with `.github/workflows/edge-rows-dev.yml`, which reads the 216 development tables
+  behind the stage in force with four last steps: the route in force's, without its switch, with the edge test,
+  and both. Development only; nothing is in force. Adding the edge share to the pinned file of thresholds was
+  refused in this session, so it is a setting of the run.
 - **An outside diagnosis of the search, checked; two bugs it found repaired (2026-11-30; the owner passed it on).**
   `docs/OUTSIDE_PROPOSALS_CHECKED_2026-11-30.md`. Both bugs it called live are real and are repaired: an exponential
   of a huge decimal number held the formula parser for more than 20 seconds (`apedp_dyn/safety.py`,

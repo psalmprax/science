@@ -9,11 +9,17 @@ in force. Checked by the author of most of the code it criticises, and by nobody
 
 | claim | checked | done |
 |---|---|---|
-| `exp(1e9999)` holds the formula parser | Yes. `exp`, `sinh` and `cosh` of a constant with a decimal number in it are worked out to full precision; the cost grows faster than the number's digits (0.005 s at 1e100, 0.15 s at 1e600, 0.4 s at 1e999, over 20 s at 1e9999). `exp(1e9999 + I)`, `exp(2*1e9999)` and `exp(1e9999 + 0*x)` did the same. `apedp.safety` re-exports the same parser. | `apedp_dyn/safety.py`: the real part of such an argument is held to `MAX_EXPONENTIAL_ARGUMENT` (1e100). An exact argument (`exp(10**900)`) is left as SymPy leaves it, unevaluated. Audit M-51. |
+| `exp(1e9999)` holds the formula parser | Yes. `exp`, `sinh` and `cosh` of a constant with a decimal number in it are worked out to full precision; the cost grows faster than the number's digits (0.005 s at 1e100, 0.15 s at 1e600, 0.4 s at 1e999, over 20 s at 1e9999). `exp(1e9999 + I)`, `exp(2*1e9999)` and `exp(1e9999 + 0*x)` did the same. `apedp.safety` re-exports the same parser. | `apedp_dyn/safety.py`. The first fix looked at three functions and at real parts only; a second outside review the same morning found two more ways through, and a sweep of every allowed function found the rest. The fix as it now stands is in audit M-51. |
 | `_root_.sorryAx` passes the Lean check | Yes. The check refused `sorry`, `admit` and `sorryAx` only when no dot stood before them, so the same axiom by its full name passed. | `apedp_referee/proof_evidence.py`: `sorryAx` is refused with any prefix. Audit M-52. |
 
 The repository's 53,659 formula strings parse the same before and after the parser repair (the comparison of
-28 November, run again).
+28 November, run again after each of the two fixes).
+
+**A second outside review the same morning** confirmed the Lean fix and found two more ways through the parser:
+`sin(1e9999*I)` and a long product of `1000!`. Both were real. A sweep of all 35 allowed functions with huge
+complex and exact arguments then found more of the same kind, and all of them are now held (audit M-51). One line of
+the first fix is reversed by the second: `exp(10**900)` is now refused, since an exact number given to any function
+is held to 1,000 bits.
 
 ## 2. Its diagnosis, claim by claim
 

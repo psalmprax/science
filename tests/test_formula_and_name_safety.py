@@ -122,10 +122,24 @@ def test_the_two_packages_share_one_parser() -> None:
     assert apedp.safety.limit_with_timeout is safety.limit_with_timeout
 
 
-@pytest.mark.parametrize("text", ["exp(1e9999)", "exp(-1e9999)", "cosh(1e9999)", "sinh(-1e9999 + I)", "exp(1e9999 + I)",
-                                  "exp(2*1e9999)", "exp(1e9999 + 0*x)", "x*exp(1e9999)*exp(1e9999)"])
-def test_an_exponential_of_a_huge_constant_is_refused_at_once(text: str) -> None:
-    """SymPy works these out to full precision: exp(1e9999) held a worker for more than 20 seconds (30 November 2026)."""
+_WORKED_OUT_AT_LENGTH = [
+    "exp(1e9999)", "exp(-1e9999)", "cosh(1e9999)", "sinh(-1e9999 + I)", "exp(1e9999 + I)", "exp(2*1e9999)",
+    "exp(1e9999 + 0*x)", "x*exp(1e9999)*exp(1e9999)",
+    # an imaginary part (an outside review of 30 November, and a sweep of every allowed function after it)
+    "exp(I*1e9999)", "sin(1e9999*I)", "cos(1e9999*I)", "sin(1.0 + 1e9999*I)", "tan(1.0 + 1e9999*I)", "tanh(1e9999 + 1e9999*I)",
+    "erf(1.0 + 1e9999*I)", "erfc(1.0 + 1e9999*I)", "gamma(1.0 + 1e9999*I)", "zeta(1 + 10**999*I)",
+    "Abs(1 + 10**999*I)", "sqrt(1 + 10**999*I)", "E**(1 + 10**999*I)",
+    # exact numbers too large for a root or a primality test
+    "sqrt(1000! + 1)", "(1000! + 1)**(1/2)", "Abs(1000! - 1)", "cosh(998! + 1)", "exp(10**900)",
+    # products and sums of exact numbers past the bits a power may have
+    "*".join(["1000!"] * 333), "+".join(f"1/(1000! + {k})" for k in range(1, 40, 2)),
+    "+".join(f"Abs({n}! - {k})" for n, k in zip(range(1000, 960, -1), range(1, 80, 2), strict=True)),
+]
+
+
+@pytest.mark.parametrize("text", _WORKED_OUT_AT_LENGTH, ids=[text[:30] for text in _WORKED_OUT_AT_LENGTH])
+def test_a_constant_sympy_would_work_out_at_length_is_refused_at_once(text: str) -> None:
+    """Each of these held a worker, from 1.5 s to more than 20 s (30 November 2026)."""
     started = time.perf_counter()
     with pytest.raises(safety.FormulaResourceError):
         safety.safe_parse_expr(text)
@@ -137,8 +151,10 @@ def test_an_exponential_of_an_ordinary_constant_or_of_a_symbol_is_read_as_before
     assert safety.safe_parse_expr("exp(1e99)").is_Number                                     # at the limit's side, worked out
     assert safety.safe_parse_expr("cosh(x)*exp(1)") == sp.E * sp.cosh(X)
     assert safety.safe_parse_expr("exp(1e9999*x)").free_symbols == {X}                       # a symbol: nothing to work out
-    assert not safety.safe_parse_expr("exp(I*1e9999)").is_Number                            # no real part: SymPy leaves it
-    assert safety.safe_parse_expr("exp(10**900)") == sp.exp(sp.Integer(10) ** 900)          # exact: SymPy leaves it as it is
+    assert safety.safe_parse_expr("sin(1e99*I)").is_Number is False                          # at the limit's side
+    assert safety.safe_parse_expr("Abs(3 + 4*I)") == 5 and safety.safe_parse_expr("sqrt(10**300 + 1)").is_Pow
+    assert safety.safe_parse_expr("(1000! + 1)**0.5").is_Number                              # a decimal power: no root taken
+    assert safety.safe_parse_expr("exp(10**300)") == sp.exp(sp.Integer(10) ** 300)          # exact: SymPy leaves it as it is
 
 
 def test_the_bounded_evaluation_guard_still_sees_every_formula() -> None:
@@ -335,9 +351,9 @@ def test_a_function_is_worked_out_only_once_its_arguments_are_known_to_be_in_bou
     assert parse("x**3/3! - x**5/5!", {"x": X}) == X ** 3 / 6 - X ** 5 / 120
     assert parse("gamma(999)") == sp.factorial(998) and parse("gamma(1999/2)") == sp.gamma(sp.Rational(1999, 2))
     assert parse("zeta(2)") == sp.pi ** 2 / 6 and parse("zeta(1000)") == sp.zeta(1000)
-    assert parse("sqrt(2000)") == 20 * sp.sqrt(5) and parse("sqrt(10**900)") == sp.Integer(10) ** 450       # a power, not held to 1000
+    assert parse("sqrt(2000)") == 20 * sp.sqrt(5) and parse("sqrt(10**300)") == sp.Integer(10) ** 150       # a power, not held to 1000
     assert parse("min(a, b)") == sp.Min(a, b) and parse("Min(3, 5) + max(a, 2)") == sp.Max(2, a) + 3
-    assert parse("abs(x) + ln(y)", {"x": X}) == sp.Abs(X) + sp.log(y) and parse("exp(10**900)") == sp.exp(sp.Integer(10) ** 900)
+    assert parse("abs(x) + ln(y)", {"x": X}) == sp.Abs(X) + sp.log(y) and parse("exp(10**300)") == sp.exp(sp.Integer(10) ** 300)
     assert parse("Piecewise((x, x > 0), (0, True))", {"x": X}) == sp.Piecewise((X, X > 0), (0, True))
     assert parse("besselj(0, x) + erf(2000)", {"x": X}) == sp.besselj(0, X) + sp.erf(2000)
     assert parse("gamma(x)*zeta(y)", {"x": X}) == sp.gamma(X) * sp.zeta(y)

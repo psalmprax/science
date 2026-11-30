@@ -404,13 +404,19 @@ def _validate_formula_string(formula_str: str, max_length: int, may_call: Callab
 MAX_NUMERIC_EXPONENT = 1000
 MAX_NUMERIC_POWER_BITS = 20_000
 MAX_SPECIAL_FUNCTION_ARGUMENT = 1000
-#: The largest real part a constant argument of ``exp``, ``sinh`` or ``cosh`` may have. SymPy works these out to
-#: full precision, and the work grows faster than the number of digits of the argument: about 0.005 s at 1e100,
-#: 0.15 s at 1e600, 0.4 s at 1e999, and more than 20 s at 1e9999 (measured 30 November 2026). A float64 overflows
-#: from exp(710), so no law has an argument anywhere near this. Only an argument with a decimal number in it is held:
-#: SymPy leaves the exponential of an exact number unevaluated.
-MAX_EXPONENTIAL_ARGUMENT = sp.Float("1e100")
-_HELD_TO_THE_EXPONENTIAL_LIMIT = frozenset({"exp", "sinh", "cosh"})
+#: The largest size either part of a constant argument may have where SymPy will work the function out to full
+#: precision: when the argument has a decimal number or an imaginary part in it. The work grows faster than the
+#: number's digits: ``exp`` took about 0.005 s at 1e100, 0.15 s at 1e600, 0.4 s at 1e999 and more than 20 s at
+#: 1e9999, and ``sin``, ``cos``, ``tan``, ``tanh``, ``erf`` and ``erfc`` of a number with an imaginary part of 1e9999
+#: did the same (measured 30 November 2026). Every allowed function took under 0.05 s at 1e100. A float64 overflows
+#: from exp(710), so no law has an argument anywhere near this.
+MAX_COMPUTED_ARGUMENT = sp.Float("1e100")
+#: The most bits an exact number may have as the argument of a function or under a root (1,000 bits: 301 digits).
+#: SymPy takes square factors out of a number before it takes a root of it, and its assumptions ask whether an
+#: integer argument is prime, which runs a probable-prime test. Both grow with the number's size: a root took 0.02 s
+#: at 1,000 bits and 2.5 s for ``sqrt(1000! + 1)`` (8,530 bits), and ``Abs`` of 127 numbers like ``1000! - 1`` in
+#: one formula took 17.6 s (measured 30 November 2026).
+MAX_EXACT_ARGUMENT_BITS = 1000
 
 #: Functions whose value at a large numeric argument stays symbolic or is cheap.
 #: Every other function head (gamma, zeta, the Bessel family, factorial written
@@ -434,21 +440,32 @@ _NOT_HELD_TO_THE_LIMIT = _CHEAP_AT_LARGE_ARGUMENT | {"sqrt", "Min", "Max", "Piec
 _REWRITING_CALLS: dict[str, Any] = {"factorial": sp.factorial, "factorial2": sp.factorial2}
 
 
-def _real_size(arg: sp.Basic) -> sp.Basic | None:
-    """The size of a constant's real part where SymPy will work it out, else None.
-
-    None for an argument with a symbol, one whose real part is not a number, and one with no decimal number in it:
-    SymPy leaves ``exp`` of an exact number as it is (``exp(10**900)``), which costs nothing.
-    """
-    if arg.free_symbols or not arg.has(sp.Float):
+def _parts(arg: sp.Basic) -> tuple[sp.Basic, sp.Basic] | None:
+    """The sizes of a constant's real and imaginary parts, or None for an argument with a symbol or parts not numbers."""
+    if arg.free_symbols:
         return None
     if arg.is_Number:
-        return abs(arg)
+        return abs(arg), sp.Integer(0)
     try:
-        part = arg.as_real_imag()[0]
+        real_part, imaginary_part = arg.as_real_imag()
     except Exception:  # noqa: BLE001 - what cannot be split is left to the other bounds
         return None
-    return abs(part) if part.is_Number else None
+    if real_part.is_Number and imaginary_part.is_Number:
+        return abs(real_part), abs(imaginary_part)
+    return None
+
+
+def _worked_out_in_full(arg: sp.Basic, parts: tuple[sp.Basic, sp.Basic]) -> bool:
+    """Whether SymPy works a function of this constant out to full precision: it has a decimal or an imaginary part."""
+    return bool(arg.has(sp.Float)) or parts[1] != 0
+
+
+def _too_large(parts: tuple[sp.Basic, sp.Basic], limit: Any) -> bool:
+    return any(part.is_finite is not True or part > limit for part in parts)
+
+
+def _bits(number: sp.Rational) -> tuple[int, int]:
+    return abs(int(number.p)).bit_length(), int(number.q).bit_length()
 
 
 def _guarded_rebuild(node: sp.Basic, real: Mapping[str, Any] | None = None) -> sp.Basic:
@@ -479,26 +496,42 @@ def _guarded_rebuild(node: sp.Basic, real: Mapping[str, Any] | None = None) -> s
                         "Numeric power is too large to evaluate "
                         f"(over {MAX_NUMERIC_POWER_BITS} bits)"
                     )
+                if exponent.is_Rational and not exponent.is_Integer and max(_bits(base)) > MAX_EXACT_ARGUMENT_BITS:
+                    raise FormulaResourceError(f"A root of a number of more than {MAX_EXACT_ARGUMENT_BITS} bits")
+        if not exponent.is_Integer:
+            for operand, limit in ((base, MAX_COMPUTED_ARGUMENT), (exponent, MAX_NUMERIC_EXPONENT)):
+                parts = _parts(operand)
+                if parts is not None and parts[1] != 0 and _too_large(parts, limit):
+                    raise FormulaResourceError(f"A complex constant in a power exceeds the limit of {limit}")
+    elif isinstance(node, (sp.Mul, sp.Add)):
+        exact = [_bits(arg) for arg in args if arg.is_Rational]
+        if len(exact) > 1:
+            numerators, denominators = [p for p, _ in exact], [q for _, q in exact]
+            grows_to = sum(numerators) + sum(denominators) if isinstance(node, sp.Mul) else max(numerators) + sum(denominators)
+            if grows_to > MAX_NUMERIC_POWER_BITS:
+                raise FormulaResourceError(
+                    f"Numeric {'product' if isinstance(node, sp.Mul) else 'sum'} is too large to evaluate "
+                    f"(over {MAX_NUMERIC_POWER_BITS} bits)"
+                )
     elif isinstance(node, sp.Function):
         name = type(node).__name__
         stands_for = (real or {}).get(name)
         known_as = getattr(stands_for, "__name__", name) if stands_for is not None else name
-        if known_as in _HELD_TO_THE_EXPONENTIAL_LIMIT:
-            for arg in args:
-                size = _real_size(arg)
-                if size is not None and (size.is_finite is not True or size > MAX_EXPONENTIAL_ARGUMENT):
-                    raise FormulaResourceError(
-                        f"Numeric argument to {name!r} exceeds the limit of {MAX_EXPONENTIAL_ARGUMENT:.0e}"
-                    )
-        if known_as not in _NOT_HELD_TO_THE_LIMIT:
-            for arg in args:
-                if arg.is_Number and (
-                    arg.is_finite is not True or abs(arg) > MAX_SPECIAL_FUNCTION_ARGUMENT
-                ):
-                    raise FormulaResourceError(
-                        f"Numeric argument to {name!r} exceeds the limit of "
-                        f"{MAX_SPECIAL_FUNCTION_ARGUMENT}"
-                    )
+        held = known_as not in _NOT_HELD_TO_THE_LIMIT
+        for arg in args:
+            parts = _parts(arg)
+            if parts is None:
+                continue
+            if held and (parts[1] != 0 or arg.is_Number) and _too_large(parts, MAX_SPECIAL_FUNCTION_ARGUMENT):
+                raise FormulaResourceError(
+                    f"Numeric argument to {name!r} exceeds the limit of {MAX_SPECIAL_FUNCTION_ARGUMENT}"
+                )
+            if _worked_out_in_full(arg, parts) and _too_large(parts, MAX_COMPUTED_ARGUMENT):
+                raise FormulaResourceError(f"Numeric argument to {name!r} exceeds the limit of {MAX_COMPUTED_ARGUMENT:.0e}")
+            if arg.is_Rational and max(_bits(arg)) > MAX_EXACT_ARGUMENT_BITS:
+                raise FormulaResourceError(
+                    f"An exact argument to {name!r} of more than {MAX_EXACT_ARGUMENT_BITS} bits"
+                )
         if stands_for is not None and all(arg.is_Number for arg in args):
             value = stands_for(*args)
             return value if isinstance(value, sp.Basic) else node.func(*args)
