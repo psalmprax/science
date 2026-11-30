@@ -252,6 +252,12 @@ inferred releases.
 
 ### Added
 
+- **The run of 30 November: no version of the last step meets the limit (development).**
+  `benchmarks/edge_rows/dev_run1.json`: the 216 development tables, one search each by the stage in force, four
+  last steps (reported / the law / wrong): the route in force 56 / 28 / 16; never switching to another law where
+  the taken one fails a test 43 / 28 / 11, with no law lost; the edge test 54 / 28 / 14; both 43 / 28 / 11. 10 of
+  the 11 wrong reports left are accurate on the table and fail only beyond it, none at a pole: no test of the
+  table's rows can see them. No blind test is proposed. Over two runs the switch reported 28 laws, 15 of them wrong.
 - **The parser's bounds widened after a second outside review, and a development run of two last-step changes
   (2026-11-30; the owner approved the run).** The review found two more ways to hold the formula parser
   (`sin(1e9999*I)`, a long product of `1000!`); a sweep of all 35 allowed functions found more of the same kind

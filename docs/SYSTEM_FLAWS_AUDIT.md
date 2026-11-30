@@ -451,9 +451,19 @@ three preregistered expectations missed.
   the ones an earlier run left without a law; 40 are beyond the conditions the
   route was measured on), so 17 in 60 is not the route's rate; and the run
   does not say how many of the 17 are wrong on their own table and how many
-  only beyond it. **Open:** where several laws pass on a table and part
+  only beyond it. **Counted apart on 30 November**
+  (`benchmarks/edge_rows/dev_run1.json`, the same 216 tables searched again):
+  the route in force reported 56 laws, 28 the law, 16 wrong; 14 of the 16
+  are accurate on the table and wrong only beyond it, and one is not a number
+  on some rows there. Never switching to another law where the taken one
+  fails a test left 43, 28 and 11, with no law lost; an edge test on the
+  table's own rows withheld 2 more wrong reports and no right one, both
+  already withheld by never switching. 10 of the 11 left are accurate on the
+  table and smooth beyond it: no test of the table's rows can see them.
+  **Open:** where several laws pass on a table and part
   beyond it, the rows cannot say which is the law, and the route in force
-  reports the shortest; on lists without the true form no last step can tell
+  reports the shortest; rows measured beyond the table's range would reach
+  them, and the route may ask for rows (`measure`) only inside it; on lists without the true form no last step can tell
   that the law was never proposed; the route in force is unchanged.
 - **M-47 two tests of the search processes' bound depended on how fast a
   worker starts — FOUND BY CI 2026-11-28, FIXED.** The run on `2cb2fd7`

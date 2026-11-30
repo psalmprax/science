@@ -84,3 +84,36 @@ work. Nothing in it is measured, and building it is months of work. Not started.
    beyond it. About two hours on GitHub's runners. Then, only if one of them meets the limit on these tables, a plan
    for a blind test, frozen after a review by someone who is not the author.
 2. **Not now:** the new referee as a whole, the tensor trains of higher rank, the Rust core, Path B.
+
+## 6. The run of 30 November: no version meets the limit
+
+`scripts/run_edge_rows_dev.py` on GitHub's runners (`benchmarks/edge_rows/dev_run1.json`; branch `edge-rows-run-1` at
+`181b5e7`): the 216 development tables, each searched once by the stage in force at 30 seconds a search, four last
+steps on the one reading. One of twelve shards was lost when GitHub's runner shut down, and was run again. Counted as
+decided on 29 November (reported / the law / wrong / accurate beyond the table):
+
+| last step | reported | the law | wrong | accurate beyond | wrong on the table | wrong only beyond it |
+|---|---|---|---|---|---|---|
+| the route in force | 56 | 28 | 16 | 12 | 2 | 14 |
+| never switching | 43 | 28 | 11 | 4 | 1 | 10 |
+| the edge test | 54 | 28 | 14 | 12 | 1 | 13 |
+| both | 43 | 28 | 11 | 4 | 1 | 10 |
+
+* **Never switching cost no law here.** The switch reported 13 laws: 5 wrong, 8 accurate beyond the table, none the
+  law. Over this run and the one of 29 November together it reported 28: 15 wrong, 10 accurate beyond, 3 the law.
+* **The edge test withheld 2 wrong reports and no right one** (both on tables of three and four inputs), and nothing
+  that never switching did not already withhold.
+* **What is left is not in the table.** 10 of the 11 wrong reports left are accurate on the table's own range, and
+  none of them is a pole beyond it: they are smooth laws that agree with the true one on the table and its edges and
+  part from it further out. No test of the table's rows can see them, whatever it does with them. Three are time
+  dilation at 5 % and 10 % noise; seven are tables of the family stream or of three and four inputs.
+* **The share of wrong reports: 11 of 43 at best, against a limit of 5 in 100.** So no blind test is proposed. The
+  tables were chosen for being hard, so neither 16 of 56 nor 11 of 43 is the route's rate.
+
+*What would reach what is left:* rows from beyond the table's range, measured. The route already asks for rows it
+chooses (`measure`); in these benchmarks it may only ask inside the range. Where an experiment can be run, asking
+outside it is the one lever on this kind of wrong report. It is not built.
+
+*Never switching on its own* removed 15 wrong reports over two runs for 3 laws. It still misses the limit, so it
+meets no rule for a blind test. Whether to test it blind anyway, as a step that lowers the wrong reports without
+reaching the limit, is the owner's to decide.
