@@ -307,6 +307,102 @@ three preregistered expectations missed.
   **Still open:** for every caller in that list, the template engine still
   promotes a sole survivor that does not fit; and the guard on trajectory and
   time-ordered rows has not been measured.
+- **M-50 a test of the budgeted pass depended on the NumPy version — FOUND BY
+  CI 2026-11-29, FIXED.** The run on `cc6dfca` failed on Python 3.11 at
+  `tests/test_deep_pass_budgeted.py::test_within_its_budget_it_finds_what_the_unbudgeted_pass_finds`.
+  The test asserted that on rows without noise the residual check passes
+  nothing, because the residuals of an exact law are rounding error. That
+  held with NumPy 2.5, where the test was written and on the runner that
+  tried the new search, and not with NumPy 2.4.6, which the 3.11 leg
+  installs: there the exact law's residuals pass. Reproduced here with
+  Python 3.11 and that NumPy. The suite stops at its first failure, so the
+  other two versions were cancelled and most of the tests did not run on that
+  commit. **Fix:** the assertion is gone and the module's description no
+  longer states it; `BudgetedDeepPass` proposes the law either way, which the
+  test still holds. The other new test files were then run under Python 3.11
+  with that leg's NumPy, pandas, SciPy and SymPy before the next push; all
+  pass. Same kind as M-25 and M-47: the author ran the new tests with one
+  set of versions. **Not examined:** what a residual check that depends on
+  the NumPy version means for the frozen passes on rows without noise.
+- **M-49 a proposal can still end a reading with the guard of 20 November in
+  its stage — KNOWN IN PRINCIPLE SINCE M-24, COUNTED 2026-11-28; A SCREEN THAT
+  COVERS IT IS BUILT 2026-11-29, NOT IN FORCE.** M-24's guard screens a
+  proposal as it was proposed. Two things get past it. The path refits a
+  proposal's constants before it fits it (`main_search.polish`), and a refit
+  can move a constant to where a term is no longer a finite number. And where
+  a table has units, the guard sits inside the units reduction: it sees the
+  formulas in the dimensionless products, and the path fits them in the
+  table's own columns. **Evidence:** ten readings in five committed
+  development records ended in `LinAlgError` with the guard in their stage
+  (`benchmarks/wider_conditions/dev_run3.json`, `dev_run4.json`,
+  `dev_run5_kept_processes.json`, `benchmarks/budget_ladder/dev_run2_cold_30.json`,
+  `benchmarks/family_stream/dev_run2_as_run.json`); the records keep the
+  error and not the step that raised it. The second gap is reproduced in a
+  test: `log(p0)`, harmless in the dimensionless product, ends the reading on
+  a table whose two lengths are equal on some rows and whose target is of
+  order 1e9. The first is shown with a stand-in for the refit only.
+  **Built:** `proposers/path_fit_screen.py` wraps the whole stage the path
+  asks, the reduction included, and puts each proposal through the path's
+  own three steps; one that would raise is dropped and recorded. It is used
+  by `discovery_l2/fitted_class_route.py`, which nothing in force calls.
+  **Counted behind the product's search the same evening**
+  (`benchmarks/search_repairs/dev_run1.json`, 216 development tables at 30
+  seconds a search): the screen dropped a proposal on 4 readings with the
+  stage in force, so the route in force would have ended those four in an
+  error (two tables of the family stream at 10 % noise, two of three and four
+  inputs at 5 %); none of the four reported a law once it was dropped. With
+  the repaired stage, which asks its searches for more, it was 8 readings,
+  two of which then reported the law itself.
+  **Open:** the route in force is unchanged; the first pass's own law, the
+  polynomial library and the fits made after a law is taken do not pass
+  through the screen.
+- **M-48 by the counting decided on 29 November the route in force reports
+  laws that fail beyond their table, and its class rule cannot see it — FOUND
+  IN DEVELOPMENT 2026-11-29; A CHANGE THAT LOWERS IT IS BUILT, NOT IN FORCE,
+  NOT TESTED BLIND.** The last checks withhold a law when another law that
+  passed every test differs from it by more than the accuracy claimed. They
+  compare on the rows and on the pool, and the benchmarks' pools come from the
+  rows' own range, where an approximation agrees with the law by
+  construction. M-31 already said that "an approximation inside the accuracy
+  line is, by that line, not an error, and stays reportable". Since the
+  owner's decision of 29 November such a report counts as wrong when it is
+  not accurate on rows from a range twice as wide
+  (`discovery_l2/wider_rows.py`). **Evidence**
+  (`scripts/study_fitted_class_route.py`, the 122 tables the second family
+  run left without a law, lists handed in three ways, 366 readings): of the
+  134 laws the route in force reported, 111 are the law and 14 are wrong by
+  that counting (3 of 60 with the true form last of ten, 7 of 64 with it
+  alone, 4 of 10 without it), where the limit of 25 November is 5 in 100.
+  **What was tried.** The three repairs to the last step recommended the same
+  day (fitted rivals, the screen of M-49, the class's next law) made it
+  worse: 24 wrong of 155, because fitted rivals pass the checks' tests more
+  often and the frozen checks then report the smallest law that passed.
+  Handing the frozen checks rows from the wider range as well, and changing
+  nothing else, lowered it to 5 of 118 and cost 7 of the 111 laws
+  (`discovery_l2/fitted_class_route.py`, `wider`). **Limits of the
+  evidence:** the lists were handed in, with the true form's exact constants;
+  the tables are the hard remainder of one run; the change was thought of on
+  the tables it was counted on; and "wrong" needs the true law, so none of it
+  is a rate on real tables. **Behind the product's search the same evening**
+  (`benchmarks/search_repairs/dev_run1.json`, 216 development tables at 30
+  seconds a search): the route in force reported 60 laws, 35 the law itself,
+  17 wrong and 8 accurate beyond the table. By set: the nine named laws at
+  three noise levels 34 reports with 6 wrong, all six on time dilation; the
+  122 tables of the family stream 15 with 5 wrong; three and four inputs 11
+  with 6 wrong and none the law. Comparing beyond the table did not survive
+  the search: it withheld 23 of the 35 laws to remove 13 of the 17 wrong
+  reports (19 reports, 4 wrong), because a search hands over many laws that
+  pass every test on a table and the rule cannot tell which is the law. The
+  three repairs gave 79 reports with 26 wrong. **So nothing built so far
+  lowers it at a price worth paying, and no blind test is proposed.**
+  **Limits of this count:** the tables were chosen for being hard (122 are
+  the ones an earlier run left without a law; 40 are beyond the conditions the
+  route was measured on), so 17 in 60 is not the route's rate; and the run
+  does not say how many of the 17 are wrong on their own table and how many
+  only beyond it. **Open:** where several laws pass on a table and part
+  beyond it, the rows cannot say which is the law, and the route in force
+  reports the shortest; on lists without the true form no last step can tell
+  that the law was never proposed; the route in force is unchanged.
 - **M-47 two tests of the search processes' bound depended on how fast a
   worker starts — FOUND BY CI 2026-11-28, FIXED.** The run on `2cb2fd7`
   failed on Python 3.12 at

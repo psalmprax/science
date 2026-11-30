@@ -1,0 +1,114 @@
+# Development run for the owner's decision of 29 November 2026, point 2 (docs/OWNER_DECISIONS_2026-11-29.md):
+# the search stage in force, the same with the implicit proposer's formulas in its last three places, and the
+# stage with its three repairs (apedp_dyn/discovery_l2/search_stage_repaired.py), each read by the route in force
+# and by the repaired route (apedp_dyn/discovery_l2/fitted_class_route.py). 216 development tables, 30 seconds a
+# search. Development only: nothing was fixed beforehand, and no result is recorded from it.
+#   push to search-repairs-run-*  -> the new search once with the real PySR and one table of three inputs end
+#   to end; then eighteen shards; then one record, printed to the log (scripts/run_search_repairs_dev.py).
+# Branch pushes start it because workflow_dispatch only reaches the default branch.
+name: Search repairs behind the product's search (development)
+
+on:
+  push:
+    branches: ['search-repairs-run-*']
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies and PySR
+        run: |
+          python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,test]" pysr==2.7.2
+          python -c "import pysr; print('pysr', pysr.__version__)"
+      - name: The new search with the real PySR
+        env:
+          APEDP_RUN_PYSR: '1'
+          APEDP_PYSR_BUDGET_SECONDS: '30'
+        run: >
+          python -m pytest tests/test_pysr_across_sizes.py tests/test_search_stage_repaired.py
+          tests/test_deep_pass_budgeted.py tests/test_one_of_each_fit.py -v -s -p no:cacheprovider -o addopts=""
+      - name: One table of three inputs, end to end
+        timeout-minutes: 60
+        run: |
+          python scripts/run_search_repairs_dev.py run --out trial --seconds 30 --pick 180
+          echo "=====BEGIN search repairs trial====="
+          cat trial/rows_0.jsonl
+          echo "=====END search repairs trial====="
+
+  read:
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies and PySR
+        run: |
+          python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,test]" pysr==2.7.2
+      - name: 30 seconds a search, shard ${{ matrix.shard }} of 18
+        timeout-minutes: 330
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: python scripts/run_search_repairs_dev.py run --out out --seconds 30 --shard "$SHARD" --shards 18
+      - name: Print this shard's rows
+        if: always()
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          echo "=====BEGIN search repairs shard $SHARD====="
+          if [ -f "out/rows_$SHARD.jsonl" ]; then gzip -9c "out/rows_$SHARD.jsonl" | base64 -w 60000; echo; fi
+          echo "=====END search repairs shard $SHARD====="
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: search-repairs-${{ matrix.shard }}
+          path: out
+
+  collect:
+    needs: read
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,test]"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: search-repairs-*
+          path: got
+          merge-multiple: true
+      - name: Collect and print
+        run: |
+          python scripts/run_search_repairs_dev.py collect --out got --seconds 30 > summary.txt || true
+          tail -n 400 summary.txt
+          echo "=====BEGIN search repairs====="
+          if [ -f got/search_repairs_dev.json ]; then gzip -9c got/search_repairs_dev.json | base64 -w 60000; echo; fi
+          echo "=====END search repairs====="
+          echo "=====BEGIN search repairs halls====="
+          if [ -f got/search_repairs_halls.json ]; then gzip -9c got/search_repairs_halls.json | base64 -w 60000; echo; fi
+          echo "=====END search repairs halls====="

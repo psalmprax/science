@@ -9,6 +9,18 @@ calls but its study and its tests.
 If it is frozen, it is frozen by `preregistration/DIGEST-IMPLICIT-STAGE.json` after a review's
 findings are answered, and it then runs once on GitHub Actions.
 
+**Changed on 29 November 2026 by the owner's decision** (`docs/OWNER_DECISIONS_2026-11-29.md`).
+Two things:
+
+1. *Point 4 under "To settle before freezing" is settled.* The wider rows decide. A report that
+   is not the law counts as wrong unless it is still accurate on rows from a range twice as wide
+   (`apedp_dyn/discovery_l2/wider_rows.py`, thresholds in
+   `specifications/discovery_checks_additions_v1.json`). "Counted" and the two criteria below
+   are rewritten to that.
+2. *The rehearsal comes first, and decides whether this plan is worth freezing.* The proposer is
+   run behind the product's search on GitHub's machines on development tables (point 2 below).
+   If it adds no law in its own form there, this plan is dropped.
+
 ## What is tested
 
 `proposers/implicit_form.py`. Every other search stage here looks for the target as a formula in
@@ -88,8 +100,9 @@ the last three of the stage's ten places. Where the placement goes is open (see 
   set would have to be gathered by someone other than the builder, with the owner's word. Without
   it the run says nothing about real measurements, and says so.
 
-**Counted,** for each arm and for B against A table by table: laws reported, the law itself,
-accurate, not accurate, accurate on rows half as wide again; tables gained and lost.
+**Counted,** for each arm and for B against A table by table: laws reported, and each report as
+`wider_rows.counted_as` counts it (the law, wrong, accurate beyond its table, accurate and not
+testable beyond its table); tables gained and lost.
 
 ## What each outcome would propose
 
@@ -97,9 +110,9 @@ Fixed before the run; the owner decides what is in force whatever the outcome (A
 
 * **Proposed for adoption** if all hold: B reports the law itself on more tables than A, by a
   paired sign test at 0.05; B loses the law itself on at most one table in twenty of those where
-  A reported it; `report_share.verdict` for B's reports is "held"; and on the tables outside the
-  proposer's reach B reports no more laws that are not the law than A does.
-* **Not adopted** if B's share of laws that are not accurate is above 5 %, or B reports more laws
+  A reported it; the share of wrong reports among B's is "held" (`wider_rows.tally`); and on the
+  tables outside the proposer's reach B reports no more laws that are not the law than A does.
+* **Not adopted** if B's share of wrong reports is "missed" (above 5 %), or B reports more laws
   that are not the law on the tables outside its reach.
 * **Not shown, kept as a module, not in force** otherwise.
 
@@ -107,10 +120,24 @@ Fixed before the run; the owner decides what is in force whatever the outcome (A
 
 1. The independent review.
 2. A rehearsal behind the product's stage on GitHub's runners: where the three formulas go, and
-   how often they displace a candidate that would have been reported.
+   how often they displace a candidate that would have been reported. *Its runner exists since
+   29 November 2026:* `scripts/run_search_repairs_dev.py`, started by
+   `.github/workflows/search-repairs-dev.yml`, on 216 development tables. It searches once and
+   replays the stage's own proposals with the three formulas in the last three places, so the
+   two arms differ in those places and in nothing else. What it gives is development and is not
+   this plan's run.
+   **It ran on 29 November** (`benchmarks/search_repairs/dev_run1.json`, 216 development tables):
+   with the three formulas the route reported the law itself on 36 tables against 35; 4 tables
+   gained it and 3 lost it; wrong reports 12 against 17. The formulas displaced a proposal on
+   every table, and the path took one of them on 20. That is no gain shown. By the note of 29
+   November above this plan is therefore **not to be frozen as it stands**, unless the owner says
+   otherwise. What a second rehearsal would need: an arm with the stage's first seven proposals
+   alone, since the run cannot tell a table gained by the formulas from one gained by the three
+   proposals they displaced.
 3. T1's source, and whether T2 can exist.
-4. The owner's reading of point 2 above: a law that is accurate inside the range and is not the
-   law is not a wrong law by `DISCOVERY_ACCURACY_R2`. The criteria above count it against the
-   proposer on the tables outside its reach only. If the owner wants the wider rows to decide,
-   that is a new named threshold, with a pin and a changelog entry.
+4. Settled on 29 November 2026: the wider rows decide, and the threshold has its name, pin and
+   changelog entry (see the note under "Status"). As drafted on 28 November this point read: a
+   law that is accurate inside the range and is not the law is not a wrong law by
+   `DISCOVERY_ACCURACY_R2`, and the criteria counted it against the proposer on the tables
+   outside its reach only.
 5. The runner and its workflow, which are not written.

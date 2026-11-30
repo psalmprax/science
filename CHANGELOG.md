@@ -117,6 +117,33 @@ inferred releases.
 
 ### Changed
 
+- **A report that is accurate and not the law's own form no longer counts for a new step (2026-11-29, the owner's
+  decision: "take the best the decision", point 1).** Asked what the author would decide, the answer was: such a
+  report is not a discovery; keep the line that defines a wrong report, so that no recorded result moves; judge a
+  new step by the laws it finds in their own form; and hold every other report it adds to rows from a range twice
+  as wide. The owner adopted it. **Three named thresholds**, `WIDER_ROWS_WIDEN` (0.5), `WIDER_ROWS_CAP` (10) and
+  `WIDER_ROWS_MIN` (200), in a new file, `specifications/discovery_checks_additions_v1.json`, pinned by
+  `apedp_dyn/conf/discovery_checks_additions.py` (`d6df5247…bc7a50`). They are in a second file because
+  `discovery_checks_v1.json` and its pinning module are held byte for byte by PREREG-MMLM-ORDER-2026-11 since 27
+  November, and the first is one of the two files of the trustees' signing request; the six older thresholds are
+  untouched. The values are those of the audit of 21 November (`scripts/check_recoveries_out_of_range.py`, M-23),
+  unchanged, and a test holds them equal. `apedp_dyn/discovery_l2/wider_rows.py` applies them: a reported law
+  counts as the law, wrong, accurate beyond its table, or accurate and not testable beyond its table, and "wrong"
+  now also means accurate on its own range, not the law, and not accurate on the wider rows. For plans frozen from
+  this date; no recorded result is judged again, and nothing the route in force reports has changed. The two plans
+  drafted on 28 November are rewritten to it (`PREREG-NEXT-MEMBER-2026-11`, which is now folded into the plan of a
+  new route version and is not to be frozen, and `PREREG-IMPLICIT-STAGE-2026-11`). Not under the trustees' seal.
+  `tests/test_wider_rows.py` (10), `tests/test_discovery_checks_additions.py` (6).
+  `docs/OWNER_DECISIONS_2026-11-29.md` has each point as it was put, what it does not cover and what undoes it.
+- **`stage` merged into `master` (2026-11-29, on the owner's word; pull request #75).** `master` was the code of 24
+  November and had none of the security repairs of 27 and 28 November. It is now `01c5f76`, a merge commit with
+  exactly the files of `stage` at `ef6002c`, whose checks had run: the full suite passed on Python 3.10, 3.11 and
+  3.12 and every job was green but the trustees' signature. Nothing is published or deployed by it: the image is
+  built by the main workflow only once every gate is green, and `DEPLOY_TO_FLY` is not set. **An error corrected
+  first:** the answer the owner acted on said that `master` was the code of 16 November, 415 commits behind, and
+  that the merge decided on 24 November was never made. That merge was made (#66) and `master` was 139 commits
+  behind. The working copy fetched `stage` only, so its record of `master` was eight days old; it now fetches both.
+  The owner was told before the merge.
 - **Three of the referee's rules, repaired on the owner's word (2026-11-28, "try all of these", decision 3;
   audit M-45).** An outside audit found them on 27 November; they waited because they change what the
   promotion referee decides. **Zero turnover:** Stage 5 demanded a finite break-even fee, and a strategy that
@@ -225,6 +252,55 @@ inferred releases.
 
 ### Added
 
+- **The run behind the product's search: none of the repairs is a gain (2026-11-29, development; the owner's
+  decision, point 2).** `scripts/run_search_repairs_dev.py` read 216 development tables on GitHub's runners at 30
+  seconds a search (`benchmarks/search_repairs/dev_run1.json`). Counted as decided the same day (reported / the
+  law / wrong / accurate beyond the table): **the route in force 60 / 35 / 17 / 8.** On the same readings, the
+  three repairs to the last step: 79 / 38 / 26 / 15, three more laws and nine more wrong reports. Comparing beyond
+  the table, which had lowered the wrong reports on the lists handed in: 19 / 12 / 4 / 3. It withholds 23 of the
+  35 laws to remove 13 of the 17 wrong reports, because a search hands over many laws that pass every test on a
+  table and the rule cannot tell which of them is the law. **No version of the route goes to a blind test.**
+  The repaired search stage: 53 / 33 / 12 / 8, three tables gained and five lost; its searches ended within 72
+  seconds on every table, where the stage in force took up to 304 on tables of three inputs. The implicit
+  proposer's three formulas in the stage's last three places: 57 / 36 / 12 / 9, four tables gained and three lost.
+  By the rule the point was adopted with, the outside note's engine has not earned its build. **What nobody
+  asked:** by the new counting the route in force is at 17 wrong reports in 60 on these tables, which were chosen
+  for being hard and are not its rate (audit M-48); and on 4 of the 216 readings a proposal would have ended its
+  reading in an error (audit M-49). What is in force is what was in force.
+- **The outside note's repairs, built and measured in development; none is in force (2026-11-29, the owner's
+  decision: "take the best the decision", point 2).** Three things were built on that word.
+  **(a) The route.** `apedp_dyn/discovery_l2/fitted_class_route.py` has the three repairs the answer named: the
+  last checks handed every other law of a class in fitted form, a proposal that would end the reading dropped
+  first (`proposers/path_fit_screen.py`), and the class's next law tried when the shortest fails. **Measured, the
+  three do not do what the answer said they would.** On the 122 tables the second family run left without a law,
+  with lists handed in three ways (366 readings) and reports counted as decided the same day, the route in force
+  reported 111 laws and 14 wrong ones; the three repairs as first built 113 and 24. Fitted rivals pass the checks'
+  tests more often, and the frozen checks then report the smallest law that passed in the failed one's place, which
+  with fitted rivals is often an approximation. A fourth change, which the owner's word did not name, lowers the
+  wrong reports in every combination: the frozen checks' class rule compares beyond the table as well, on rows
+  from a range twice as wide (alone: 104 laws, 5 wrong; with the next law: 107 and 7; with all three changes: 102
+  and 5). It costs laws. Each change can be switched off, and with both repairs off the module's last step came to
+  the route in force's own on all 366 readings (`scripts/study_fitted_class_route.py`,
+  `benchmarks/family_stream/dev_fitted_class_route.json`). The lists were handed in, with the true form's exact
+  constants, so this is not how the changes behave behind a search; and on lists without the true form every last
+  step misses the limit on the share of wrong reports (audit M-48).
+  **(b) The search stage.** `discovery_l2/search_stage_repaired.py`: the deeper pass with the searches' own budget
+  (`proposers/deep_pass_budgeted.py`), a fourth search that rules out a function inside its own kind and hands its
+  equations over across sizes (`proposers/pysr_across_sizes.py`), and copies taken out before the ten places are
+  filled (`proposers/one_of_each_fit.py`). PySR does not run where they were written: built and unit-tested, not
+  measured.
+  **(c) The engine's first test, and the run that measures (a) and (b) behind a search.**
+  `scripts/run_search_repairs_dev.py`, started by `.github/workflows/search-repairs-dev.yml`, reads 216
+  development tables on GitHub's runners three ways (the stage in force; the same with the implicit proposer's
+  first three formulas in its last three places; the repaired stage), each by eight last steps. Development: no
+  result is recorded from it.
+  Nothing is in force, no plan is frozen, and nobody but the author has reviewed any of it.
+  `tests/test_fitted_class_route.py` (28), `tests/test_path_fit_screen.py` (8), `tests/test_one_of_each_fit.py`
+  (6), `tests/test_pysr_across_sizes.py` (8), `tests/test_deep_pass_budgeted.py` (6),
+  `tests/test_search_stage_repaired.py` (6).
+  **Corrected the same evening:** one of the new tests asserted something that depends on the NumPy version and
+  failed the Python 3.11 leg of `stage` on the first push (audit M-50); the assertion is gone, and the new tests
+  were run under that leg's versions before the next push.
 - **An outside review of the search, checked (2026-11-28; the owner passed two files on).** Its nine claims about
   why the search in force is "average" were each checked against the code and the committed records
   (`docs/OUTSIDE_REVIEW_OF_THE_SEARCH_2026-11-28.md`). All nine hold in substance: among them, the deeper
