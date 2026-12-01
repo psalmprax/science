@@ -181,7 +181,26 @@ kill criterion, and the next two runs (S7, idea 10 on round 2) decide whether S5
 |---|---|---|---|
 | S7 | **S5 beside the search in force**: the candidates of one reading of the search in force and of S5 together | on round 2's 300 fresh tables at 1 % noise (seed 20261202, never seen by S5): the law among the candidates of reading 0 or S5 on 10 to 30 more tables than among reading 0 or reading 1 | killed if the gain is under 5 tables |
 
-Run by Claude Opus 5.5, branch `search-recall-run-2`, with only the search in force's functions. S7 measures only
+Run by Claude Opus 5.5, branch `search-recall-run-2`, with only the search in force's functions.
+
+### S7 result (1 December 2026): survived, above its predicted range
+
+GitHub run 46585714005 (commit fb62e96, Claude Opus 5.5); record `benchmarks/search_recall/s7_run2.json`. Round 2's
+300 tables at 1 % noise, 295 scored (5 dropped: a reading of the search in force errored).
+
+| | tables | reading 0 | reading 0 or reading 1 | S5 | **reading 0 or S5** | gain |
+|---|---|---|---|---|---|---|
+| all | 295 | 97 | 101 | 81 | **135** | **+34** |
+| without tanh laws | 251 | | 101 | 80 | 134 | +33 |
+| tanh laws | 44 | | 0 | 1 | 1 | +1 |
+
+* **Prediction (+10 to +30): beaten** (+34). **Kill criterion (under +5): survived.**
+* The gain is on laws the search in force can write: without tanh laws it is +33.
+* S5 alone did better on these tables than on round 1's (81 of 295 against 18 of 120). Its CPU was 27 s per table at
+  the median (48 s at most), against 169 s for one reading of the search in force.
+* S5's own shortest description is still no reporter: 116 of 295 wrong.
+* What S7 shows: a second search of a different kind is worth far more than a second run of the same search.
+  Whether to put S5 beside the search in force is the owner's decision (AGENTS.md 1.5), after a blind test. S7 measures only
 whether the true form is on the list. Whether the route then reports more laws without more wrong reports is the next
 step: the replay bench with S5's candidates added, which is idea 10 of the wrong-reports ledger. The right answer
 there is to report nothing, which the wrong-report ledger's identifiability step does.

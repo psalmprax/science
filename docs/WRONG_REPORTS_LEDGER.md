@@ -227,6 +227,26 @@ benchmarks/search_recall/s5_run1.json`; S5 with the search in force's functions)
   (`search-recall-run-2`). Identifiability at slack 0.5 with S5's candidates as rivals leaves 2 to 5 of its 7 wrong
   reports and keeps at least 64 of its 67 laws. Killed if it keeps fewer than 64, or removes none of the 7.
 
+**Idea 10 on round 2 (1 Dec 2026, fresh tables; S5's candidates from `benchmarks/search_recall/s7_run2.json`):**
+
+| identifiability | reports | the law | accurate beyond | wrong | wrong share (95 % upper) | laws kept |
+|---|---|---|---|---|---|---|
+| slack 0.5, alone | 122 | 67 | 48 | 7 | 5.7 % (10.5 %) | 67 of 74 |
+| **slack 0.5, with S5's rivals** | 111 | 65 | 41 | 5 | **4.5 % (9.2 %)** | 65 of 74 |
+| slack 0.1, alone | 146 | 72 | 60 | 14 | 9.6 % (14.6 %) | 72 of 74 |
+| slack 0.1, with S5's rivals | 133 | 71 | 53 | 9 | 6.8 % (11.5 %) | 71 of 74 |
+
+* **Prediction held** at its edge: 5 of the 7 wrong reports left (predicted 2 to 5), 65 of 67 laws kept (at least 64).
+  **Kill criterion: survived.**
+* The point share is now under 5 % at 1 % noise, but its upper bound (9.2 %) is not. The bar is not met. With
+  about 110 reports a table set, the bound falls under 5 % only with 1 wrong report or none.
+* Across round 1, the traps and round 2, S5's rivals took wrong reports from 12 to 6 and kept 194 of 198 laws.
+
+**Proposed next (not started; needs a cold review on record and the owner's word):** a preregistered blind test of
+"the route in force + identifiability at slack 0.5 + S5's candidates as rivals". It would run on fresh curriculum
+tables at 1 % noise and on a trap arm from a generator not used in development (AGENTS.md 1.6). Its denominators are
+to be fixed so the 95 % upper bound can fall under 5 %, which needs at least 60 reports with no wrong one.
+
 Idea 9 (simplify before comparing) is kept for after it.
 
 ## Ideas

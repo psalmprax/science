@@ -252,6 +252,11 @@ inferred releases.
 
 ### Added
 
+- **S7 and idea 10 hold on fresh tables (2026-12-01, development).** On round 2's 295 tables at 1 % noise
+  (`benchmarks/search_recall/s7_run2.json`), one reading of the search in force plus S5 has the law among its
+  candidates on 135 tables against 101 for two readings (+34; prediction +10 to +30; +33 without tanh laws). With S5's
+  candidates as rivals, identifiability at slack 0.5 leaves 5 wrong of 111 (4.5 %, upper bound 9.2 %) and keeps 65 of
+  67 laws: prediction held, kill criterion survived, the 5 % bar not yet met. A blind test is proposed, not started.
 - **Wrong-report round 2 scored, the tanh gap found, idea 10 measured (2026-12-01, development).** On 295 fresh
   tables at 1 % noise, identifiability at slack 0.5 reports 122 laws with 7 wrong (5.7 %, upper bound 10.5 %) and
   keeps 67 of 74 true laws. Its prediction held, but its kill criterion (wrong share at most 5 %) failed narrowly.
