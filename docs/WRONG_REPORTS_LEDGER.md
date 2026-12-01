@@ -243,11 +243,64 @@ benchmarks/search_recall/s5_run1.json`; S5 with the search in force's functions)
 * Across round 1, the traps and round 2, S5's rivals took wrong reports from 12 to 6 and kept 194 of 198 laws.
 
 **Proposed next (not started; needs a cold review on record and the owner's word):** a preregistered blind test of
-"the route in force + identifiability at slack 0.5 + S5's candidates as rivals". It would run on fresh curriculum
-tables at 1 % noise and on a trap arm from a generator not used in development (AGENTS.md 1.6). Its denominators are
-to be fixed so the 95 % upper bound can fall under 5 %, which needs at least 60 reports with no wrong one.
+"the route in force + identifiability at slack 0.5 + S5's candidates as rivals", sized as set out below (screening and
+promotion), with an out-of-vocabulary trap arm.
 
 Idea 9 (simplify before comparing) is kept for after it.
+
+### The owner's outside review of round 2 (1 Dec 2026), and what was done
+
+**Three buckets, always.** Every summary from now on gives all three kinds of report, summing to the reports. A
+two-number summary ("7 wrong, 67 laws kept") hides the middle one. Round 2, identifiability at slack 0.5:
+
+| | reports | the law | accurate, not the law | wrong (95 % upper bound) |
+|---|---|---|---|---|
+| alone | 122 | 67 (54.9 %) | 48 (39.3 %) | 7 (5.7 %; 10.5 %) |
+| with S5's rivals | 111 | 65 (58.6 %) | 41 (36.9 %) | 5 (4.5 %; 9.2 %) |
+
+The filter rejects formulas that disagree with a rival beyond the table. It does not tell the law from an
+approximation that agrees with every rival. On noisy tables, about two reports in five are such approximations.
+
+**Leakage check.** Idea 10's rivals hold no tanh: none of the 13,200 candidates of the fair arm in
+`s5_run1.json` and `s7_run2.json` contains it, and `--rival-arm` defaults to that arm.
+
+**Laws found but not reported, round 2** (`scripts/analyse_wrong_reports.py --lost`; read-only; no threshold changed
+on it). The true law was on the first reading's list on 97 tables, and the route reported it on 74. It was on only
+the second reading's list on 4 more (the route reads the first only). The 23 lost:
+
+| why | tables |
+|---|---|
+| a shorter lookalike was chosen | 9 |
+| nothing was reported, though the law was on the list | 7 |
+| a lookalike no shorter was chosen | 5 |
+| the law was chosen, then replaced by a later step | 2 |
+
+On 11 of the 16 where something was chosen, the law describes the table in fewer bits than the choice. That is the
+ceiling for choosing by description length (search-recall idea S3). Round 2 cannot score S3 now that this has been
+read: S3 needs fresh tables.
+
+**Screening and promotion.** The bound, by `apedp_dyn/discovery_l2/report_share.py` (one-sided 95 %), allows at
+most this many wrong reports for an upper bound of 5 %:
+
+| reports | wrong allowed | tables needed at round 2's report rate (41 %) |
+|---|---|---|
+| 122 | 1 | about 295 |
+| 200 | 4 | about 485 |
+| 300 | 8 | about 725 |
+| 500 | 16 | about 1,210 |
+
+Rounds of 300 tables or fewer screen ideas: they kill, they never promote. A candidate for what is in force goes to
+one preregistered run on unseen tables, sized for at least 300 reports (about 750 tables). Its pass mark is a 95 %
+upper bound of at most 5 % on wrong reports, with no fall in the share that is the law. It carries a trap arm of
+functions the search is never given (out of vocabulary): today tanh is one, and if tanh joins the search, erf or
+arctan take its place. That replaces the earlier proposal of "at least 60 reports with no wrong one", which would be
+met only by an unrealistically clean run.
+
+**Not done (the owner decides):**
+* Calling what passes on noisy tables a "validated predictive equation" rather than a law, unless the evidence
+  rules approximations out (noise-free rows, several regimes, follow-up measurements). Changing that label in what
+  the system reports changes what is in force.
+* tanh in the search: kept off. Rounds 1 and 2 cannot score it, because the decision was prompted by them.
 
 ## Ideas
 

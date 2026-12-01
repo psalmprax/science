@@ -87,3 +87,21 @@ def test_rivals_from_another_search_join_the_first_reading_only() -> None:
     assert [c["law"] for c in out["readings"][0]["candidates"]] == ["x0", "exp(x0)"]
     assert out["readings"][0]["candidates"][1]["source"] == "rival" and out["readings"][1] == row["readings"][1]
     assert [c["law"] for c in row["readings"][0]["candidates"]] == ["x0"]
+
+
+def test_a_law_on_the_list_but_not_reported_is_given_one_reason() -> None:
+    a = _analysis()
+    law = {"law": "x0", "counted": "the law", "size": 5, "table_error": 0.01}
+    look = {"law": "x0**2", "counted": "accurate beyond its table", "size": 3, "table_error": 0.01}
+
+    def row(chosen: dict | None, reported: dict | None, second: list | None = None) -> dict:
+        first = {"candidates": [law, look] if chosen is not False else [], "route_law": chosen,
+                 "in_force": {"reported": reported is not None, "law": reported}}
+        return {"readings": [first, {"candidates": second or []}]}
+
+    rows = [row(law, law), row(look, look), row(None, None), row(dict(law), dict(look, size=6)),
+            row(False, None, [law])]
+    out = a.lost_laws(rows, 700)
+    assert out["tables"] == 5 and out["law on the first reading's list"] == 4 and out["reported as the law"] == 1
+    assert out["a shorter lookalike was chosen"] == 1 and out["nothing was reported"] == 1
+    assert out["the law was chosen, then replaced"] == 1 and out["law only on the second reading's list"] == 1

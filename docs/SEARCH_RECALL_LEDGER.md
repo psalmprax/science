@@ -155,6 +155,10 @@ functions (a change to what is in force), results are also reported without tanh
 force has the law among its candidates on 64 of 104 tables at noise 0 and 31 of 101 at 1 % (round 1). S5's fair arm
 has no tanh either, so the S5 and S7 comparisons are unaffected.
 
+**Report rule (1 December 2026, from the owner's outside review).** Every summary of reports gives all three
+kinds, the law, accurate but not the law, and wrong, summing to the reports, with the wrong share's 95 % upper bound.
+tanh laws are reported apart, as in-vocabulary against out-of-vocabulary.
+
 ### An outside review (1 December 2026, pasted by the owner)
 
 The owner's outside reviewer converged on: keep a lean deduplicated search beside PySR for rival diversity, measure
@@ -170,6 +174,7 @@ the identifiability ceiling, and abstain by a calibrated gate. What each point m
 | screen blocks on residuals of the best fits, not only on y | not tried; it is the fix for factors like `exp(-0.45*x0)` that S5 first missed |
 | a calibrated abstention gate (conformal or binomial bound) | idea 8 of the wrong-reports ledger; the red-team worlds it names exist (`benchmarks/red_team_checks_worlds.jsonl.gz`, 17,077) |
 | e-graph genetic programming (eggp, de França and Kronberger, arXiv 2501.17848; SymRegg, arXiv 2511.01009) | verified as published; the strongest outside candidate for S1, not built here |
+| choose by description length (S3) | its ceiling on round 2: the lost law is shorter in bits than the route's choice on 11 of 16 tables (wrong-reports ledger, round 2 review). Needs fresh tables to score |
 | a hash-pinned grammar prior in place of symbol counts | not tried; the owner's non-neural project measured n-gram and grammar priors over programs, which predicted well but did not help its search (its studies 14 and 15) |
 
 The reviewer's warning against piling on machinery is taken: none of these is started without a prediction and a

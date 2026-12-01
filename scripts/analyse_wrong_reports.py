@@ -192,6 +192,49 @@ def learnability(rows: Sequence[dict[str, Any]], problems: dict[str, Any]) -> di
     return out
 
 
+LOST = ("a shorter lookalike was chosen", "nothing was reported", "a lookalike no shorter was chosen",
+        "the law was chosen, then replaced")
+
+
+def lost_laws(rows: Sequence[dict[str, Any]], rows_per_table: int = curriculum.ROWS) -> dict[str, Any]:
+    """Where the true law was among the first reading's candidates but the route in force did not report it, why.
+
+    The first reading is the one the route reads. A table whose law only the second reading found is counted apart.
+    For each lost law, also whether its description is shorter than what the route chose (the ceiling of choosing by
+    description length; it says nothing about the checks that come after the choice).
+    """
+    out: dict[str, Any] = {"tables": 0, "law on the first reading's list": 0, "reported as the law": 0,
+                           "law only on the second reading's list": 0, **dict.fromkeys(LOST, 0),
+                           "lost law shorter in bits than the choice": 0}
+    for row in rows:
+        out["tables"] += 1
+        first = row["readings"][0]
+        laws = [c for c in first.get("candidates", []) if c.get("counted") == wider_rows.THE_LAW and c.get("size") is not None]
+        if not laws:
+            if len(row["readings"]) > 1 and any(c.get("counted") == wider_rows.THE_LAW for c in row["readings"][1].get("candidates", [])):
+                out["law only on the second reading's list"] += 1
+            continue
+        out["law on the first reading's list"] += 1
+        report = first.get("in_force") or {}
+        if report.get("reported") and (report.get("law") or {}).get("counted") == wider_rows.THE_LAW:
+            out["reported as the law"] += 1
+            continue
+        chosen = first.get("route_law") or {}
+        if chosen.get("size") is None or chosen.get("table_error") is None:
+            out["nothing was reported"] += 1
+            continue
+        if chosen.get("counted") == wider_rows.THE_LAW:
+            out["the law was chosen, then replaced"] += 1
+        elif min(c["size"] for c in laws) > chosen["size"]:
+            out["a shorter lookalike was chosen"] += 1
+        else:
+            out["a lookalike no shorter was chosen"] += 1
+        best = min(description_bits(c, rows_per_table) for c in laws)
+        if best < description_bits(chosen, rows_per_table):
+            out["lost law shorter in bits than the choice"] += 1
+    return out
+
+
 def with_rivals(rows: Sequence[dict[str, Any]], record: dict[str, Any], arm: str) -> list[dict[str, Any]]:
     """Rows whose first reading also lists another search's candidates (idea 10: rivals only, never reports).
 
@@ -249,9 +292,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--learnability", action="store_true", help="split the search's misses by whether the table prefers the law")
     parser.add_argument("--rivals", type=Path, help="a search-recall record whose candidates join identifiability as rivals (idea 10)")
     parser.add_argument("--rival-arm", default="in force's functions")
+    parser.add_argument("--lost", action="store_true", help="why laws on the first reading's list were not reported")
     args = parser.parse_args(argv)
     record = json.loads(args.record.read_text(encoding="utf-8"))
     rows = [row for row in record["rows"] if not any("error" in r for r in row["readings"])]
+    if args.lost:
+        print(json.dumps(lost_laws(rows), indent=1))
+        return 0
     if args.rivals:
         pooled = with_rivals(rows, json.loads(args.rivals.read_text(encoding="utf-8")), args.rival_arm)
         for noise in sorted({row["noise"] for row in rows}):

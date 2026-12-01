@@ -252,6 +252,14 @@ inferred releases.
 
 ### Added
 
+- **The owner's outside review of round 2 acted on (2026-12-01).** Every summary now gives all three kinds of
+  report: round 2 with S5's rivals is 65 the law, 41 accurate but not the law and 5 wrong, of 111. Idea 10's rivals are
+  confirmed tanh-free. A read-only breakdown of laws found but not reported (`scripts/analyse_wrong_reports.py
+  --lost`): of 97 on the first reading's list, 74 reported. Of the 23 lost, 9 went to a shorter lookalike, 7 to no
+  report, 5 to a lookalike no shorter, and 2 to a later replacement. On 11 the law is shorter in bits than the choice.
+  Screening rounds no longer promote anything. A promotion run must be sized for at least 300 reports with a 95 % upper
+  bound of 5 % (sizes checked against `report_share.upper_bound`), and must carry an out-of-vocabulary trap arm. The
+  "validated predictive equation" label and tanh wait for the owner. Test: `tests/test_analyse_wrong_reports.py` (7).
 - **S7 and idea 10 hold on fresh tables (2026-12-01, development).** On round 2's 295 tables at 1 % noise
   (`benchmarks/search_recall/s7_run2.json`), one reading of the search in force plus S5 has the law among its
   candidates on 135 tables against 101 for two readings (+34; prediction +10 to +30; +33 without tanh laws). With S5's
