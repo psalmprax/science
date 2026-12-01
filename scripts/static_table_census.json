@@ -92,6 +92,9 @@
     "apedp_dyn/sandbox/multi_asset_signals_sandbox.py": [
       "SIGNAL_NAMES"
     ],
+    "apedp_dyn/ui/route_endpoint.py": [
+      "TRACK_RECORD"
+    ],
     "apedp_dyn/ui/server.py": [
       "SANDBOX_CATALOG"
     ],

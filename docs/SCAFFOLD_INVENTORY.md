@@ -278,7 +278,7 @@ subclass, and each subclass implements the terms its own formula has. Reading th
 implementations against their docstring formulas is what turned "unused parameter" into
 "a caller cannot tell which arguments bind".
 
-**Static-table census for `apedp_dyn`.** Twenty-two modules outside the vendored
+**Static-table census for `apedp_dyn`.** Twenty-three modules outside the vendored
 trees read a container literal on a return path. All are catalogues, registries,
 measured records or step ladders, and none answers a question about the world:
 
@@ -298,6 +298,7 @@ measured records or step ladders, and none answers a question about the world:
 | `proposers/agentic_variation.py` | `NOTES` (`knowledge`) | Ten notes written by hand on what to try when a residual looks a certain way (a missing term, a product, a plateau, a pole). General modelling practice that a language-model agent may read during a session; no benchmark's answers, and nothing computed is replaced by them |
 | `problems/__init__.py` | `ALL_PROBLEMS` | The problem catalogue |
 | `qed/library.py` | `OSCILLATOR_TERMS` | The hypothesis library offered to the search |
+| `ui/route_endpoint.py` | `TRACK_RECORD` (`_track_record`) | The route in force's measured record (three kinds of report at noise 0 and 1 %), copied from `benchmarks/no_switch/rehearsal.json` because the image does not ship `benchmarks/`; `tests/test_dyn_ui_route_endpoint.py` recomputes it from that file. Shown beside a report; it decides nothing |
 | `quantum_compilation/quantum_signal.py` | `CONTINUOUS_STEPS` | The step grid the trial charge is computed from |
 | `sandbox/crypto_grammar.py` | `CRYPTO_ASSETS` | The asset list |
 | `sandbox/multi_asset_signals_sandbox.py` | `SIGNAL_NAMES` | Disclosure names |

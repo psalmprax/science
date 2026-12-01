@@ -218,3 +218,26 @@ def test_the_server_file_did_not_grow_past_its_ceiling():
     root = Path(__file__).resolve().parents[1]
     ceiling = json.loads((root / "benchmarks" / "exception_hygiene_baseline.json").read_text())["size_budget"]["apedp_dyn/ui/server.py"]
     assert len((root / "apedp_dyn" / "ui" / "server.py").read_text(encoding="utf-8").splitlines()) <= ceiling
+
+
+def test_a_report_is_labelled_a_screened_predictive_equation_with_its_track_record() -> None:
+    """The owner's decision of 2026-12-01 (docs/DECISION_MEMORY.md, D-13): never "the law" on one table, and always the
+    three kinds of report the route in force gives, as its committed record says."""
+    import json
+    from collections import Counter
+    from pathlib import Path
+
+    from apedp_dyn.ui import route_endpoint as ep
+
+    record = json.loads((Path(__file__).resolve().parents[1] / ep.TRACK_RECORD_SOURCE).read_text(encoding="utf-8"))
+    for noise, key in ((0.0, "noise 0"), (0.01, "noise 1 %")):
+        rows = [r for r in record["rows"] if r["noise"] == noise]
+        kinds = Counter(r["outcomes"]["in_force"] for r in rows)
+        assert ep.TRACK_RECORD[key] == {"tables": len(rows), "reported": len(rows) - kinds["nothing"],
+                                        "the law": kinds["the law"],
+                                        "accurate, not the law": kinds["accurate beyond its table"],
+                                        "wrong": kinds["wrong"]}
+    out = ep.route_reading({"x": [1.0, 2.0]}, [1.0, 2.0])
+    assert out["reported"] is False and out["label"] is None
+    assert out["track_record"]["noise 1 %"]["wrong"] == 24 and out["track_record"]["source"] == ep.TRACK_RECORD_SOURCE
+    assert ep.LABEL == "screened predictive equation" and "law" not in ep.LABEL

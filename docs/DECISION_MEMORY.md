@@ -195,6 +195,24 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **How to change it:** never add a name to the lists of what came before the rule. A plan without a reviewer is not
   frozen.
 
+## D-13 A report on one table is a screened predictive equation, not a law
+
+* **Where:** `apedp_dyn/ui/route_endpoint.py`: `LABEL` and `TRACK_RECORD`, in every reading of the table route,
+  next to the valid range already given (`measured_range`). The key stays `law` so that callers keep working.
+* **Root cause:** on noisy tables the filter rejects formulas that disagree with a rival beyond the table. It cannot
+  tell the law from an approximation that agrees with every rival. At 1 % noise the route in force reports 15 true
+  laws, 33 approximations and 24 wrong of 72 (`benchmarks/no_switch/rehearsal.json`). In round 2, even the best
+  filter still made about two reports in five approximations (`docs/WRONG_REPORTS_LEDGER.md`).
+* **What was done:** a report is labelled "screened predictive equation", with the route's three-bucket record
+  attached, never "the law". "Law" is kept for evidence beyond one table: noise-free rows, several regimes, or
+  follow-up measurements. The word "validated" is not used until a preregistered promotion run passes its 5 % bound.
+* **Expected:** no reader of a single reading takes an approximation for an identified law.
+* **Who:** the owner's decision, 1 December 2026, sent as their outside reviewer's reply; built by Claude Opus 5.5.
+* **Not yet:** the dashboard's wording (`apedp_dyn/ui/dashboard.html`) and the server (`ui/server.py`) are pinned by
+  a frozen plan, so they still say "law" until that plan allows a change.
+* **How to change it:** the owner's word. The track record changes only with its record and with the test that ties
+  the two.
+
 ---
 
 ## Proposed, not built

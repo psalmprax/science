@@ -252,6 +252,14 @@ inferred releases.
 
 ### Added
 
+- **A report on one table is a "screened predictive equation" (2026-12-01, the owner's decision).** Every reading
+  of `apedp_dyn/ui/route_endpoint.py` now carries `label` ("screened predictive equation" when something is reported,
+  never "the law"). The table route's reading also carries `track_record`: the route in force's three kinds of report
+  at noise 0 and 1 %, beside the valid range it already gave. The key `law` is kept so that callers keep working.
+  The record is copied into `TRACK_RECORD`, because the image does not ship `benchmarks/`. It is recorded in the
+  static-table census and `docs/SCAFFOLD_INVENTORY.md`, and recomputed from `benchmarks/no_switch/rehearsal.json` by
+  `tests/test_dyn_ui_route_endpoint.py`. The dashboard and server are pinned by a frozen plan and keep their wording
+  for now. `docs/DECISION_MEMORY.md`, D-13.
 - **Second outside review of round 2; the finance cold-review checklist made self-contained (2026-12-01).**
   Idea 10's 5 remaining wrong reports split 3 in-vocabulary and 2 tanh. On in-vocabulary tables it reports 105 with 3
   wrong (2.9 %, upper bound 7.2 %). A 300-report promotion run would pass with probability about 0.51, so none is

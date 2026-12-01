@@ -145,6 +145,28 @@ def _clean(X: Mapping[str, Any], y: Any) -> tuple[list[str], np.ndarray, np.ndar
     return names, columns[keep], target[keep]
 
 
+#: What a reported formula is called (the owner's decision of 2026-12-01; docs/DECISION_MEMORY.md, D-13). On one table
+#: the route cannot tell the law from an approximation that agrees with every rival, so a report is a screened
+#: predictive equation, never "the law"; that word is kept for evidence beyond one table. The key stays "law" so that
+#: callers keep working.
+LABEL = "screened predictive equation"
+#: The route in force on development tables, counted by the owner's rule of 2026-11-29, from TRACK_RECORD_SOURCE (the
+#: record behind README.md's first table; tests/test_dyn_ui_route_endpoint.py ties the two).
+TRACK_RECORD_SOURCE = "benchmarks/no_switch/rehearsal.json"
+TRACK_RECORD: dict[str, dict[str, int]] = {
+    "noise 0": {"tables": 120, "reported": 70, "the law": 70, "accurate, not the law": 0, "wrong": 0},
+    "noise 1 %": {"tables": 120, "reported": 72, "the law": 15, "accurate, not the law": 33, "wrong": 24},
+}
+
+
+def _track_record() -> dict[str, Any]:
+    return {**{k: dict(v) for k, v in TRACK_RECORD.items()}, "source": TRACK_RECORD_SOURCE,
+            "counted": ("a report that is not the law's own form is wrong unless it stays accurate on rows from a range "
+                        "twice as wide"),
+            "note": ("development tables from one generator; the noise of your table is not known to this record. "
+                     "Read the valid range in measured_range.")}
+
+
 def route_reading(X: Mapping[str, Any], y: Any, *, route_name: str | None = None, noise: str = "absolute",
                   search_seconds: float | None = None, seed: int = 0) -> dict[str, Any]:
     """What the discovery route concludes on tabular rows. Never raises on bad data: the record carries the reason."""
@@ -191,6 +213,8 @@ def route_reading(X: Mapping[str, Any], y: Any, *, route_name: str | None = None
     record["seconds"] = round(time.perf_counter() - started, 2)
     record["evidence"] = (default_route.EVIDENCE if record["route"] == default_route.REFINED
                           else "preregistration/RESULT-MAIN-SEARCH-2026-11.md")
+    record["label"] = LABEL if record.get("reported") else None
+    record["track_record"] = _track_record()
     return record
 
 
@@ -219,6 +243,8 @@ def series_reading(X: Mapping[str, Any], y: Any, *, search_seconds: float | None
         record.update({"action": "not_run", "error": f"{type(exc).__name__}: {exc}"[:300]})
     record["seconds"] = round(time.perf_counter() - started, 2)
     record["evidence"] = "preregistration/RESULT-MARKET-PLANTED-2026-11.md"
+    record["label"] = LABEL if record.get("reported") else None
+    record["track_record"] = None  # not measured with the three kinds of report; see the evidence above
     return record
 
 
