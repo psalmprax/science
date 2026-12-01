@@ -64,3 +64,15 @@ def test_a_law_no_shorter_in_bits_than_a_rival_of_another_form_is_withheld() -> 
     assert a.margin(a.in_force, 10.0)(_row(law, None, [close])) is None
     assert a.margin(a.in_force, 10.0)(_row(law, None, [far])) is not None
     assert a.margin(a.in_force, 10.0)(_row(law, None, [])) is not None                    # no rival: nothing to beat
+
+
+def test_a_missed_law_is_learnable_when_it_is_shorter_in_bits_than_every_candidate() -> None:
+    a = _analysis()
+    from apedp_dyn.recursion import curriculum
+
+    problem = curriculum.Problem("learnability|test", "1.3*x0 + 0.7", 1, 1, 0.01)
+    found = {"problem_key": problem.key, "inputs": 1, "readings": [{"candidates": [_law("1.3*x0 + 0.7", "the law", 4, 0.01)]}]}
+    bloated = {"problem_key": problem.key, "inputs": 1, "readings": [{"candidates": [_law("x0 + 0.1*x0**2", "wrong", 30, 0.012)]}]}
+    tight = {"problem_key": problem.key, "inputs": 1, "readings": [{"candidates": [_law("x0", "wrong", 1, 1e-9)]}]}
+    out = a.learnability([found, bloated, tight], {problem.key: problem})
+    assert out == {"tables": 3, "found": 1, "missed_learnable": 1, "missed_not_preferred": 1}

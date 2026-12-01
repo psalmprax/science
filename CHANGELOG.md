@@ -252,6 +252,14 @@ inferred releases.
 
 ### Added
 
+- **Search recall: where the search fails, and research on what to build (2026-12-01, the owner's word).**
+  `docs/SEARCH_RECALL_LEDGER.md`. On round 1's tables the true law is among the search's candidates on 64 of 119
+  tables at noise 0 and 31 of 120 at 1 %. A new check (`scripts/analyse_wrong_reports.py --learnability`) splits the
+  misses by whether the table prefers the true law by description length. Every miss at noise 0 (55) and 56 of the 89
+  at 1 % are search failures on learnable laws; 33 at 1 % are not learnable from their table. The ledger sets out
+  recent research and five ideas, each with a prediction and a kill criterion, measured against the same CPU spent on
+  a longer search: unique-expression search by description length with e-graphs, a quality-diversity archive,
+  description-length selection, and denoising first. Test (`tests/test_analyse_wrong_reports.py`, 5).
 - **Wrong-report loop, round 1: one idea clears the bar on development tables, pooled (2026-12-01).** The record of
   240 fresh development tables read twice (`benchmarks/wrong_reports/round1.json`) was scored offline against kill
   criteria and predictions written before the data (`docs/WRONG_REPORTS_LEDGER.md`).

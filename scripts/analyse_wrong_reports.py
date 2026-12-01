@@ -163,6 +163,35 @@ def margin(base: Step, bits: float) -> Step:
     return step
 
 
+def learnability(rows: Sequence[dict[str, Any]], problems: dict[str, Any]) -> dict[str, int]:
+    """Where the search missed the law, could the table have told it apart? (the search-recall ledger's first check)
+
+    For each table whose candidates (both readings) never include the true form, compare the true law's description
+    length on the table's rows (its own constants, no fit) with the shortest candidate's. Shorter: the law was
+    learnable and the search missed it. Not shorter: the table does not prefer the truth over what was found, so no
+    search alone would report it (the "unlearnable phase" of Fajardo-Fontiveros et al., Nat. Commun. 2023). The truth
+    is used here, so this measures the method on a benchmark; it says nothing about a real table.
+    """
+    out = {"tables": 0, "found": 0, "missed_learnable": 0, "missed_not_preferred": 0}
+    for row in rows:
+        problem = problems.get(row.get("problem_key", ""))
+        if problem is None:
+            continue
+        out["tables"] += 1
+        candidates = [c for r in row["readings"] for c in r.get("candidates", []) if c.get("law") and c.get("table_error") is not None]
+        if any(c.get("counted") == wider_rows.THE_LAW for c in candidates):
+            out["found"] += 1
+            continue
+        data = problem.rows()
+        error = (float(np.sqrt(np.mean((_function(problem.text, _names(row))(data["X"]) - data["y"]) ** 2)))
+                 / max(float(np.sqrt(np.mean(data["y"] ** 2))), 1e-300))
+        truth = description_bits({"table_error": error, "size": int(sp.count_ops(problem.truth)) + len(problem.truth.atoms(sp.Float))},
+                                 curriculum.ROWS)
+        best = min((description_bits(c, curriculum.ROWS) for c in candidates), default=float("inf"))
+        out["missed_learnable" if truth < best else "missed_not_preferred"] += 1
+    return out
+
+
 def upper_bound(wrong: int, of: int) -> float:
     return 1.0 if of == 0 else float(stats.beta.ppf(REPORTED_WRONG_SHARE_BOUND_CONFIDENCE, wrong + 1, of - wrong)) if wrong < of else 1.0
 
@@ -202,9 +231,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("record", type=Path)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--learnability", action="store_true", help="split the search's misses by whether the table prefers the law")
     args = parser.parse_args(argv)
     record = json.loads(args.record.read_text(encoding="utf-8"))
     rows = [row for row in record["rows"] if not any("error" in r for r in row["readings"])]
+    if args.learnability:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import run_wrong_report_diagnosis as diagnosis
+
+        problems = {p.key: p for which in diagnosis.SETS for p in diagnosis.problems(which)}
+        for noise in sorted({row["noise"] for row in rows}):
+            print(json.dumps({"noise": noise, **learnability([r for r in rows if r["noise"] == noise], problems)}))
+        return 0
     results = [tally(rows, step) for step in ideas()]
     for noise in sorted({row["noise"] for row in rows}):         # the bar applies at each noise level the product meets
         part = [row for row in rows if row["noise"] == noise]
