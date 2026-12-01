@@ -85,8 +85,33 @@ plan requires.
 
 ## What the reviewer is asked to check
 
-1. Every number above against `results.json` (`audit.readings`, `audit.numbers.flow_same_day`, `forms`).
-2. Each verdict against the frozen rule in `apedp_dyn/market/law_audit.py`: fails if the widened interval lies wholly
-   outside the published set, survives if wholly inside, else not rejected.
-3. Each expectation's scoring above against the plans' wording.
-4. That nothing was run, read or changed between the push and the results that the plans do not allow.
+The reviewer must not have written either plan (AGENTS.md 1.6). Everything needed is in the public repository
+`github.com/psalmprax/science`: the plans and frozen code at commit `2fb2a97` (the run's commit), the raw outputs and
+this draft on branch `stage`, and the job log of GitHub Actions run 46549588581. Recompute; do not take this draft's
+word for any number.
+
+1. **Frozen files.** At `2fb2a97`, the SHA-256 of every file listed in `preregistration/DIGEST-LAW-AUDIT-FINANCE.json`
+   and `DIGEST-LAW-AUDIT-FINANCE-MORE.json` equals the digest there and the copy under `frozen` in each `results.json`.
+2. **Data.** The job log prints the development panel's SHA-256; it equals the one the plans preregistered
+   (`96b5ee0b…4fa4644e`). No step of the job reads `panel_holdout.csv.gz`.
+3. **Raw outputs.** The SHA-256 of each `results.json` equals the checksum the job printed (`6368e00bd30e6fcd…`,
+   `138bc78dbd3398a0…`), so the files on `stage` are the run's own.
+4. **Denominators.** The panel actually read (488 of 692 assets, 593,331 asset-days) matches `results.json` and
+   follows the plans' inclusion rules. The resampling and the interval widening are the ones the plans fix.
+5. **Every number** in the two tables above matches `results.json` (`audit.readings`, `audit.numbers.flow_same_day`,
+   `forms`), including the published set each is judged against, as the plans state it.
+6. **Controls first.** In batch 1 the plan issues verdicts only if `independent` fails and `volume` survives. In batch
+   2 it needs `still_heavy` to survive and the taker check to read at least 0.1. Check that these held before any
+   verdict was read.
+7. **Each verdict** follows the frozen rule in `apedp_dyn/market/law_audit.py`: fails if the widened interval lies
+   wholly outside the published set, survives if wholly inside, otherwise not rejected.
+8. **Each expectation's scoring** above matches the plans' own wording. Check in particular "held in sign only" for
+   `leverage`, and the four "missed" in batch 2.
+9. **Consequences.** "What follows" above is what the plans require: filings by 8 December 2026, no claim for "not
+   rejected", nothing sent to the promotion referee.
+10. **Nothing else ran.** `law-audit-finance-run-1` is the only `law-audit-finance-run-*` branch, with one run of the
+    audit workflow, and nothing the plans forbid was run, read or changed between the push and the results.
+
+The review goes in the section **Before the result** of `preregistration/REVIEW-LAW-AUDIT-FINANCE-2026-11.md` and
+`REVIEW-LAW-AUDIT-FINANCE-MORE-2026-11.md`. Each names the reviewer, says "Not an author of the plan: yes", and lists
+the checks done and the findings with what was done about each (`tests/test_cold_reviews_are_on_record.py`).

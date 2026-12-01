@@ -296,6 +296,20 @@ functions the search is never given (out of vocabulary): today tanh is one, and 
 arctan take its place. That replaces the earlier proposal of "at least 60 reports with no wrong one", which would be
 met only by an unrealistically clean run.
 
+**Second outside review (1 Dec 2026, afternoon).** Two facts were read from disk, and synthetic tuning is paused
+until the finance audits have their cold review.
+* Idea 10 removed one tanh wrong report and one in-vocabulary one. Of the 5 left, 3 are in-vocabulary and 2 are
+  tanh. In-vocabulary tables: 105 reports, 65 the law, 3 wrong (2.9 %, upper bound 7.2 %). Tanh tables: 6 reports, 2
+  wrong. At a true in-vocabulary rate of 2.9 %, a 300-report promotion run (at most 8 wrong) passes with probability
+  about 0.51; at 2 %, about 0.85. A promotion run is not worth its cost yet.
+* The "4 laws only on the second reading's list" are not a second run of the route. The diagnosis reads each table
+  twice on purpose, to see how much one search varies; the route runs one search. Recall as the route sees it is one
+  reading: 97 of 251 tables without tanh laws in round 2 (the 101 quoted earlier is either reading).
+* tanh can no longer be a blind out-of-vocabulary arm: its failures have been read. It stays a regression arm. A
+  blind arm needs functions never inspected in development (erf, arctan, sinh, kinks), with its own pass mark.
+* A promotion gate also needs a floor on true laws found, or a filter could pass by reporting less. An early stop in
+  a two-stage run may only kill, never promote, so that the fixed-sample bound stays valid.
+
 **Not done (the owner decides):**
 * Calling what passes on noisy tables a "validated predictive equation" rather than a law, unless the evidence
   rules approximations out (noise-free rows, several regimes, follow-up measurements). Changing that label in what

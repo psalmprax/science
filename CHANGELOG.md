@@ -252,6 +252,13 @@ inferred releases.
 
 ### Added
 
+- **Second outside review of round 2; the finance cold-review checklist made self-contained (2026-12-01).**
+  Idea 10's 5 remaining wrong reports split 3 in-vocabulary and 2 tanh. On in-vocabulary tables it reports 105 with 3
+  wrong (2.9 %, upper bound 7.2 %). A 300-report promotion run would pass with probability about 0.51, so none is
+  planned yet. tanh becomes a regression arm, no longer a blind out-of-vocabulary one. The finance draft's reviewer
+  checklist grows from 4 to 10 points that a reviewer with no context can check from the public repository: digests,
+  data hash, raw-output checksums, denominators, controls, verdicts, expectations, consequences, and nothing else run.
+  Synthetic tuning is paused until that review is on record.
 - **The owner's outside review of round 2 acted on (2026-12-01).** Every summary now gives all three kinds of
   report: round 2 with S5's rivals is 65 the law, 41 accurate but not the law and 5 wrong, of 111. Idea 10's rivals are
   confirmed tanh-free. A read-only breakdown of laws found but not reported (`scripts/analyse_wrong_reports.py
