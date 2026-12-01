@@ -107,7 +107,54 @@ sin, cos and square (`apedp_dyn/proposers/pysr_proposer.py`). The S5 prediction 
 functions (the arm "in force's functions"). S5 with tanh is reported beside it and is not scored against the
 prediction. The run: `scripts/run_search_recall.py` on branch `search-recall-run-1`.
 
-The 33 tables at 1 % where the table does not prefer the law are not counted against any idea. The right answer
+The 33 tables at 1 % where the table does not prefer the law are not counted against any idea.
+
+## Results
+
+### S5, run 1 (1 December 2026): killed alone, but it finds different laws
+
+GitHub run 46574405605 (branch `search-recall-run-1`, commit 0edf9b1, run by Claude Opus 5.5); record
+`benchmarks/search_recall/s5_run1.json`, 360 tables, all 14,400 candidates scored by the owner's counting after the
+route's refit. Main arm, the search in force's functions (no tanh):
+
+| tables | count | search in force, reading 0 | either reading | S5 | S5 or reading 0 | learnable misses | found by S5 |
+|---|---|---|---|---|---|---|---|
+| curriculum, noise 0 | 119 | 62 | 64 | 51 | **82** | 55 | 20 |
+| curriculum, 1 % | 120 | 30 | 31 | 18 | **38** | 56 | 6 |
+| traps, noise 0 | 60 | 33 | 35 | 40 | **51** | 25 | 17 |
+| traps, 1 % | 60 | 29 | 31 | 24 | **37** | 29 | 7 |
+
+S5 took 18 to 31 s per table (median by set; at most 41 s); one reading of the search in force takes about 227 s.
+
+**Scored against the prediction written before the run:**
+* The law among its candidates on 30 to 55 of 120 at 1 %: **failed** (18).
+* 15 to 35 of the 56 learnable misses: **failed** (6).
+* 50 to 85 of 119 at noise 0: held at the bottom edge (51), still below the search in force (62).
+* At least as many trap tables as the search in force: held overall (64 against 62), though not at 1 % (24 against 29).
+* **Kill criterion: met.** Fewer than 10 of the 56 learnable misses, so S5 as a search on its own is killed.
+
+S5's own shortest description, counted, shows why it must never report alone (it has no withholding step): at 1 %,
+13 the law, 59 accurate beyond and 48 wrong of 120. The arm with tanh, not scored: 57 and 17 on the curriculum at
+noise 0 and 1 %, 38 and 26 on the traps; tanh did not help at 1 %.
+
+**What was not predicted.** S5 finds laws the search in force does not. One reading of the search in force plus S5
+has the law among its candidates more often than two readings of the search in force, everywhere: +18 tables at noise
+0, +7 at 1 %, +16 and +6 on the traps. It does so at less CPU (about 250 s against 450). Because this was not
+predicted, it is a hypothesis, tested next as S7 on tables S5 has never seen.
+
+Why S5 alone falls short at 1 % is not yet diagnosed. Two candidates: laws nested deeper than it builds (a square
+root of a sum, a ratio of two sums), and lookalikes whose description is about as short as the truth once the rows
+are noisy.
+
+### S7 (planned 1 December 2026, before its data)
+
+| # | idea | prediction | kill criterion |
+|---|---|---|---|
+| S7 | **S5 beside the search in force**: the candidates of one reading of the search in force and of S5 together | on round 2's 300 fresh tables at 1 % noise (seed 20261202, never seen by S5): the law among the candidates of reading 0 or S5 on 10 to 30 more tables than among reading 0 or reading 1 | killed if the gain is under 5 tables |
+
+Run by Claude Opus 5.5, branch `search-recall-run-2`, with only the search in force's functions. S7 measures only
+whether the true form is on the list. Whether the route then reports more laws without more wrong reports is the next
+step: the replay bench with S5's candidates added, which is idea 10 of the wrong-reports ledger. The right answer
 there is to report nothing, which the wrong-report ledger's identifiability step does.
 
 **Order.** S0 and S4 first: both are settings of the stage in force, and one development run on the 120 tables at 1 %

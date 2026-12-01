@@ -34,22 +34,26 @@ from apedp_dyn.discovery_l2 import wider_rows  # noqa: E402
 from apedp_dyn.recursion import curriculum, value_once_search  # noqa: E402
 
 TAG = "SEARCH-RECALL-S5-2026-12"
-SETS = ("drawn", "traps")
+SETS = ("drawn", "traps", "drawn2")
+#: Run 1 (S5 itself) read round 1's tables and the traps; run 2 (S7) reads round 2's 300 fresh tables, never seen by S5.
+DEFAULT_SETS = ("drawn", "traps")
 #: The main arm uses only the search in force's functions (it has no tanh); the second is reported beside it.
 ARMS = {"in force's functions": value_once_search.IN_FORCE_FUNCTIONS, "with tanh": value_once_search.FUNCTIONS}
 RECORDS = {"drawn": ROOT / "benchmarks" / "wrong_reports" / "round1.json",
-           "traps": ROOT / "benchmarks" / "wrong_reports" / "traps1.json"}
+           "traps": ROOT / "benchmarks" / "wrong_reports" / "traps1.json",
+           "drawn2": ROOT / "benchmarks" / "wrong_reports" / "round2.json"}
 
 
-def tables() -> list[tuple[str, curriculum.Problem]]:
-    return [(which, problem) for which in SETS for problem in diagnosis.problems(which)]
+def tables(sets: Sequence[str] = DEFAULT_SETS) -> list[tuple[str, curriculum.Problem]]:
+    return [(which, problem) for which in sets for problem in diagnosis.problems(which)]
 
 
-def read(which: str, problem: curriculum.Problem) -> dict[str, Any]:
+def read(which: str, problem: curriculum.Problem, arms: Sequence[str] = tuple(ARMS)) -> dict[str, Any]:
     rows = problem.rows()
     out: dict[str, Any] = {"set": which, "problem_key": problem.key, "noise": problem.noise, "inputs": problem.inputs,
                            "arms": {}}
-    for arm, functions in ARMS.items():
+    for arm in arms:
+        functions = ARMS[arm]
         found = value_once_search.search(rows["X"], rows["y"], problem.names, functions)
         candidates = []
         for candidate in found["candidates"]:
@@ -73,8 +77,9 @@ def _found(row: dict[str, Any], readings: Sequence[int]) -> bool:
 
 def summarise(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
     out: dict[str, Any] = {}
-    problems = {p.key: p for _, p in tables()}
-    for which in SETS:
+    present = [which for which in SETS if any(r["set"] == which for r in rows)]
+    problems = {p.key: p for _, p in tables(present)}
+    for which in present:
         before = _in_force(which)
         for noise in sorted({r["noise"] for r in rows if r["set"] == which}):
             mine = [r for r in rows if r["set"] == which and r["noise"] == noise and r["problem_key"] in before]
@@ -92,6 +97,8 @@ def summarise(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
             }
             for arm in ARMS:
                 got = [r for r in mine if arm in r["arms"]]
+                if not got:
+                    continue
                 entry[arm] = {
                     "law among S5's candidates": sum(r["arms"][arm]["found"] for r in got),
                     "S5 or reading 0": sum(r["arms"][arm]["found"] or _found(before[r["problem_key"]], [0]) for r in got),
@@ -111,13 +118,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--shard", type=int, default=0)
     parser.add_argument("--shards", type=int, default=1)
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--sets", default=",".join(DEFAULT_SETS), help="comma-separated, from " + ", ".join(SETS))
+    parser.add_argument("--arms", default="all", help="'all', or 'main' for the search in force's functions only")
     args = parser.parse_args(argv)
+    sets = tuple(s for s in args.sets.split(",") if s)
+    unknown = sorted(set(sets) - set(SETS))
+    if unknown:
+        parser.error(f"no such set: {unknown}")
+    arms = tuple(ARMS) if args.arms == "all" else ("in force's functions",)
     args.out.mkdir(parents=True, exist_ok=True)
     if args.command == "run":
-        mine = tables()[args.shard::args.shards][: args.limit]
+        mine = tables(sets)[args.shard::args.shards][: args.limit]
         with (args.out / f"rows_{args.shard}.jsonl").open("w", encoding="utf-8") as handle:
             for k, (which, problem) in enumerate(mine, 1):
-                row = read(which, problem)
+                row = read(which, problem, arms)
                 handle.write(json.dumps(row, default=str) + "\n")
                 handle.flush()
                 print(f"{k} of {len(mine)}: {which} {problem.noise} " + " | ".join(

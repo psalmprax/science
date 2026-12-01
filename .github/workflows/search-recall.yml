@@ -2,6 +2,7 @@
 # The value-once search (apedp_dyn/recursion/value_once_search.py) on round 1's 240 curriculum tables and the 120 trap
 # tables; every candidate refitted by the route and counted by the owner's counting, as round 1's candidates were.
 #   push to search-recall-run-* -> one table end to end, then sixteen shards, then one record printed to the log.
+#   push to search-recall-run-2 -> idea S7: round 2's 300 fresh tables (all at 1 % noise), the fair arm only.
 # Branch pushes start it because workflow_dispatch only reaches the default branch.
 name: Search recall S5 (development)
 
@@ -11,6 +12,10 @@ on:
 
 permissions:
   contents: read
+
+env:
+  SETS: ${{ github.ref_name == 'search-recall-run-2' && 'drawn2' || 'drawn,traps' }}
+  ARMS: ${{ github.ref_name == 'search-recall-run-2' && 'main' || 'all' }}
 
 jobs:
   smoke:
@@ -32,7 +37,7 @@ jobs:
       - name: One table, end to end
         timeout-minutes: 60
         run: |
-          python scripts/run_search_recall.py run --out trial --shard 0 --shards 360 --limit 1
+          python scripts/run_search_recall.py run --sets "$SETS" --arms "$ARMS" --out trial --shard 0 --shards 300 --limit 1
           echo "=====BEGIN search recall trial====="
           cat trial/rows_0.jsonl
           echo "=====END search recall trial====="
@@ -59,7 +64,7 @@ jobs:
         timeout-minutes: 300
         env:
           SHARD: ${{ matrix.shard }}
-        run: python scripts/run_search_recall.py run --out out --shard "$SHARD" --shards 16
+        run: python scripts/run_search_recall.py run --sets "$SETS" --arms "$ARMS" --out out --shard "$SHARD" --shards 16
       - name: Print this shard's rows
         if: always()
         env:

@@ -30,7 +30,7 @@ def test_the_summary_compares_s5_with_the_search_in_force(monkeypatch: pytest.Mo
     before = {problem.key: {"problem_key": problem.key, "inputs": 1,
                             "readings": [{"seconds": 200.0, "candidates": [dict(law, counted="wrong", size=30, table_error=0.012)]},
                                          {"seconds": 210.0, "candidates": []}]}}
-    monkeypatch.setattr(r, "tables", lambda: [("drawn", problem)])
+    monkeypatch.setattr(r, "tables", lambda sets=("drawn",): [("drawn", problem)])
     monkeypatch.setattr(r, "_in_force", lambda which: before if which == "drawn" else {})
     arms = {"in force's functions": {"seconds": 20.0, "found": True, "shortest": "the law", "candidates": [law]},
             "with tanh": {"seconds": 25.0, "found": False, "shortest": "wrong", "candidates": []}}
@@ -51,3 +51,9 @@ def test_the_main_arm_has_only_the_functions_of_the_search_in_force() -> None:
     fair = set(r.ARMS["in force's functions"])
     assert "tanh" not in fair and "tanh" not in pysr_proposer.UNARY
     assert {"sqrt", "exp", "log", "sin"} <= fair and {"sqrt", "exp", "log", "sin"} <= set(pysr_proposer.UNARY)
+
+
+def test_round_two_tables_are_a_set_of_their_own_and_compared_with_round_two() -> None:
+    r = _runner()
+    assert "drawn2" in r.SETS and "drawn2" not in r.DEFAULT_SETS
+    assert r.RECORDS["drawn2"].name == "round2.json" and r.RECORDS["drawn2"].exists()

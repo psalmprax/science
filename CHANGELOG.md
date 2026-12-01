@@ -252,6 +252,14 @@ inferred releases.
 
 ### Added
 
+- **Search recall: S5 killed alone, S7 planned (2026-12-01, development).** The value-once search on 360
+  development tables (`benchmarks/search_recall/s5_run1.json`, GitHub run 46574405605). With the search in force's
+  functions it had the law among its candidates on 18 of 120 tables at 1 % noise (prediction 30 to 55; search in
+  force 30), and on 6 of the 56 learnable misses (kill criterion: under 10). So S5 alone is killed. Unpredicted: one
+  reading of the search in force plus S5 has the law on the list more often than two readings everywhere (+18 tables
+  at noise 0, +7 at 1 %, +16 and +6 on the traps) at about half the CPU. That is planned as S7 on round 2's 300 fresh
+  tables, with its prediction and kill criterion before the run. `scripts/run_search_recall.py` gains `--sets`
+  and `--arms`; round 2's record is saved as `benchmarks/wrong_reports/round2.json`.
 - **Wrong-report loop: idea 7 set aside, the four wrong trap reports read, round 3 proposed (2026-12-01).**
   The replay of round 1 (`benchmarks/wrong_reports/replay1.json`) gives the same verdict on 237 of 239 tables, but
   the same text on only 205, so the bench's earlier claim of reproducing every report is corrected in the ledger.
