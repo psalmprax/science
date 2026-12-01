@@ -252,6 +252,13 @@ inferred releases.
 
 ### Added
 
+- **Search recall ledger: ideas S5 and S6 from the owner's non-neural program search project (2026-12-01).** That
+  project measured that a plain bottom-up search keeping each value once beats a learned search per CPU second
+  (its study 25), and that a small value scorer with relations made from the vocabulary pays inside it (studies 26
+  and 27). S5 carries that search over to formulas: one-constant pieces with the inner constant fitted per table,
+  combined bottom-up, each value vector kept once. S6 orders it by such a scorer. Both have predictions and kill
+  criteria written before any data. Every missed curriculum law is built from such pieces with inner constants from
+  the curriculum's eight values, so S5 fits constants freely and is also measured on the trap tables.
 - **Search recall: where the search fails, and research on what to build (2026-12-01, the owner's word).**
   `docs/SEARCH_RECALL_LEDGER.md`. On round 1's tables the true law is among the search's candidates on 64 of 119
   tables at noise 0 and 31 of 120 at 1 %. A new check (`scripts/analyse_wrong_reports.py --learnability`) splits the

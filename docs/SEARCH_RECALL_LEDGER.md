@@ -62,11 +62,42 @@ same tables is not an invention.
 | S3 | **description length instead of error plus parsimony, when choosing** | rank everything the searches return (PySR's hall of fame included) by description length with the noise floor | changes which law is handed in more than whether it is found: 3 to 8 more found | fewer than 3 |
 | S4 | **denoise first** | search on smoothed targets (a Gaussian process, as PySR's `denoise`), then refit on the raw rows | 0 to 8 more at 1 %; at 1 % the rows are already smooth | fewer than 3 |
 
+### From the owner's other project: non-neural program search (added 1 December 2026, before any data)
+
+The owner's repository `psalmprax/non-neural-program-search` measured, on program synthesis, what this ledger is
+about to try on formulas:
+
+* **A plain search that keeps each value once beats a learned search per CPU second** (its study 25: 44 % of fresh
+  5-line tasks within 0.31 s, against 10 %). "Keeps each value once" means two partial programs that compute the
+  same outputs on the examples count as one. That is a stronger test than an e-graph's equality of form, and a
+  cheaper one.
+* **A small learned scorer inside that search pays where the plain search does not finish** (studies 26 and 27:
+  +13.8 and +10.7 points on 6-line tasks within 1 s). Its relations are made from the vocabulary itself: the target
+  passed through each one-argument function, compared with a value by a fixed set of generic comparisons. For a
+  formula that would be y, log y, 1/y, y² and so on, each compared with a partial formula's values on the rows.
+* **About half of the 5-line programs that fit three examples are wrong, for every search** (study 25). This is the
+  wrong-report problem in another field; there too the remedy was to check on fresh inputs.
+* Its quantum-inspired sequence models (Kraus and HQMM operators, a DMRG-trained matrix product state) lost to a
+  4-gram at predicting programs and did not help its loop (study 14). Nothing here builds on them.
+* Its study 28, in progress on 1 December, makes the C search (`xe.c`) take any vocabulary at compile time. A
+  real-valued vocabulary would make it the engine for S5.
+
+**What the missed laws look like.** Every one of the 56 learnable misses at 1 % is a sum, product or quotient of a
+few one-constant pieces: `x/(x+c)`, `sqrt(x+c)`, `sin(c·x)`, `exp(-c·x)`, `log(c·x+1)`, `tanh(c·x)`, `1/x` and
+powers. Every inner constant comes from the curriculum's eight values (0.3 to 3.7). A search given those eight values
+would be fitting the development generator. So S5 fits each inner constant freely, and it is measured on the trap
+tables (another generator) and the three open real tables as well, before anything is planned.
+
+| # | idea | what it changes | prediction, before its data (1 Dec 2026) | kill criterion |
+|---|---|---|---|---|
+| S5 | **value-once bottom-up search with one-constant pieces** (the non-neural project's search, with a real-valued vocabulary) | leaves are the inputs and one-constant pieces whose inner constant is fitted to the table (a one-dimensional search, not the curriculum's grid). Combine bottom-up with + − × ÷, keeping each value vector once (hashed after removing its scale and offset). Fit the outer constants by least squares and rank by description length | at equal CPU, 20 to 40 of the 56 learnable misses at 1 % and 25 to 45 of the 55 at noise 0; on the trap tables, no fewer laws than the search in force | fewer than S0 at equal CPU on the 56, or fewer laws than the search in force on the trap tables |
+| S6 | **S5 ordered by a value scorer** (the non-neural project's study 27 relations) | partial formulas whose values relate to y, log y, 1/y, … are expanded first | measured only after S5: 3 to 10 more within the same CPU | fewer than 3 more, or any loss on the trap tables |
+
 The 33 tables at 1 % where the table does not prefer the law are not counted against any idea. The right answer
 there is to report nothing, which the wrong-report ledger's identifiability step does.
 
 **Order.** S0 and S4 first: both are settings of the stage in force, and one development run on the 120 tables at 1 %
-gives the yardstick. S1 and S2 are builds and come next. Each is measured on the same tables at the same CPU, then on
+gives the yardstick. S5 is the first build, because it has measured evidence behind it in the owner's other project; S1 and S2 follow. Each is measured on the same tables at the same CPU, then on
 fresh tables, then on the trap tables, and only then planned for a blind test.
 
 ## Sources
