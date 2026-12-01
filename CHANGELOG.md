@@ -262,6 +262,8 @@ inferred releases.
   - **At 1 % noise alone nothing meets the bar yet:** too few reports for the bound, and 87 % of laws kept.
   - **Round 2 tests the chosen setting** on a fresh draw of 300 tables, all at 1 % noise, with a kill criterion and
     prediction fixed first. The analysis now scores each idea at each noise level.
+  - **Trap tables** (`benchmarks/wrong_reports/traps1.json`): the route in force reported 20 wrong of 81, and
+    identifiability 4 of 61, keeping 49 of 52 laws. It carries over to laws built to fool it, but not to the bar.
 
   Development: nothing in force changes.
 - **The headline says what the system does at each noise level (2026-12-01, the owner's word, after an outside

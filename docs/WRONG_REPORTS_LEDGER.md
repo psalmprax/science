@@ -101,6 +101,24 @@ a blind test. Its laws turn just beyond the table: saturation, a late peak, an o
 log singularity below the table. On most of them, the lowest polynomial that fits the table fails on the range twice
 as wide. An idea that passes development faces these tables before any plan is written. A baseline is queued behind round 1: the same diagnosis on 120 trap tables (branch `wrong-report-traps-1`, GitHub run 46533925289, Claude Opus 5.5), so every idea is measured on them too. Prediction before its data: the route in force reports a law on fewer trap tables than on drawn ones, and a larger share of what it reports is wrong (above 25 %).
 
+### Red-team baseline (1 Dec 2026)
+
+120 trap tables (GitHub run 46533925289, Claude Opus 5.5; record `benchmarks/wrong_reports/traps1.json`), read twice
+like round 1.
+
+* **Route in force:** 81 reports (on 68 % of tables), 52 the law and 20 wrong (24.7 %). Even at noise 0, 3 of its 38
+  reports were wrong. At 1 % noise it was 17 of 43 (40 %).
+* **Identifiability at slack 0.5:** 61 reports, 49 the law and 4 wrong (6.6 %, upper bound 14.4 %). It kept 49 of 52
+  true laws and removed 16 of the 20 wrong reports. At 1 % noise it was 2 wrong of 24, keeping 21 of 24 laws.
+* **Identifiability at slack 0.1 on top of stability beyond, without the switch:** 47 reports with 1 wrong, but only
+  41 of 52 laws kept. At 1 % noise there were no wrong reports among 16, and 16 of 24 laws were kept.
+* **Predictions scored.**
+  * "Reports on fewer trap tables than drawn ones": wrong; it reported on more (68 % against 58 %).
+  * "Wrong share above 25 %": wrong by a hair (24.7 %).
+  * "Identifiability at slack 0.5 removes most wrong reports on traps too": held (16 of 20).
+* **What this says.** Identifiability carries over to laws built to fool it, but not to the 5 % bar: 4 wrong reports
+  out of 61 remain. Those four are where round 3 should look.
+
 ### Round 2 (planned 1 Dec 2026, before its data)
 
 * **Identifiability at slack 0.5 on fresh tables at 1 % noise.** A new draw from the curriculum (seed 20261202), 300
