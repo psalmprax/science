@@ -1,0 +1,1156 @@
+{
+ "audit": {
+  "asset_days": 593331,
+  "assets": 488,
+  "numbers": {
+   "asymmetry": {
+    "estimate": -0.01168717931520169,
+    "percentile": [
+     -0.10222390212499788,
+     0.07145424836201394
+    ],
+    "yearly": [
+     -0.05657596371882084,
+     0.07457706037560141,
+     -0.12621045836023242,
+     -0.04424778761061948,
+     0.05354683195592291
+    ]
+   },
+   "blocks": 20,
+   "cascade": {
+    "estimate": 0.10473882270128229,
+    "percentile": [
+     0.055330152814280976,
+     0.16099174870635222
+    ],
+    "yearly": [
+     0.0665513569200743,
+     0.16218265434535015,
+     0.13019668426287298,
+     0.0895515172359586,
+     0.07071269325129231
+    ]
+   },
+   "cells": {
+    "coarse_to_fine": 586818.0,
+    "day_for_month": 562631.0,
+    "day_for_week": 593331.0,
+    "filtered": 583571.0,
+    "fine_to_coarse": 586818.0,
+    "flow_next": 592829.0,
+    "flow_same": 593329.0,
+    "losses": 29819.0,
+    "momentum_1": 586818.0,
+    "momentum_2": 583318.0,
+    "momentum_3": 579818.0,
+    "momentum_4": 576318.0,
+    "month": 548331.0,
+    "return_next": 592830.0,
+    "unfiltered": 583571.0,
+    "week": 590325.0
+   },
+   "coarse_to_fine": {
+    "estimate": 0.24625721105465218,
+    "percentile": [
+     0.1653149877639312,
+     0.35142655338320045
+    ],
+    "yearly": [
+     0.3894707295179077,
+     0.27672654751914155,
+     0.336364490766296,
+     0.18221099219177092,
+     0.11300309768873638
+    ]
+   },
+   "conditional": {
+    "estimate": 0.00929872988004394,
+    "percentile": [
+     0.00278730698363526,
+     0.01918139877489735
+    ],
+    "yearly": [
+     0.029919556031057885,
+     0.01013358646010426,
+     0.013215088228593977,
+     -0.00015945678563803606,
+     0.0028924390654187157
+    ]
+   },
+   "fine_to_coarse": {
+    "estimate": 0.14151838835336988,
+    "percentile": [
+     0.06429098829863888,
+     0.23629413416150558
+    ],
+    "yearly": [
+     0.3229193725978334,
+     0.1145438931737914,
+     0.206167806503423,
+     0.09265947495581232,
+     0.04229040443744408
+    ]
+   },
+   "flow": {
+    "estimate": -0.01483954565768406,
+    "percentile": [
+     -0.030916534978219345,
+     -0.001503248537401618
+    ],
+    "yearly": [
+     -0.025495147638263348,
+     -0.021753703069521537,
+     -0.03807273497068678,
+     0.0008705765723679187,
+     0.0025675068668070383
+    ]
+   },
+   "flow_partial": {
+    "estimate": 0.002226706209778209,
+    "percentile": [
+     -0.009085853819304076,
+     0.013416957720257206
+    ],
+    "yearly": [
+     0.01475156435425429,
+     0.00840023174678585,
+     -0.015333541603192346,
+     0.0025835326404203265,
+     0.008044458822095871
+    ]
+   },
+   "flow_same_day": {
+    "estimate": 0.3407343177140366,
+    "percentile": [
+     0.30978141424223915,
+     0.37029485563957404
+    ],
+    "yearly": [
+     0.41063326371341763,
+     0.33843694233916105,
+     0.3431589328785524,
+     0.362282542605287,
+     0.277605752679643
+    ]
+   },
+   "gaussianity": {
+    "estimate": 0.004593517187873583,
+    "percentile": [
+     -0.003761386578452411,
+     0.012583249815319783
+    ],
+    "yearly": [
+     0.00727544938674278,
+     -0.0052227601788487135,
+     0.005023183450972628,
+     0.0049091929781424,
+     0.010703080883917311
+    ]
+   },
+   "gaussianity_month": {
+    "estimate": 0.01541154133740713,
+    "percentile": [
+     -0.005296537212932639,
+     0.035827289865864705
+    ],
+    "yearly": [
+     0.012994582398397861,
+     0.022723389996063333,
+     0.012669568976055146,
+     0.0012399796280593844,
+     0.030859332888755656
+    ]
+   },
+   "momentum": {
+    "estimate": -0.04954843726028882,
+    "percentile": [
+     -0.06921765610101357,
+     -0.02955514588130579
+    ],
+    "yearly": [
+     -0.08504922637725752,
+     -0.05885673694621891,
+     -0.0651880769581678,
+     -0.050667110424093956,
+     -0.006114723715083875
+    ]
+   },
+   "momentum_1": {
+    "estimate": -0.04661796753844445,
+    "percentile": [
+     -0.06733739642119847,
+     -0.02507573234897115
+    ],
+    "yearly": [
+     -0.08522229800571254,
+     -0.04880829906557445,
+     -0.06955710112257535,
+     -0.03872528201944851,
+     -0.009003963565574712
+    ]
+   },
+   "momentum_2": {
+    "estimate": -0.04996650658626593,
+    "percentile": [
+     -0.0724301526898892,
+     -0.027163036124033937
+    ],
+    "yearly": [
+     -0.0867212954110857,
+     -0.06588486348747756,
+     -0.06925967651393065,
+     -0.04788062385094246,
+     0.00011065720444235742
+    ]
+   },
+   "momentum_3": {
+    "estimate": -0.05428475945017593,
+    "percentile": [
+     -0.07471641121504077,
+     -0.03244120846398256
+    ],
+    "yearly": [
+     -0.0884555513644934,
+     -0.06755332273733158,
+     -0.06379931296863424,
+     -0.061495330675473775,
+     -0.0080177760716852
+    ]
+   },
+   "momentum_4": {
+    "estimate": -0.04732451546626896,
+    "percentile": [
+     -0.06647961732972514,
+     -0.028521403642621217
+    ],
+    "yearly": [
+     -0.07979776072773842,
+     -0.05318046249449205,
+     -0.05813621722753099,
+     -0.054567205150511076,
+     -0.007547812427517944
+    ]
+   },
+   "normal_reference": 0.010358065542438994,
+   "return_next_day": {
+    "estimate": -0.049688036070578916,
+    "percentile": [
+     -0.085770270811289,
+     -0.01784233785934732
+    ],
+    "yearly": [
+     -0.0946956648312883,
+     -0.08754328482875662,
+     -0.06907787580551983,
+     -0.004243733825619645,
+     -0.018585458953119114
+    ]
+   },
+   "share_day": {
+    "estimate": 0.05649712960476259,
+    "percentile": [
+     0.04483052885313405,
+     0.06974342086458857
+    ],
+    "yearly": [
+     0.07996611276767232,
+     0.06086378052511978,
+     0.06274215725661898,
+     0.0388354927985688,
+     0.05064912821842582
+    ]
+   },
+   "share_filtered": {
+    "estimate": 0.04663528516667209,
+    "percentile": [
+     0.0390415563490978,
+     0.054004446603918545
+    ],
+    "yearly": [
+     0.049193376495412534,
+     0.05160930155944223,
+     0.051541501878625204,
+     0.03682586469290682,
+     0.04632585452469745
+    ]
+   },
+   "share_month": {
+    "estimate": 0.042204434912488986,
+    "percentile": [
+     0.023744421679192242,
+     0.06373176598166455
+    ],
+    "yearly": [
+     0.0723228306065839,
+     0.03896889768000154,
+     0.04843192291699491,
+     0.038157033611748034,
+     0.020776048715050288
+    ]
+   },
+   "share_week": {
+    "estimate": 0.051903612416889004,
+    "percentile": [
+     0.03738672252413384,
+     0.06931785364401391
+    ],
+    "yearly": [
+     0.07269066338092954,
+     0.0660865407039685,
+     0.057718973805646355,
+     0.0339262998204264,
+     0.03994604733450851
+    ]
+   },
+   "slopes": {
+    "day_for_month": 0.3104443631337155,
+    "day_for_week": 0.33227034892721136,
+    "filtered": 0.3021722346263798,
+    "month": 0.2788671691484364,
+    "unfiltered": 0.3539367819203656,
+    "week": 0.34105362162393255
+   },
+   "still_heavy": {
+    "estimate": 0.036277219624233095,
+    "percentile": [
+     0.0286834908066588,
+     0.04364638106147955
+    ],
+    "yearly": [
+     0.03883531095297354,
+     0.041251236017003236,
+     0.04118343633618621,
+     0.026467799150467826,
+     0.035967788982258456
+    ]
+   },
+   "years": 5
+  },
+  "readings": {
+   "asymmetry": {
+    "claim": "asymmetry",
+    "estimate": -0.01168717931520169,
+    "high": 0.08808253389745707,
+    "low": -0.12033124668695712,
+    "published": [
+     0.0,
+     Infinity
+    ],
+    "stretch": 1.2,
+    "verdict": "not_rejected"
+   },
+   "cascade": {
+    "claim": "cascade",
+    "estimate": 0.10473882270128229,
+    "high": 0.1778676265078732,
+    "low": 0.040507551848180584,
+    "published": [
+     0.0,
+     Infinity
+    ],
+    "stretch": 1.3,
+    "verdict": "survives"
+   },
+   "conditional": {
+    "claim": "conditional",
+    "estimate": 0.00929872988004394,
+    "high": 0.02708753389078008,
+    "low": -0.002421831333491683,
+    "published": [
+     0.0,
+     Infinity
+    ],
+    "stretch": 1.8,
+    "verdict": "not_rejected"
+   },
+   "flow": {
+    "claim": "flow",
+    "estimate": -0.01483954565768406,
+    "high": 0.002497640598683114,
+    "low": -0.035739631774379936,
+    "published": [
+     0.0,
+     Infinity
+    ],
+    "stretch": 1.3,
+    "verdict": "not_rejected"
+   },
+   "gaussianity": {
+    "claim": "gaussianity",
+    "estimate": 0.004593517187873583,
+    "high": 0.016578116129042884,
+    "low": -0.00793883846161541,
+    "published": [
+     0.0,
+     Infinity
+    ],
+    "stretch": 1.5,
+    "verdict": "not_rejected"
+   },
+   "momentum": {
+    "claim": "momentum",
+    "estimate": -0.04954843726028882,
+    "high": -0.019558500191814276,
+    "low": -0.07905226552137595,
+    "published": [
+     0.0,
+     Infinity
+    ],
+    "stretch": 1.5,
+    "verdict": "fails"
+   },
+   "still_heavy": {
+    "claim": "still_heavy",
+    "estimate": 0.036277219624233095,
+    "high": 0.04806787792382742,
+    "low": 0.024127253516114222,
+    "published": [
+     0.0,
+     Infinity
+    ],
+    "stretch": 1.6,
+    "verdict": "survives"
+   }
+  },
+  "settings": {
+   "block_days": 90,
+   "filter_floor": 0.05,
+   "filter_halflife": 20.0,
+   "filter_min": 20,
+   "level": 0.01,
+   "min_cross": 20,
+   "min_days": 250,
+   "min_group": 20,
+   "momentum_weeks": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "month": 28,
+   "reference_draws": 3,
+   "reference_seed": 20261121,
+   "resamples": 4000,
+   "seed": 20261120,
+   "skip_first": 5,
+   "slope_window": 0.2,
+   "stretch": {
+    "asymmetry": 1.2,
+    "cascade": 1.3,
+    "conditional": 1.8,
+    "flow": 1.3,
+    "gaussianity": 1.5,
+    "momentum": 1.5,
+    "still_heavy": 1.6
+   },
+   "tail_multiple": 4.0,
+   "tail_quantile": 0.95,
+   "week": 7,
+   "year_days": 365
+  }
+ },
+ "frozen": {
+  "apedp_dyn/market/law_audit.py": "082e3f2959e4f3196932ea0a4862387dfd7081af086b242668db809a7250327b",
+  "apedp_dyn/market/law_audit_more.py": "46318bde807c5c724eff4b1feccc5968e4f381a0824755916b1ad1d4c1410255",
+  "apedp_dyn/market/law_audit_more_worlds.py": "1b8bb8fbc7ab898abdf526efc48df835dea0374d438c2156e37235eb791a2e3a",
+  "apedp_dyn/market/law_audit_worlds.py": "bebeb1574b31551755eb57701ffe910f6534e3b01c91e2df8c3660472b9eff8a",
+  "preregistration/POWER-LAW-AUDIT-FINANCE-MORE-2026-11/calibration.json": "47416ff0e8e13659b670c2bb095c96b7a39ad5ec5d5c351918b8061940efdbe3",
+  "preregistration/POWER-LAW-AUDIT-FINANCE-MORE-2026-11/summary.json": "dd3d8ef635bc1428b163c53c0db86159bf20fda0c8bc0d9610467d8b90a6c23c",
+  "preregistration/PREREG-LAW-AUDIT-FINANCE-MORE-2026-11.md": "5ddad30fd874f0f0aea6e395f1d8475dbad868bf5631ec6e9b7d753004feb55b",
+  "scripts/run_law_audit_finance.py": "b80450bcd531eb8e7b180bfb36a5682867dbf3d0f58ea1201853574b9b862837",
+  "scripts/run_law_audit_finance_more.py": "d97c053a6cf4a19f8a4b75d41092e7961ca8ea1937b9ed5050ca6fcaf8a8ef0f"
+ },
+ "panel": {
+  "assets_in_file": 692,
+  "commit": "a598b83",
+  "days": 1826,
+  "file": "panel_development.csv.gz",
+  "period": [
+   "2021-01-01",
+   "2025-12-31"
+  ],
+  "sha256": "96b5ee0b88c4dd5c004565f2582c8683b440513ad5dc9f8d511a0fb49fa4644e"
+ },
+ "preregistration": "PREREG-LAW-AUDIT-FINANCE-MORE-2026-11",
+ "subgroups": {
+  "fit_period": {
+   "asset_days": 315909,
+   "assets": 358,
+   "numbers": {
+    "asymmetry": -0.024361222444889752,
+    "cascade": 0.11646151925712186,
+    "coarse_to_fine": 0.3036853325674896,
+    "conditional": 0.015405339077177935,
+    "fine_to_coarse": 0.18722381331036772,
+    "flow": -0.02787536524728226,
+    "flow_partial": 0.0014165077904137345,
+    "flow_same_day": 0.3579520117856237,
+    "gaussianity": 0.0017628992368417112,
+    "gaussianity_month": 0.0201573966337764,
+    "momentum": -0.06835546679075491,
+    "momentum_1": -0.06640794922608811,
+    "momentum_2": -0.07304426578777146,
+    "momentum_3": -0.07192820461061314,
+    "momentum_4": -0.06204144753854691,
+    "return_next_day": -0.08155732623485408,
+    "share_day": 0.06621527085331536,
+    "share_filtered": 0.05122931572248007,
+    "share_month": 0.048752857890532464,
+    "share_week": 0.06445237161647364,
+    "still_heavy": 0.04068137332698513
+   },
+   "readings": {
+    "asymmetry": {
+     "claim": "asymmetry",
+     "estimate": -0.024361222444889752,
+     "high": 0.09728456332981379,
+     "low": -0.16864983478326775,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.2,
+     "verdict": "not_rejected"
+    },
+    "cascade": {
+     "claim": "cascade",
+     "estimate": 0.11646151925712186,
+     "high": 0.20037324115583444,
+     "low": 0.052233326430678115,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.3,
+     "verdict": "survives"
+    },
+    "conditional": {
+     "claim": "conditional",
+     "estimate": 0.015405339077177935,
+     "high": 0.03779845150908341,
+     "low": -0.004406712229786964,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.8,
+     "verdict": "not_rejected"
+    },
+    "flow": {
+     "claim": "flow",
+     "estimate": -0.02787536524728226,
+     "high": -0.0067934495765915835,
+     "low": -0.05132814127206514,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.3,
+     "verdict": "fails"
+    },
+    "gaussianity": {
+     "claim": "gaussianity",
+     "estimate": 0.0017628992368417112,
+     "high": 0.020560942202161016,
+     "low": -0.016286961033160956,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.5,
+     "verdict": "not_rejected"
+    },
+    "momentum": {
+     "claim": "momentum",
+     "estimate": -0.06835546679075491,
+     "high": -0.04223301887448755,
+     "low": -0.09463688397025016,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.5,
+     "verdict": "fails"
+    },
+    "still_heavy": {
+     "claim": "still_heavy",
+     "estimate": 0.04068137332698513,
+     "high": 0.058240969080650545,
+     "low": 0.02507639628851942,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.6,
+     "verdict": "survives"
+    }
+   }
+  },
+  "larger_half": {
+   "asset_days": 275701,
+   "assets": 238,
+   "numbers": {
+    "asymmetry": -0.03397778098398502,
+    "cascade": 0.1046835566145866,
+    "coarse_to_fine": 0.22732687219351463,
+    "conditional": 0.007857799299478482,
+    "fine_to_coarse": 0.12264331557892803,
+    "flow": -0.00642880618503641,
+    "flow_partial": 0.007928551722760439,
+    "flow_same_day": 0.3428631835407421,
+    "gaussianity": 0.006287096417541202,
+    "gaussianity_month": 0.013949735076003188,
+    "momentum": -0.02570079136813483,
+    "momentum_1": -0.029835636871109683,
+    "momentum_2": -0.024845068393374775,
+    "momentum_3": -0.029950401974529656,
+    "momentum_4": -0.018172058233525197,
+    "return_next_day": -0.04045542033669855,
+    "share_day": 0.05268025868604031,
+    "share_filtered": 0.044042798985757046,
+    "share_month": 0.03907697961270531,
+    "share_week": 0.04639316226849911,
+    "still_heavy": 0.03372197883179979
+   },
+   "readings": {
+    "asymmetry": {
+     "claim": "asymmetry",
+     "estimate": -0.03397778098398502,
+     "high": 0.08208582791148702,
+     "low": -0.15373122679397344,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.2,
+     "verdict": "not_rejected"
+    },
+    "cascade": {
+     "claim": "cascade",
+     "estimate": 0.1046835566145866,
+     "high": 0.1807688021255947,
+     "low": 0.03800962967097636,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.3,
+     "verdict": "survives"
+    },
+    "conditional": {
+     "claim": "conditional",
+     "estimate": 0.007857799299478482,
+     "high": 0.02465566716480062,
+     "low": -0.0031634159710156266,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.8,
+     "verdict": "not_rejected"
+    },
+    "flow": {
+     "claim": "flow",
+     "estimate": -0.00642880618503641,
+     "high": 0.010320692522126895,
+     "low": -0.028029001557579522,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.3,
+     "verdict": "not_rejected"
+    },
+    "gaussianity": {
+     "claim": "gaussianity",
+     "estimate": 0.006287096417541202,
+     "high": 0.01846678745762918,
+     "low": -0.005424119663742132,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.5,
+     "verdict": "not_rejected"
+    },
+    "momentum": {
+     "claim": "momentum",
+     "estimate": -0.02570079136813483,
+     "high": 0.010170974198421931,
+     "low": -0.05936690264196233,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.5,
+     "verdict": "not_rejected"
+    },
+    "still_heavy": {
+     "claim": "still_heavy",
+     "estimate": 0.03372197883179979,
+     "high": 0.0452461458861243,
+     "low": 0.021185622374682807,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.6,
+     "verdict": "survives"
+    }
+   }
+  },
+  "smaller_half": {
+   "asset_days": 317630,
+   "assets": 250,
+   "numbers": {
+    "asymmetry": 0.007676881619351983,
+    "cascade": 0.10478674977748337,
+    "coarse_to_fine": 0.2626737125179905,
+    "conditional": 0.010547499149896777,
+    "fine_to_coarse": 0.15788696274050712,
+    "flow": -0.022139487249623807,
+    "flow_partial": -0.0027524689083592378,
+    "flow_same_day": 0.33888648791346104,
+    "gaussianity": 0.0031255266710420587,
+    "gaussianity_month": 0.016652888035189974,
+    "momentum": -0.0708298513142823,
+    "momentum_1": -0.06179248121308826,
+    "momentum_2": -0.07246413133191204,
+    "momentum_3": -0.0757299975447535,
+    "momentum_4": -0.07333279516737537,
+    "return_next_day": -0.05770133864554841,
+    "share_day": 0.05981018444971974,
+    "share_filtered": 0.04888206506093465,
+    "share_month": 0.044832018363710195,
+    "share_week": 0.056684657778677684,
+    "still_heavy": 0.03858981330433206
+   },
+   "readings": {
+    "asymmetry": {
+     "claim": "asymmetry",
+     "estimate": 0.007676881619351983,
+     "high": 0.09634251579682254,
+     "low": -0.09206450579024661,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.2,
+     "verdict": "not_rejected"
+    },
+    "cascade": {
+     "claim": "cascade",
+     "estimate": 0.10478674977748337,
+     "high": 0.17561748875953803,
+     "low": 0.04084342305513228,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.3,
+     "verdict": "survives"
+    },
+    "conditional": {
+     "claim": "conditional",
+     "estimate": 0.010547499149896777,
+     "high": 0.02950160136422222,
+     "low": -0.002485374565753295,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.8,
+     "verdict": "not_rejected"
+    },
+    "flow": {
+     "claim": "flow",
+     "estimate": -0.022139487249623807,
+     "high": -0.0023118621407172725,
+     "low": -0.042646089676419474,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.3,
+     "verdict": "fails"
+    },
+    "gaussianity": {
+     "claim": "gaussianity",
+     "estimate": 0.0031255266710420587,
+     "high": 0.016068865980238854,
+     "low": -0.010682143299427592,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.5,
+     "verdict": "not_rejected"
+    },
+    "momentum": {
+     "claim": "momentum",
+     "estimate": -0.0708298513142823,
+     "high": -0.044412363809003735,
+     "low": -0.10174725206263918,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.5,
+     "verdict": "fails"
+    },
+    "still_heavy": {
+     "claim": "still_heavy",
+     "estimate": 0.03858981330433206,
+     "high": 0.05080615990260145,
+     "low": 0.026439763603148717,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.6,
+     "verdict": "survives"
+    }
+   }
+  },
+  "still_trading": {
+   "asset_days": 466611,
+   "assets": 365,
+   "numbers": {
+    "asymmetry": -0.014696471993515647,
+    "cascade": 0.10226644769513443,
+    "coarse_to_fine": 0.23793038309346307,
+    "conditional": 0.008734064313249877,
+    "fine_to_coarse": 0.13566393539832863,
+    "flow": -0.011336109952357903,
+    "flow_partial": 0.003758820469695087,
+    "flow_same_day": 0.33549704615210185,
+    "gaussianity": 0.004970233399399733,
+    "gaussianity_month": 0.014762430503398413,
+    "momentum": -0.046709365642303935,
+    "momentum_1": -0.043922783541440774,
+    "momentum_2": -0.04601366822752658,
+    "momentum_3": -0.05157229922180441,
+    "momentum_4": -0.045328711578443995,
+    "return_next_day": -0.044333005739691234,
+    "share_day": 0.05453255776388179,
+    "share_filtered": 0.045235145685603,
+    "share_month": 0.0408935239603997,
+    "share_week": 0.049562324364482054,
+    "still_heavy": 0.03475568115430867
+   },
+   "readings": {
+    "asymmetry": {
+     "claim": "asymmetry",
+     "estimate": -0.014696471993515647,
+     "high": 0.09297996234063961,
+     "low": -0.1270180367045643,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.2,
+     "verdict": "not_rejected"
+    },
+    "cascade": {
+     "claim": "cascade",
+     "estimate": 0.10226644769513443,
+     "high": 0.17647983162471342,
+     "low": 0.03597191022184423,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.3,
+     "verdict": "survives"
+    },
+    "conditional": {
+     "claim": "conditional",
+     "estimate": 0.008734064313249877,
+     "high": 0.02725724521340621,
+     "low": -0.0029247678601180063,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.8,
+     "verdict": "not_rejected"
+    },
+    "flow": {
+     "claim": "flow",
+     "estimate": -0.011336109952357903,
+     "high": 0.00454764647923833,
+     "low": -0.032164655806070266,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.3,
+     "verdict": "not_rejected"
+    },
+    "gaussianity": {
+     "claim": "gaussianity",
+     "estimate": 0.004970233399399733,
+     "high": 0.018085339455451172,
+     "low": -0.007511060174298815,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.5,
+     "verdict": "not_rejected"
+    },
+    "momentum": {
+     "claim": "momentum",
+     "estimate": -0.046709365642303935,
+     "high": -0.014144982410868215,
+     "low": -0.07771669260194797,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.5,
+     "verdict": "fails"
+    },
+    "still_heavy": {
+     "claim": "still_heavy",
+     "estimate": 0.03475568115430867,
+     "high": 0.04664359260391118,
+     "low": 0.022419271762364607,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.6,
+     "verdict": "survives"
+    }
+   }
+  },
+  "stopped_trading": {
+   "asset_days": 126720,
+   "assets": 123,
+   "numbers": {
+    "asymmetry": -0.0006271558482283113,
+    "cascade": 0.11387033601279914,
+    "coarse_to_fine": 0.27701166383031833,
+    "conditional": 0.011385901068073322,
+    "fine_to_coarse": 0.1631413278175192,
+    "flow": -0.027743051201224694,
+    "flow_partial": -0.0029588067332295114,
+    "flow_same_day": 0.36001941155063455,
+    "gaussianity": 0.003194297067867821,
+    "gaussianity_month": 0.01775196523565198,
+    "momentum": -0.0653383374540888,
+    "momentum_1": -0.06425606814624761,
+    "momentum_2": -0.07104770084546122,
+    "momentum_3": -0.06887591896107301,
+    "momentum_4": -0.05717366186357337,
+    "return_next_day": -0.06941099476773566,
+    "share_day": 0.06373106060606061,
+    "share_filtered": 0.051810719459198455,
+    "share_month": 0.04712759314507736,
+    "share_week": 0.06053676353819279,
+    "still_heavy": 0.04133537206931702
+   },
+   "readings": {
+    "asymmetry": {
+     "claim": "asymmetry",
+     "estimate": -0.0006271558482283113,
+     "high": 0.09093751291354017,
+     "low": -0.10827127162810306,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.2,
+     "verdict": "not_rejected"
+    },
+    "cascade": {
+     "claim": "cascade",
+     "estimate": 0.11387033601279914,
+     "high": 0.183636436391802,
+     "low": 0.04859061198920436,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.3,
+     "verdict": "survives"
+    },
+    "conditional": {
+     "claim": "conditional",
+     "estimate": 0.011385901068073322,
+     "high": 0.02820474172433352,
+     "low": -0.0022882302334187987,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.8,
+     "verdict": "not_rejected"
+    },
+    "flow": {
+     "claim": "flow",
+     "estimate": -0.027743051201224694,
+     "high": -0.005189030062312184,
+     "low": -0.0497559703249794,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.3,
+     "verdict": "fails"
+    },
+    "gaussianity": {
+     "claim": "gaussianity",
+     "estimate": 0.003194297067867821,
+     "high": 0.01739463067005202,
+     "low": -0.011587179010490022,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.5,
+     "verdict": "not_rejected"
+    },
+    "momentum": {
+     "claim": "momentum",
+     "estimate": -0.0653383374540888,
+     "high": -0.02905408379537778,
+     "low": -0.10190242955065702,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.5,
+     "verdict": "fails"
+    },
+    "still_heavy": {
+     "claim": "still_heavy",
+     "estimate": 0.04133537206931702,
+     "high": 0.05630386934336516,
+     "low": 0.027870833385253486,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.6,
+     "verdict": "survives"
+    }
+   }
+  },
+  "test_period": {
+   "asset_days": 266752,
+   "assets": 426,
+   "numbers": {
+    "asymmetry": 0.000698067455360385,
+    "cascade": 0.08634052277590532,
+    "coarse_to_fine": 0.14884942756956404,
+    "conditional": 0.0011833491190071377,
+    "fine_to_coarse": 0.06250890479365873,
+    "flow": 0.0010341929556695547,
+    "flow_partial": 0.005056342044569647,
+    "flow_same_day": 0.3272716192946833,
+    "gaussianity": 0.008395091069339222,
+    "gaussianity_month": 0.012337136360996336,
+    "momentum": -0.026950676048511354,
+    "momentum_1": -0.023439931169061113,
+    "momentum_2": -0.02237931691377558,
+    "momentum_3": -0.03296884058656479,
+    "momentum_4": -0.02901461552464394,
+    "return_next_day": -0.011438160568144878,
+    "share_day": 0.04419886865365354,
+    "share_filtered": 0.04154016543263422,
+    "share_month": 0.03092557251908397,
+    "share_week": 0.03580377758431432,
+    "still_heavy": 0.030937296694445303
+   },
+   "readings": {
+    "asymmetry": {
+     "claim": "asymmetry",
+     "estimate": 0.000698067455360385,
+     "high": 0.15014287058470627,
+     "low": -0.14290721393609546,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.2,
+     "verdict": "not_rejected"
+    },
+    "cascade": {
+     "claim": "cascade",
+     "estimate": 0.08634052277590532,
+     "high": 0.19905830777215217,
+     "low": -0.011809581061625399,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.3,
+     "verdict": "not_rejected"
+    },
+    "conditional": {
+     "claim": "conditional",
+     "estimate": 0.0011833491190071377,
+     "high": 0.006001896689596624,
+     "low": -0.003944070331251404,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.8,
+     "verdict": "not_rejected"
+    },
+    "flow": {
+     "claim": "flow",
+     "estimate": 0.0010341929556695547,
+     "high": 0.016924178307797685,
+     "low": -0.016608431075210293,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.3,
+     "verdict": "not_rejected"
+    },
+    "gaussianity": {
+     "claim": "gaussianity",
+     "estimate": 0.008395091069339222,
+     "high": 0.021960432287660377,
+     "low": -0.003985393945529199,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.5,
+     "verdict": "not_rejected"
+    },
+    "momentum": {
+     "claim": "momentum",
+     "estimate": -0.026950676048511354,
+     "high": 0.030163893879793555,
+     "low": -0.08817964292855915,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.5,
+     "verdict": "not_rejected"
+    },
+    "still_heavy": {
+     "claim": "still_heavy",
+     "estimate": 0.030937296694445303,
+     "high": 0.045172596301464384,
+     "low": 0.015473947646801598,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.6,
+     "verdict": "survives"
+    }
+   }
+  }
+ }
+}

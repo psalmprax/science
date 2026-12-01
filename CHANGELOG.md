@@ -252,6 +252,18 @@ inferred releases.
 
 ### Added
 
+- **The two finance law audits ran, once (2026-12-01, the owner's word: "Run the finance audit").** GitHub run
+  46549588581 on branch `law-audit-finance-run-1` ran both frozen batches in one job, on the pinned development panel
+  (SHA-256 as preregistered; the holdout file not opened), with every frozen file matching its digest. Raw outputs
+  are in `preregistration/RESULT-LAW-AUDIT-FINANCE-2026-11/` and `...-MORE-2026-11/` with a draft for the cold review.
+  **Nothing is recorded as a result yet**: under AGENTS.md 1.6 and its test, the `RESULT-` files wait for the outside
+  reviewer. In the draft:
+  - both controls behave and both machinery checks hold;
+  - momentum across coins fails, reversed in sign (−0.050, interval [−0.079, −0.020]);
+  - power-law tails (index 2.68), time-scale asymmetry and conditional heavy tails survive, as does the volume
+    control;
+  - the rest are not rejected;
+  - the author's expectations: 6 of 7 held in the first batch (one in sign only) and 3 of 7 in the second.
 - **Cold reviews on record, enforced (2026-12-01, the owner's word, after an outside review).** AGENTS.md 1.6 asked
   for a separate cold review before a plan is frozen and before its result is recorded. The rule was asserted, and
   mostly done by the plan's own author. Now each review is a committed `preregistration/REVIEW-<plan>.md` with the
