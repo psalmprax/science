@@ -252,6 +252,14 @@ inferred releases.
 
 ### Added
 
+- **Wrong-report loop: idea 7 set aside, the four wrong trap reports read, round 3 proposed (2026-12-01).**
+  The replay of round 1 (`benchmarks/wrong_reports/replay1.json`) gives the same verdict on 237 of 239 tables, but
+  the same text on only 205, so the bench's earlier claim of reproducing every report is corrected in the ledger.
+  Pooling both searches' candidates (idea 7) gives 84 true laws and 18 wrong against 84 and 19: no gain, set aside.
+  The four wrong reports identifiability leaves on the trap tables are all search failures: two tanh traps (the
+  search in force has no tanh), one true form found only bloated, one with no rival. Round 3 proposes simplifying
+  candidates before comparing (idea 9) and S5's candidates as rivals (idea 10), each with a prediction and a kill
+  criterion before data.
 - **Search recall, idea S5 built: a value-once bottom-up formula search (2026-12-01, development).**
   `apedp_dyn/recursion/value_once_search.py` (experimental): scale-and-shift pieces on grids set by each input's
   range, shifted inverses, products, each value vector kept once, a beam over sums of up to four terms in three lanes,

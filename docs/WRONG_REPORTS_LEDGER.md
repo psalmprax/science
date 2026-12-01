@@ -90,7 +90,10 @@ fresh draw.
 
 `scripts/replay_wrong_reports.py`: the search is the slow and random part of a reading, and the route after it is
 fast and deterministic. Replaying a reading's recorded candidates through the route gave its recorded report again on
-every development table tried. So a change to the route is tried on round 1's readings without searching again, and
+every development table tried. *Corrected 1 Dec 2026 by the full replay (below): the same text on 205 of 239 tables,
+and the same verdict on 237. The other 32 differ only in the last digits of a constant or by an equivalent rewriting
+(`sqrt(2*x0 + 3.4)` for `sqrt(x0 + 1.7)`). On two tables the verdict changed (one wrong report and one true law
+became nothing), so a variant's difference of one or two reports is within the bench's own noise.* So a change to the route is tried on round 1's readings without searching again, and
 variants are compared on identical candidates. Its first variant, *pooled*, runs the route on both readings'
 candidates together. On the first real table of round 1, the true law was in only one reading's list.
 
@@ -118,6 +121,49 @@ like round 1.
   * "Identifiability at slack 0.5 removes most wrong reports on traps too": held (16 of 20).
 * **What this says.** Identifiability carries over to laws built to fool it, but not to the 5 % bar: 4 wrong reports
   out of 61 remain. Those four are where round 3 should look.
+
+### Pooled searches, idea 7 (1 Dec 2026, replay bench)
+
+Round 1's 239 readings replayed (GitHub run 46556104054, Claude Opus 5.5; record `benchmarks/wrong_reports/replay1.json`).
+
+| variant | reports | the law | accurate beyond | wrong |
+|---|---|---|---|---|
+| route in force, replayed | 137 | 84 | 34 | 19 (13.9 %) |
+| pooled: both readings' candidates | 136 | 84 | 34 | 18 (13.2 %) |
+| pooled, without the switch | 102 | 79 | 15 | 8 (7.8 %) |
+
+* **Prediction failed:** "3 to 10 % more true laws" — none more (84 against 84).
+* **Kill criterion:** not met by its letter (18 wrong against 19), but one report is within the bench's own noise
+  (two verdicts changed on replay alone). Set aside as adding nothing measurable. Without the switch, pooling equals
+  plain no-switch (80 laws and 8 wrong on reading 0): a second search's candidates do not bring the true form.
+  The search-recall ledger found the same thing from the other side: a second search adds 1 or 2 laws.
+
+### The four wrong trap reports identifiability leaves (1 Dec 2026)
+
+| noise | truth | reported | true form among the candidates? |
+|---|---|---|---|
+| 0 | late peak `2.0*x0*exp(-x0/5.8)` | a size-26 mix of sin, cos and a rational | yes, but only as a size-47 expression |
+| 1 % | late peak `1.45*x0*exp(-x0/5.9)*x1` | `-0.50*x0**(3/2)*x1 + 1.74*x0*x1` (size 9) | no |
+| 1 % | saturation `0.6*tanh(0.3*(x0 - 6.6))*sqrt(x1)` | a cubic in x0 times `sqrt(x1)` (size 17) | no |
+| 0 | saturation `2.1*tanh(0.7*(x0 - 6.1))` | a size-36 sum of half powers | no |
+
+* Two are tanh traps. The search in force has no tanh (`apedp_dyn/proposers/pysr_proposer.py`), so the true form
+  costs it a long chain of exp, and it never produced one. Giving the search tanh would change what is in force,
+  so it waits for the owner.
+* In one, the true form was found but bloated, so a shorter approximation won and identifiability had no shorter
+  rival to compare with.
+* In one, no rival of another form existed. Identifiability can only withhold when the search offers a rival that
+  disagrees beyond the table.
+* So all four are search failures seen from the referee's side: the referee withholds well when it is shown a rival.
+
+### Round 3 (proposed 1 Dec 2026; chosen after round 2's data)
+
+| # | idea | prediction, before its data | kill criterion |
+|---|---|---|---|
+| 9 | **simplify before comparing**: every candidate simplified and refitted before the route and before identifiability compares sizes, so a true form found bloated is compared at its own size | on the trap tables, removes the late-peak wrong report at noise 0 (1 of the 4) and loses no law; on round 1, 0 to 3 fewer wrong reports | loses any true law that identifiability keeps, on round 1 or the traps, or removes none of the 4 |
+| 10 | **rivals from the value-once search**: S5's candidates (search-recall ledger) join identifiability as rivals only, never as reports | removes 1 or 2 of the 4 trap wrong reports and 2 to 6 of round 1's; keeps at least 95 % of the laws identifiability keeps | keeps fewer than 95 % of those laws, or removes no wrong report on the traps |
+
+Idea 9 is tried on the replay bench (no new search). Idea 10 waits for S5's run (`search-recall-run-1`).
 
 ### Round 2 (planned 1 Dec 2026, before its data)
 
