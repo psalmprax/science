@@ -208,7 +208,11 @@ jobs:
     # so a full run takes about 32; the fitter now integrates at FIT_RTOL
     # (apedp_dyn/fitting/parameter_fit.py), which made the full local run 38 %
     # slower. 45 minutes would end the job before the suite does.
-    timeout-minutes: 75
+    # Measured on 2026-12-01: the legs now take 39 to 75 minutes (3.10 ran 74:56 on
+    # ad8f6a2 and was cancelled at 99 % on 316bd5b), so 75 minutes ends the job
+    # before the suite on a slow runner. 100 gives the same margin as before; making
+    # the suite faster is the lasting fix (docs/TOP_NOTCH_PLAN_2026-12-01.md, phase 5).
+    timeout-minutes: 100
     services:
       redis:
         image: redis:7-alpine

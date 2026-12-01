@@ -252,6 +252,9 @@ inferred releases.
 
 ### Added
 
+- **CI: the test job's time limit raised from 75 to 100 minutes (2026-12-01).** The suite's legs now take 39 to 75
+  minutes. The 3.10 leg ran 74:56 on ad8f6a2 and was cancelled at 99 % on 316bd5b, which failed the job
+  "Everything except the trustees' signature" with no test failing. The measurements are in the workflow's comment.
 - **Search recall: S5 killed alone, S7 planned (2026-12-01, development).** The value-once search on 360
   development tables (`benchmarks/search_recall/s5_run1.json`, GitHub run 46574405605). With the search in force's
   functions it had the law among its candidates on 18 of 120 tables at 1 % noise (prediction 30 to 55; search in
