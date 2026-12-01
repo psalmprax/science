@@ -1,6 +1,6 @@
 # What has been measured, and where the system stands
 
-Last updated 2026-11-23. This page is the short answer to "what does this system do, and how do you
+Last updated 2026-12-01 (the table below); the sections after it as of 2026-11-23. This page is the short answer to "what does this system do, and how do you
 know". Every line points at a preregistered run: the question, the method and the pass criteria were
 frozen by digest before the run, the run was made once, and the outputs are committed unedited under
 [`preregistration/`](../preregistration/). Where an expectation was missed, the result file says so
@@ -18,6 +18,27 @@ noise 0, 8 of 24 at 1 % and 3 of 17 at 5 %. The UI's route record (`/api/discove
 this claim with each reported table law. It also marks a table inside, at the edge of, or outside
 the conditions the route was measured on (`discovery_l2/measured_range.py`). The dashboard page
 does not show either yet, because it is in the v1.18 freeze record.
+
+## What the system does today, in one table
+
+The route in force behind the product's own 30-second search, on 240 fresh development tables (laws from the
+curriculum generator, half at noise 0 and half at 1 %), counted by the owner's rule of 2026-11-29: a report that is
+not the law's own form is **wrong** unless it stays accurate on rows from a range twice as wide.
+
+| Noise | Tables | A law reported (coverage) | The law itself | Accurate beyond the table, not the law | Wrong |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| 0 | 120 | 70 (58 %) | 70 (100 % of reports) | 0 | 0 |
+| 1 % | 120 | 72 (60 %) | 15 (21 % of reports) | 33 (46 %) | **24 (33 %)** |
+
+The limit the system holds itself to is 5 % wrong reports. At noise 0 it reports a law on 58 % of the tables, and
+each one is the law. At 1 % noise it reports as often, but only one report in five is the law, and one in three is
+wrong. This is development, decides nothing, and covers one generator and one seed. The record is
+[`benchmarks/no_switch/rehearsal.json`](../benchmarks/no_switch/rehearsal.json), and the work on closing the gap is in
+[`docs/WRONG_REPORTS_LEDGER.md`](WRONG_REPORTS_LEDGER.md).
+
+Most results below were counted the way their plans fixed before 2026-11-29, when a report accurate on its own table
+counted as right. Read "recovered" as "the law itself" and every other report as an approximation that may fail
+beyond its table.
 
 ## The discovery routes
 

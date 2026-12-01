@@ -252,6 +252,13 @@ inferred releases.
 
 ### Added
 
+- **The headline says what the system does at each noise level (2026-12-01, the owner's word, after an outside
+  review).** `README.md` and `docs/MEASURED_STATUS.md` now open with one table: the route in force behind the
+  product's own search, on 240 fresh development tables, counted by the owner's rule of 29 November. At noise 0 it
+  reports on 58 % of tables and every report is the law. At 1 % noise it reports on 60 %: 21 % of reports are the
+  law, 46 % accurate beyond the table without being the law, and **33 % wrong**, against a 5 % limit. The pooled
+  16.9 % quoted earlier hid that split. The refined path's SRBench row now says that 38 of its 212 reports are
+  approximations, not the law. `tests/test_headline_traces_to_its_record.py` ties the table to its record.
 - **The two finance law audits ran, once (2026-12-01, the owner's word: "Run the finance audit").** GitHub run
   46549588581 on branch `law-audit-finance-run-1` ran both frozen batches in one job, on the pinned development panel
   (SHA-256 as preregistered; the holdout file not opened), with every frozen file matching its digest. Raw outputs

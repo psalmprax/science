@@ -33,6 +33,27 @@ To maintain scientific integrity, the platform explicitly acknowledges its empir
 
 ---
 
+## What the system does today, in one table
+
+The route in force behind the product's own 30-second search, on 240 fresh development tables (laws from the
+curriculum generator, half at noise 0 and half at 1 %), counted by the owner's rule of 2026-11-29: a report that is
+not the law's own form is **wrong** unless it stays accurate on rows from a range twice as wide.
+
+| Noise | Tables | A law reported (coverage) | The law itself | Accurate beyond the table, not the law | Wrong |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| 0 | 120 | 70 (58 %) | 70 (100 % of reports) | 0 | 0 |
+| 1 % | 120 | 72 (60 %) | 15 (21 % of reports) | 33 (46 %) | **24 (33 %)** |
+
+The limit the system holds itself to is 5 % wrong reports. At noise 0 it reports a law on 58 % of the tables, and
+each one is the law. At 1 % noise it reports as often, but only one report in five is the law, and one in three is
+wrong. This is development, decides nothing, and covers one generator and one seed. The record is
+[`benchmarks/no_switch/rehearsal.json`](benchmarks/no_switch/rehearsal.json), and the work on closing the gap is in
+[`docs/WRONG_REPORTS_LEDGER.md`](docs/WRONG_REPORTS_LEDGER.md).
+
+Most rows below were counted the way their plans fixed before 2026-11-29, when a report accurate on its own table
+counted as right. Read "recovered" as "the law itself" and every other report as an approximation that may fail
+beyond its table.
+
 ## Measured status (2026-11)
 
 Each line is one preregistered run, made once, with its outputs committed unedited. The full page,
@@ -41,7 +62,7 @@ with the limits, is [`docs/MEASURED_STATUS.md`](docs/MEASURED_STATUS.md).
 | Part | Benchmark | Result |
 | :--- | :--- | :--- |
 | Main search (first pass, PySR, contrast confirmation, adequacy); the default until 2026-11-20 | SRBench, 133 laws | 186 laws reported in 266 runs, 4 not accurate (2.2 %); 69 and 70 of 119 Feynman laws at noise 0 and 1 % |
-| **Refined path, the default discovery route** (the main search with physical units, a polynomial library and term pruning) | SRBench, 133 laws | 212 laws reported, none inaccurate, 174 recovered; 78 and 77 Feynman laws; one of its three expectations missed by one law. With four different searches side by side (where four cores are free): 189 recovered, 1 of 224 not accurate. With a memory of reported laws beside the searches (in force since 2026-11-22), on 40 laws of one grammar drawn afterwards: 23 of 80 recovered against 17, none lost, no wrong law |
+| **Refined path, the default discovery route** (the main search with physical units, a polynomial library and term pruning) | SRBench, 133 laws | 212 laws reported, none inaccurate on its table, 174 of them the law itself (the other 38 accurate approximations); 78 and 77 Feynman laws; one of its three expectations missed by one law. With four different searches side by side (where four cores are free): 189 recovered, 1 of 224 not accurate. With a memory of reported laws beside the searches (in force since 2026-11-22), on 40 laws of one grammar drawn afterwards: 23 of 80 recovered against 17, none lost, no wrong law |
 | **The table route handed counterfeits of a law, scored on what it refuses** (a wrong law costs nineteen right ones; no search engine) | 60 new laws, 360 cases: the law beside its counterfeits or only wrong ones, noise 0, 1 % and 5 % | The route: no wrong law in 141 reports at noise up to 1 %, 16 in 88 at 5 %; score −0.88. With last checks built from a red-team campaign (in force 2026-11-22 to 2026-11-23): 2 wrong in 55 at 5 %, 139 of 146 right laws kept; score 0.60. Reporting the best fit: −18.04. All five expectations held. At 5 % noise the interval for the checks' wrong share reaches 12.5 %. **Their cost behind the four searches on SRBench: 150 of the 193 recovered laws kept (47 of 90 at 1 % noise), nothing inaccurate to stop; one expectation missed, so on 2026-11-23 the owner took them out of the route in force** (on request with `APEDP_TABLE_VOUCHING=first`) |
 | **The second version of the last checks, the table route's last step since 2026-11-23** | 100 laws drawn after it: 60 handed over with counterfeits, 40 behind the search stage; noise 0, 1 % and 5 % | Handed: no wrong law in 189 reports, where the route alone reported 19 in 231; 109 of 110 right laws kept at noise up to 1 %, 29 of 30 at 5 %. Behind the search at 5 % noise the route reported 11 inaccurate laws in 31, the checks none in 17; recovered laws kept 26 of 27 at noise up to 1 %, 3 of 4 at 5 %. All five expectations held. Not tested above 5 % noise, where it is known to be weaker than the first version |
 | ODE route from 2026-11-21 to 2026-11-22 (the refined path with four searches, a guard against unfittable candidates, and pruning to the data's precision) | 98 chaotic polynomial systems it had never seen (`dysts`), 310 components | 3 of 484 reported laws wrong (0.6 %); 199 and 210 recovered at noise 0 and 1 % against 132 and 201 for the earlier route; all four expectations held. Without those two repairs, on ODEBench: 92 and 73 of 117 recovered, 5.1 % wrong against a limit of 5 %, not adopted there |
@@ -53,9 +74,10 @@ with the limits, is [`docs/MEASURED_STATUS.md`](docs/MEASURED_STATUS.md).
 | Template engine with the referee | SRBench | 160 of 268 promotions not accurate. With the referee's structure guard: 3 of 113, and the correct promotions kept (103 against 100) |
 | Promotion referee on crypto returns | 500 placebo signals; one test claim | 0 placebos passed; the claim (order-flow imbalance) was refused |
 
-Frozen and not yet run: an audit of five published laws of asset returns on the crypto panel
-([`PREREG-LAW-AUDIT-FINANCE-2026-11`](preregistration/PREREG-LAW-AUDIT-FINANCE-2026-11.md)). What
-it can and cannot tell was measured first, on simulated panels, and is on the full page.
+Run once on 2026-12-01, not yet recorded: two audits of eleven published laws of asset returns on the crypto panel
+([`PREREG-LAW-AUDIT-FINANCE-2026-11`](preregistration/PREREG-LAW-AUDIT-FINANCE-2026-11.md) and its second batch).
+Their outputs wait for the outside cold review before a result is recorded
+([`preregistration/RESULT-LAW-AUDIT-FINANCE-2026-11/`](preregistration/RESULT-LAW-AUDIT-FINANCE-2026-11/)).
 
 For tabular data `apedp_dyn/discovery_l2/vouched_route_v2.py` runs the refined path unless the main
 search or the template engine is named, with the second version of the last checks as its last

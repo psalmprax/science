@@ -27,7 +27,7 @@ what is in force, and a solution goes to a frozen blind test with an outside col
 | edge-test run, 30 Nov (`benchmarks/edge_rows/dev_run1.json`) | 216 chosen for being hard | in force | 56 | 28 | 16 | 12 |
 | | | without the switch | 43 | 28 | 11 | 4 |
 
-* On the rehearsal's tables, the switch fired only at 1 % noise, never at noise 0.
+* On the rehearsal's tables, the switch fired only at 1 % noise, never at noise 0. Split by noise, the route in force's wrong share is 0 of 70 reports at noise 0 and **24 of 72 (33 %) at 1 %**; the pooled 16.9 % hides that. The bar applies at each noise level the product meets, so the target is the 1 % row.
 * 10 of the 11 wrong reports left without the switch (216-table run) are accurate on the table and smooth beyond it;
   none sits at a pole. No check of the table's own rows can see them.
 * Neither record keeps the laws or the candidates, so no idea could be tried offline. Round 1 collects them.
