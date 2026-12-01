@@ -252,6 +252,14 @@ inferred releases.
 
 ### Added
 
+- **Cold reviews on record, enforced (2026-12-01, the owner's word, after an outside review).** AGENTS.md 1.6 asked
+  for a separate cold review before a plan is frozen and before its result is recorded. The rule was asserted, and
+  mostly done by the plan's own author. Now each review is a committed `preregistration/REVIEW-<plan>.md` with the
+  sections **Before freezing** and **Before the result**, naming the reviewer and the checks done, and
+  `tests/test_cold_reviews_are_on_record.py` refuses a frozen plan or a recorded result without its section. The 35
+  plans and 33 results recorded before the rule are listed by name, and the list is pinned. The first review file is
+  PREREG-NO-SWITCH-2026-11's. The finance audits' results, now running, are the first held to it. Decision memory
+  D-12.
 - **The referee tried against faults and random use (2026-12-01, the owner's word, after an outside review).**
   `apedp_referee/tests/test_referee_under_fault_and_random_use.py` (65 tests) checks the two claims everything else
   rests on. A damaged holdout ledger fails closed: every truncation at any byte, every single-bit flip at any byte,

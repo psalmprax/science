@@ -177,6 +177,24 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **How to change it:** no agent forges signatures, generates replacement keys, lowers the quorum or reuses old
   signatures.
 
+## D-12 A cold review on record before freezing and before a result
+
+* **Where:** `preregistration/REVIEW-<plan>.md`, enforced by `tests/test_cold_reviews_are_on_record.py` (AGENTS.md
+  1.6).
+* **Root cause:** an outside review of 1 December 2026 found the independent-review rule the weakest link. It was
+  asserted, and in most rounds it was done by the agent that wrote the plan: many results say "reviewed by nobody
+  but me".
+* **What was done:** each review is now a committed file with two sections, **Before freezing** and **Before the
+  result**. Each names the reviewer, says they are not an author of the plan, and lists the checks done and the
+  findings with what was done about each. CI refuses a frozen plan or a recorded result without its section. The 35
+  plans and 33 results recorded before the rule are listed by name, and the test pins the list's length.
+* **Expected:** no new plan is frozen and no new result recorded on a self-review alone. The finance audits' results
+  will be the first held to it.
+* **Who:** Claude Opus 5.5, 1 December 2026, on the owner's word. The first review file is PREREG-NO-SWITCH-2026-11's,
+  from the owner's outside reviewer.
+* **How to change it:** never add a name to the lists of what came before the rule. A plan without a reviewer is not
+  frozen.
+
 ---
 
 ## Proposed, not built
