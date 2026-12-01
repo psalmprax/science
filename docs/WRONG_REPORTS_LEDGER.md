@@ -180,6 +180,55 @@ Idea 9 is tried on the replay bench (no new search). Idea 10 waits for S5's run 
   identifiability at slack 0.5 on traps, written now: it removes most wrong reports there as well, because a trap's
   approximations disagree with each other beyond the table.
 
+### Round 2 result (1 Dec 2026)
+
+300 fresh curriculum tables at 1 % noise (GitHub run 46556108125, Claude Opus 5.5; record
+`benchmarks/wrong_reports/round2.json`), 295 scored (5 had a reading that errored).
+
+| step | reports | the law | accurate beyond | wrong | wrong share (95 % upper) | true laws kept |
+|---|---|---|---|---|---|---|
+| route in force | 215 | 74 | 91 | 50 | 23.3 % (28.5 %) | 74 of 74 |
+| identifiability, slack 0.1 | 146 | 72 | 60 | 14 | 9.6 % (14.6 %) | 72 of 74 |
+| **identifiability, slack 0.5** | 122 | 67 | 48 | 7 | **5.7 % (10.5 %)** | 67 of 74 (90.5 %) |
+| no switch, identifiability 0.5 | 101 | 63 | 33 | 5 | 5.0 % (10.1 %) | 63 of 74 |
+
+* **Kill criterion** (keep at least 90 % of the true laws, wrong share at most 5 %): **failed narrowly**. Laws kept
+  90.5 %, but the wrong share is 5.7 %.
+* **Prediction held on all three counts**: wrong share 2 to 7 % (5.7), upper bound 6 to 12 % (10.5), laws kept 82 to
+  92 % (90.5). Its "probably short of the bar" also held. No step meets the bar: the best upper bound is about 10 %.
+* **The 7 wrong reports it leaves are all search failures**: in none was the true form among the candidates.
+  Three are tanh laws.
+
+**The search in force cannot express tanh.** The curriculum draws tanh in about one law in seven. The search in
+force has no tanh (`apedp_dyn/proposers/pysr_proposer.py`) and found **none** of them: 0 of 15 at noise 0 and 0 of 19
+at 1 % in round 1, and 0 of 44 in round 2. Without tanh laws, the law was among its candidates on 64 of 104 tables
+at noise 0, 31 of 101 at 1 % (round 1), and 101 of 251 in round 2. Either tanh joins the search's functions (a
+change to what is in force: the owner's word) or recall is reported with tanh laws apart. Until the owner decides,
+both ledgers report them apart.
+
+### Round 3 (1 Dec 2026): idea 10 chosen
+
+Chosen over idea 9 because every wrong report left in round 2 and on the traps lacked a rival, which is what idea 10
+supplies. Measured at once on the recorded candidates (`scripts/analyse_wrong_reports.py --rivals
+benchmarks/search_recall/s5_run1.json`; S5 with the search in force's functions):
+
+| tables | identifiability 0.5 alone: reports / law / wrong | with S5's candidates as rivals |
+|---|---|---|
+| round 1, noise 0 | 64 / 62 / 0 | 64 / 62 / 0 |
+| round 1, 1 % | 34 / 20 / 1 | 30 / 19 / 0 |
+| traps, noise 0 | 37 / 28 / 2 | 35 / 28 / 0 |
+| traps, 1 % | 24 / 21 / 2 | 22 / 20 / 1 |
+
+* **Kill criterion** (keep at least 95 % of the laws identifiability keeps, and remove a wrong report on the traps):
+  survived. It kept 129 of 131 laws (98.5 %) and removed 3 of the 4 trap wrong reports.
+* **Prediction**: "1 or 2 of the 4 trap wrong reports" was beaten (3). "2 to 6 of round 1's" could not be met: only
+  one wrong report was left there, and it was removed.
+* **Next, on fresh tables (prediction written before the data):** round 2 with S5's candidates from the S7 run
+  (`search-recall-run-2`). Identifiability at slack 0.5 with S5's candidates as rivals leaves 2 to 5 of its 7 wrong
+  reports and keeps at least 64 of its 67 laws. Killed if it keeps fewer than 64, or removes none of the 7.
+
+Idea 9 (simplify before comparing) is kept for after it.
+
 ## Ideas
 
 Each idea has a kill criterion fixed before it is tried. On the recorded readings, an idea is killed if it removes

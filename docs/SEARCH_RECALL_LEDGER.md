@@ -146,6 +146,35 @@ Why S5 alone falls short at 1 % is not yet diagnosed. Two candidates: laws neste
 root of a sum, a ratio of two sums), and lookalikes whose description is about as short as the truth once the rows
 are noisy.
 
+### The search in force has no tanh, and the curriculum uses it (1 December 2026)
+
+About one law in seven drawn by the curriculum contains tanh, and the search in force has never had one among its
+candidates: 0 of 15 and 0 of 19 in round 1, 0 of 44 in round 2. Part of the "missed" count above is therefore laws the
+search in force cannot write, not laws it failed to find. Until the owner decides whether tanh joins the search's
+functions (a change to what is in force), results are also reported without tanh laws. Without them, the search in
+force has the law among its candidates on 64 of 104 tables at noise 0 and 31 of 101 at 1 % (round 1). S5's fair arm
+has no tanh either, so the S5 and S7 comparisons are unaffected.
+
+### An outside review (1 December 2026, pasted by the owner)
+
+The owner's outside reviewer converged on: keep a lean deduplicated search beside PySR for rival diversity, measure
+the identifiability ceiling, and abstain by a calibrated gate. What each point maps to here:
+
+| point | status |
+|---|---|
+| S5 beside PySR as a pool of rivals for the referee | being tested: S7 (recall) and idea 10 of the wrong-reports ledger (rivals; survived on round 1 and the traps) |
+| the oracle ceiling: which misses are solvable at all | a first version is `--learnability` above (the truth against the candidates found). It is optimistic, because it compares only with what the searches found. A stronger version would compare the truth with the best rival from a wider pool (S5 and PySR together) |
+| canonicalise before ranking | idea 9 of the wrong-reports ledger |
+| at most a few slots per family in the top 20 | not tried; cheap in S5 |
+| reject near-collinear sums inside the solve, not after polishing | not tried; S5 now drops them after refinement |
+| screen blocks on residuals of the best fits, not only on y | not tried; it is the fix for factors like `exp(-0.45*x0)` that S5 first missed |
+| a calibrated abstention gate (conformal or binomial bound) | idea 8 of the wrong-reports ledger; the red-team worlds it names exist (`benchmarks/red_team_checks_worlds.jsonl.gz`, 17,077) |
+| e-graph genetic programming (eggp, de França and Kronberger, arXiv 2501.17848; SymRegg, arXiv 2511.01009) | verified as published; the strongest outside candidate for S1, not built here |
+| a hash-pinned grammar prior in place of symbol counts | not tried; the owner's non-neural project measured n-gram and grammar priors over programs, which predicted well but did not help its search (its studies 14 and 15) |
+
+The reviewer's warning against piling on machinery is taken: none of these is started without a prediction and a
+kill criterion, and the next two runs (S7, idea 10 on round 2) decide whether S5 stays at all.
+
 ### S7 (planned 1 December 2026, before its data)
 
 | # | idea | prediction | kill criterion |

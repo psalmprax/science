@@ -252,6 +252,16 @@ inferred releases.
 
 ### Added
 
+- **Wrong-report round 2 scored, the tanh gap found, idea 10 measured (2026-12-01, development).** On 295 fresh
+  tables at 1 % noise, identifiability at slack 0.5 reports 122 laws with 7 wrong (5.7 %, upper bound 10.5 %) and
+  keeps 67 of 74 true laws. Its prediction held, but its kill criterion (wrong share at most 5 %) failed narrowly.
+  All 7 wrong reports are search failures, three of them tanh laws. The search in force has no tanh and has never had
+  a tanh law among its candidates (0 of 78 across rounds 1 and 2), though the curriculum draws one in seven; recall is
+  now also reported without them. Idea 10 (another search's candidates as rivals) is measured on the recorded
+  candidates (`scripts/analyse_wrong_reports.py --rivals`): with S5's, wrong reports fall from 4 to 1 on the traps and
+  from 1 to 0 on round 1, keeping 129 of 131 laws. Its round 2 prediction is written before the data. The outside
+  review the owner pasted is mapped point by point in the search-recall ledger. Test:
+  `tests/test_analyse_wrong_reports.py` (6).
 - **CI: the test job's time limit raised from 75 to 100 minutes (2026-12-01).** The suite's legs now take 39 to 75
   minutes. The 3.10 leg ran 74:56 on ad8f6a2 and was cancelled at 99 % on 316bd5b, which failed the job
   "Everything except the trustees' signature" with no test failing. The measurements are in the workflow's comment.

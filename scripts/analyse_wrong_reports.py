@@ -192,6 +192,21 @@ def learnability(rows: Sequence[dict[str, Any]], problems: dict[str, Any]) -> di
     return out
 
 
+def with_rivals(rows: Sequence[dict[str, Any]], record: dict[str, Any], arm: str) -> list[dict[str, Any]]:
+    """Rows whose first reading also lists another search's candidates (idea 10: rivals only, never reports).
+
+    ``record`` is a run of ``scripts/run_search_recall.py``; its candidates for the same table are appended to the
+    first reading's list, which is what identifiability compares the reported law with.
+    """
+    extra = {r["problem_key"]: r["arms"][arm]["candidates"] for r in record["rows"] if arm in r.get("arms", {})}
+    out = []
+    for row in rows:
+        more = [dict(c, source="rival") for c in extra.get(row.get("problem_key", ""), []) if c.get("law")]
+        first = dict(row["readings"][0], candidates=list(row["readings"][0].get("candidates", [])) + more)
+        out.append(dict(row, readings=[first, *row["readings"][1:]]))
+    return out
+
+
 def upper_bound(wrong: int, of: int) -> float:
     return 1.0 if of == 0 else float(stats.beta.ppf(REPORTED_WRONG_SHARE_BOUND_CONFIDENCE, wrong + 1, of - wrong)) if wrong < of else 1.0
 
@@ -232,9 +247,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("record", type=Path)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--learnability", action="store_true", help="split the search's misses by whether the table prefers the law")
+    parser.add_argument("--rivals", type=Path, help="a search-recall record whose candidates join identifiability as rivals (idea 10)")
+    parser.add_argument("--rival-arm", default="in force's functions")
     args = parser.parse_args(argv)
     record = json.loads(args.record.read_text(encoding="utf-8"))
     rows = [row for row in record["rows"] if not any("error" in r for r in row["readings"])]
+    if args.rivals:
+        pooled = with_rivals(rows, json.loads(args.rivals.read_text(encoding="utf-8")), args.rival_arm)
+        for noise in sorted({row["noise"] for row in rows}):
+            alone = [r for r in rows if r["noise"] == noise]
+            joined = [r for r in pooled if r["noise"] == noise]
+            for slack in (0.1, 0.5):
+                for name, which in (("alone", alone), ("with rivals", joined)):
+                    print(json.dumps({"noise": noise, "rivals": name, **tally(which, identifiable(in_force, slack))}))
+        return 0
     if args.learnability:
         sys.path.insert(0, str(ROOT / "scripts"))
         import run_wrong_report_diagnosis as diagnosis

@@ -76,3 +76,14 @@ def test_a_missed_law_is_learnable_when_it_is_shorter_in_bits_than_every_candida
     tight = {"problem_key": problem.key, "inputs": 1, "readings": [{"candidates": [_law("x0", "wrong", 1, 1e-9)]}]}
     out = a.learnability([found, bloated, tight], {problem.key: problem})
     assert out == {"tables": 3, "found": 1, "missed_learnable": 1, "missed_not_preferred": 1}
+
+
+def test_rivals_from_another_search_join_the_first_reading_only() -> None:
+    a = _analysis()
+    row = {"problem_key": "k", "noise": 0.01, "inputs": 1,
+           "readings": [{"candidates": [{"law": "x0"}]}, {"candidates": [{"law": "x0**2"}]}]}
+    record = {"rows": [{"problem_key": "k", "arms": {"main": {"candidates": [{"law": "exp(x0)"}, {"law": None}]}}}]}
+    out = a.with_rivals([row], record, "main")[0]
+    assert [c["law"] for c in out["readings"][0]["candidates"]] == ["x0", "exp(x0)"]
+    assert out["readings"][0]["candidates"][1]["source"] == "rival" and out["readings"][1] == row["readings"][1]
+    assert [c["law"] for c in row["readings"][0]["candidates"]] == ["x0"]
