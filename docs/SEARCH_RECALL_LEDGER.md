@@ -102,6 +102,11 @@ must sit on a grid before combining, because a value can be kept once only when 
 constants are free in any number, because they are fitted by least squares and removed before hashing. The
 prediction was rewritten with the design; no S5 run existed before either version.
 
+**Checked before the run (1 December 2026).** The search in force has no tanh: PySR there uses sqrt, exp, log,
+sin, cos and square (`apedp_dyn/proposers/pysr_proposer.py`). The S5 prediction is scored on S5 restricted to those
+functions (the arm "in force's functions"). S5 with tanh is reported beside it and is not scored against the
+prediction. The run: `scripts/run_search_recall.py` on branch `search-recall-run-1`.
+
 The 33 tables at 1 % where the table does not prefer the law are not counted against any idea. The right answer
 there is to report nothing, which the wrong-report ledger's identifiability step does.
 

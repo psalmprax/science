@@ -252,6 +252,17 @@ inferred releases.
 
 ### Added
 
+- **Search recall, idea S5 built: a value-once bottom-up formula search (2026-12-01, development).**
+  `apedp_dyn/recursion/value_once_search.py` (experimental): scale-and-shift pieces on grids set by each input's
+  range, shifted inverses, products, each value vector kept once, a beam over sums of up to four terms in three lanes,
+  refinement by variable projection, cancelling models dropped, ranking by description length. On three checks at
+  1 % noise it finds a sum of two sines and a product of three pieces exactly, and for two poles it reports the one-pole
+  form the table cannot tell apart from them. `scripts/run_search_recall.py` and
+  `.github/workflows/search-recall.yml` run it on the 360 development tables against the search in force, with the main arm restricted to the search in force's functions (it
+  has no tanh) and an arm with tanh beside it. S5 was
+  revised before any data on the owner's question (one inner constant was read off the development generator), and
+  its prediction was rewritten and pushed before the run. Tests: `tests/test_value_once_search.py` (6),
+  `tests/test_run_search_recall.py` (2).
 - **Search recall ledger: ideas S5 and S6 from the owner's non-neural program search project (2026-12-01).** That
   project measured that a plain bottom-up search keeping each value once beats a learned search per CPU second
   (its study 25), and that a small value scorer with relations made from the vocabulary pays inside it (studies 26

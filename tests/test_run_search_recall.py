@@ -1,0 +1,53 @@
+"""The S5 runner's summary: the law among S5's candidates against the search in force, per set and noise level."""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _runner() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("run_search_recall", ROOT / "scripts" / "run_search_recall.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["run_search_recall"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_summary_compares_s5_with_the_search_in_force(monkeypatch: pytest.MonkeyPatch) -> None:
+    r = _runner()
+    from apedp_dyn.recursion import curriculum
+
+    problem = curriculum.Problem("recall|test", "1.3*x0 + 0.7", 1, 1, 0.01)
+    law = {"law": "1.3*x0 + 0.7", "counted": "the law", "size": 4, "table_error": 0.01}
+    before = {problem.key: {"problem_key": problem.key, "inputs": 1,
+                            "readings": [{"seconds": 200.0, "candidates": [dict(law, counted="wrong", size=30, table_error=0.012)]},
+                                         {"seconds": 210.0, "candidates": []}]}}
+    monkeypatch.setattr(r, "tables", lambda: [("drawn", problem)])
+    monkeypatch.setattr(r, "_in_force", lambda which: before if which == "drawn" else {})
+    arms = {"in force's functions": {"seconds": 20.0, "found": True, "shortest": "the law", "candidates": [law]},
+            "with tanh": {"seconds": 25.0, "found": False, "shortest": "wrong", "candidates": []}}
+    row = {"set": "drawn", "problem_key": problem.key, "noise": 0.01, "inputs": 1, "arms": arms}
+    out = r.summarise([row])["drawn at noise 0.01"]
+    assert out["tables"] == 1 and out["law among the search in force's candidates (reading 0)"] == 0
+    assert out["learnable misses of the search in force"] == 1
+    fair, more = out["in force's functions"], out["with tanh"]
+    assert fair["law among S5's candidates"] == 1 and fair["learnable misses found by S5"] == 1
+    assert fair["S5's shortest description, counted"] == {"the law": 1}
+    assert more["law among S5's candidates"] == 0 and more["S5 or reading 0"] == 0
+
+
+def test_the_main_arm_has_only_the_functions_of_the_search_in_force() -> None:
+    r = _runner()
+    from apedp_dyn.proposers import pysr_proposer
+
+    fair = set(r.ARMS["in force's functions"])
+    assert "tanh" not in fair and "tanh" not in pysr_proposer.UNARY
+    assert {"sqrt", "exp", "log", "sin"} <= fair and {"sqrt", "exp", "log", "sin"} <= set(pysr_proposer.UNARY)

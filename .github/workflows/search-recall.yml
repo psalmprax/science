@@ -1,0 +1,103 @@
+# Development data for the search-recall ledger (docs/SEARCH_RECALL_LEDGER.md), idea S5. Decides nothing.
+# The value-once search (apedp_dyn/recursion/value_once_search.py) on round 1's 240 curriculum tables and the 120 trap
+# tables; every candidate refitted by the route and counted by the owner's counting, as round 1's candidates were.
+#   push to search-recall-run-* -> one table end to end, then sixteen shards, then one record printed to the log.
+# Branch pushes start it because workflow_dispatch only reaches the default branch.
+name: Search recall S5 (development)
+
+on:
+  push:
+    branches: ['search-recall-run-*']
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies and PySR
+        run: |
+          python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,test]" pysr==2.7.2
+          python -c "import pysr; print('pysr', pysr.__version__)"
+      - name: The runner's own tests
+        run: python -m pytest tests/test_value_once_search.py tests/test_run_search_recall.py -v -p no:cacheprovider -o addopts=""
+      - name: One table, end to end
+        timeout-minutes: 60
+        run: |
+          python scripts/run_search_recall.py run --out trial --shard 0 --shards 360 --limit 1
+          echo "=====BEGIN search recall trial====="
+          cat trial/rows_0.jsonl
+          echo "=====END search recall trial====="
+
+  read:
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies and PySR
+        run: |
+          python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,test]" pysr==2.7.2
+      - name: The value-once search, shard ${{ matrix.shard }} of 16
+        timeout-minutes: 300
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: python scripts/run_search_recall.py run --out out --shard "$SHARD" --shards 16
+      - name: Print this shard's rows
+        if: always()
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          echo "=====BEGIN search recall shard $SHARD====="
+          if [ -f "out/rows_$SHARD.jsonl" ]; then gzip -9c "out/rows_$SHARD.jsonl" | base64 -w 60000; echo; fi
+          echo "=====END search recall shard $SHARD====="
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: search-recall-${{ matrix.shard }}
+          path: out
+
+  collect:
+    needs: read
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,test]"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: search-recall-*
+          path: got
+          merge-multiple: true
+      - name: Collect and print
+        run: |
+          python scripts/run_search_recall.py collect --out got > summary.txt || true
+          tail -n 200 summary.txt
+          echo "=====BEGIN search recall====="
+          if [ -f got/search_recall_s5.json ]; then gzip -9c got/search_recall_s5.json | base64 -w 60000; echo; fi
+          echo "=====END search recall====="

@@ -1,0 +1,140 @@
+"""Search-recall ledger, idea S5: the value-once search on the development tables (audit-only; decides nothing).
+
+For each of the wrong-report loop's development tables (round 1's 240 curriculum tables and the 120 trap tables), run
+``apedp_dyn/recursion/value_once_search.py`` and count every candidate by the owner's counting after the route's own
+refit, exactly as round 1's candidates were counted (``scripts/run_wrong_report_diagnosis.py``). The collect step
+compares, per noise level, how often the law is among S5's candidates with how often it was among the search in
+force's (round 1, ``benchmarks/wrong_reports/round1.json`` and ``traps1.json``), and on the learnable misses
+(``scripts/analyse_wrong_reports.py --learnability``). The prediction it is scored against is in
+``docs/SEARCH_RECALL_LEDGER.md`` (S5), written before this ran.
+
+    python scripts/run_search_recall.py run --out out --shard 0 --shards 16
+    python scripts/run_search_recall.py collect --out out
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import statistics
+import sys
+from collections import Counter
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import analyse_wrong_reports as analysis  # noqa: E402 - after the path is set
+import run_wrong_report_diagnosis as diagnosis  # noqa: E402
+
+from apedp_dyn.discovery_l2 import wider_rows  # noqa: E402
+from apedp_dyn.recursion import curriculum, value_once_search  # noqa: E402
+
+TAG = "SEARCH-RECALL-S5-2026-12"
+SETS = ("drawn", "traps")
+#: The main arm uses only the search in force's functions (it has no tanh); the second is reported beside it.
+ARMS = {"in force's functions": value_once_search.IN_FORCE_FUNCTIONS, "with tanh": value_once_search.FUNCTIONS}
+RECORDS = {"drawn": ROOT / "benchmarks" / "wrong_reports" / "round1.json",
+           "traps": ROOT / "benchmarks" / "wrong_reports" / "traps1.json"}
+
+
+def tables() -> list[tuple[str, curriculum.Problem]]:
+    return [(which, problem) for which in SETS for problem in diagnosis.problems(which)]
+
+
+def read(which: str, problem: curriculum.Problem) -> dict[str, Any]:
+    rows = problem.rows()
+    out: dict[str, Any] = {"set": which, "problem_key": problem.key, "noise": problem.noise, "inputs": problem.inputs,
+                           "arms": {}}
+    for arm, functions in ARMS.items():
+        found = value_once_search.search(rows["X"], rows["y"], problem.names, functions)
+        candidates = []
+        for candidate in found["candidates"]:
+            entry = diagnosis.scored(candidate["law"], problem, rows, rows["X"], True) or {}
+            entry["bits"] = candidate["bits"]
+            candidates.append(entry)
+        out["arms"][arm] = {"seconds": found["seconds"], "leaves": found["leaves"], "bank": found["bank"],
+                            "found": any(c.get("counted") == wider_rows.THE_LAW for c in candidates),
+                            "shortest": candidates[0].get("counted") if candidates else "nothing", "candidates": candidates}
+    return out
+
+
+def _in_force(which: str) -> dict[str, dict[str, Any]]:
+    record = json.loads(RECORDS[which].read_text(encoding="utf-8"))
+    return {row["problem_key"]: row for row in record["rows"] if not any("error" in r for r in row["readings"])}
+
+
+def _found(row: dict[str, Any], readings: Sequence[int]) -> bool:
+    return any(c.get("counted") == wider_rows.THE_LAW for k in readings for c in row["readings"][k].get("candidates", []))
+
+
+def summarise(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    problems = {p.key: p for _, p in tables()}
+    for which in SETS:
+        before = _in_force(which)
+        for noise in sorted({r["noise"] for r in rows if r["set"] == which}):
+            mine = [r for r in rows if r["set"] == which and r["noise"] == noise and r["problem_key"] in before]
+            learnable = []
+            for r in mine:
+                split = analysis.learnability([before[r["problem_key"]]], problems)
+                if split["missed_learnable"]:
+                    learnable.append(r)
+            entry: dict[str, Any] = {
+                "tables": len(mine),
+                "law among the search in force's candidates (reading 0)": sum(_found(before[r["problem_key"]], [0]) for r in mine),
+                "either reading in force": sum(_found(before[r["problem_key"]], [0, 1]) for r in mine),
+                "learnable misses of the search in force": len(learnable),
+                "in force seconds per reading, median": statistics.median(before[r["problem_key"]]["readings"][0]["seconds"] for r in mine) if mine else None,
+            }
+            for arm in ARMS:
+                got = [r for r in mine if arm in r["arms"]]
+                entry[arm] = {
+                    "law among S5's candidates": sum(r["arms"][arm]["found"] for r in got),
+                    "S5 or reading 0": sum(r["arms"][arm]["found"] or _found(before[r["problem_key"]], [0]) for r in got),
+                    "learnable misses found by S5": sum(r["arms"][arm]["found"] for r in learnable if arm in r["arms"]),
+                    "S5's shortest description, counted": dict(Counter(r["arms"][arm]["shortest"] for r in got)),
+                    "S5 CPU seconds, median and most": [statistics.median(r["arms"][arm]["seconds"] for r in got),
+                                                        max(r["arms"][arm]["seconds"] for r in got)] if got else None,
+                }
+            out[f"{which} at noise {noise}"] = entry
+    return out
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("command", choices=("run", "collect"))
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--shard", type=int, default=0)
+    parser.add_argument("--shards", type=int, default=1)
+    parser.add_argument("--limit", type=int)
+    args = parser.parse_args(argv)
+    args.out.mkdir(parents=True, exist_ok=True)
+    if args.command == "run":
+        mine = tables()[args.shard::args.shards][: args.limit]
+        with (args.out / f"rows_{args.shard}.jsonl").open("w", encoding="utf-8") as handle:
+            for k, (which, problem) in enumerate(mine, 1):
+                row = read(which, problem)
+                handle.write(json.dumps(row, default=str) + "\n")
+                handle.flush()
+                print(f"{k} of {len(mine)}: {which} {problem.noise} " + " | ".join(
+                    f"{arm}: found={a['found']} shortest={a['shortest']} {a['seconds']} s" for arm, a in row["arms"].items()),
+                    flush=True)
+        return 0
+    rows = [json.loads(line) for path in sorted(args.out.glob("rows_*.jsonl"))
+            for line in path.read_text(encoding="utf-8").splitlines() if line]
+    record = {"tag": TAG, "development_not_a_result": True,
+              "what": ("idea S5 of docs/SEARCH_RECALL_LEDGER.md on the wrong-report loop's development tables; every "
+                       "candidate refitted by the route and counted by the owner's counting; laws are written here "
+                       "because these are development laws"),
+              "summary": summarise(rows), "rows": rows}
+    (args.out / "search_recall_s5.json").write_text(json.dumps(record, indent=1, default=str) + "\n", encoding="utf-8")
+    print(json.dumps(record["summary"], indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
