@@ -90,8 +90,17 @@ tables (another generator) and the three open real tables as well, before anythi
 
 | # | idea | what it changes | prediction, before its data (1 Dec 2026) | kill criterion |
 |---|---|---|---|---|
-| S5 | **value-once bottom-up search with one-constant pieces** (the non-neural project's search, with a real-valued vocabulary) | leaves are the inputs and one-constant pieces whose inner constant is fitted to the table (a one-dimensional search, not the curriculum's grid). Combine bottom-up with + − × ÷, keeping each value vector once (hashed after removing its scale and offset). Fit the outer constants by least squares and rank by description length | at equal CPU, 20 to 40 of the 56 learnable misses at 1 % and 25 to 45 of the 55 at noise 0; on the trap tables, no fewer laws than the search in force | fewer than S0 at equal CPU on the 56, or fewer laws than the search in force on the trap tables |
+| S5 | **value-once bottom-up search with scale-and-shift pieces** (the non-neural project's search, carried to formulas; revised before any data, see below) | leaves are the inputs, their powers on a small grid of fractions, and pieces `a·f(b·(x − c)) + e` for f in 1/·, √·, log, exp, sin and tanh. b and c take values on a grid set by the table's range, not by any generator: b of either sign, c also beyond the table. The same shifted inverse is applied to the most promising leaves, so a denominator can carry its own offset. Products of promising terms are added. Each value vector is kept once, hashed after removing its scale and offset. Models are sums of up to three terms with outer constants by least squares. The best are refined jointly (every constant) and ranked by description length, so a piece whose shift or phase is zero is shorter and wins when the data allow | the law among its candidates, at no more CPU per table than one search in force (median 227 s): on 30 to 55 of the 120 tables at 1 % (in force: 31), which is 15 to 35 of the 56 learnable misses; on 50 to 85 of the 119 at noise 0 (in force: 64); on the 120 trap tables, at least as many as the search in force | the law on fewer than 10 of the 56 learnable misses at 1 %, or on fewer trap tables than the search in force |
 | S6 | **S5 ordered by a value scorer** (the non-neural project's study 27 relations) | partial formulas whose values relate to y, log y, 1/y, … are expanded first | measured only after S5: 3 to 10 more within the same CPU | fewer than 3 more, or any loss on the trap tables |
+
+**S5 revised before any data (1 December 2026, on the owner's question "why use one constant?").** The first
+version put one constant inside each function. That number was read off the development generator, whose every piece
+has one inner constant. Three of the six trap families need two: saturation `tanh(b·(x − c))`, onset
+`1/(1 + exp(−(x − c)/w))` and slow wave `sin(b·x + φ)`. A scale and a shift inside each function are the two choices
+every measurement makes (its units and its zero point), so they are not read off either generator. Inner constants
+must sit on a grid before combining, because a value can be kept once only when it is a fixed vector. Outer
+constants are free in any number, because they are fitted by least squares and removed before hashing. The
+prediction was rewritten with the design; no S5 run existed before either version.
 
 The 33 tables at 1 % where the table does not prefer the law are not counted against any idea. The right answer
 there is to report nothing, which the wrong-report ledger's identifiability step does.
