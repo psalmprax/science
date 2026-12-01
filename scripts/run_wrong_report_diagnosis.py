@@ -52,7 +52,8 @@ TAG = "WRONG-REPORT-DIAGNOSIS-2026-12"
 SEED = 20261201                   #: not the rehearsal's (20261130) and not the frozen plan's (its digest)
 DRAWN = 240
 TRAPS = 120                       #: the red-team arm: laws from ``trap_laws``, not the curriculum
-SETS = ("drawn", "traps")
+SEED_2, DRAWN_2, NOISE_2 = 20261202, 300, 0.01   #: round 2: a fresh draw, every table at 1 % noise (the ledger's plan)
+SETS = ("drawn", "traps", "drawn2")
 READINGS = (0, 1)                 #: the seeds of the two independent readings
 SECONDS = nsb.SECONDS
 NOISE = nsb.NOISE
@@ -62,6 +63,10 @@ def problems(which: str = "drawn") -> list[curriculum.Problem]:
     """The run's tables: fresh curriculum tables (``drawn``), or the red-team generator's (``traps``)."""
     if which == "traps":
         return trap_laws.batch(TRAPS, f"{TAG}|traps")
+    if which == "drawn2":
+        import dataclasses
+
+        return [dataclasses.replace(p, noise=NOISE_2) for p in curriculum.Curriculum(SEED_2).batch(DRAWN_2, f"{TAG}|drawn2")]
     return list(curriculum.Curriculum(SEED).batch(DRAWN, f"{TAG}|drawn"))
 
 
@@ -139,7 +144,8 @@ def reading(problem: curriculum.Problem, rows: dict[str, np.ndarray], seed: int,
 def read(problem: curriculum.Problem, stub: bool) -> dict[str, Any]:
     rows = problem.rows()
     return {"key": hashlib.sha256(problem.key.encode()).hexdigest()[:16], "problem_key": problem.key, "truth": problem.text,
-            "inputs": problem.inputs, "noise": problem.noise, "level": problem.level, "set": "traps" if "|trap|" in problem.key else "drawn",
+            "inputs": problem.inputs, "noise": problem.noise, "level": problem.level,
+            "set": "traps" if "|trap|" in problem.key else "drawn2" if "|drawn2" in problem.key else "drawn",
             "readings": [reading(problem, rows, seed, stub) for seed in READINGS]}
 
 

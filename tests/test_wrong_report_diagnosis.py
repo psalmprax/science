@@ -60,3 +60,11 @@ def test_the_red_team_set_reads_the_trap_generator_s_tables(tmp_path: Path) -> N
 
     record = json.loads((tmp_path / "wrong_report_diagnosis.json").read_text(encoding="utf-8"))
     assert record["set"] == "traps" and record["rows"][0]["set"] == "traps"
+
+
+def test_round_two_is_a_fresh_draw_all_at_one_percent_noise() -> None:
+    run = _runner()
+    second = run.problems("drawn2")
+    assert len(second) == run.DRAWN_2 and {p.noise for p in second} == {0.01}
+    assert not {p.text for p in second} & {p.text for p in run.problems("drawn")} or run.SEED_2 != run.SEED
+    assert all("|drawn2" in p.key for p in second)

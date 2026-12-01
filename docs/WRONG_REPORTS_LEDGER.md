@@ -39,7 +39,52 @@ what is in force, and a solution goes to a frozen blind test with an outside col
 `scripts/run_wrong_report_diagnosis.py` (`.github/workflows/wrong-report-diagnosis.yml`, branch `wrong-report-run-1`):
 240 fresh curriculum tables (seed 20261201, neither the rehearsal's nor the frozen plan's), each read twice by the
 stage and route in force (seeds 0 and 1). It keeps the true law, every candidate refitted as the route refits and
-counted, and what each step reported and why. Run by Claude Opus 5.5, GitHub run 46526353894. *Result: not yet run.*
+counted, and what each step reported and why. Run by Claude Opus 5.5, GitHub run 46526353894. Record:
+`benchmarks/wrong_reports/round1.json`. One table of 240 ended in an error and is left out. The ideas were scored
+offline by `scripts/analyse_wrong_reports.py` on reading 0.
+
+**Round 1 result (1 Dec 2026).** On reading 0 the route in force made 139 reports: 85 the law, 34 accurate beyond the
+table, and 20 wrong (14.4 %). All 20 wrong reports were at 1 % noise. There the route made 75 reports and 20 were
+wrong (27 %); at noise 0 it made 64 reports and none was wrong.
+
+Diagnosis of the 20 wrong reports:
+* 12 came from the switch.
+* The true form was among the search's candidates in only 1 of them: the search had not found the law, so there was
+  nothing right to report instead.
+* 7 recur as the same form in the second reading; 13 do not.
+* They are larger than true laws: median size 16.5 against 9. Most are polynomial-like approximations.
+
+| idea | reports | the law | wrong | wrong share (95 % upper) | true laws kept | wrong removed | kill criterion | the bar, pooled |
+|---|---|---|---|---|---|---|---|---|
+| route in force | 139 | 85 | 20 | 14.4 % (20.2 %) | | | | no |
+| 1 never switch | 103 | 80 | 8 | 7.8 % (13.6 %) | 80 of 85 | 12 of 20 | survives | no |
+| 2a stable, same form | 93 | 63 | 7 | 7.5 % | 63 of 85 | 13 of 20 | **killed** (laws) | no |
+| 2b stable, beyond | 116 | 78 | 8 | 6.9 % (12.1 %) | 78 of 85 | 12 of 20 | survives | no |
+| 3 identifiable, slack 0 | 135 | 85 | 18 | 13.3 % | 85 of 85 | 2 of 20 | **killed** (removes too few) | no |
+| 3 identifiable, slack 0.1 | 110 | 85 | 6 | 5.5 % (10.5 %) | 85 of 85 | 14 of 20 | survives | no |
+| **3 identifiable, slack 0.5** | **98** | **82** | **1** | **1.0 % (4.8 %)** | **82 of 85** | **19 of 20** | **survives** | **yes** |
+| 3 on no switch, slack 0.1 | 95 | 80 | 4 | 4.2 % (9.4 %) | 80 of 85 | 16 of 20 | survives | yes |
+| 3 on no switch, slack 0.5 | 85 | 77 | 0 | 0 % (3.5 %) | 77 of 85 | 20 of 20 | survives | yes |
+| 5 identifiable on stable beyond, no switch, 0.1 | 80 | 71 | 1 | 1.3 % | 71 of 85 | 19 of 20 | **killed** (laws) | no |
+| 4 margin, 2 / 10 / 30 bits | 106 / 73 / 39 | 76 / 57 / 35 | 12 / 6 / 2 | 11 % / 8 % / 5 % | 76 / 57 / 35 of 85 | 8 / 14 / 18 | **killed** (all three) | no |
+
+**At 1 % noise alone, the row that matters, nothing meets the bar yet.**
+* Identifiability at slack 0.5 made 34 reports there, 20 of them the law and 1 wrong (2.9 %). Its upper bound is
+  13.2 % on so few reports, and it kept 20 of 23 true laws (87 %).
+* At noise 0 every idea that does not drop laws meets the bar.
+
+**Predictions scored** (written before the data):
+* 1 never switch: removal 60 % and share 7.8 %, both inside the predicted ranges, but laws kept 94 % against a
+  predicted at least 98 %. *Partly wrong.*
+* 2a: killed by lost laws, as predicted (kept 74 %).
+* 2b: on the edge, as predicted (kept 92 %, removed 60 %).
+* 3 at slack 0.1: predicted to remove 30 to 50 % and keep 80 to 95 %. It removed 70 % and kept 100 %. *Wrong: it is
+  much better than expected.*
+* 4: killed as predicted, but for losing laws, not for removing too few. *Wrong reason.*
+* 5: share 1.3 %, below the predicted 3 to 6 %; kept 84 %, inside the predicted 75 to 90 %, so killed as predicted.
+
+Choosing slack 0.5 from three values on these data is a selection on development data. Round 2 tests that choice on a
+fresh draw.
 
 ### Test bench (30 Nov 2026)
 
@@ -55,6 +100,21 @@ candidates together. On the first real table of round 1, the true law was in onl
 a blind test. Its laws turn just beyond the table: saturation, a late peak, an onset, a slow wave, a far pole, and a
 log singularity below the table. On most of them, the lowest polynomial that fits the table fails on the range twice
 as wide. An idea that passes development faces these tables before any plan is written. A baseline is queued behind round 1: the same diagnosis on 120 trap tables (branch `wrong-report-traps-1`, GitHub run 46533925289, Claude Opus 5.5), so every idea is measured on them too. Prediction before its data: the route in force reports a law on fewer trap tables than on drawn ones, and a larger share of what it reports is wrong (above 25 %).
+
+### Round 2 (planned 1 Dec 2026, before its data)
+
+* **Identifiability at slack 0.5 on fresh tables at 1 % noise.** A new draw from the curriculum (seed 20261202), 300
+  tables all at 1 % noise, read twice like round 1, so the 1 % row has enough reports for its upper bound to mean
+  something. Run by Claude Opus 5.5, branch `wrong-report-run-2`.
+  * Kill criterion, fixed now: at 1 % noise, identifiability at slack 0.5 on top of the route in force must keep at
+    least 90 % of the true laws the route reports, with a wrong share at most 5 %.
+  * Prediction: wrong share 2 to 7 %, upper bound 6 to 12 %, laws kept 82 to 92 %. Probably short of the bar on
+    laws kept or on the bound.
+* **Pooled searches (idea 7)** on round 1's readings, by the replay bench (branch `wrong-report-replay-1`). Prediction
+  unchanged.
+* **The trap tables** (`wrong-report-traps-1`, running): every idea is scored there too. The prediction for
+  identifiability at slack 0.5 on traps, written now: it removes most wrong reports there as well, because a trap's
+  approximations disagree with each other beyond the table.
 
 ## Ideas
 

@@ -206,6 +206,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     record = json.loads(args.record.read_text(encoding="utf-8"))
     rows = [row for row in record["rows"] if not any("error" in r for r in row["readings"])]
     results = [tally(rows, step) for step in ideas()]
+    for noise in sorted({row["noise"] for row in rows}):         # the bar applies at each noise level the product meets
+        part = [row for row in rows if row["noise"] == noise]
+        results += [{**tally(part, step), "noise": noise} for step in ideas()]
     for result in results:
         print(json.dumps(result))
     if args.out:

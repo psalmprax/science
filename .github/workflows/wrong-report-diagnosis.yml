@@ -3,6 +3,7 @@
 # every candidate and report kept, refitted and counted by the owner's counting of 29 November 2026.
 #   push to wrong-report-run-*  -> one table end to end, then sixteen shards, then one record printed to the log.
 #   push to wrong-report-traps-* -> the same on the red-team generator's 120 tables (apedp_dyn/recursion/trap_laws.py).
+#   push to wrong-report-run-2   -> round 2: 300 fresh curriculum tables, all at 1 % noise.
 # Branch pushes start it because workflow_dispatch only reaches the default branch.
 name: Wrong-report diagnosis (development)
 
@@ -14,7 +15,7 @@ permissions:
   contents: read
 
 env:
-  SET: ${{ startsWith(github.ref_name, 'wrong-report-traps-') && 'traps' || 'drawn' }}
+  SET: ${{ github.ref_name == 'wrong-report-run-2' && 'drawn2' || (startsWith(github.ref_name, 'wrong-report-traps-') && 'traps' || 'drawn') }}
 
 jobs:
   smoke:

@@ -252,6 +252,18 @@ inferred releases.
 
 ### Added
 
+- **Wrong-report loop, round 1: one idea clears the bar on development tables, pooled (2026-12-01).** The record of
+  240 fresh development tables read twice (`benchmarks/wrong_reports/round1.json`) was scored offline against kill
+  criteria and predictions written before the data (`docs/WRONG_REPORTS_LEDGER.md`).
+  - **Route in force:** 14.4 % wrong reports, all of them at 1 % noise (27 % there).
+  - **Identifiability:** withhold a law when a candidate no larger, fitting within half again its error on the table,
+    disagrees with it beyond the table. It left 1 wrong report in 98 and kept 82 of 85 true laws.
+  - **Killed:** stability by form, the description-length margins, and one combination.
+  - **At 1 % noise alone nothing meets the bar yet:** too few reports for the bound, and 87 % of laws kept.
+  - **Round 2 tests the chosen setting** on a fresh draw of 300 tables, all at 1 % noise, with a kill criterion and
+    prediction fixed first. The analysis now scores each idea at each noise level.
+
+  Development: nothing in force changes.
 - **The headline says what the system does at each noise level (2026-12-01, the owner's word, after an outside
   review).** `README.md` and `docs/MEASURED_STATUS.md` now open with one table: the route in force behind the
   product's own search, on 240 fresh development tables, counted by the owner's rule of 29 November. At noise 0 it
