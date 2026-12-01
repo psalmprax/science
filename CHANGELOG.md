@@ -252,6 +252,20 @@ inferred releases.
 
 ### Added
 
+- **Finance audits: two blind cold reviews on record; the draft corrected (2026-12-01).** Two automated reviewers ran
+  the draft's ten checks blind to each other. One was a fresh, zero-context Claude agent session; the other was
+  Antigravity, run by the owner. Each also wrote an adversarial critique. Both full texts are kept verbatim
+  (`preregistration/RESULT-LAW-AUDIT-FINANCE-2026-11/COLD-REVIEW-1.md`, `COLD-REVIEW-2.md`), and their findings and
+  what was done are in both `REVIEW-LAW-AUDIT-FINANCE-*` files under "Before the result". No verdict, control or
+  denominator changes. Corrected in the draft:
+  - three interval bounds off by 0.001;
+  - batch 1's search clause, which had been attributed to `momentum`;
+  - `leverage`, rescored as not established.
+
+  Added: caveats on `momentum` (equal-weighted log ranks, not the published portfolio metric), `flow` (the daily
+  reversal), `cascade` (not separated from GARCH) and the intervals (real dependence beyond the calibration worlds).
+  A false CHANGELOG sentence ("conditional heavy tails survive") is corrected. No filing is made until the owner fixes
+  its terms, because the frozen code cannot decide on a few months of new bars.
 - **A report on one table is a "screened predictive equation" (2026-12-01, the owner's decision).** Every reading
   of `apedp_dyn/ui/route_endpoint.py` now carries `label` ("screened predictive equation" when something is reported,
   never "the law"). The table route's reading also carries `track_record`: the route in force's three kinds of report
@@ -364,7 +378,7 @@ inferred releases.
   reviewer. In the draft:
   - both controls behave and both machinery checks hold;
   - momentum across coins fails, reversed in sign (−0.050, interval [−0.079, −0.020]);
-  - power-law tails (index 2.68), time-scale asymmetry and conditional heavy tails survive, as does the volume
+  - power-law tails (index 2.68), time-scale asymmetry and the residual heavy-tail machinery check (`still_heavy`) survive (corrected 2026-12-01 after the cold review: conditional heavy tails, `conditional`, is not rejected), as does the volume
     control;
   - the rest are not rejected;
   - the author's expectations: 6 of 7 held in the first batch (one in sign only) and 3 of 7 in the second.

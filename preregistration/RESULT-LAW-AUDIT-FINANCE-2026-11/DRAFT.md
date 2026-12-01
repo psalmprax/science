@@ -18,7 +18,8 @@ draft lists what the record would say, so that the reviewer can check each line 
   `96b5ee0b…4fa4644e`, is the preregistered one. The holdout file was not opened.
 - **Raw outputs:** `results.json` of each batch, rebuilt from the job's log. Their SHA-256 values,
   `6368e00bd30e6fcd…` and `138bc78dbd3398a0…`, equal the checksums the job printed.
-- **Panel read:** 488 assets and 593,331 asset-days entered (692 assets in the file).
+- **Panel read:** 488 assets and 593,331 asset-days entered. The file has 692 columns; 559 assets have a bar in
+  2021–2025 (the plans' base), and 133 columns list only later.
 
 ## Batch 1: PREREG-LAW-AUDIT-FINANCE-2026-11
 
@@ -26,21 +27,25 @@ draft lists what the record would say, so that the reviewer can check each line 
 |---|---|---|---|---|
 | `independent` (negative control) | +0.156 | [+0.095, +0.237] | {0} | fails |
 | `volume` (positive control) | +0.346 | [+0.308, +0.383] | above 0 | survives |
-| `tail` (law 1) | 2.681 | [2.172, 3.399] | (2, 5) | survives |
-| `tail_cubic` (law 1′) | 2.681 | [2.172, 3.399] | [2.72, 3.13] | not rejected |
-| `random` (law 2) | 0.931 | [0.802, 1.036] | {1} | not rejected |
+| `tail` (law 1) | 2.681 | [2.171, 3.399] | (2, 5) | survives |
+| `tail_cubic` (law 1′) | 2.681 | [2.171, 3.399] | [2.72, 3.13] | not rejected |
+| `random` (law 2) | 0.931 | [0.802, 1.035] | {1} | not rejected |
 | `memory` (law 3) | 0.140 | [−0.549, 0.907] | [0.2, 0.4] | not rejected |
 | `leverage` (law 4) | +0.005 | [−0.028, +0.035] | below 0 | not rejected |
 
-Form tests: the tail favours the published power-law form; the decay of the autocorrelation is not decided.
+Form tests: the tail favours the published power-law form (on an unwidened interval from 8 blocks; see the reviews'
+caveats); the decay of the autocorrelation is not decided.
 
 **The plan's expectations, scored:**
 
 1. **Controls behave: held.** `independent` fails and `volume` survives, so verdicts are issued.
-2. Tail estimate between 2.0 and 2.6: **missed**, at 2.68. It still lies below the inverse cubic range, as expected.
+2. Tail estimate between 2.0 and 2.6: **missed**, at 2.68. The 5 % Hill estimate is below the inverse cubic range,
+   but it rises with a stricter cutoff (both reviewers), so this says how the estimator reads, not that the exponent
+   is below 2.72.
 3. `random` below 1: **held** (0.93). Whether its interval excludes 1 was not predicted; it does not.
 4. `memory` not rejected, with an estimate between 0.1 and 0.6: **held** (0.14).
-5. `leverage` positive: **held in sign only.** The estimate is +0.005, and its interval contains zero.
+5. `leverage` positive: **not established.** The point estimate is positive (+0.005), but its interval
+   [−0.028, +0.035] spans zero. It counts neither as held nor as missed.
 6. `volume` above 0.2: **held** (0.35).
 7. Form tests (tail favours power law; decay not decided): **held**.
 
@@ -54,10 +59,10 @@ Form tests: the tail favours the published power-law form; the decay of the auto
 | `asymmetry` (law 6) | −0.012 | [−0.120, +0.088] | above 0 | not rejected |
 | `gaussianity` (law 7) | +0.005 | [−0.008, +0.017] | above 0 | not rejected |
 | `conditional` (law 8) | +0.009 | [−0.002, +0.027] | above 0 | not rejected |
-| `flow` (law 11, order imbalance) | −0.015 | [−0.036, +0.003] | above 0 | not rejected |
+| `flow` (law 11, order imbalance) | −0.015 | [−0.036, +0.002] | above 0 | not rejected |
 
 The taker column's check (same-day rank correlation of imbalance with return) reads **0.341**, above the 0.1 the
-plan requires.
+plan requires ("above 0.1").
 
 **The plan's expectations, scored:**
 
@@ -67,21 +72,58 @@ plan requires.
 3. `conditional` survives: **missed** (not rejected).
 4. `asymmetry` not rejected, within 0.05 of zero: **held** (−0.012).
 5. `cascade` not rejected: **missed**, because it survives.
-6. `momentum` does not survive: **held**. It fails: the sign is reversed, with past winners earning less in the
-   following week.
-7. `flow` fails: **missed** (not rejected). The estimate is negative, as expected, but its interval reaches zero.
+6. `momentum` does not survive: **held**. It fails: across all 488 coins, equally weighted, a coin's rank by past
+   log return correlates negatively with its rank by next week's log return. That is not the published portfolio
+   finding (see the caveats).
+7. `flow` fails: **missed** (not rejected). The estimate is negative, as expected, but its interval crosses zero
+   (to +0.002).
 
-## What follows, under the plans' own rules (after the record)
+## What follows, under each plan's own rules (after the record)
 
-- **Fail:** `momentum`. Within seven days of the record, and by 8 December 2026 at the latest, it is filed as a dated
-  claim in the prediction ledger about the same number, by the same frozen code, on bars from 2026-11-01 on, with its
-  bound and due date fixed at filing. It becomes the starting point of a search for what holds instead, under its own
-  preregistration. The negative control `independent` fails, as designed, and is not a law.
-- **Survive:** `tail` (law 1), `cascade` and `still_heavy`, and the positive control `volume`. Each is filed as a dated
-  claim in the same way and becomes a control for later searches on this panel.
-- **Not rejected:** everything else, each recorded with its interval as "this panel cannot tell closer than this". No
-  claim is filed for these.
-- **Not a trading claim.** No number goes to the promotion referee, and no default of a discovery route changes.
+**Batch 1 (PREREG-LAW-AUDIT-FINANCE-2026-11).** No law failed. The negative control `independent` fails, as
+designed, and is not a law. `tail` (law 1) and the positive control `volume` survive. Each is to be filed as a dated
+claim in the prediction ledger about the same number, by the same frozen code, on bars from 2026-11-01 on, with its
+bound and due date fixed at filing, and becomes a control for later searches on this panel. Everything else is not
+rejected, recorded with its interval as "this panel cannot tell closer than this", with no claim filed.
+
+**Batch 2 (PREREG-LAW-AUDIT-FINANCE-MORE-2026-11).** `momentum` fails. Within seven days of the record it is filed
+as a dated claim in the same way. Batch 2's plan asks for nothing more. A search for what holds instead is the owner's
+choice, not a mandate of this plan. `cascade` and `still_heavy` survive and are filed the same way; `still_heavy` is
+the machinery check, not a substantive law. The rest are not rejected, with no claim filed.
+
+**Filings wait for their terms (both reviewers).** "The same frozen code" was calibrated on five-year panels of 20
+blocks, so on a few months of new bars it cannot decide. And a bound and due date chosen at filing would be chosen
+with the result known. Before anything is filed, the owner fixes and records the block size and minimum length for the
+new data, the widening, the bound (the published set) and the due date. `momentum`'s yearly estimate fell from −0.085
+(2021) to −0.006 (2025), which any bound must take into account.
+
+**Not a trading claim.** No number goes to the promotion referee, and no default of a discovery route changes.
+
+## Caveats from the two cold reviews (no verdict changes)
+
+- **`momentum`.** The failure is for equal-weighted rank correlation of log returns over all 488 coins, with no skip
+  day. Both reviewers find it carried by the smaller coins and the first three years: the larger half and 2024–2025
+  are not rejected, and skipping one day shrinks it by about a third. The second reviewer reports, from its own
+  computation (not rerun here), that liquidity-weighted top-minus-bottom-quintile simple returns, the metric of Liu,
+  Tsyvinski and Wu (2022), are positive on this panel. So this does not refute their finding.
+- **`flow`.** Its negative sign is the daily return reversal seen through the same-day correlation (0.341 × −0.050).
+  Controlling for the same-day return, it is about zero.
+- **`cascade`.** The sign is robust across years and lags. But the second reviewer reports that a single-scale
+  GARCH(1,1) process also passes the test "above 0", so the test does not establish a multi-scale cascade.
+- **Intervals.** The real panel's cross-sectional dependence is stronger than in the simulated worlds the widening
+  factors were calibrated on (return correlation 0.51 against 0.31). So the intervals may still be too narrow, as both
+  plans warn. Two of batch 2's misses (`conditional`, `flow`) come from the widening, not the resampling.
+- **Frozen code.** Batch 2's windows may cross the 90-day block edges, which batch 1 excludes. The size split's median
+  is taken over the 559 coins with a bar, not over the 488 that enter (238 against 250). Neither changes a verdict.
+- **Lesser points** (in the full reviews):
+  - multiple comparisons, under which `tail` survives only narrowly;
+  - the controls test sensitivity, not specificity;
+  - non-stationarity;
+  - duplicate and wrapped tickers;
+  - five post-listing days;
+  - the choice of published sets;
+  - the governance warning about the canonical-spec hash, while the audits' level is recorded as 0.01;
+  - floating-point drift across machines in batch 2, at most 2 × 10⁻⁶.
 
 ## What the reviewer is asked to check
 
@@ -105,7 +147,7 @@ word for any number.
    verdict was read.
 7. **Each verdict** follows the frozen rule in `apedp_dyn/market/law_audit.py`: fails if the widened interval lies
    wholly outside the published set, survives if wholly inside, otherwise not rejected.
-8. **Each expectation's scoring** above matches the plans' own wording. Check in particular "held in sign only" for
+8. **Each expectation's scoring** above matches the plans' own wording. Check in particular the scoring of
    `leverage`, and the four "missed" in batch 2.
 9. **Consequences.** "What follows" above is what the plans require: filings by 8 December 2026, no claim for "not
    rejected", nothing sent to the promotion referee.
