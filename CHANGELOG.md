@@ -252,6 +252,86 @@ inferred releases.
 
 ### Added
 
+- **Wrong-report loop, round 1: one idea clears the bar on development tables, pooled (2026-12-01).** The record of
+  240 fresh development tables read twice (`benchmarks/wrong_reports/round1.json`) was scored offline against kill
+  criteria and predictions written before the data (`docs/WRONG_REPORTS_LEDGER.md`).
+  - **Route in force:** 14.4 % wrong reports, all of them at 1 % noise (27 % there).
+  - **Identifiability:** withhold a law when a candidate no larger, fitting within half again its error on the table,
+    disagrees with it beyond the table. It left 1 wrong report in 98 and kept 82 of 85 true laws.
+  - **Killed:** stability by form, the description-length margins, and one combination.
+  - **At 1 % noise alone nothing meets the bar yet:** too few reports for the bound, and 87 % of laws kept.
+  - **Round 2 tests the chosen setting** on a fresh draw of 300 tables, all at 1 % noise, with a kill criterion and
+    prediction fixed first. The analysis now scores each idea at each noise level.
+  - **Trap tables** (`benchmarks/wrong_reports/traps1.json`): the route in force reported 20 wrong of 81, and
+    identifiability 4 of 61, keeping 49 of 52 laws. It carries over to laws built to fool it, but not to the bar.
+
+  Development: nothing in force changes.
+- **The headline says what the system does at each noise level (2026-12-01, the owner's word, after an outside
+  review).** `README.md` and `docs/MEASURED_STATUS.md` now open with one table: the route in force behind the
+  product's own search, on 240 fresh development tables, counted by the owner's rule of 29 November. At noise 0 it
+  reports on 58 % of tables and every report is the law. At 1 % noise it reports on 60 %: 21 % of reports are the
+  law, 46 % accurate beyond the table without being the law, and **33 % wrong**, against a 5 % limit. The pooled
+  16.9 % quoted earlier hid that split. The refined path's SRBench row now says that 38 of its 212 reports are
+  approximations, not the law. `tests/test_headline_traces_to_its_record.py` ties the table to its record.
+- **The two finance law audits ran, once (2026-12-01, the owner's word: "Run the finance audit").** GitHub run
+  46549588581 on branch `law-audit-finance-run-1` ran both frozen batches in one job, on the pinned development panel
+  (SHA-256 as preregistered; the holdout file not opened), with every frozen file matching its digest. Raw outputs
+  are in `preregistration/RESULT-LAW-AUDIT-FINANCE-2026-11/` and `...-MORE-2026-11/` with a draft for the cold review.
+  **Nothing is recorded as a result yet**: under AGENTS.md 1.6 and its test, the `RESULT-` files wait for the outside
+  reviewer. In the draft:
+  - both controls behave and both machinery checks hold;
+  - momentum across coins fails, reversed in sign (−0.050, interval [−0.079, −0.020]);
+  - power-law tails (index 2.68), time-scale asymmetry and conditional heavy tails survive, as does the volume
+    control;
+  - the rest are not rejected;
+  - the author's expectations: 6 of 7 held in the first batch (one in sign only) and 3 of 7 in the second.
+- **Cold reviews on record, enforced (2026-12-01, the owner's word, after an outside review).** AGENTS.md 1.6 asked
+  for a separate cold review before a plan is frozen and before its result is recorded. The rule was asserted, and
+  mostly done by the plan's own author. Now each review is a committed `preregistration/REVIEW-<plan>.md` with the
+  sections **Before freezing** and **Before the result**, naming the reviewer and the checks done, and
+  `tests/test_cold_reviews_are_on_record.py` refuses a frozen plan or a recorded result without its section. The 35
+  plans and 33 results recorded before the rule are listed by name, and the list is pinned. The first review file is
+  PREREG-NO-SWITCH-2026-11's. The finance audits' results, now running, are the first held to it. Decision memory
+  D-12.
+- **The referee tried against faults and random use (2026-12-01, the owner's word, after an outside review).**
+  `apedp_referee/tests/test_referee_under_fault_and_random_use.py` (7 tests) checks the two claims everything else
+  rests on. A damaged holdout ledger fails closed: every truncation at any byte, every single-bit flip at any byte,
+  every reordering, deletion or duplication of a line, and every damage to the head marker raises
+  `LedgerIntegrityError`. Random use cannot break the bookkeeping: random sequences of exposures, burns and reloads
+  never undo a burn, and random sequences of stage attempts never skip or repeat a stage, never undo a halt, and leave
+  a journal that gives the same tracker back. The sequences are shown to reach every stage. No fault was found. The
+  tests use a seeded generator, not Hypothesis, because the referee's own test environment allows no other package.
+- **A decision memory read by every model, and predictions before data (2026-12-01, the owner's word).** After
+  Google's Self-Improvement Memory (arXiv 2611.18856), which found that a harness handed to another model without the
+  reasons for its changes did worse, and that a record of problems alone did worse than the full record.
+  `docs/DECISION_MEMORY.md` records why each safeguard exists: where it lives, the incident behind it, what was done
+  and why, what was expected and observed, who made it, and how to change it. It has eleven entries and one proposal
+  not built (P-1: give the repository's own improvement loops such a record). AGENTS.md gains section 1.8: read the
+  entry before loosening or repairing a safeguard, update it in the same commit, and state a prediction and who ran
+  it before an experiment's data. `docs/WRONG_REPORTS_LEDGER.md` now carries a prediction for each idea, written
+  before round 1's data was read, and who ran each step. After an outside review of 1 December, the ledger adds idea 8 (calibrated selective reporting: a reporting threshold chosen on half the development tables so that the 95 % upper bound on the wrong share is at most 10 %, judged on the other half and on the trap tables) and reports every idea as precision against coverage.
+- **The wrong-report research loop begins (2026-11-30, the owner's word: "do not stop until you find a top notch
+  solution").** `docs/WRONG_REPORTS_LEDGER.md` holds the system's main open problem: 16.9 % of reports wrong behind
+  the product's search on ordinary development tables, against a 5 % limit. It sets the bar for a solution, records
+  what is known, and gives every idea a kill criterion before it is tried. The records so far keep counts only, so
+  round 1 collects data: `scripts/run_wrong_report_diagnosis.py` (`.github/workflows/wrong-report-diagnosis.yml`)
+  reads 240 fresh development tables twice each and keeps every candidate, refitted and counted, and each step's
+  report with its reason; `scripts/analyse_wrong_reports.py` then tries each idea offline on those readings against its kill criterion, and `scripts/replay_wrong_reports.py` (`.github/workflows/wrong-report-replay.yml`) replays the recorded candidates through variants of the route with no search, which gave the route's recorded report again on every development table tried. The red-team arm AGENTS.md 1.6 will ask of any blind test is ready: `apedp_dyn/recursion/trap_laws.py`, a second generator whose laws turn just beyond the table. Tests: `tests/test_wrong_report_diagnosis.py` (4), `tests/test_analyse_wrong_reports.py` (4), `tests/test_replay_wrong_reports.py` (2), `tests/test_trap_laws.py` (3). Nothing in force changes.
+- **A fourth outside review: the parser, the formula routes and the Lean check repaired; PREREG-NO-SWITCH-2026-11
+  frozen (2026-11-30, the owner's word).** The owner passed on a cold review of `e29194b`. Parser (audit M-51): every
+  number a formula builds is now looked at once built and refused past 20,000 bits, a decimal by its integer part and
+  a constant such as `exp(10**9)` by its value, so `((1e300)**1000)**1000 // 1` (a 996-million-bit integer) and
+  `Heaviside(sin(exp(10**9)))` (a sign worked out without end) are refused at once; a constant given to a function is
+  held to 1,000 bits like an exact number; `&`, `|` and `~` are read again, which the single parse had left out; and a random sweep after the repair found `re(cos(y)**1000)` holding the parser (it was so before), so the whole powers in an argument of `re` or `im` may add up to 100 at most. All
+  53,659 repository formula strings parse as before. `/repair/anomalies` parses in a process of its own, and neither
+  it nor the tournament route parses the formula a second time in the server's process
+  (`AgnosticClosedLoopAssuranceSystem.autonomous_stress_test_and_repair(..., parsed=...)`, `apedp.safety.formula_kind`).
+  Lean check (M-52): one lexer that reads names whole (`sorry'x'` is not `sorry`), names in guillemets as names, and
+  the code in an interpolation's braces with its own comments. The no-switch plan: the review's findings applied (the
+  drawn arm's own `W >= 2 L`, every kind of switched report counted apart, a drawn law that was a rehearsal law
+  marked, reviewer laws checked against what the plan allows) and recorded in its section 7; the plan, its runner, the
+  step, a new final-run workflow (`.github/workflows/no-switch-final.yml`) and what draws and counts the tables frozen
+  by `preregistration/DIGEST-NO-SWITCH.json`. Not run: it waits for the reviewer's laws. Nothing in force changes.
 - **How deep a formula may nest is now its own bound; the rehearsal of the no-switch plan (2026-11-30).** The stage
   branch's CI accepted `"-" * 1900 + "x"` in one test worker: the only bound on chains of signs or operators had been
   the RecursionError the interpreter's recursion limit raises, and something in that worker had raised the limit.

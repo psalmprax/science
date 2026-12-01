@@ -2,8 +2,10 @@
 
 Status: experimental
 
-**Not in force. Not tested blind.** The route in force is ``vouched_route_v2``. A plan for a blind test is drafted and
-not frozen (``preregistration/PREREG-NO-SWITCH-2026-11.md``). The owner asked for it on 30 November 2026.
+**Not in force. Not tested blind.** The route in force is ``vouched_route_v2``. The plan for its blind test
+(``preregistration/PREREG-NO-SWITCH-2026-11.md``), which the owner asked for on 30 November 2026, was reviewed cold
+by an outside reviewer and frozen that evening; this file is frozen with it (``preregistration/DIGEST-NO-SWITCH.json``).
+The run waits for the reviewer's laws.
 
 **What changes.** When the law the route took fails one of the last checks' tests, the frozen checks
 (``vouching_v2.vouch``) report instead the smallest other law of its class that passed: the switch. Here nothing is
@@ -18,6 +20,12 @@ hard, and the change was thought of on them, so this is the question for a blind
 
 **What it does not do.** It can only withhold: it never reports a law the route in force would not. It does not
 touch the search, the first pass, the contrast or the checks' tests.
+
+**Two things the cold review of 30 November asked to have said.** With ``APEDP_TABLE_VOUCHING=first`` the route in
+force runs the first version of the checks (``vouched_route.checked``), which switches in the same way and says so
+in the same field, so this step withholds there too; the blind test runs the second version, the default. And
+``measured_range`` in the record is the route in force's mark, made on the law it would have reported: after a
+withholding that is the law kept as ``tentative_law``, so the mark and the tentative law agree.
 """
 from __future__ import annotations
 

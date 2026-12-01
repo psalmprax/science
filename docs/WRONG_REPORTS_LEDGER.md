@@ -1,0 +1,167 @@
+# Wrong reports: the research ledger
+
+**Started 30 November 2026, on the owner's word ("do not stop until you find a top notch solution").** The route in
+force reports too many wrong laws behind the product's own search. This ledger holds the bar, what is known, every idea
+with its kill criterion written before it is tried, and every result. It is development work: nothing here changes
+what is in force, and a solution goes to a frozen blind test with an outside cold review before it is proposed
+(AGENTS.md 1.5 and 1.6).
+
+## The bar
+
+* **Counting:** the owner's of 29 November 2026. A report that is not the law's own form is wrong, unless it stays
+  accurate on rows from a range twice as wide (`apedp_dyn/discovery_l2/wider_rows.py`).
+* **Target:** a share of wrong reports at most `REPORTED_WRONG_SHARE_MAX` (5 %), with its 95 % upper bound at most
+  10 % (`discovery_checks_v1.json`). It is measured behind the product's own search, on tables not chosen for the
+  method.
+* **Cost allowed:** at least 90 % of the true laws the route in force reports are kept, unless the owner states
+  another trade.
+* **Top notch:** the target met in development; then a red-team arm (tables built to fool the step) survived; then a
+  frozen blind test met it.
+
+## What is known (before round 1)
+
+| run | tables | step | reported | the law | wrong | accurate beyond |
+|---|---|---|---|---|---|---|
+| no-switch rehearsal, 30 Nov (`benchmarks/no_switch/rehearsal.json`) | 240 ordinary development | in force | 142 | 85 | 24 (16.9 %) | 33 |
+| | | without the switch | 107 | 84 | 9 (8.4 %) | 14 |
+| edge-test run, 30 Nov (`benchmarks/edge_rows/dev_run1.json`) | 216 chosen for being hard | in force | 56 | 28 | 16 | 12 |
+| | | without the switch | 43 | 28 | 11 | 4 |
+
+* On the rehearsal's tables, the switch fired only at 1 % noise, never at noise 0. Split by noise, the route in force's wrong share is 0 of 70 reports at noise 0 and **24 of 72 (33 %) at 1 %**; the pooled 16.9 % hides that. The bar applies at each noise level the product meets, so the target is the 1 % row.
+* 10 of the 11 wrong reports left without the switch (216-table run) are accurate on the table and smooth beyond it;
+  none sits at a pole. No check of the table's own rows can see them.
+* Neither record keeps the laws or the candidates, so no idea could be tried offline. Round 1 collects them.
+
+## Rounds
+
+### Round 1: data (started 30 Nov 2026)
+
+`scripts/run_wrong_report_diagnosis.py` (`.github/workflows/wrong-report-diagnosis.yml`, branch `wrong-report-run-1`):
+240 fresh curriculum tables (seed 20261201, neither the rehearsal's nor the frozen plan's), each read twice by the
+stage and route in force (seeds 0 and 1). It keeps the true law, every candidate refitted as the route refits and
+counted, and what each step reported and why. Run by Claude Opus 5.5, GitHub run 46526353894. Record:
+`benchmarks/wrong_reports/round1.json`. One table of 240 ended in an error and is left out. The ideas were scored
+offline by `scripts/analyse_wrong_reports.py` on reading 0.
+
+**Round 1 result (1 Dec 2026).** On reading 0 the route in force made 139 reports: 85 the law, 34 accurate beyond the
+table, and 20 wrong (14.4 %). All 20 wrong reports were at 1 % noise. There the route made 75 reports and 20 were
+wrong (27 %); at noise 0 it made 64 reports and none was wrong.
+
+Diagnosis of the 20 wrong reports:
+* 12 came from the switch.
+* The true form was among the search's candidates in only 1 of them: the search had not found the law, so there was
+  nothing right to report instead.
+* 7 recur as the same form in the second reading; 13 do not.
+* They are larger than true laws: median size 16.5 against 9. Most are polynomial-like approximations.
+
+| idea | reports | the law | wrong | wrong share (95 % upper) | true laws kept | wrong removed | kill criterion | the bar, pooled |
+|---|---|---|---|---|---|---|---|---|
+| route in force | 139 | 85 | 20 | 14.4 % (20.2 %) | | | | no |
+| 1 never switch | 103 | 80 | 8 | 7.8 % (13.6 %) | 80 of 85 | 12 of 20 | survives | no |
+| 2a stable, same form | 93 | 63 | 7 | 7.5 % | 63 of 85 | 13 of 20 | **killed** (laws) | no |
+| 2b stable, beyond | 116 | 78 | 8 | 6.9 % (12.1 %) | 78 of 85 | 12 of 20 | survives | no |
+| 3 identifiable, slack 0 | 135 | 85 | 18 | 13.3 % | 85 of 85 | 2 of 20 | **killed** (removes too few) | no |
+| 3 identifiable, slack 0.1 | 110 | 85 | 6 | 5.5 % (10.5 %) | 85 of 85 | 14 of 20 | survives | no |
+| **3 identifiable, slack 0.5** | **98** | **82** | **1** | **1.0 % (4.8 %)** | **82 of 85** | **19 of 20** | **survives** | **yes** |
+| 3 on no switch, slack 0.1 | 95 | 80 | 4 | 4.2 % (9.4 %) | 80 of 85 | 16 of 20 | survives | yes |
+| 3 on no switch, slack 0.5 | 85 | 77 | 0 | 0 % (3.5 %) | 77 of 85 | 20 of 20 | survives | yes |
+| 5 identifiable on stable beyond, no switch, 0.1 | 80 | 71 | 1 | 1.3 % | 71 of 85 | 19 of 20 | **killed** (laws) | no |
+| 4 margin, 2 / 10 / 30 bits | 106 / 73 / 39 | 76 / 57 / 35 | 12 / 6 / 2 | 11 % / 8 % / 5 % | 76 / 57 / 35 of 85 | 8 / 14 / 18 | **killed** (all three) | no |
+
+**At 1 % noise alone, the row that matters, nothing meets the bar yet.**
+* Identifiability at slack 0.5 made 34 reports there, 20 of them the law and 1 wrong (2.9 %). Its upper bound is
+  13.2 % on so few reports, and it kept 20 of 23 true laws (87 %).
+* At noise 0 every idea that does not drop laws meets the bar.
+
+**Predictions scored** (written before the data):
+* 1 never switch: removal 60 % and share 7.8 %, both inside the predicted ranges, but laws kept 94 % against a
+  predicted at least 98 %. *Partly wrong.*
+* 2a: killed by lost laws, as predicted (kept 74 %).
+* 2b: on the edge, as predicted (kept 92 %, removed 60 %).
+* 3 at slack 0.1: predicted to remove 30 to 50 % and keep 80 to 95 %. It removed 70 % and kept 100 %. *Wrong: it is
+  much better than expected.*
+* 4: killed as predicted, but for losing laws, not for removing too few. *Wrong reason.*
+* 5: share 1.3 %, below the predicted 3 to 6 %; kept 84 %, inside the predicted 75 to 90 %, so killed as predicted.
+
+Choosing slack 0.5 from three values on these data is a selection on development data. Round 2 tests that choice on a
+fresh draw.
+
+### Test bench (30 Nov 2026)
+
+`scripts/replay_wrong_reports.py`: the search is the slow and random part of a reading, and the route after it is
+fast and deterministic. Replaying a reading's recorded candidates through the route gave its recorded report again on
+every development table tried. So a change to the route is tried on round 1's readings without searching again, and
+variants are compared on identical candidates. Its first variant, *pooled*, runs the route on both readings'
+candidates together. On the first real table of round 1, the true law was in only one reading's list.
+
+### Red-team arm (30 Nov 2026)
+
+`apedp_dyn/recursion/trap_laws.py` is a second generator, not the curriculum, for the trap arm AGENTS.md 1.6 asks of
+a blind test. Its laws turn just beyond the table: saturation, a late peak, an onset, a slow wave, a far pole, and a
+log singularity below the table. On most of them, the lowest polynomial that fits the table fails on the range twice
+as wide. An idea that passes development faces these tables before any plan is written. A baseline is queued behind round 1: the same diagnosis on 120 trap tables (branch `wrong-report-traps-1`, GitHub run 46533925289, Claude Opus 5.5), so every idea is measured on them too. Prediction before its data: the route in force reports a law on fewer trap tables than on drawn ones, and a larger share of what it reports is wrong (above 25 %).
+
+### Red-team baseline (1 Dec 2026)
+
+120 trap tables (GitHub run 46533925289, Claude Opus 5.5; record `benchmarks/wrong_reports/traps1.json`), read twice
+like round 1.
+
+* **Route in force:** 81 reports (on 68 % of tables), 52 the law and 20 wrong (24.7 %). Even at noise 0, 3 of its 38
+  reports were wrong. At 1 % noise it was 17 of 43 (40 %).
+* **Identifiability at slack 0.5:** 61 reports, 49 the law and 4 wrong (6.6 %, upper bound 14.4 %). It kept 49 of 52
+  true laws and removed 16 of the 20 wrong reports. At 1 % noise it was 2 wrong of 24, keeping 21 of 24 laws.
+* **Identifiability at slack 0.1 on top of stability beyond, without the switch:** 47 reports with 1 wrong, but only
+  41 of 52 laws kept. At 1 % noise there were no wrong reports among 16, and 16 of 24 laws were kept.
+* **Predictions scored.**
+  * "Reports on fewer trap tables than drawn ones": wrong; it reported on more (68 % against 58 %).
+  * "Wrong share above 25 %": wrong by a hair (24.7 %).
+  * "Identifiability at slack 0.5 removes most wrong reports on traps too": held (16 of 20).
+* **What this says.** Identifiability carries over to laws built to fool it, but not to the 5 % bar: 4 wrong reports
+  out of 61 remain. Those four are where round 3 should look.
+
+### Round 2 (planned 1 Dec 2026, before its data)
+
+* **Identifiability at slack 0.5 on fresh tables at 1 % noise.** A new draw from the curriculum (seed 20261202), 300
+  tables all at 1 % noise, read twice like round 1, so the 1 % row has enough reports for its upper bound to mean
+  something. Run by Claude Opus 5.5, branch `wrong-report-run-2`.
+  * Kill criterion, fixed now: at 1 % noise, identifiability at slack 0.5 on top of the route in force must keep at
+    least 90 % of the true laws the route reports, with a wrong share at most 5 %.
+  * Prediction: wrong share 2 to 7 %, upper bound 6 to 12 %, laws kept 82 to 92 %. Probably short of the bar on
+    laws kept or on the bound.
+* **Pooled searches (idea 7)** on round 1's readings, by the replay bench (branch `wrong-report-replay-1`). Prediction
+  unchanged.
+* **The trap tables** (`wrong-report-traps-1`, running): every idea is scored there too. The prediction for
+  identifiability at slack 0.5 on traps, written now: it removes most wrong reports there as well, because a trap's
+  approximations disagree with each other beyond the table.
+
+## Ideas
+
+Each idea has a kill criterion fixed before it is tried. On the recorded readings, an idea is killed if it removes
+less than 30 % of the wrong reports or loses more than 10 % of the right ones.
+
+Since 30 November 2026 every idea also carries two more fields, after Google's Self-Improvement Memory (arXiv
+2611.18856): a **prediction written before its data**, scored against the result when the data come, and **who ran
+it** (model and session). A record of problems alone, without what was expected and what was seen, did worse in that
+paper than the full record. The predictions below were written by Claude Opus 5.5 on 30 November 2026, before any of
+round 1's data was read. Each is for round 1's 240 drawn tables (reading 0), against the route in force.
+
+| # | idea | mechanism | prediction before the data | status |
+|---|---|---|---|---|
+| 1 | never switch | withhold where the last checks would swap in another member of the class | removes 55 to 70 % of wrong reports, keeps at least 98 % of true laws, wrong share 6 to 10 %: survives the kill criterion, misses the bar alone | blind test frozen (PREREG-NO-SWITCH-2026-11), waiting for the reviewer's laws |
+| 2a | stability, same form | report only a form both independent readings reach | removes 50 to 70 %, keeps only 70 to 85 % of true laws (the search often finds the law once): killed by the law it loses | to try on round 1's data |
+| 2b | stability, beyond | report only when both readings report laws that agree on the range twice as wide | removes 45 to 65 %, keeps 80 to 92 %: on the edge of the kill criterion | to try on round 1's data |
+| 3 | identifiability | withhold when a candidate no larger, fitting about as well (slack 0, 0.1, 0.5), disagrees beyond the range; the loose form (any rival) lost 23 of 35 right laws on 29 Nov | at slack 0.1: removes 30 to 50 %, keeps 80 to 95 % | to try on round 1's data |
+| 4 | description-length margin | report only when the law is shorter than the shortest candidate of another form by 2, 10 or 30 bits (4 bits per unit of size) | at 10 bits: removes 20 to 40 %, keeps 85 to 95 %: likely killed for removing too few | to try on round 1's data |
+| 5 | combinations of 1 to 4 | each combination is its own idea; first: identifiability on top of stability beyond, without the switch | wrong share 3 to 6 %, keeps 75 to 90 %: nearest the bar, likely short of the 90 % kept | after 2 to 4 |
+| 6 | measurement beyond the range | ask the data source for rows outside the table (a simulator, or the user) | not predicted: no source to ask on a static table | needs a source that can be asked; not available for a static table |
+| 7 | pooled searches | the route on the candidates of two independent searches together: more chances that the true form is on the list, at the cost of more rivals | 3 to 10 % more true laws, wrong share within 2 points of the route in force's: killed by its own criterion unless the share falls | to replay on round 1's data; killed if its wrong share is no lower than the route in force's |
+| 8 | calibrated selective reporting (an outside review, 1 Dec) | a score from what a reading has in production (error on the table against the noise estimate, size, whether both readings agree, how many rivals no larger disagree beyond the range, whether the checks switched); the reporting threshold is chosen on one half of the development tables so that the 95 % upper bound on the wrong share is at most 10 %, as in conformal risk control, then judged on the other half and on the trap tables | on the held-out half: wrong share at most 5 %, but only 60 to 80 % of true laws kept (killed by the 90 % criterion); on the trap tables the guarantee breaks, wrong share 8 to 15 %, because they are not exchangeable with the calibration tables | after round 1 and the trap baseline: needs both |
+| — | edge test | hold out each input's edges, refit, test | (not predicted before its run) | dropped 30 Nov: three faults; withheld 2 wrong reports and 0 right ones |
+
+Every idea is also reported as a point on a precision and coverage curve: coverage is the share of tables with a
+report, precision the share of reports that are the law. Reporting nothing and reporting the wrong thing then show
+on the same chart (the outside review of 1 December 2026).
+
+Who ran each step: rounds 1 and the red-team baseline, the analysis, the replay bench and the trap generator were
+built and run by Claude Opus 5.5 (the owner's session of 30 November 2026); the cold reviews by the owner's outside
+reviewer. Each result row will name the model and the GitHub run.

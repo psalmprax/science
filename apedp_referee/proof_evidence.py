@@ -70,6 +70,88 @@ _TRUSTS_COMPILED_CODE = re.compile(
 )   # also as Lean.ofReduceBool; Lean.reduceNat and @[implemented_by f] since 30 November 2026
 
 
+def _is_identifier_start(ch: str) -> bool:
+    return ch.isalpha() or ch == "_"
+
+
+def _is_identifier_rest(ch: str) -> bool:
+    return ch.isalnum() or ch in "_'!?"
+
+
+_CHARACTER = re.compile(r"'(?:\\u\{[0-9a-fA-F]+\}|\\x[0-9a-fA-F]{2}|\\.|[^\\'\n])'")
+
+
+def _lean_code(source: str, i: int, in_braces: bool) -> tuple[str, int]:
+    """Lean code from ``source[i:]`` with its comments and text literals removed, and where the reading stopped.
+
+    With ``in_braces``, the code is the inside of an interpolated string's braces and ends at the brace that closes
+    them, which is not taken as code; braces inside that code's own comments, strings or brackets do not close them.
+    """
+    out: list[str] = []
+    n, braces = len(source), 0
+    while i < n:
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < n else ""
+        if ch == "/" and nxt == "-":                     # a block comment, nested, doc comments included
+            depth, i = 1, i + 2
+            while i < n and depth:
+                if source.startswith("/-", i):
+                    depth, i = depth + 1, i + 2
+                elif source.startswith("-/", i):
+                    depth, i = depth - 1, i + 2
+                else:
+                    if source[i] == "\n":
+                        out.append("\n")
+                    i += 1
+            out.append(" ")
+        elif ch == "-" and nxt == "-":                   # a comment to the end of the line
+            while i < n and source[i] != "\n":
+                i += 1
+        elif ch == "r" and re.match(r'r#*"', source[i:]):  # a raw string: no escapes, ends at a quote and its hashes
+            hashes = len(re.match(r"r(#*)", source[i:]).group(1))  # type: ignore[union-attr]
+            closing = '"' + "#" * hashes
+            end = source.find(closing, i + 2 + hashes)
+            i = n if end < 0 else end + len(closing)
+            out.append(" ")
+        elif _is_identifier_start(ch):                   # a name, whole: ``sorry'x'`` is one name, not sorry and 'x'
+            start = i
+            while i < n and _is_identifier_rest(source[i]):
+                i += 1
+            out.append(source[start:i])
+        elif ch == "\u00ab":                              # «...»: a name written with any characters in it
+            end = source.find("\u00bb", i + 1)
+            end = n if end < 0 else end
+            out.append(source[i + 1:end])                # the name is code: «sorryAx» is sorryAx
+            i = end + 1
+        elif ch.isdigit():
+            while i < n and (source[i].isalnum() or source[i] == "_"):
+                i += 1
+            out.append(" ")
+        elif ch == '"':
+            interpolated = bool(out) and out[-1].endswith("!")
+            i += 1
+            while i < n and source[i] != '"':
+                if source[i] == "\\":
+                    i += 2
+                elif interpolated and source[i] == "{":
+                    code, i = _lean_code(source, i + 1, in_braces=True)
+                    out.append(" " + code + " ")         # the braces hold code
+                else:
+                    i += 1
+            i += 1
+            out.append(" ")
+        elif ch == "'" and _CHARACTER.match(source, i):  # a character literal such as '"' is not the start of a string
+            i = _CHARACTER.match(source, i).end()        # type: ignore[union-attr]
+            out.append(" ")
+        elif in_braces and ch == "}" and not braces:
+            return "".join(out), i + 1
+        else:
+            braces += {"{": 1, "}": -1}.get(ch, 0) if in_braces else 0
+            out.append(ch)
+            i += 1
+    return "".join(out), i
+
+
 def lean_code_only(source: str) -> str:
     """A Lean source with its comments and text literals removed.
 
@@ -78,58 +160,14 @@ def lean_code_only(source: str) -> str:
 
     Two kinds of string are read as Lean reads them (an outside review of 30 November 2026 found the first): a raw
     string ``r"..."`` or ``r#"..."#`` has no escapes and ends only at a quote followed by as many ``#`` as it began
-    with, where this reading used to take ``\"`` inside it for an escaped quote and drop the code after it; and in an
-    interpolated string such as ``s!"..."`` the parts in braces are code and are kept.
+    with, where this reading used to take ``\\"`` inside it for an escaped quote and drop the code after it; and in an
+    interpolated string such as ``s!"..."`` the parts in braces are code and are kept. A fourth outside review that
+    evening found three more ways the reading differed from Lean's, each repaired here: a name in guillemets
+    (``«"»``, ``«/-»``) is a name, where its quote or comment mark hid the code after it; the code in an interpolated
+    string's braces is read as code, so a brace inside its comment no longer ends it; and a name is read whole, so
+    ``sorry'x'`` is one name and not ``sorry`` followed by the character ``'x'``.
     """
-    out: list[str] = []
-    i, n, depth = 0, len(source), 0
-    while i < n:
-        ch = source[i]
-        nxt = source[i + 1] if i + 1 < n else ""
-        if depth:
-            if ch == "/" and nxt == "-":
-                depth, i = depth + 1, i + 2
-            elif ch == "-" and nxt == "/":
-                depth, i = depth - 1, i + 2
-            else:
-                if ch == "\n":
-                    out.append("\n")
-                i += 1
-        elif ch == "/" and nxt == "-":
-            depth, i = 1, i + 2
-        elif ch == "-" and nxt == "-":
-            while i < n and source[i] != "\n":
-                i += 1
-        elif ch == "r" and not (out and (out[-1].isalnum() or out[-1] in "_'.")) and re.match(r'r#*"', source[i:]):
-            hashes = len(re.match(r"r(#*)", source[i:]).group(1))  # type: ignore[union-attr]
-            closing = '"' + "#" * hashes
-            end = source.find(closing, i + 2 + hashes)
-            i = n if end < 0 else end + len(closing)
-            out.append(" ")
-        elif ch == '"':
-            interpolated = bool(out) and out[-1] == "!"
-            i += 1
-            while i < n and source[i] != '"':
-                if source[i] == "\\":
-                    i += 2
-                elif interpolated and source[i] == "{":
-                    depth_of_braces, start = 1, i + 1
-                    i += 1
-                    while i < n and depth_of_braces:
-                        depth_of_braces += {"{": 1, "}": -1}.get(source[i], 0)
-                        i += 1
-                    out.append(" " + lean_code_only(source[start:i - 1]) + " ")      # the braces hold code
-                else:
-                    i += 1
-            i += 1
-            out.append(" ")
-        elif ch == "'" and re.match(r"'(?:\\.|[^\\'])'", source[i:i + 4]):
-            i += len(re.match(r"'(?:\\.|[^\\'])'", source[i:i + 4]).group(0))  # type: ignore[union-attr]
-            out.append(" ")                                  # a character literal such as '"' is not the start of a string
-        else:
-            out.append(ch)
-            i += 1
-    return "".join(out)
+    return _lean_code(source, 0, in_braces=False)[0]
 
 
 def lean_source_objections(source: str) -> list[str]:

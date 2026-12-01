@@ -130,15 +130,17 @@ async def run_tournament(req: TournamentRequest) -> dict:
     try:
         # Parse formula to get falsification report if available
         from apedp.repair import AgnosticClosedLoopAssuranceSystem
-        from apedp.safety import parse_within
+        from apedp.safety import formula_kind, parse_within
         repair_system = AgnosticClosedLoopAssuranceSystem()
         falsification_report = None
         try:
-            await asyncio.to_thread(parse_within, req.formula_str)  # validation parse in its own process, stopped after a few seconds
+            # Parsed in a process of its own, stopped after a few seconds; the stress test uses that parse.
+            parsed = await asyncio.to_thread(parse_within, req.formula_str, kind=formula_kind(req.formula_str))
             repair_result = repair_system.autonomous_stress_test_and_repair(
                 req.formula_str,
                 variable_units=req.variable_units or None,
                 strict_units=req.strict_units,
+                parsed=parsed,
             )
             falsification_report = {
                 "formula": req.formula_str,

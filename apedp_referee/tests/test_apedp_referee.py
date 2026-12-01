@@ -353,6 +353,13 @@ _REFUSED_SOURCES = [
     ('def s : String := s!"{(sorry : Nat)}"\ntheorem t (x : Nat) : x = x := rfl', "unproven"),
     ("theorem t : 10 = 10 := Lean.ofReduceNat rfl", "compiled code"),
     ("@[implemented_by fastImpl] def slowImpl : Nat := 0\ntheorem t : slowImpl = 0 := rfl", "compiled code"),
+    # a fourth outside review, that evening: a name in guillemets, and a brace inside a comment in an interpolation
+    ('def \u00ab"\u00bb : Nat := 0\ntheorem fake : False := sorry\n-- "', "unproven"),
+    ("def \u00ab/-\u00bb : Nat := 0\ntheorem fake : False := sorry\n-- -/", "unproven"),
+    ("def \u00ab--\u00bb : Nat := 0\ntheorem fake : False := sorry", "unproven"),
+    ("theorem fake : False := \u00absorryAx\u00bb _ false", "unproven"),
+    ('def s : String := s!"{ /- } -/ sorry }"\ntheorem t (x : Nat) : x = x := rfl', "unproven"),
+    ('def s : String := s!"{ -- }\n sorry }"\ntheorem t (x : Nat) : x = x := rfl', "unproven"),
 ]
 
 
@@ -375,6 +382,8 @@ _ACCEPTED_SOURCES = [
     "axiom R : Type\ntheorem t (x : Nat) : x = x := rfl",
     'def raw : String := r"sorry, no escapes \\"\ntheorem t (x : Nat) : x = x := rfl',
     'def shown : String := s!"{1 + 1} and sorry in the text"\ntheorem t (x : Nat) : x = x := rfl',
+    "def sorry'x' : Nat := 0\ntheorem t (x : Nat) : x = x := rfl",                  # one name, not sorry and 'x'
+    'def shown : String := s!"{ {x := 1 : Prod Nat Nat}.1 } then sorry in the text"\ntheorem t (x : Nat) : x = x := rfl',
 ]
 
 

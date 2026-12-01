@@ -1,12 +1,14 @@
 """Repair endpoints — boundary anomaly stress-testing and regularization."""
 from __future__ import annotations
 
+import asyncio
 import logging
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from apedp.repair import AgnosticClosedLoopAssuranceSystem
+from apedp.safety import formula_kind, parse_within
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -55,12 +57,25 @@ async def detect_and_repair(req: RepairRequest) -> RepairResponse:
             inferred_unit="unknown",
             error="Formula exceeds max length 2000",
         )
+    try:
+        # Parsed in a process of its own, stopped after a few seconds; the stress test uses that parse.
+        parsed = await asyncio.to_thread(parse_within, req.formula, kind=formula_kind(req.formula))
+    except (TypeError, ValueError) as exc:
+        return RepairResponse(
+            status="REJECTED",
+            anomalies=[],
+            original_expression=req.formula,
+            repaired_expression=req.formula,
+            inferred_unit="unknown",
+            error=str(exc),
+        )
     system = AgnosticClosedLoopAssuranceSystem()
     result = system.autonomous_stress_test_and_repair(
         req.formula,
         variable_units=req.variable_units or None,
         critical_values=req.critical_values or None,
         strict_units=req.strict_units,
+        parsed=parsed,
     )
     if result.get("status") == "REJECTED":
         return RepairResponse(

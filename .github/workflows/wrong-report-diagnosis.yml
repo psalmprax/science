@@ -1,0 +1,108 @@
+# Development data for the wrong-report research loop (docs/WRONG_REPORTS_LEDGER.md). Decides nothing.
+# 240 fresh development tables from the curriculum, each read twice by the stage and route in force (seeds 0 and 1);
+# every candidate and report kept, refitted and counted by the owner's counting of 29 November 2026.
+#   push to wrong-report-run-*  -> one table end to end, then sixteen shards, then one record printed to the log.
+#   push to wrong-report-traps-* -> the same on the red-team generator's 120 tables (apedp_dyn/recursion/trap_laws.py).
+#   push to wrong-report-run-2   -> round 2: 300 fresh curriculum tables, all at 1 % noise.
+# Branch pushes start it because workflow_dispatch only reaches the default branch.
+name: Wrong-report diagnosis (development)
+
+on:
+  push:
+    branches: ['wrong-report-run-*', 'wrong-report-traps-*']
+
+permissions:
+  contents: read
+
+env:
+  SET: ${{ github.ref_name == 'wrong-report-run-2' && 'drawn2' || (startsWith(github.ref_name, 'wrong-report-traps-') && 'traps' || 'drawn') }}
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies and PySR
+        run: |
+          python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,test]" pysr==2.7.2
+          python -c "import pysr; print('pysr', pysr.__version__)"
+      - name: The runner's own tests
+        run: python -m pytest tests/test_wrong_report_diagnosis.py -v -p no:cacheprovider -o addopts=""
+      - name: One table, end to end
+        timeout-minutes: 60
+        run: |
+          python scripts/run_wrong_report_diagnosis.py run --set "$SET" --out trial --shard 0 --shards 240 --limit 1
+          echo "=====BEGIN wrong report trial====="
+          cat trial/rows_0.jsonl
+          echo "=====END wrong report trial====="
+
+  read:
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies and PySR
+        run: |
+          python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,test]" pysr==2.7.2
+      - name: 30 seconds a search, two readings a table, shard ${{ matrix.shard }} of 16
+        timeout-minutes: 300
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: python scripts/run_wrong_report_diagnosis.py run --set "$SET" --out out --shard "$SHARD" --shards 16
+      - name: Print this shard's rows
+        if: always()
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          echo "=====BEGIN wrong report shard $SHARD====="
+          if [ -f "out/rows_$SHARD.jsonl" ]; then gzip -9c "out/rows_$SHARD.jsonl" | base64 -w 60000; echo; fi
+          echo "=====END wrong report shard $SHARD====="
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: wrong-report-${{ matrix.shard }}
+          path: out
+
+  collect:
+    needs: read
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,test]"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: wrong-report-*
+          path: got
+          merge-multiple: true
+      - name: Collect and print
+        run: |
+          python scripts/run_wrong_report_diagnosis.py collect --set "$SET" --out got > summary.txt || true
+          tail -n 200 summary.txt
+          echo "=====BEGIN wrong report====="
+          if [ -f got/wrong_report_diagnosis.json ]; then gzip -9c got/wrong_report_diagnosis.json | base64 -w 60000; echo; fi
+          echo "=====END wrong report====="

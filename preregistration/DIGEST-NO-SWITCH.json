@@ -1,0 +1,13 @@
+{
+ "preregistration": "PREREG-NO-SWITCH-2026-11",
+ "sha256": {
+  "preregistration/PREREG-NO-SWITCH-2026-11.md": "1945365b6c46007a37a09550123366ad9ecdc20dea7e7687c9ed110323f73491",
+  "scripts/run_no_switch_blind.py": "fce6df2eedae6a1366bf8afdf07cf02de21a8ad32579c2de693b8e2700b1a573",
+  "apedp_dyn/discovery_l2/no_switch_route.py": "e99dba6a6300399750330fc477221868a797368eb654eb876671b9900cc64091",
+  ".github/workflows/no-switch-final.yml": "2d69f94eb2f59fc753224a947be25b7a1a8c9306120e4c4e51dd937992479900",
+  "apedp_dyn/recursion/curriculum.py": "af65321c8d85ed43433bd318df3682ba7729ab2be57eb144a5acf761d7d3e7ec",
+  "apedp_dyn/discovery_l2/wider_rows.py": "3a36abd2417aa68570189c2952fe26abdfa7912085833ab639a8bdff9c54c88c",
+  "apedp_dyn/discovery_l2/report_share.py": "1e053deb5af7502a0663dfe73a84036299a1fabe1a6d9cff51b5f589950a347c",
+  "scripts/study_family_stream.py": "0be31a460f39cabd6ec25fd7ab8b001173d0cd5d86b7092e93129a90f81da447"
+ }
+}

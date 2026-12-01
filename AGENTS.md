@@ -38,11 +38,17 @@ When modifying, auditing, or extending this codebase, you **MUST** follow these 
 ### 1.6 Independent Review and Blind Tests the Builder Did Not Shape
 - The agent that builds a check also writes its benchmark, its expectations and its record. A preregistration stops goalposts moving after a run, not easy goalposts chosen before it.
 - **Rule:** Before a preregistration is frozen, and before its result is recorded, a separate reviewer that did not take part in the work checks it cold: the plan's denominators, limits and consequences against what the runner computes, and every number of the record against the raw outputs. Its findings, and what was done about each, go into the record.
+- **Rule (since 2026-12-01, the owner's word):** Each review is on record in `preregistration/REVIEW-<plan>.md`. A section **Before freezing** must exist before the plan's digest is committed, and a section **Before the result** before its `RESULT-` file. Each section names the reviewer, says the reviewer is not an author of the plan, and lists the checks done and the findings with what was done about each. `tests/test_cold_reviews_are_on_record.py` refuses a plan or result without its review. Plans and results recorded before the rule are listed there by name, and that list cannot grow.
 - **Rule:** A blind test of a check includes traps the check was not developed against: at least one arm drawn from a red-team search aimed at the frozen check after freezing, or from a generator other than the one used in development. A test whose traps all come from the development generator measures in-distribution performance and says so.
 
 ### 1.7 Branches: `stage` First
 - All work is pushed to `stage`. `master` receives nothing directly.
 - **Rule:** `master` changes only by merging `stage` into it, on the owner's word, after `stage`'s checks have run. A run branch (`*-run-*`) starts a workflow and is never merged.
+
+### 1.8 Decision Memory: Read Why Before You Change a Safeguard
+- More than one AI model works on this repository. A model that finds a check, gate, bound or frozen file without knowing why it is there tends to take it for a fault and loosen it. Google's Self-Improvement Memory (arXiv 2611.18856) measured that cost. [`docs/DECISION_MEMORY.md`](docs/DECISION_MEMORY.md) records why each safeguard exists: its root cause, what was done and why, what was expected and observed, who made it, and how to change it.
+- **Rule:** Before loosening, removing, bypassing or "repairing" a safeguard, read its entry. When you add or change one, add or update the entry in the same commit, naming your model.
+- **Rule:** An experiment states its prediction before its data and names who ran it, so the result can be scored against the prediction (the research ledgers, such as `docs/WRONG_REPORTS_LEDGER.md`, do this).
 
 ---
 
