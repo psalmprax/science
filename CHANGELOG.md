@@ -260,7 +260,7 @@ inferred releases.
   not built (P-1: give the repository's own improvement loops such a record). AGENTS.md gains section 1.8: read the
   entry before loosening or repairing a safeguard, update it in the same commit, and state a prediction and who ran
   it before an experiment's data. `docs/WRONG_REPORTS_LEDGER.md` now carries a prediction for each idea, written
-  before round 1's data was read, and who ran each step.
+  before round 1's data was read, and who ran each step. After an outside review of 1 December, the ledger adds idea 8 (calibrated selective reporting: a reporting threshold chosen on half the development tables so that the 95 % upper bound on the wrong share is at most 10 %, judged on the other half and on the trap tables) and reports every idea as precision against coverage.
 - **The wrong-report research loop begins (2026-11-30, the owner's word: "do not stop until you find a top notch
   solution").** `docs/WRONG_REPORTS_LEDGER.md` holds the system's main open problem: 16.9 % of reports wrong behind
   the product's search on ordinary development tables, against a 5 % limit. It sets the bar for a solution, records

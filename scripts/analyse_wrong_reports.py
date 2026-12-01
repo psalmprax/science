@@ -177,7 +177,8 @@ def tally(rows: Sequence[dict[str, Any]], step: Step, reference: Step = in_force
     ref_wrong = sum(k == wider_rows.WRONG for k in ref)
     kept = sum(a == wider_rows.THE_LAW and b == wider_rows.THE_LAW for a, b in zip(ref, got, strict=True))
     removed = sum(a == wider_rows.WRONG and b != wider_rows.WRONG for a, b in zip(ref, got, strict=True))
-    out = {"step": step.__name__, "reported": reported, "the_law": law, "wrong": wrong,
+    out = {"step": step.__name__, "tables": len(rows), "reported": reported, "the_law": law, "wrong": wrong,
+           "coverage": round(reported / len(rows), 4) if rows else None, "precision": round(law / reported, 4) if reported else None,
            "accurate_beyond": kinds[wider_rows.ACCURATE_BEYOND], "wrong_share": round(wrong / reported, 4) if reported else None,
            "upper_bound": round(upper_bound(wrong, reported), 4), "laws_kept": f"{kept} of {ref_laws}",
            "wrong_removed": f"{removed} of {ref_wrong}"}

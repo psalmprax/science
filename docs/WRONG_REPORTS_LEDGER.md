@@ -77,7 +77,12 @@ round 1's data was read. Each is for round 1's 240 drawn tables (reading 0), aga
 | 5 | combinations of 1 to 4 | each combination is its own idea; first: identifiability on top of stability beyond, without the switch | wrong share 3 to 6 %, keeps 75 to 90 %: nearest the bar, likely short of the 90 % kept | after 2 to 4 |
 | 6 | measurement beyond the range | ask the data source for rows outside the table (a simulator, or the user) | not predicted: no source to ask on a static table | needs a source that can be asked; not available for a static table |
 | 7 | pooled searches | the route on the candidates of two independent searches together: more chances that the true form is on the list, at the cost of more rivals | 3 to 10 % more true laws, wrong share within 2 points of the route in force's: killed by its own criterion unless the share falls | to replay on round 1's data; killed if its wrong share is no lower than the route in force's |
+| 8 | calibrated selective reporting (an outside review, 1 Dec) | a score from what a reading has in production (error on the table against the noise estimate, size, whether both readings agree, how many rivals no larger disagree beyond the range, whether the checks switched); the reporting threshold is chosen on one half of the development tables so that the 95 % upper bound on the wrong share is at most 10 %, as in conformal risk control, then judged on the other half and on the trap tables | on the held-out half: wrong share at most 5 %, but only 60 to 80 % of true laws kept (killed by the 90 % criterion); on the trap tables the guarantee breaks, wrong share 8 to 15 %, because they are not exchangeable with the calibration tables | after round 1 and the trap baseline: needs both |
 | — | edge test | hold out each input's edges, refit, test | (not predicted before its run) | dropped 30 Nov: three faults; withheld 2 wrong reports and 0 right ones |
+
+Every idea is also reported as a point on a precision and coverage curve: coverage is the share of tables with a
+report, precision the share of reports that are the law. Reporting nothing and reporting the wrong thing then show
+on the same chart (the outside review of 1 December 2026).
 
 Who ran each step: rounds 1 and the red-team baseline, the analysis, the replay bench and the trap generator were
 built and run by Claude Opus 5.5 (the owner's session of 30 November 2026); the cold reviews by the owner's outside
