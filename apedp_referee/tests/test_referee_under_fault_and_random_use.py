@@ -72,7 +72,7 @@ def test_every_truncation_of_the_ledger_fails_closed(tmp_path: Path) -> None:
 def test_every_single_bit_flip_in_the_ledger_fails_closed(tmp_path: Path) -> None:
     path = _ledger_file(tmp_path)
     whole = path.read_bytes()
-    quiet = []
+    quiet: list[tuple[Any, ...]] = []
     for at in range(len(whole)):
         for bit in (0x01, 0x20):
             damaged = bytearray(whole)
@@ -123,10 +123,15 @@ def test_a_damaged_head_marker_fails_closed(tmp_path: Path) -> None:
 # ------------------------------------------------------------------------------------------- random use
 
 
-@pytest.mark.parametrize("seed", range(20))
-def test_random_use_never_undoes_a_burn_and_a_reload_agrees(tmp_path: Path, seed: int) -> None:
+def test_random_use_never_undoes_a_burn_and_a_reload_agrees(tmp_path: Path) -> None:
+    for seed in range(20):
+        _random_use(tmp_path / f"seed{seed}", seed)
+
+
+def _random_use(folder: Path, seed: int) -> None:
+    folder.mkdir()
     rng = np.random.default_rng(seed)
-    path = tmp_path / "ledger.jsonl"
+    path = folder / "ledger.jsonl"
     live = FullLineageExperimentLedger(persistence_path=path)
     slices = [("SPY", f"h{i}") for i in range(4)]
     burned: set[tuple[str, str]] = set()
@@ -140,7 +145,10 @@ def test_random_use_never_undoes_a_burn_and_a_reload_agrees(tmp_path: Path, seed
                 live.record_data_exposure(candidate, dataset, name, HOLDOUT)
         else:
             try:
-                live.record_data_exposure(candidate, dataset, name, HOLDOUT, outcome_status=status)
+                if status is None:
+                    live.record_data_exposure(candidate, dataset, name, HOLDOUT)
+                else:
+                    live.record_data_exposure(candidate, dataset, name, HOLDOUT, outcome_status=status)
             except HoldoutContaminationError:
                 continue                                    # the inspection cap: refused, nothing journaled
             if status == "FAILED":
@@ -175,10 +183,13 @@ def _state(tracker: PromotionTracker) -> tuple[Any, ...]:
             tuple(sorted((int(s), r.passed) for s, r in tracker.stage_records.items())))
 
 
-@pytest.mark.parametrize("seed", range(40))
-def test_random_stage_attempts_never_skip_repeat_or_undo_a_halt(tmp_path: Path, seed: int) -> None:
+def test_random_stage_attempts_never_skip_repeat_or_undo_a_halt(tmp_path: Path) -> None:
+    for seed in range(40):
+        _random_attempts(tmp_path / f"tracker{seed}.jsonl", seed)
+
+
+def _random_attempts(journal: Path, seed: int) -> None:
     rng = np.random.default_rng(1000 + seed)
-    journal = tmp_path / "tracker.jsonl"
     tracker = PromotionTracker(candidate_id="cand", state_path=journal, allow_reported_metrics=True)
     for _ in range(25):
         before = _state(tracker)

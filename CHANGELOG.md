@@ -292,7 +292,7 @@ inferred releases.
   PREREG-NO-SWITCH-2026-11's. The finance audits' results, now running, are the first held to it. Decision memory
   D-12.
 - **The referee tried against faults and random use (2026-12-01, the owner's word, after an outside review).**
-  `apedp_referee/tests/test_referee_under_fault_and_random_use.py` (65 tests) checks the two claims everything else
+  `apedp_referee/tests/test_referee_under_fault_and_random_use.py` (7 tests) checks the two claims everything else
   rests on. A damaged holdout ledger fails closed: every truncation at any byte, every single-bit flip at any byte,
   every reordering, deletion or duplication of a line, and every damage to the head marker raises
   `LedgerIntegrityError`. Random use cannot break the bookkeeping: random sequences of exposures, burns and reloads
