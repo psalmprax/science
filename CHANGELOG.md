@@ -252,6 +252,14 @@ inferred releases.
 
 ### Added
 
+- **The referee tried against faults and random use (2026-12-01, the owner's word, after an outside review).**
+  `apedp_referee/tests/test_referee_under_fault_and_random_use.py` (65 tests) checks the two claims everything else
+  rests on. A damaged holdout ledger fails closed: every truncation at any byte, every single-bit flip at any byte,
+  every reordering, deletion or duplication of a line, and every damage to the head marker raises
+  `LedgerIntegrityError`. Random use cannot break the bookkeeping: random sequences of exposures, burns and reloads
+  never undo a burn, and random sequences of stage attempts never skip or repeat a stage, never undo a halt, and leave
+  a journal that gives the same tracker back. The sequences are shown to reach every stage. No fault was found. The
+  tests use a seeded generator, not Hypothesis, because the referee's own test environment allows no other package.
 - **A decision memory read by every model, and predictions before data (2026-12-01, the owner's word).** After
   Google's Self-Improvement Memory (arXiv 2611.18856), which found that a harness handed to another model without the
   reasons for its changes did worse, and that a record of problems alone did worse than the full record.

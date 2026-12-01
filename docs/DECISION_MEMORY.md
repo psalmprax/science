@@ -157,8 +157,11 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
   * the eight held-back real tables are used up and locked;
   * the finance panel's holdout (`panel_holdout.csv.gz`) is never opened;
   * no finance audit runs without the owner's "run it".
+* **Observed:** on 1 December 2026 the ledger was tried against every truncation, every single-bit flip and every
+  reordering, deletion or duplication of a line. Each raised `LedgerIntegrityError`; none loaded quietly with a burn
+  forgotten (`apedp_referee/tests/test_referee_under_fault_and_random_use.py`, Claude Opus 5.5).
 * **How to change it:** never rename slices, reset the burned registry or read held-back data to rescue a result
-  (AGENTS.md 1.2).
+  (AGENTS.md 1.2). A change to the ledger's format must keep every fault-injection test passing.
 
 ## D-11 CI: "Everything except the trustees' signature"
 
