@@ -74,10 +74,15 @@ with the limits, is [`docs/MEASURED_STATUS.md`](docs/MEASURED_STATUS.md).
 | Template engine with the referee | SRBench | 160 of 268 promotions not accurate. With the referee's structure guard: 3 of 113, and the correct promotions kept (103 against 100) |
 | Promotion referee on crypto returns | 500 placebo signals; one test claim | 0 placebos passed; the claim (order-flow imbalance) was refused |
 
-Run once on 2026-12-01, not yet recorded: two audits of eleven published laws of asset returns on the crypto panel
-([`PREREG-LAW-AUDIT-FINANCE-2026-11`](preregistration/PREREG-LAW-AUDIT-FINANCE-2026-11.md) and its second batch).
-Their outputs wait for the outside cold review before a result is recorded
-([`preregistration/RESULT-LAW-AUDIT-FINANCE-2026-11/`](preregistration/RESULT-LAW-AUDIT-FINANCE-2026-11/)).
+Recorded on 2026-12-02 after two automated cold reviews: two audits of eleven published laws of asset returns on the
+crypto panel ([`RESULT-LAW-AUDIT-FINANCE-2026-11`](preregistration/RESULT-LAW-AUDIT-FINANCE-2026-11.md) and
+[its second batch](preregistration/RESULT-LAW-AUDIT-FINANCE-MORE-2026-11.md)).
+- One law fails: `momentum`, measured as an equal-weighted rank correlation, which is not the published portfolio
+  metric.
+- Three survive: power-law tails, the time-scale asymmetry `cascade`, and a machinery check. Each record says what its
+  "survives" does not show: the tail test also passes Gaussian shocks with stochastic volatility.
+- The rest are not rejected.
+- No claim is filed. A corrected audit is drafted for review (flaw M-53).
 
 For tabular data `apedp_dyn/discovery_l2/vouched_route_v2.py` runs the refined path unless the main
 search or the template engine is named, with the second version of the last checks as its last

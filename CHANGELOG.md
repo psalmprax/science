@@ -252,6 +252,18 @@ inferred releases.
 
 ### Added
 
+- **Finance audits recorded; no claim filed; a corrected audit drafted (2026-12-02, the owner's word).**
+  `preregistration/RESULT-LAW-AUDIT-FINANCE-2026-11.md` and `RESULT-LAW-AUDIT-FINANCE-MORE-2026-11.md` record the
+  1 December run with the corrected numbers. Each states what its "survives" does not show:
+  - `tail` passes Gaussian shocks with stochastic volatility;
+  - `momentum` is not the published metric;
+  - `cascade` is not separated from GARCH;
+  - correlations are uncentred.
+
+  Deviation: the plans' dated filings are not made. The frozen code cannot decide on new bars before about July 2027,
+  and terms fixed at filing would be chosen after the result. `PREREG-LAW-AUDIT-FINANCE-CORRECTED-2026-12.md` is a
+  draft, not frozen. It fixes each defect of flaw M-53, decides on data no one has scored, and fixes its filing terms
+  before that data. It waits for a cold review and the owner's word. README and `docs/MEASURED_STATUS.md` updated.
 - **Finance audits: the second reviewer's third pass recorded; flaw M-53 (2026-12-02).** Kept verbatim (not blind:
   written after both reviews were public). The author checked in the frozen code:
   - correlations are uncentred;

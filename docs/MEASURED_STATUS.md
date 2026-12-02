@@ -117,7 +117,7 @@ the positive control passed stage 4, the null control was refused at stage 2, an
 ([`RESULT-CRYPTO-PIT`](../preregistration/RESULT-CRYPTO-PIT-2026-11.md)). Nothing here is evidence of
 a tradeable effect.
 
-## Published laws on real data: frozen, not run
+## Published laws on real data: run once, recorded on 2026-12-02
 
 [`PREREG-LAW-AUDIT-FINANCE-2026-11`](../preregistration/PREREG-LAW-AUDIT-FINANCE-2026-11.md) takes five
 published laws of asset returns (heavy tails with an index between two and five, and its strict
@@ -125,7 +125,10 @@ reading, the inverse cubic law; no autocorrelation of returns; a slow power-law 
 autocorrelation of absolute returns; the leverage effect; volume moving with volatility) and
 measures each on the point-in-time crypto panel, 2021 to 2025, as one number with an interval that
 allows for market-wide days and wandering volatility. Each gets `fails`, `survives` or
-`not_rejected`. **It is frozen and has not been run**; it waits for the repository owner.
+`not_rejected`. **Run once on 2026-12-01 and recorded on 2026-12-02**
+([result](../preregistration/RESULT-LAW-AUDIT-FINANCE-2026-11.md)), after two automated cold reviews. Read it with the
+record's caveats: the tail test does not establish a power law, the code has defects listed as flaw M-53, and nothing
+is filed. A corrected audit is drafted ([plan](../preregistration/PREREG-LAW-AUDIT-FINANCE-CORRECTED-2026-12.md)).
 
 What has been measured is what the audit can tell, on 2,700 simulated panels of the real one's
 shape (`preregistration/POWER-LAW-AUDIT-FINANCE-2026-11/`):
@@ -145,7 +148,8 @@ interval alone covered 92 to 99.7 % of the time where it claims 99 %, so each in
 by a factor measured on 1,500 other simulated panels (2.3 for the tail index, 1.1 to 1.5 for the
 rest); those factors are as good as the simulated panels are like a market.
 
-**A second batch, frozen the next day and also not run:**
+**A second batch, frozen the next day, run and recorded with the first**
+([result](../preregistration/RESULT-LAW-AUDIT-FINANCE-MORE-2026-11.md)):
 [`PREREG-LAW-AUDIT-FINANCE-MORE-2026-11`](../preregistration/PREREG-LAW-AUDIT-FINANCE-MORE-2026-11.md)
 adds the four remaining facts of Cont's list that can be given a number on daily data, and two
 published claims about what predicts returns. It runs in the same job as the first batch, after

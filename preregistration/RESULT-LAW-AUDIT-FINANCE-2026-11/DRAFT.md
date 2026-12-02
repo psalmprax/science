@@ -1,5 +1,8 @@
 # Draft for the cold review: the two finance law audits, run once on 1 December 2026
 
+**Superseded on 2 December 2026** by the records `preregistration/RESULT-LAW-AUDIT-FINANCE-2026-11.md` and
+`RESULT-LAW-AUDIT-FINANCE-MORE-2026-11.md`. Kept as the text the reviewers checked.
+
 **Not a recorded result.** Under AGENTS.md 1.6, a result is recorded only after a cold review by someone who did
 not write the plans. Both plans were written by Claude Opus 5.5. Each `RESULT-` file will be written after that review,
 which goes in `preregistration/REVIEW-LAW-AUDIT-FINANCE-2026-11.md` and `REVIEW-LAW-AUDIT-FINANCE-MORE-2026-11.md`
