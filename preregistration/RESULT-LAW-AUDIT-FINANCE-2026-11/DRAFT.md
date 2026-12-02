@@ -115,6 +115,15 @@ new data, the widening, the bound (the published set) and the due date. `momentu
   plans warn. Two of batch 2's misses (`conditional`, `flow`) come from the widening, not the resampling.
 - **Frozen code.** Batch 2's windows may cross the 90-day block edges, which batch 1 excludes. The size split's median
   is taken over the 559 coins with a bar, not over the 488 that enter (238 against 250). Neither changes a verdict.
+- **What some "survives" do not show (third pass of the second reviewer).**
+  - `tail` surviving does not establish power-law tails. The reviewer reports that Gaussian shocks with stochastic
+    volatility pass it in 20 of 20 simulated worlds, which the plan's own worlds could not test.
+  - Pooled `leverage` may hide a market effect and an idiosyncratic effect of opposite sign.
+  - Yearly and block correlations are uncentred (checked in the code), so year-by-year figures are inflated when a
+    year's mean differs from the five-year mean.
+  - The panel joins some coins across redenominations and ticker reuse, which distorts base-unit volume around those
+    dates.
+  - `asymmetry` is computed on demeaned returns, which moves it by about 0.017 toward losses.
 - **Lesser points** (in the full reviews):
   - multiple comparisons, under which `tail` survives only narrowly;
   - the controls test sensitivity, not specificity;

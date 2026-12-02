@@ -50,3 +50,24 @@ The plan was frozen before AGENTS.md 1.6 required a review file (it is listed in
   9. Items no reviewer could see: the time of the owner's word, local actions before the push, the order in which
      verdicts were read, activity outside GitHub, and the uploaded artifacts (proxy refused). *Recorded as not
      verified.*
+  10. **Third pass by the second reviewer (2 December 2026; not blind, since it came after both reviews were public).**
+      Full text: `preregistration/RESULT-LAW-AUDIT-FINANCE-2026-11/COLD-REVIEW-2-PASS-3.md`. No verdict changes, but
+      several "survives" no longer mean what the plans' names say.
+      - Checked by the author in the frozen code:
+        - Correlations are uncentred sums of products, standardized once over five years. So yearly and block
+          figures, and the resampled widths, include a term from the means (the reviewer reports up to 2.6 times
+          in 2021).
+        - `asymmetry` is computed on demeaned returns.
+        - `tail_cubic` is left out of the laws behind the plan's error rate.
+        - A filing cannot be decided before about July 2027 (250 returns after 5 skipped days).
+      - Reported by the reviewer, not rerun:
+        - Gaussian shocks with stochastic volatility, which have no power-law tail, pass `tail` in 20 of 20 worlds.
+          So `tail` surviving does not establish a power law; the plan itself said no simulated world could show
+          this.
+        - Pooled `leverage` (+0.005) is a market leverage around −0.03 cancelling an idiosyncratic one around +0.04.
+        - Redenomination splits and two-coins-in-one-ticker joins (LUNA) corrupt base-unit volume around them,
+          which bears on the `volume` control.
+        - BTC volume during Binance's zero-fee period.
+      - *What was done:* the draft's caveats now say all of this. The frozen code's defects are entered as flaw M-53
+        in `docs/SYSTEM_FLAWS_AUDIT.md`, and stay frozen. No filing is made. A corrected audit needs a new plan,
+        reviewed before freezing.

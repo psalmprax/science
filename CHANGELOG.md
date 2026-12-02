@@ -252,6 +252,20 @@ inferred releases.
 
 ### Added
 
+- **Finance audits: the second reviewer's third pass recorded; flaw M-53 (2026-12-02).** Kept verbatim (not blind:
+  written after both reviews were public). The author checked in the frozen code:
+  - correlations are uncentred;
+  - `asymmetry` uses demeaned returns;
+  - `tail_cubic` is outside the headline error rate;
+  - no filing can be decided before about 256 days of new bars.
+
+  The reviewer also reports:
+  - Gaussian shocks with stochastic volatility pass `tail` 20 times in 20;
+  - pooled `leverage` cancels a market and an idiosyncratic effect;
+  - the panel joins coins across redenominations.
+
+  The draft says what each "survives" does not show. The frozen code's defects are entered as M-53. Nothing is filed;
+  a corrected audit needs a new plan reviewed before freezing.
 - **Finance audits: two blind cold reviews on record; the draft corrected (2026-12-01).** Two automated reviewers ran
   the draft's ten checks blind to each other. One was a fresh, zero-context Claude agent session; the other was
   Antigravity, run by the owner. Each also wrote an adversarial critique. Both full texts are kept verbatim
