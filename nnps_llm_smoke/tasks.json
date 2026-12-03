@@ -1,0 +1,1635 @@
+{
+ "note": "Development tasks only (no PROSE task). 'dates/*': synthetic, written for the non-neural-program-search project (seed 100). 'bustle/*': from github.com/google-research/crossbeam (crossbeam/data/new/new_benchmarks.json), Apache-2.0.",
+ "tasks": [
+  {
+   "name": "dates/date00",
+   "train_in": [
+    [
+     "Dec 13, 2001"
+    ],
+    [
+     "Jul 17, 2012"
+    ],
+    [
+     "Sep 4, 1997"
+    ]
+   ],
+   "train_out": [
+    "12/13/2001",
+    "07/17/2012",
+    "09/04/1997"
+   ],
+   "test_in": [
+    [
+     "Dec 15, 1995"
+    ],
+    [
+     "Jan 22, 2006"
+    ],
+    [
+     "Jun 8, 2003"
+    ],
+    [
+     "Apr 6, 2009"
+    ],
+    [
+     "Apr 12, 1999"
+    ],
+    [
+     "Nov 14, 2013"
+    ],
+    [
+     "Jul 15, 2003"
+    ]
+   ],
+   "test_out": [
+    "12/15/1995",
+    "01/22/2006",
+    "06/08/2003",
+    "04/06/2009",
+    "04/12/1999",
+    "11/14/2013",
+    "07/15/2003"
+   ]
+  },
+  {
+   "name": "dates/num01",
+   "train_in": [
+    [
+     "4505.76"
+    ],
+    [
+     "3243"
+    ],
+    [
+     "3013.80"
+    ]
+   ],
+   "train_out": [
+    "4500",
+    "3240",
+    "3010"
+   ],
+   "test_in": [
+    [
+     "2830.8"
+    ],
+    [
+     "130.70"
+    ],
+    [
+     "3997.02"
+    ],
+    [
+     "2770"
+    ],
+    [
+     "3586.52"
+    ],
+    [
+     "1693.58"
+    ],
+    [
+     "4716.75"
+    ]
+   ],
+   "test_out": [
+    "2830",
+    "130",
+    "3990",
+    "2770",
+    "3580",
+    "1690",
+    "4710"
+   ]
+  },
+  {
+   "name": "dates/date02",
+   "train_in": [
+    [
+     "11/14/09"
+    ],
+    [
+     "04/28/06"
+    ],
+    [
+     "09/26/17"
+    ]
+   ],
+   "train_out": [
+    "2009-11-14",
+    "2006-04-28",
+    "2017-09-26"
+   ],
+   "test_in": [
+    [
+     "10/09/21"
+    ],
+    [
+     "01/22/99"
+    ],
+    [
+     "06/06/27"
+    ],
+    [
+     "05/23/93"
+    ],
+    [
+     "12/02/97"
+    ],
+    [
+     "04/10/28"
+    ],
+    [
+     "10/07/23"
+    ]
+   ],
+   "test_out": [
+    "2021-10-09",
+    "1999-01-22",
+    "2027-06-06",
+    "1993-05-23",
+    "1997-12-02",
+    "2028-04-10",
+    "2023-10-07"
+   ]
+  },
+  {
+   "name": "dates/num03",
+   "train_in": [
+    [
+     "1669"
+    ],
+    [
+     "2378.00"
+    ],
+    [
+     "1045.73"
+    ]
+   ],
+   "train_out": [
+    "1660",
+    "2370",
+    "1040"
+   ],
+   "test_in": [
+    [
+     "520.2"
+    ],
+    [
+     "3298.67"
+    ],
+    [
+     "194.365"
+    ],
+    [
+     "3994.00"
+    ],
+    [
+     "4670.2"
+    ],
+    [
+     "700"
+    ],
+    [
+     "334.002"
+    ]
+   ],
+   "test_out": [
+    "520",
+    "3290",
+    "190",
+    "3990",
+    "4670",
+    "700",
+    "330"
+   ]
+  },
+  {
+   "name": "dates/num04",
+   "train_in": [
+    [
+     "2252.53"
+    ],
+    [
+     "3032.31"
+    ],
+    [
+     "4132.21"
+    ]
+   ],
+   "train_out": [
+    "2250-2259",
+    "3030-3039",
+    "4130-4139"
+   ],
+   "test_in": [
+    [
+     "4999.19"
+    ],
+    [
+     "2003.93"
+    ],
+    [
+     "474.70"
+    ],
+    [
+     "1952.71"
+    ],
+    [
+     "3982.00"
+    ],
+    [
+     "4960.91"
+    ],
+    [
+     "49"
+    ]
+   ],
+   "test_out": [
+    "4990-4999",
+    "2000-2009",
+    "470-479",
+    "1950-1959",
+    "3980-3989",
+    "4960-4969",
+    "40-49"
+   ]
+  },
+  {
+   "name": "dates/date05",
+   "train_in": [
+    [
+     "06/11/27"
+    ],
+    [
+     "01/24/18"
+    ],
+    [
+     "02/01/01"
+    ]
+   ],
+   "train_out": [
+    "2027-06-11",
+    "2018-01-24",
+    "2001-02-01"
+   ],
+   "test_in": [
+    [
+     "06/28/29"
+    ],
+    [
+     "03/06/25"
+    ],
+    [
+     "11/24/90"
+    ],
+    [
+     "12/11/90"
+    ],
+    [
+     "07/06/22"
+    ],
+    [
+     "07/24/14"
+    ],
+    [
+     "04/07/18"
+    ]
+   ],
+   "test_out": [
+    "2029-06-28",
+    "2025-03-06",
+    "1990-11-24",
+    "1990-12-11",
+    "2022-07-06",
+    "2014-07-24",
+    "2018-04-07"
+   ]
+  },
+  {
+   "name": "dates/date06",
+   "train_in": [
+    [
+     "May 3, 2025"
+    ],
+    [
+     "August 21, 2030"
+    ],
+    [
+     "July 19, 1998"
+    ]
+   ],
+   "train_out": [
+    "May",
+    "August",
+    "July"
+   ],
+   "test_in": [
+    [
+     "September 4, 2027"
+    ],
+    [
+     "March 28, 2009"
+    ],
+    [
+     "October 20, 1997"
+    ],
+    [
+     "January 13, 2004"
+    ],
+    [
+     "July 23, 2019"
+    ],
+    [
+     "February 3, 2012"
+    ],
+    [
+     "August 14, 1992"
+    ]
+   ],
+   "test_out": [
+    "September",
+    "March",
+    "October",
+    "January",
+    "July",
+    "February",
+    "August"
+   ]
+  },
+  {
+   "name": "dates/date07",
+   "train_in": [
+    [
+     "February 23, 2020"
+    ],
+    [
+     "May 21, 1995"
+    ],
+    [
+     "September 19, 1996"
+    ]
+   ],
+   "train_out": [
+    "Sunday",
+    "Sunday",
+    "Thursday"
+   ],
+   "test_in": [
+    [
+     "March 25, 1999"
+    ],
+    [
+     "October 5, 2025"
+    ],
+    [
+     "June 24, 2000"
+    ],
+    [
+     "July 23, 2026"
+    ],
+    [
+     "November 27, 1996"
+    ],
+    [
+     "June 4, 2021"
+    ],
+    [
+     "May 8, 2020"
+    ]
+   ],
+   "test_out": [
+    "Thursday",
+    "Sunday",
+    "Saturday",
+    "Thursday",
+    "Wednesday",
+    "Friday",
+    "Friday"
+   ]
+  },
+  {
+   "name": "dates/time08",
+   "train_in": [
+    [
+     "16:07"
+    ],
+    [
+     "17:05"
+    ],
+    [
+     "4:30"
+    ]
+   ],
+   "train_out": [
+    "16:00",
+    "17:00",
+    "04:30"
+   ],
+   "test_in": [
+    [
+     "20:56"
+    ],
+    [
+     "1:47"
+    ],
+    [
+     "15:22"
+    ],
+    [
+     "16:30"
+    ],
+    [
+     "6:31"
+    ],
+    [
+     "1:57"
+    ],
+    [
+     "21:54"
+    ]
+   ],
+   "test_out": [
+    "20:45",
+    "01:45",
+    "15:15",
+    "16:30",
+    "06:30",
+    "01:45",
+    "21:45"
+   ]
+  },
+  {
+   "name": "dates/num09",
+   "train_in": [
+    [
+     "1280"
+    ],
+    [
+     "197.9"
+    ],
+    [
+     "3474"
+    ]
+   ],
+   "train_out": [
+    "1280",
+    "197",
+    "3474"
+   ],
+   "test_in": [
+    [
+     "4400"
+    ],
+    [
+     "518.71"
+    ],
+    [
+     "3481.1"
+    ],
+    [
+     "783.10"
+    ],
+    [
+     "3564"
+    ],
+    [
+     "3019.21"
+    ],
+    [
+     "3332.66"
+    ]
+   ],
+   "test_out": [
+    "4400",
+    "518",
+    "3481",
+    "783",
+    "3564",
+    "3019",
+    "3332"
+   ]
+  },
+  {
+   "name": "dates/date10",
+   "train_in": [
+    [
+     "2000-08-24"
+    ],
+    [
+     "2028-11-02"
+    ],
+    [
+     "2024-08-12"
+    ]
+   ],
+   "train_out": [
+    "2000",
+    "2028",
+    "2024"
+   ],
+   "test_in": [
+    [
+     "1990-02-16"
+    ],
+    [
+     "1993-07-13"
+    ],
+    [
+     "1999-04-14"
+    ],
+    [
+     "2001-04-09"
+    ],
+    [
+     "2006-04-10"
+    ],
+    [
+     "2015-07-09"
+    ],
+    [
+     "2011-01-24"
+    ]
+   ],
+   "test_out": [
+    "1990",
+    "1993",
+    "1999",
+    "2001",
+    "2006",
+    "2015",
+    "2011"
+   ]
+  },
+  {
+   "name": "dates/time11",
+   "train_in": [
+    [
+     "21:26"
+    ],
+    [
+     "2:46"
+    ],
+    [
+     "11:07"
+    ]
+   ],
+   "train_out": [
+    "21:00",
+    "02:00",
+    "11:00"
+   ],
+   "test_in": [
+    [
+     "5:50"
+    ],
+    [
+     "19:30"
+    ],
+    [
+     "11:13"
+    ],
+    [
+     "21:33"
+    ],
+    [
+     "7:25"
+    ],
+    [
+     "0:29"
+    ],
+    [
+     "10:02"
+    ]
+   ],
+   "test_out": [
+    "05:00",
+    "19:00",
+    "11:00",
+    "21:00",
+    "07:00",
+    "00:00",
+    "10:00"
+   ]
+  },
+  {
+   "name": "dates/time12",
+   "train_in": [
+    [
+     "11:02 AM"
+    ],
+    [
+     "8:16 PM"
+    ],
+    [
+     "6:29 PM"
+    ]
+   ],
+   "train_out": [
+    "11:00",
+    "20:00",
+    "18:00"
+   ],
+   "test_in": [
+    [
+     "6:39 PM"
+    ],
+    [
+     "9:34 AM"
+    ],
+    [
+     "12:23 PM"
+    ],
+    [
+     "10:10 AM"
+    ],
+    [
+     "4:47 AM"
+    ],
+    [
+     "5:21 AM"
+    ],
+    [
+     "3:49 PM"
+    ]
+   ],
+   "test_out": [
+    "18:00",
+    "09:00",
+    "12:00",
+    "10:00",
+    "04:00",
+    "05:00",
+    "15:00"
+   ]
+  },
+  {
+   "name": "dates/num13",
+   "train_in": [
+    [
+     "2043.09"
+    ],
+    [
+     "2653"
+    ],
+    [
+     "403.74"
+    ]
+   ],
+   "train_out": [
+    "2043",
+    "2653",
+    "403"
+   ],
+   "test_in": [
+    [
+     "1095.82"
+    ],
+    [
+     "227.21"
+    ],
+    [
+     "3447"
+    ],
+    [
+     "4307.1"
+    ],
+    [
+     "4894.98"
+    ],
+    [
+     "22.83"
+    ],
+    [
+     "2677.00"
+    ]
+   ],
+   "test_out": [
+    "1095",
+    "227",
+    "3447",
+    "4307",
+    "4894",
+    "22",
+    "2677"
+   ]
+  },
+  {
+   "name": "dates/time14",
+   "train_in": [
+    [
+     "8:35 PM"
+    ],
+    [
+     "9:55 PM"
+    ],
+    [
+     "1:31 AM"
+    ]
+   ],
+   "train_out": [
+    "21",
+    "22",
+    "2"
+   ],
+   "test_in": [
+    [
+     "9:40 PM"
+    ],
+    [
+     "9:11 AM"
+    ],
+    [
+     "2:05 AM"
+    ],
+    [
+     "3:39 PM"
+    ],
+    [
+     "8:56 PM"
+    ],
+    [
+     "8:13 PM"
+    ],
+    [
+     "4:05 PM"
+    ]
+   ],
+   "test_out": [
+    "22",
+    "9",
+    "2",
+    "16",
+    "21",
+    "20",
+    "16"
+   ]
+  },
+  {
+   "name": "bustle/addDecimal",
+   "train_in": [
+    [
+     "1.23"
+    ],
+    [
+     "45"
+    ],
+    [
+     "67.0"
+    ],
+    [
+     "9876"
+    ]
+   ],
+   "train_out": [
+    "1.23",
+    "45.0",
+    "67.0",
+    "9876.0"
+   ],
+   "test_in": [
+    [
+     "1.111"
+    ],
+    [
+     "11111"
+    ],
+    [
+     "0.00000001"
+    ],
+    [
+     "1000000000"
+    ],
+    [
+     "10000000.0"
+    ],
+    [
+     "54321.54321"
+    ],
+    [
+     "54321054321"
+    ],
+    [
+     "0"
+    ],
+    [
+     "1"
+    ],
+    [
+     "1.1"
+    ]
+   ],
+   "test_out": [
+    "1.111",
+    "11111.0",
+    "0.00000001",
+    "1000000000.0",
+    "10000000.0",
+    "54321.54321",
+    "54321054321.0",
+    "0.0",
+    "1.0",
+    "1.1"
+   ]
+  },
+  {
+   "name": "bustle/addPlusSign",
+   "train_in": [
+    [
+     "12"
+    ],
+    [
+     "-34"
+    ],
+    [
+     "567"
+    ],
+    [
+     "-8"
+    ]
+   ],
+   "train_out": [
+    "+12",
+    "-34",
+    "+567",
+    "-8"
+   ],
+   "test_in": [
+    [
+     "1"
+    ],
+    [
+     "55"
+    ],
+    [
+     "1111"
+    ],
+    [
+     "402340234"
+    ],
+    [
+     "-1"
+    ],
+    [
+     "-70"
+    ],
+    [
+     "-1111"
+    ],
+    [
+     "-98765"
+    ]
+   ],
+   "test_out": [
+    "+1",
+    "+55",
+    "+1111",
+    "+402340234",
+    "-1",
+    "-70",
+    "-1111",
+    "-98765"
+   ]
+  },
+  {
+   "name": "bustle/appendAmOrPm",
+   "train_in": [
+    [
+     "9:00",
+     "morning"
+    ],
+    [
+     "11:00",
+     "morning"
+    ],
+    [
+     "3:00",
+     "afternoon"
+    ],
+    [
+     "9:00",
+     "night"
+    ]
+   ],
+   "train_out": [
+    "9 AM",
+    "11 AM",
+    "3 PM",
+    "9 PM"
+   ],
+   "test_in": [
+    [
+     "1:00",
+     "morning"
+    ],
+    [
+     "3:00",
+     "morning"
+    ],
+    [
+     "10:00",
+     "morning"
+    ],
+    [
+     "12:00",
+     "morning"
+    ],
+    [
+     "1:00",
+     "evening"
+    ],
+    [
+     "3:00",
+     "night"
+    ],
+    [
+     "10:00",
+     "afternoon"
+    ],
+    [
+     "12:00",
+     "noon"
+    ]
+   ],
+   "test_out": [
+    "1 AM",
+    "3 AM",
+    "10 AM",
+    "12 AM",
+    "1 PM",
+    "3 PM",
+    "10 PM",
+    "12 PM"
+   ]
+  },
+  {
+   "name": "bustle/capitalizeCityAndState",
+   "train_in": [
+    [
+     "mountain view, ca"
+    ],
+    [
+     "HOUSTON, TX"
+    ]
+   ],
+   "train_out": [
+    "Mountain View, CA",
+    "Houston, TX"
+   ],
+   "test_in": [
+    [
+     "seattle, wa"
+    ],
+    [
+     "St. LOUIS, mo"
+    ],
+    [
+     "sAcRaMeNtO, Ca"
+    ],
+    [
+     "new York, nY"
+    ],
+    [
+     "a, bc"
+    ],
+    [
+     "aa aaa a, bc"
+    ]
+   ],
+   "test_out": [
+    "Seattle, WA",
+    "St. Louis, MO",
+    "Sacramento, CA",
+    "New York, NY",
+    "A, BC",
+    "Aa Aaa A, BC"
+   ]
+  },
+  {
+   "name": "bustle/capitalizeSentence",
+   "train_in": [
+    [
+     "this is a sentence."
+    ],
+    [
+     "FIX CAPITALIZATION."
+    ]
+   ],
+   "train_out": [
+    "This is a sentence.",
+    "Fix capitalization."
+   ],
+   "test_in": [
+    [
+     "a!"
+    ],
+    [
+     "A!"
+    ],
+    [
+     "a a?"
+    ],
+    [
+     "a A?"
+    ],
+    [
+     "abC DEFGH iJ"
+    ],
+    [
+     "aaaaaa"
+    ],
+    [
+     "12345 XYZ"
+    ]
+   ],
+   "test_out": [
+    "A!",
+    "A!",
+    "A a?",
+    "A a?",
+    "Abc defgh ij",
+    "Aaaaaa",
+    "12345 xyz"
+   ]
+  },
+  {
+   "name": "bustle/containsString",
+   "train_in": [
+    [
+     "same",
+     "same"
+    ],
+    [
+     "the text to search in",
+     "find this"
+    ],
+    [
+     "the text to search in",
+     "SEARCH"
+    ],
+    [
+     "the text to search in",
+     "search"
+    ],
+    [
+     "the text to search in",
+     "t to s"
+    ]
+   ],
+   "train_out": [
+    "TRUE",
+    "FALSE",
+    "FALSE",
+    "TRUE",
+    "TRUE"
+   ],
+   "test_in": [
+    [
+     "1234567890",
+     "5678"
+    ],
+    [
+     "1234567890",
+     "5768"
+    ],
+    [
+     "alphabet",
+     "alphabet"
+    ],
+    [
+     "alphabet",
+     "alphabets"
+    ],
+    [
+     "Alphabet",
+     "alphAbet"
+    ],
+    [
+     "Abcabc",
+     "abc"
+    ],
+    [
+     "Abcabc",
+     "abca"
+    ],
+    [
+     "a",
+     "a"
+    ],
+    [
+     "a",
+     "A"
+    ],
+    [
+     "a",
+     "b"
+    ]
+   ],
+   "test_out": [
+    "TRUE",
+    "FALSE",
+    "TRUE",
+    "FALSE",
+    "FALSE",
+    "TRUE",
+    "FALSE",
+    "TRUE",
+    "FALSE",
+    "FALSE"
+   ]
+  },
+  {
+   "name": "bustle/containsStringIgnoreCase",
+   "train_in": [
+    [
+     "the text to search in",
+     "find this"
+    ],
+    [
+     "the text to search in",
+     "s.arch"
+    ],
+    [
+     "the text to search in",
+     "SeArCh"
+    ],
+    [
+     "THE TEXT TO SEARCH IN",
+     "t to s"
+    ]
+   ],
+   "train_out": [
+    "FALSE",
+    "FALSE",
+    "TRUE",
+    "TRUE"
+   ],
+   "test_in": [
+    [
+     "1234567890",
+     "5678"
+    ],
+    [
+     "1234567890",
+     "5768"
+    ],
+    [
+     "alphabet",
+     "alphabet"
+    ],
+    [
+     "alphabet",
+     "alphabets"
+    ],
+    [
+     "Alphabet",
+     "alphAbet"
+    ],
+    [
+     "Abcabc",
+     "abc"
+    ],
+    [
+     "Abcabc",
+     "abca"
+    ],
+    [
+     "a",
+     "a"
+    ],
+    [
+     "a",
+     "A"
+    ],
+    [
+     "a",
+     "b"
+    ]
+   ],
+   "test_out": [
+    "TRUE",
+    "FALSE",
+    "TRUE",
+    "FALSE",
+    "TRUE",
+    "TRUE",
+    "TRUE",
+    "TRUE",
+    "TRUE",
+    "FALSE"
+   ]
+  },
+  {
+   "name": "bustle/countStringOccurrences",
+   "train_in": [
+    [
+     "the text to search in",
+     "to"
+    ],
+    [
+     "the text to search in",
+     " "
+    ],
+    [
+     "the text to search in",
+     "t"
+    ],
+    [
+     "the text to search in",
+     " t"
+    ]
+   ],
+   "train_out": [
+    "1",
+    "4",
+    "4",
+    "2"
+   ],
+   "test_in": [
+    [
+     "aaaa",
+     "a"
+    ],
+    [
+     "aaaa",
+     "aa"
+    ],
+    [
+     "aaaa",
+     "aaa"
+    ],
+    [
+     "aaaa",
+     "aaaa"
+    ],
+    [
+     "aaaa",
+     "aaaaa"
+    ],
+    [
+     "aaaa",
+     "A"
+    ],
+    [
+     "insinsideide",
+     "inside"
+    ],
+    [
+     "repeatrepeatrepeat",
+     "repeat"
+    ],
+    [
+     "repeatrePeatrepeat",
+     "repeat"
+    ]
+   ],
+   "test_out": [
+    "4",
+    "2",
+    "1",
+    "1",
+    "0",
+    "0",
+    "1",
+    "3",
+    "2"
+   ]
+  },
+  {
+   "name": "bustle/createEmailAddress",
+   "train_in": [
+    [
+     "Larry",
+     "Page",
+     "Google"
+    ],
+    [
+     "Bill",
+     "Gates",
+     "Microsoft"
+    ]
+   ],
+   "train_out": [
+    "lpage@google.com",
+    "bgates@microsoft.com"
+   ],
+   "test_in": [
+    [
+     "A",
+     "B",
+     "C"
+    ],
+    [
+     "Richard",
+     "McDonald",
+     "burgers"
+    ],
+    [
+     "First",
+     "Last",
+     "Company"
+    ],
+    [
+     "X",
+     "Longlastname",
+     "Area120"
+    ],
+    [
+     "Longfirstname",
+     "X",
+     "Area120"
+    ]
+   ],
+   "test_out": [
+    "ab@c.com",
+    "rmcdonald@burgers.com",
+    "flast@company.com",
+    "xlonglastname@area120.com",
+    "lx@area120.com"
+   ]
+  },
+  {
+   "name": "bustle/dateTransformation1",
+   "train_in": [
+    [
+     "08092019"
+    ],
+    [
+     "12032020"
+    ]
+   ],
+   "train_out": [
+    "09/08/2019",
+    "03/12/2020"
+   ],
+   "test_in": [
+    [
+     "30092016"
+    ],
+    [
+     "23121637"
+    ],
+    [
+     "01023456"
+    ],
+    [
+     "11111111"
+    ],
+    [
+     "10101010"
+    ]
+   ],
+   "test_out": [
+    "09/30/2016",
+    "12/23/1637",
+    "02/01/3456",
+    "11/11/1111",
+    "10/10/1010"
+   ]
+  },
+  {
+   "name": "bustle/dateTransformation2",
+   "train_in": [
+    [
+     "2019-11-23"
+    ],
+    [
+     "2020-03-07"
+    ]
+   ],
+   "train_out": [
+    "2019/11/23",
+    "2020/03/07"
+   ],
+   "test_in": [
+    [
+     "2016-09-30"
+    ],
+    [
+     "1637-12-23"
+    ],
+    [
+     "3456-02-01"
+    ],
+    [
+     "1111-11-11"
+    ],
+    [
+     "1010-10-10"
+    ]
+   ],
+   "test_out": [
+    "2016/09/30",
+    "1637/12/23",
+    "3456/02/01",
+    "1111/11/11",
+    "1010/10/10"
+   ]
+  },
+  {
+   "name": "bustle/dateTransformation3",
+   "train_in": [
+    [
+     "2019-11-23"
+    ],
+    [
+     "2020-03-07"
+    ]
+   ],
+   "train_out": [
+    "11/23",
+    "03/07"
+   ],
+   "test_in": [
+    [
+     "2016-09-30"
+    ],
+    [
+     "1637-12-23"
+    ],
+    [
+     "3456-02-01"
+    ],
+    [
+     "1111-11-11"
+    ],
+    [
+     "1010-10-10"
+    ]
+   ],
+   "test_out": [
+    "09/30",
+    "12/23",
+    "02/01",
+    "11/11",
+    "10/10"
+   ]
+  },
+  {
+   "name": "bustle/extractUrl1",
+   "train_in": [
+    [
+     "https://www.google.com/"
+    ],
+    [
+     "http://www.stanford.edu/news/"
+    ],
+    [
+     "http://a.b.c.org/d/e/f.g"
+    ]
+   ],
+   "train_out": [
+    "www.google.com",
+    "www.stanford.edu",
+    "a.b.c.org"
+   ],
+   "test_in": [
+    [
+     "https://google.com/"
+    ],
+    [
+     "https://google.com/stuff"
+    ],
+    [
+     "http://www.stanford.edu/"
+    ],
+    [
+     "http://a.b.c.org/"
+    ],
+    [
+     "http://a.b/c.org/"
+    ],
+    [
+     "https://a.b/c.org"
+    ],
+    [
+     "http://a.b/x.y.z"
+    ],
+    [
+     "http://1.23.4/5/6.7/"
+    ]
+   ],
+   "test_out": [
+    "google.com",
+    "google.com",
+    "www.stanford.edu",
+    "a.b.c.org",
+    "a.b",
+    "a.b",
+    "a.b",
+    "1.23.4"
+   ]
+  },
+  {
+   "name": "bustle/extractUrl2",
+   "train_in": [
+    [
+     "https://www.google.com/"
+    ],
+    [
+     "http://www.stanford.edu/news/"
+    ],
+    [
+     "http://a.b.c.org/d/e/f.g"
+    ]
+   ],
+   "train_out": [
+    "/",
+    "/news/",
+    "/d/e/f.g"
+   ],
+   "test_in": [
+    [
+     "https://google.com/"
+    ],
+    [
+     "https://google.com/stuff"
+    ],
+    [
+     "https://google.com/stuff/"
+    ],
+    [
+     "http://www.stanford.edu/"
+    ],
+    [
+     "http://a.b.c.org/"
+    ],
+    [
+     "http://a.b/c.org/"
+    ],
+    [
+     "https://a.b/c.org"
+    ],
+    [
+     "http://a.b/x.y.z"
+    ],
+    [
+     "http://1.23.4/5/6.7/"
+    ]
+   ],
+   "test_out": [
+    "/",
+    "/stuff",
+    "/stuff/",
+    "/",
+    "/",
+    "/c.org/",
+    "/c.org",
+    "/x.y.z",
+    "/5/6.7/"
+   ]
+  },
+  {
+   "name": "bustle/firstNameSecondColumn",
+   "train_in": [
+    [
+     "Larry Page",
+     "Sergey Brin"
+    ],
+    [
+     "",
+     "Bill Gates"
+    ]
+   ],
+   "train_out": [
+    "Sergey",
+    "Bill"
+   ],
+   "test_in": [
+    [
+     "Sergey Brin",
+     "Larry Page"
+    ],
+    [
+     "",
+     "George Washington"
+    ],
+    [
+     "A B",
+     "C D"
+    ],
+    [
+     "junk",
+     "X Longlastname"
+    ],
+    [
+     "12345",
+     "Longfirstname X"
+    ],
+    [
+     "very-long-string",
+     "Aa Bb"
+    ]
+   ],
+   "test_out": [
+    "Larry",
+    "George",
+    "C",
+    "X",
+    "Longfirstname",
+    "Aa"
+   ]
+  }
+ ]
+}

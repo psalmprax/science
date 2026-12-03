@@ -1,0 +1,70 @@
+# A smoke test for psalmprax/non-neural-program-search (study 31): which language model that NVIDIA_API_KEY can call
+# to use as the study's language-model baseline, tried on 30 development tasks (no test-set task).
+#   push to nnps-llm-smoke-*   -> list the models; try each candidate on the 30 tasks, one job each
+# A run branch: it starts this workflow and is never merged. The key is never echoed; GitHub masks it in logs.
+name: NNPS language-model smoke test
+
+on:
+  push:
+    branches: ['nnps-llm-smoke-*']
+
+permissions:
+  contents: read
+
+env:
+  NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      candidates: ${{ steps.list.outputs.candidates }}
+    steps:
+      - name: Require the secret
+        run: |
+          if [ -z "$NVIDIA_API_KEY" ]; then
+            echo "::error::The repository secret NVIDIA_API_KEY is not set."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - id: list
+        name: The chat models the key lists, and the candidates among them
+        run: |
+          mkdir -p out
+          python nnps_llm_smoke/smoke.py models out/models.json
+          echo "candidates=$(python -c "import json; print(json.dumps(json.load(open('out/models.json'))['candidates']))")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: models
+          path: out/models.json
+
+  try:
+    needs: models
+    if: ${{ needs.models.outputs.candidates != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(needs.models.outputs.candidates) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: The model on 30 development tasks
+        env:
+          MODEL: ${{ matrix.model }}
+        run: |
+          mkdir -p out
+          python nnps_llm_smoke/smoke.py run "$MODEL" nnps_llm_smoke/tasks.json out/result.json
+          echo "ARTIFACT=$(echo "$MODEL" | tr '/' '_')" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: result-${{ env.ARTIFACT }}
+          path: out/result.json
