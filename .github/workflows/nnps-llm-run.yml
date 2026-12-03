@@ -1,0 +1,45 @@
+# Study 31 of psalmprax/non-neural-program-search, the language-model arm (amendment 1): nvidia/nemotron-3-ultra-550b-a55b
+# through NVIDIA's hosted API on PROSE's Transformation.Text tasks, in 8 shards. The tasks are fetched from Microsoft's
+# repository; the logs carry only per-task scores (no task text, no answer). A run branch: never merged.
+#   push to nnps-llm-run-*
+name: NNPS language-model run (study 31)
+
+on:
+  push:
+    branches: ['nnps-llm-run-*']
+
+permissions:
+  contents: read
+
+env:
+  NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+  MODEL: nvidia/nemotron-3-ultra-550b-a55b
+  PROSE_COMMIT: 8e3349ae8575c2615926b76170b287b6dddb5a73
+
+jobs:
+  shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        k: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - name: Require the secret
+        run: |
+          if [ -z "$NVIDIA_API_KEY" ]; then
+            echo "::error::The repository secret NVIDIA_API_KEY is not set."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: The PROSE benchmarks at the registered commit
+        run: |
+          git init -q prose && cd prose
+          git remote add origin https://github.com/microsoft/prose-benchmarks
+          git fetch -q --depth 1 origin "$PROSE_COMMIT"
+          git checkout -q FETCH_HEAD
+      - name: The model on shard ${{ matrix.k }} of 8
+        run: python nnps_llm_run/run.py prose/Transformation.Text "$MODEL" ${{ matrix.k }} 8
