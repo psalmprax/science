@@ -252,6 +252,40 @@ inferred releases.
 
 ### Added
 
+- **Adversarial identifiability certifier (Idea 11b) and Finance Audit v2 engine built, verified, and benchmarked (2026-12-04, development).**
+  - **Adversarial Rival Synthesis + Identifiability Certifier (Ideas 11 & 11b, not in force):** added
+    `apedp_dyn/discovery_l2/adversarial_identifiability.py`, offline three-bucket evaluator
+    `scripts/eval_adversarial_identifiability.py`, and 11 unit/OOV stress tests in
+    `tests/test_adversarial_identifiability.py`. Combines (1) fast positive-domain algebraic compaction of bloated
+    pool rivals (`factor_terms`/`cancel`/`powsimp`), (2) a pole/boundary-guarded, vocabulary-free GSVD
+    parameter-perturbation certificate inside the canonical `1 - LAST_CHECKS_TEST_LEVEL` (99 %) F-confidence
+    ellipsoid, and (3) active adversarial rival synthesis strictly within PySR's fair vocabulary (polynomials,
+    Padé `[1/1]`/`[2/1]`, complex-pole Padé `[0/2]` Lorentzian, powers, exp, late peak, logistic saturation,
+    shifted log/sqrt, slow sin, plus multi-D AST common-factor/additive swaps and additive/rational backfit) judged
+    by a one-sided paired squared-residual `t`-test at canonical `LAST_CHECKS_TEST_LEVEL` (0.01). Offline evaluation
+    logged in `docs/WRONG_REPORTS_LEDGER.md`: `round1.json` **0/98 wrong (0.0 %, UB 3.0 %), 83/85 (97.6 %) kept**
+    (1 % noise alone: 0/34 wrong, UB 8.4 %, 21/23 kept); `traps1.json` **0/52 wrong (0.0 %, UB 5.6 %, 20/20 red-team
+    traps caught), 45/52 (86.5 %) kept**; unseen `round2.json` without S5 **5/113 wrong (4.4 %, UB 9.1 %), 67/74
+    (90.5 %) kept**; `round2.json + s7_run2.json` **4/103 wrong (3.9 %, UB 8.7 %), 65/74 (87.8 %) kept**; unseen OOV
+    blind unit traps (`erf`, `arctan`, `softplus`) **3/3 caught**. No frozen route or default changed.
+  - **Finance Audit v2 engine, null/signal worlds, and runner (PREREG-LAW-AUDIT-FINANCE-CORRECTED-2026-12, draft /
+    unfrozen):** added `apedp_dyn/market/law_audit_v2.py`, `apedp_dyn/market/law_audit_v2_worlds.py`,
+    `scripts/run_law_audit_finance_v2.py`, and 22 passing tests in `tests/test_market_law_audit_v2.py`, addressing
+    all 18 defects of flaw M-54 (exact centered Pearson sufficient statistics, quote-volume split-clean loader with
+    `gap >= 1d` & `|log jump| > log 3`, per-segment `SKIP_FIRST`, halt-reset EWMA, frozen duplicate exclusion list,
+    market-index vs. idiosyncratic leverage decomposition, causal volatility-standardized residual tail test vs.
+    Exponential & Truncated Log-Normal rivals with `SV-Gaussian` and `SV-t8` null worlds, raw-return asymmetry,
+    strict intra-block window containment with `block_days > max_confirmatory_span`, empirically matched-dependence
+    `common=0.63`/`common_volatility=0.65` & Markov-regime worlds, LTW liquidity-weighted Q5–Q1 momentum with
+    `HOLD_SIMPLE_RETURN_CAP = 5.0`, matched-triplet partial `flow`, finite-variance single-scale `GARCH(1,1)` null
+    world & ceiling for `cascade`, unified Holm FWER at canonical `0.01`, `calibration.json` wiring into `power` and
+    `run`, `PredictionLedger` filing/resolution helpers, positive-projection `form_tests` memory guard, direct
+    rolling sums, `BETA_GRID` clamping, post-filter subgroup medians, and zero-fee sensitivity). Verified 40-rep 1y
+    smoke calibration (`momentum` stretch 2.1, GARCH ceiling 0.113) and 15-draw 1y/2y 4,000-resample specificity
+    (0/75 false survivals at each horizon). All frozen v1 modules remain byte-identical; `panel_holdout.csv.gz` is
+    never opened or named; `PREREG-LAW-AUDIT-FINANCE-CORRECTED-2026-12.md` remains draft/unfrozen pending full
+    1,000-replicate calibration, independent cold review, and owner approval. Indexed all five new modules/scripts
+    in `docs/DOCUMENTATION.md`.
 - **Finance audit records, cold-review gate, `PredictionLedger` and corrected-plan draft fixed (2026-12-04, owner's word).**
   - Fixed inverted `asymmetry` sign in `preregistration/RESULT-LAW-AUDIT-FINANCE-MORE-2026-11.md` and `DRAFT.md`
     (demeaning shifted `asymmetry` about 0.017 toward gains, from +0.0051 raw to −0.0117 demeaned, not toward losses).

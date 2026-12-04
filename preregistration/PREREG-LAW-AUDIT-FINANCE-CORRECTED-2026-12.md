@@ -98,3 +98,52 @@ expects and how wide, before the verdict data are read.
    decided 0/5 Batch 1 and 0/6 Batch 2 substantive laws even without Holm). Proposed resolution (incorporated in #12):
    prune low-power slow-horizon claims (`memory`, `tail_cubic`) to descriptive on a 1-year window and verify power in
    simulation before freezing.
+
+## Implementation status (draft; unfrozen)
+
+The v2 engine, simulated null/signal worlds, CLI runner, and unit tests addressing all 18 defects of flaw M-54 are
+implemented as new, separate modules (no frozen v1 module is touched and `panel_holdout.csv.gz` is never opened or named):
+
+- `apedp_dyn/market/law_audit_v2.py` (`Status: experimental`): centered Pearson sufficient statistics (#1), quote-volume
+  loader, corporate-action split-clean segmentation (`gap >= 1 day` & `|log jump| > log 3`), per-segment `SKIP_FIRST`,
+  halt-reset causal EWMA, and frozen duplicate/pegged exclusion list (#2), market-index vs. idiosyncratic leverage
+  decomposition (#3), causal volatility-standardized residual tail test vs. Exponential and Truncated Log-Normal rivals
+  (#4), raw-return asymmetry (#5), strict intra-block window containment with enforced `block_days > max_confirmatory_span`
+  guard (#6), LTW liquidity-weighted Q5–Q1 simple-return momentum with 1-day skip and finite-variance weekly return cap
+  `HOLD_SIMPLE_RETURN_CAP = 5.0` (#8), matched-triplet partial rank correlation `flow` (#9), calibrated GARCH(1,1)
+  `cascade` ceiling (#10), unified Holm FWER across confirmatory claims at canonical `DIEBOLD_MARIANO_P_VALUE_THRESHOLD`
+  (`0.01`) (#11–#12), `PredictionLedger` filing/resolution helpers (#13), positive-projection `form_tests` memory guard
+  (#14), direct `sliding_window_view` rolling sums (#15), `BETA_GRID` boundary clamping (#16), post-filter subgroup
+  size-split medians (#17), and zero-fee promotion sensitivity (#18).
+- `apedp_dyn/market/law_audit_v2_worlds.py` (`Status: audit-only`): empirically matched cross-sectional dependence
+  (`common=0.63`, `common_volatility=0.65`, realizing ~0.50 pairwise return correlation and ~0.40 volatility rank
+  correlation on `quiet_matched`) with cross-block Markov volatility regimes (#7), `sv_gaussian` and `sv_t8`
+  non-power-law tail nulls (#4), finite-variance single-scale `garch11` / `garch11_gaussian` nulls (#10), `simpson_split`
+  leverage world (#3), heterogeneous liquidity tiers (#8), corporate-action injection helper (#2), and exact 1y/2y/5y
+  panel shapes.
+- `scripts/run_law_audit_finance_v2.py` (`Status: experimental`): CLI supporting `calibrate` (default 1,000 replicates),
+  `stretch` (with single-world outlier attribution and GARCH(1,1) cascade ceiling extraction), `power` (automatically
+  loading `calibration.json` when present or via `--calibration`), `summarise` (Holm FWER accounting),
+  `file-predictions`, and freeze-guarded `run` (supporting `--calibration`).
+- `tests/test_market_law_audit_v2.py`: **22/22 unit and adversarial tests passing** covering all 18 defects plus
+  holdout-firewall and CLI checks (`mypy` and `ruff` clean).
+
+**Smoke calibration & specificity check (development only, 2026-12-04; does not replace full 1,000-rep calibration):**
+- 40-replicate 1y calibration (`calibrate` + `stretch`, 280 panels, `resamples=1000`): all 9 confirmatory claims
+  calibrate cleanly (`index_leverage=1.5`, `asymmetry=1.7`, `flow=1.7`, `cascade=1.9`, `tail_form_vs_sv=1.9`,
+  `momentum=2.1`, `random=2.2`, `gaussianity=2.4`, `tail=3.1`, `conditional=3.4`; descriptive `memory=13.7`, confirming
+  why `memory` stays descriptive on 1y); calibrated GARCH(1,1) `cascade` ceiling = `0.113`.
+- 15-replicate specificity & Holm-power probe with full `resamples=4000` across `sv_gaussian`, `sv_t8`, `garch11`,
+  `all_hold`, and `simpson_split` at `1y` and `2y`: **0/75 false survivals at `1y` and 0/75 at `2y`** (`0/30` tail
+  survivals on `sv_gaussian` and `sv_t8`, `0/30` cascade survivals on `garch11`); Holm power at `1y` is high on `flow`
+  (14/15) and moderate on `gaussianity` (7/15), while slow-horizon/heavy-tail claims remain low-power on 1y with
+  conservative default stretches — confirming that full 1,000-replicate calibration and 1y-vs-2y power evaluation are
+  required before freezing.
+
+**Remaining prerequisites before freezing:**
+1. Run full 1,000-replicate simulated calibration (`calibrate` + `stretch`) and 200-replicate simulated power
+   verification (`power` + `summarise`) at the owner-chosen horizon (`1y` vs. `2y`), and record the calibrated stretch
+   factors, GARCH(1,1) cascade ceiling, and development-panel expectations here.
+2. Independent cold review recorded in `preregistration/REVIEW-LAW-AUDIT-FINANCE-CORRECTED-2026-12.md` ("Before freezing").
+3. Explicit owner approval to freeze (`DIGEST-LAW-AUDIT-FINANCE-CORRECTED-2026-12.json`) and commit initial prospective
+   filings in `preregistration/PREDICTIONS-LAW-AUDIT-FINANCE-CORRECTED-2026-12.jsonl`.
