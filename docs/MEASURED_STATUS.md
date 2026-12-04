@@ -127,7 +127,7 @@ measures each on the point-in-time crypto panel, 2021 to 2025, as one number wit
 allows for market-wide days and wandering volatility. Each gets `fails`, `survives` or
 `not_rejected`. **Run once on 2026-12-01 and recorded on 2026-12-02**
 ([result](../preregistration/RESULT-LAW-AUDIT-FINANCE-2026-11.md)), after two automated cold reviews. Read it with the
-record's caveats: the tail test does not establish a power law, the code has defects listed as flaw M-53, and nothing
+record's caveats: the tail test does not establish a power law, the code has defects listed as flaw M-54, and nothing
 is filed. A corrected audit is drafted ([plan](../preregistration/PREREG-LAW-AUDIT-FINANCE-CORRECTED-2026-12.md)).
 
 What has been measured is what the audit can tell, on 2,700 simulated panels of the real one's

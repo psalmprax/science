@@ -82,7 +82,7 @@ crypto panel ([`RESULT-LAW-AUDIT-FINANCE-2026-11`](preregistration/RESULT-LAW-AU
 - Three survive: power-law tails, the time-scale asymmetry `cascade`, and a machinery check. Each record says what its
   "survives" does not show: the tail test also passes Gaussian shocks with stochastic volatility.
 - The rest are not rejected.
-- No claim is filed. A corrected audit is drafted for review (flaw M-53).
+- No claim is filed. A corrected audit is drafted for review (flaw M-54).
 
 For tabular data `apedp_dyn/discovery_l2/vouched_route_v2.py` runs the refined path unless the main
 search or the template engine is named, with the second version of the last checks as its last

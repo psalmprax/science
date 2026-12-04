@@ -68,6 +68,6 @@ The plan was frozen before AGENTS.md 1.6 required a review file (it is listed in
         - Redenomination splits and two-coins-in-one-ticker joins (LUNA) corrupt base-unit volume around them,
           which bears on the `volume` control.
         - BTC volume during Binance's zero-fee period.
-      - *What was done:* the draft's caveats now say all of this. The frozen code's defects are entered as flaw M-53
+      - *What was done:* the draft's caveats now say all of this. The frozen code's defects are entered as flaw M-54
         in `docs/SYSTEM_FLAWS_AUDIT.md`, and stay frozen. No filing is made. A corrected audit needs a new plan,
         reviewed before freezing.

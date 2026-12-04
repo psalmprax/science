@@ -45,7 +45,7 @@ established (`leverage` was expected positive: the point estimate is +0.005, but
   is how this estimator reads, not the exponent.
 - **`leverage`** pools all coins. The second reviewer reports a market leverage near −0.03 and an idiosyncratic one
   near +0.04, which cancel.
-- **Correlations are uncentred** in the frozen code (flaw M-53), so per-year and per-block figures in `results.json`
+- **Correlations are uncentred** in the frozen code (flaw M-54), so per-year and per-block figures in `results.json`
   carry a term from the means and should not be read as correlations.
 - **The panel** joins some coins across redenominations and ticker reuse, and keeps base-unit volume. The second
   reviewer reports that this distorts relative volume around those dates, which bears on the `volume` control.

@@ -187,13 +187,18 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **What was done:** each review is now a committed file with two sections, **Before freezing** and **Before the
   result**. Each names the reviewer, says they are not an author of the plan, and lists the checks done and the
   findings with what was done about each. CI refuses a frozen plan or a recorded result without its section. The 35
-  plans and 33 results recorded before the rule are listed by name, and the test pins the list's length.
-* **Expected:** no new plan is frozen and no new result recorded on a self-review alone. The finance audits' results
-  will be the first held to it.
-* **Who:** Claude Opus 5.5, 1 December 2026, on the owner's word. The first review file is PREREG-NO-SWITCH-2026-11's,
-  from the owner's outside reviewer.
-* **How to change it:** never add a name to the lists of what came before the rule. A plan without a reviewer is not
-  frozen.
+  plans and 33 results recorded before the rule are listed by full dated plan ID (`-2026-11`), and the test pins each
+  list's length and format.
+  - **Hardened 4 December 2026 (Antigravity, on the owner's word):** removed the hardcoded `SUFFIX = "-2026-11"` and
+    stopped stripping `-\d{4}-\d{2}$` before exemption lookups. Previously, freezing a `-2026-12` plan failed by
+    looking for a `-2026-11` review file, while reusing a pre-rule stem with a `-2026-12` date would silently inherit
+    the pre-rule exemption and bypass cold review. Two regression tests pin both cases.
+* **Expected:** no new plan is frozen and no new result recorded on a self-review alone, across any date suffix. The
+  finance audits' results were the first held to it.
+* **Who:** Claude Opus 5.5, 1 December 2026, on the owner's word; hardened on 4 December 2026 by Antigravity on the
+  owner's word. The first review file is PREREG-NO-SWITCH-2026-11's, from the owner's outside reviewer.
+* **How to change it:** never add a name to the lists of what came before the rule, and never strip date suffixes when
+  matching exemptions. A plan without a reviewer is not frozen.
 
 ## D-13 A report on one table is a screened predictive equation, not a law
 

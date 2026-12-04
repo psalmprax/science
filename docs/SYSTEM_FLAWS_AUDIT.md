@@ -319,12 +319,13 @@ three preregistered expectations missed.
   pipeline is used by the older package (`apedp/advanced_search.py`) and
   `probe_singularity` by `apedp/model_synthesis.py`. **Open:** repair or
   remove them; until then nothing should be read from their outputs.
-- **M-53 the frozen finance audits measure less than their names say — FOUND BY THE COLD REVIEWS
+- **M-54 the frozen finance audits measure less than their names say — FOUND BY THE COLD REVIEWS
   2026-12-01/02, OPEN (the code is frozen by two plans).**
   - Correlations in `apedp_dyn/market/law_audit.py` and `law_audit_more.py` are uncentred sums of products (`lag_day_sums`,
     `lag_sums`) standardized once over the whole panel, so per-year, per-block and resampled figures carry a term from
     the means.
-  - `asymmetry` is computed on demeaned returns.
+  - `asymmetry` is computed on demeaned returns (shifting it about 0.017 toward gains, from +0.0051 raw to −0.0117
+    demeaned).
   - Batch 2's windows cross the 90-day block edges.
   - The size split's median counts coins that never enter.
   - The panel builder joins coins across redenominations and ticker reuse, and keeps base-unit volume.

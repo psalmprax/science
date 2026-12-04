@@ -126,7 +126,8 @@ new data, the widening, the bound (the published set) and the due date. `momentu
     year's mean differs from the five-year mean.
   - The panel joins some coins across redenominations and ticker reuse, which distorts base-unit volume around those
     dates.
-  - `asymmetry` is computed on demeaned returns, which moves it by about 0.017 toward losses.
+  - `asymmetry` is computed on demeaned returns, which moves it by about 0.017 toward gains (away from losses, from
+    +0.0051 on raw returns to −0.0117 on demeaned `g`).
 - **Lesser points** (in the full reviews):
   - multiple comparisons, under which `tail` survives only narrowly;
   - the controls test sensitivity, not specificity;

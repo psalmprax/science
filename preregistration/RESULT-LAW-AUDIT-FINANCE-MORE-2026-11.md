@@ -46,7 +46,7 @@ survives; `flow` was expected to fail but is not rejected).
   the same-day return, it is about zero.
 - **`cascade` surviving** does not establish a multi-scale cascade. The second reviewer reports that single-scale
   GARCH(1,1) feedback also passes "above 0".
-- **`asymmetry`** is computed on demeaned returns, which moves it about 0.017 toward losses (flaw M-53).
+- **`asymmetry`** is computed on demeaned returns, which moves it about 0.017 toward gains (away from losses, from +0.0051 on raw returns to −0.0117 on demeaned `g`; flaw M-54).
 - **Two misses (`conditional`, `flow`) come from the widening factors,** not the resampling. Batch 2's windows may
   cross block edges. The real panel's dependence exceeds the calibration worlds'. So the intervals may still be too
   narrow.

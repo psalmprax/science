@@ -252,6 +252,24 @@ inferred releases.
 
 ### Added
 
+- **Finance audit records, cold-review gate, `PredictionLedger` and corrected-plan draft fixed (2026-12-04, owner's word).**
+  - Fixed inverted `asymmetry` sign in `preregistration/RESULT-LAW-AUDIT-FINANCE-MORE-2026-11.md` and `DRAFT.md`
+    (demeaning shifted `asymmetry` about 0.017 toward gains, from +0.0051 raw to −0.0117 demeaned, not toward losses).
+  - Renumbered the finance-audit flaw from duplicate `M-53` to `M-54` across `docs/SYSTEM_FLAWS_AUDIT.md`, `README.md`,
+    `docs/MEASURED_STATUS.md`, `CHANGELOG.md`, `RESULT-LAW-AUDIT-FINANCE-*.md`, `REVIEW-LAW-AUDIT-FINANCE-*.md`, and
+    `PREREG-LAW-AUDIT-FINANCE-CORRECTED-2026-12.md` (preserving `M-53` for the Rust-kernel flaw).
+  - Updated `docs/DOCUMENTATION.md`: removed the duplicate false `"conditional heavy tails survive"` sentence and stale
+    `"not run"` labels, and indexed the recorded finance `RESULT-`, `REVIEW-`, and draft `PREREG-` files.
+  - Hardened `tests/test_cold_reviews_are_on_record.py` (Decision Memory D-12) to key pre-rule exemptions and review
+    lookups on full dated plan IDs (supporting `-2026-12` and blocking stem-reuse bypasses).
+  - Extended `apedp_dyn/epistemic/prediction_ledger.py` with open/closed two-sided scalar and interval-verdict
+    directions (`above`, `below`, `between`, `strictly_between`, `interval_within`, `interval_strictly_within`,
+    `interval_overlaps`, `interval_outside`) plus stricter validation in `verify()` and `resolve()` (tests in
+    `tests/test_prediction_ledger.py`).
+  - Revised draft `preregistration/PREREG-LAW-AUDIT-FINANCE-CORRECTED-2026-12.md` (stays draft, not frozen): resolved
+    the 30-day block vs. 36–40 day window contradiction, tightened the split rule to `gap >= 1 day` with
+    `|log jump| > log 3`, added defects #14–#18, pinned `PredictionLedger` filing terms, and recorded resolutions to
+    the five open questions.
 - **Finance audits recorded; no claim filed; a corrected audit drafted (2026-12-02, the owner's word).**
   `preregistration/RESULT-LAW-AUDIT-FINANCE-2026-11.md` and `RESULT-LAW-AUDIT-FINANCE-MORE-2026-11.md` record the
   1 December run with the corrected numbers. Each states what its "survives" does not show:
@@ -262,9 +280,9 @@ inferred releases.
 
   Deviation: the plans' dated filings are not made. The frozen code cannot decide on new bars before about July 2027,
   and terms fixed at filing would be chosen after the result. `PREREG-LAW-AUDIT-FINANCE-CORRECTED-2026-12.md` is a
-  draft, not frozen. It fixes each defect of flaw M-53, decides on data no one has scored, and fixes its filing terms
+  draft, not frozen. It fixes each defect of flaw M-54, decides on data no one has scored, and fixes its filing terms
   before that data. It waits for a cold review and the owner's word. README and `docs/MEASURED_STATUS.md` updated.
-- **Finance audits: the second reviewer's third pass recorded; flaw M-53 (2026-12-02).** Kept verbatim (not blind:
+- **Finance audits: the second reviewer's third pass recorded; flaw M-54 (2026-12-02).** Kept verbatim (not blind:
   written after both reviews were public). The author checked in the frozen code:
   - correlations are uncentred;
   - `asymmetry` uses demeaned returns;
@@ -276,7 +294,7 @@ inferred releases.
   - pooled `leverage` cancels a market and an idiosyncratic effect;
   - the panel joins coins across redenominations.
 
-  The draft says what each "survives" does not show. The frozen code's defects are entered as M-53. Nothing is filed;
+  The draft says what each "survives" does not show. The frozen code's defects are entered as M-54. Nothing is filed;
   a corrected audit needs a new plan reviewed before freezing.
 - **Finance audits: two blind cold reviews on record; the draft corrected (2026-12-01).** Two automated reviewers ran
   the draft's ten checks blind to each other. One was a fresh, zero-context Claude agent session; the other was
