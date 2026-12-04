@@ -278,7 +278,7 @@ subclass, and each subclass implements the terms its own formula has. Reading th
 implementations against their docstring formulas is what turned "unused parameter" into
 "a caller cannot tell which arguments bind".
 
-**Static-table census for `apedp_dyn`.** Twenty-three modules outside the vendored
+**Static-table census for `apedp_dyn`.** Twenty-four modules outside the vendored
 trees read a container literal on a return path. All are catalogues, registries,
 measured records or step ladders, and none answers a question about the world:
 
@@ -294,6 +294,7 @@ measured records or step ladders, and none answers a question about the world:
 | `fitting/parameter_fit.py` | `MULTISTART_SCALES` | Scale ladder for the multi-start search |
 | `grammar/candidate_ir.py` | `parent_candidates` | See the false positive below |
 | `market/law_audit.py` | `STRETCH` (`audit_settings`) | How far each number's resampling interval is widened about its estimate. Measured on simulated panels (`preregistration/POWER-LAW-AUDIT-FINANCE-2026-11/calibration.json`) and pinned to that file by `tests/test_market_law_audit.py`; the numbers themselves are computed from the panel |
+| `market/law_audit_v2.py` | `ZERO_FEE_WINDOWS` (`zero_fee_sensitivity`), `momentum_weeks` (`audit`) | The corrected finance audit's draft engine (`PREREG-LAW-AUDIT-FINANCE-CORRECTED-2026-12`, not frozen). `ZERO_FEE_WINDOWS` is the one known exchange zero-fee promotion (BTC, 2022-07-08 to 2023-03-22), used only to report how the volume and momentum numbers move when those days are masked. `momentum_weeks` is the look-back lengths of the momentum claim, set per horizon in the audit's settings. Neither decides a verdict by itself, and both are fixed when the plan is frozen |
 | `orchestration/modality_sieve.py` | `DYNAMIC_ENGINES`, `STATIC_ENGINES` | Which engine a classified modality routes to |
 | `proposers/agentic_variation.py` | `NOTES` (`knowledge`) | Ten notes written by hand on what to try when a residual looks a certain way (a missing term, a product, a plateau, a pole). General modelling practice that a language-model agent may read during a session; no benchmark's answers, and nothing computed is replaced by them |
 | `problems/__init__.py` | `ALL_PROBLEMS` | The problem catalogue |

@@ -60,6 +60,10 @@
     "apedp_dyn/market/law_audit.py": [
       "STRETCH"
     ],
+    "apedp_dyn/market/law_audit_v2.py": [
+      "ZERO_FEE_WINDOWS",
+      "momentum_weeks"
+    ],
     "apedp_dyn/orchestration/modality_sieve.py": [
       "DYNAMIC_ENGINES",
       "STATIC_ENGINES"

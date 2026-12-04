@@ -252,6 +252,20 @@ inferred releases.
 
 ### Added
 
+- **Idea 11b checked by a second model; a red CI gate repaired (2026-12-05).** Rerun with its own script, every
+  number of the adversarial identifiability certifier reproduces (round 1: 0 wrong of 98; traps: 0 of 52; round 2: 5 of
+  113; round 2 with S5's rivals: 4 of 103). The check, recorded in `docs/WRONG_REPORTS_LEDGER.md`, adds what the entry
+  below leaves out:
+  - its own kill criterion is met on the traps (45 of 52 laws kept, 86.5 %, under the 90 % it set) and with S5's
+    rivals on round 2 (65 of 74);
+  - round 1 and the traps were used to tune it, and its rival families are the trap generator's six;
+  - on round 2 its gain over the existing filter is one or two reports, which the ledger does not count;
+  - the compaction step alone keeps the most laws, and the perturbation step adds nothing on any set.
+
+  So it is a candidate, not a result, and no promotion run is justified. Commit 44b6b99 failed the gate "Generated
+  audit artefacts match the tree": `apedp_dyn/market/law_audit_v2.py` holds two static tables that were not recorded.
+  They are now in `scripts/static_table_census.json` and `docs/SCAFFOLD_INVENTORY.md` (24 modules), and
+  `benchmarks/untested_modules_register.json` is regenerated.
 - **Adversarial identifiability certifier (Idea 11b) and Finance Audit v2 engine built, verified, and benchmarked (2026-12-04, development).**
   - **Adversarial Rival Synthesis + Identifiability Certifier (Ideas 11 & 11b, not in force):** added
     `apedp_dyn/discovery_l2/adversarial_identifiability.py`, offline three-bucket evaluator

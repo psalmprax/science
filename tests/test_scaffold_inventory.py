@@ -1043,7 +1043,9 @@ def test_every_census_module_in_apedp_dyn_is_named_in_the_inventory():
     # (Stage counted 21 to 23 before PR 62 was merged into it on 2026-11-24, because stage still had the memo.)
     # 23 since 2026-12-01: `ui/route_endpoint.py::TRACK_RECORD` (the route in force's measured record shown beside a
     # report; recomputed from benchmarks/no_switch/rehearsal.json by tests/test_dyn_ui_route_endpoint.py).
-    assert len(recorded) == 23
+    # 24 since 2026-12-05: `market/law_audit_v2.py` (the corrected finance audit's draft engine: its zero-fee window
+    # and its momentum look-backs).
+    assert len(recorded) == 24
 
     for module_path in recorded:
         # The census table writes paths relative to the package root.

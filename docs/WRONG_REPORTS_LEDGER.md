@@ -316,6 +316,48 @@ until the finance audits have their cold review.
   the system reports changes what is in force.
 * tanh in the search: kept off. Rounds 1 and 2 cannot score it, because the decision was prompted by them.
 
+### Idea 11b checked by a second model (5 Dec 2026, Claude Fable 5.2)
+
+Idea 11b (rows 11 and 11b of the ideas table, built and scored by Gemini on 4 Dec) was rerun with its own script,
+`scripts/eval_adversarial_identifiability.py`, on the four recorded sets. **Every number reproduces.** The certifier is
+given only the table, the reported formula and the candidate list, never the truth. Variant `full_fair_paired`:
+
+| tables | passive identifiability, slack 0.5: reports / law / accurate, not the law / wrong | idea 11b | laws kept of the route's |
+|---|---|---|---|
+| round 1 (239) | 98 / 82 / 15 / 1 | 98 / 83 / 15 / 0 (0.0 %, upper bound 3.0 %) | 83 of 85 |
+| traps (120) | 61 / 49 / 8 / 4 | 52 / 45 / 7 / 0 (0.0 %, upper bound 5.6 %) | 45 of 52 (86.5 %) |
+| traps at 1 % noise (60) | 24 / 21 / 1 / 2 | 17 / 17 / 0 / 0 (upper bound 16.2 %) | 17 of 24 (70.8 %) |
+| round 2 (295) | 122 / 67 / 48 / 7 | 113 / 67 / 41 / 5 (4.4 %, upper bound 9.1 %) | 67 of 74 |
+| round 2 with S5's rivals | 111 / 65 / 41 / 5 | 103 / 65 / 34 / 4 (3.9 %, upper bound 8.7 %) | 65 of 74 (87.8 %) |
+
+What the reproduction shows that row 11b's result cell does not say:
+
+* **Its own kill criterion is met on the traps.** Row 11b: "killed if < 90 % of route-in-force true laws are kept on
+  `round1`, `traps1`, or `round2` (without S5)". On the traps it keeps 45 of 52 (86.5 %), and the script prints
+  `kill=FAIL`. With S5's rivals on round 2 it keeps 65 of 74 (87.8 %), also `kill=FAIL`. The cell calls this "3.5 pts
+  short of the prediction" and concludes "ready for fresh blind preregistration". By the ledger's rule, an idea that
+  meets its kill criterion is killed in that form, or its criterion is changed openly before new data.
+* **Round 1 and the traps are not tests of 11b.** Idea 11 was scored on both and then refined into 11b from what
+  it got wrong there. The rival families of the synthesis step are also the trap generator's own six families
+  (saturation, late peak, onset, slow wave, far pole, low log), named so in the code's comments. "20 of 20 traps
+  caught" is therefore an in-sample figure. Round 2 is the only set the certifier was not tuned on, and its failures
+  had been listed in this ledger since 1 December.
+* **On round 2 the gain is within the bench's noise.** Against passive identifiability: 7 to 5 wrong with the same 67
+  laws; with S5's rivals, 5 to 4 with the same 65. This ledger does not count a difference of one or two reports
+  (replay bench, 1 Dec). The upper bound stays near 9 %. A 300-report promotion run would pass with probability about
+  0.17 at 4 of 103, so none is justified.
+* **Where the effect comes from.** The compaction step alone (`pillar1_pool_simplify`, which is idea 9 built) gives
+  68 laws and 6 wrong on round 2, and 66 laws and 4 wrong with S5's rivals: the most laws of any variant. The
+  parameter-perturbation step adds nothing on any of the four sets (its rows equal the compaction step's). The
+  synthesis step removes the traps' wrong reports and costs true laws, mostly at 1 % noise.
+* **The three "out-of-vocabulary blind" unit cases** (erf, arctan and softplus onsets near the table's edge) have
+  the shape of the trap generator's saturation and onset families, with a cubic as the wrong report. They are not a
+  blind arm.
+
+**Standing:** idea 11b is a real candidate, not a result. Its next test needs tables and traps neither model has
+tuned on, with its kill criterion restated first. Idea 9 (compaction alone) deserves its own scoring on fresh tables:
+it is the cheapest part and the only one that kept more laws.
+
 ## Ideas
 
 Each idea has a kill criterion fixed before it is tried. On the recorded readings, an idea is killed if it removes
