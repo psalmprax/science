@@ -449,3 +449,20 @@ The ZX source projection also marks conditioned gates as unsupported because
 the graph representation does not yet encode classical control predicates.
 The source-preserving lowering path consequently refuses such inputs rather
 than claiming that their control structure was preserved.
+
+
+## 19. QED MMLM V2 — one-for-one support exchange
+
+QED-002 showed that the sparse-HUBO/Koopman-QAOA proposer often returned
+predictively accurate alternatives containing correlated feature substitutions
+(for example a nonlinear term standing in for a linear term). V1 only applied
+single-bit add/drop refinement. A replacement can require a two-bit transition:
+remove the alias and add the correct feature together, even though removing
+the alias alone temporarily worsens the objective.
+
+MMLMQEDProposerV2 is a separate configuration that reserves fit budget for the
+complete one-for-one replacement neighborhood of its best initial candidate.
+The V1 class remains unchanged by default. Every exchange candidate is scored
+by the same exact support objective, and the number of tested neighbors and
+selected-source provenance are recorded. V2 is unvalidated until a new
+multi-system protocol is frozen and run; no QED-002 result is attributed to it.

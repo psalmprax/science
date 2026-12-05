@@ -91,6 +91,8 @@ __all__ = [
     "MMLMDfthcsosOptimizer",
     "MMLMInvSqrtProposer",
     "MMLMQEDProposer",
+    "MMLMQEDProposerV2",
+    "one_for_one_exchange_refinement",
     "build_sparse_hubo_surrogate",
     "mmlm_clifford_search",
     "mmlm_resource_score",
@@ -1394,6 +1396,35 @@ def build_sparse_hubo_surrogate(
     )
 
 
+def one_for_one_exchange_refinement(
+    objective: SupportObjective,
+    incumbent: Fit,
+) -> tuple[Fit, int, int]:
+    """Search the complete one-term replacement neighborhood of one support.
+
+    This move can replace a redundant or aliased feature without passing through
+    the worse intermediate support produced by a single deletion. Every
+    candidate is evaluated by the same real objective and consumes its normal
+    fit budget. The neighborhood is fixed from the original incumbent.
+    """
+    base = tuple(sorted(incumbent.support))
+    base_set = set(base)
+    outsiders = [index for index in range(objective.m) if index not in base_set]
+    neighborhood_size = len(base) * len(outsiders)
+    best = incumbent
+    evaluated = 0
+    for removed in base:
+        for added in outsiders:
+            if objective.remaining <= 0:
+                return best, evaluated, neighborhood_size
+            support = tuple(sorted((base_set - {removed}) | {added}))
+            candidate = objective.evaluate(support)
+            evaluated += 1
+            if candidate.objective < best.objective - 1e-12:
+                best = candidate
+    return best, evaluated, neighborhood_size
+
+
 class MMLMQEDProposer:
     """Quantum-assisted equation discovery proposer using Sparse HUBO + Koopman QAOA + 1-bit refinement."""
 
@@ -1402,6 +1433,8 @@ class MMLMQEDProposer:
         screened_top_k: int = 5,
         depth: int = 2,
         shots: int = 512,
+        *,
+        pair_exchange: bool = False,
     ) -> None:
         for name, value in (
             ("screened_top_k", screened_top_k),
@@ -1418,7 +1451,10 @@ class MMLMQEDProposer:
             raise ValueError("shots must be at least 1")
         self.screened_top_k = screened_top_k
         self.depth = depth
+        if not isinstance(pair_exchange, bool):
+            raise ValueError("pair_exchange must be boolean")
         self.shots = shots
+        self.pair_exchange = pair_exchange
         self.koopman = KoopmanOperatorEngine(state_dim=max(4, 2 * depth))
 
     def run_on_objective(
@@ -1518,7 +1554,8 @@ class MMLMQEDProposer:
         local_refinement_steps = 0
         offered = 0
         scored_masks: list[int] = []
-        for mask in candidate_masks[:12]:
+        candidate_limit = 4 if self.pair_exchange else 12
+        for mask in candidate_masks[:candidate_limit]:
             if objective.remaining <= 0:
                 break
             sup = mask_to_support(mask, m)
@@ -1530,9 +1567,19 @@ class MMLMQEDProposer:
                 answer_mask = mask
                 answer_candidate_sources = sorted(candidate_sources[mask])
 
-        # Single-bit local refinement around the best ranked candidate. The
-        # local-search result is labelled separately rather than attributed to
-        # the QAOA sampler or the HUBO surrogate.
+        exchange_neighbors_evaluated = 0
+        exchange_neighborhood_size = 0
+        if self.pair_exchange and answer is not None and objective.remaining > 0:
+            previous_answer = answer
+            answer, exchange_neighbors_evaluated, exchange_neighborhood_size = (
+                one_for_one_exchange_refinement(objective, answer)
+            )
+            if answer.support != previous_answer.support:
+                answer_parent_sources = list(answer_candidate_sources)
+                answer_candidate_sources = ["one_for_one_exchange_refinement"]
+                answer_mask = sum(1 << int(index) for index in answer.support)
+
+        # Single-bit local refinement runs after V2 exchange refinement.
         if answer is not None and objective.remaining > 0:
             improved_local = True
             while improved_local and objective.remaining > 0:
@@ -1591,6 +1638,9 @@ class MMLMQEDProposer:
             "selected_candidate_sources": answer_candidate_sources,
             "selected_candidate_parent_sources": answer_parent_sources,
             "local_refinement_steps": local_refinement_steps,
+            "pair_exchange_enabled": self.pair_exchange,
+            "exchange_neighbors_evaluated": exchange_neighbors_evaluated,
+            "exchange_neighborhood_size": exchange_neighborhood_size,
             "koopman_angle_warm_start_accepted": koopman_warm_start_accepted,
         }
 
@@ -1624,6 +1674,31 @@ class MMLMQEDProposer:
             budget=objective.budget,
             seconds=elapsed,
             detail=detail,
+        )
+
+
+
+
+class MMLMQEDProposerV2(MMLMQEDProposer):
+    """QED proposer V2: sparse HUBO/QAOA plus bounded one-for-one exchanges.
+
+    V1 is preserved with pair_exchange=False. V2 shortens the initial candidate
+    shortlist to reserve objective-fit budget for support replacement moves.
+    It is a new experimental configuration and requires its own frozen
+    multi-system evaluation.
+    """
+
+    def __init__(
+        self,
+        screened_top_k: int = 5,
+        depth: int = 2,
+        shots: int = 512,
+    ) -> None:
+        super().__init__(
+            screened_top_k=screened_top_k,
+            depth=depth,
+            shots=shots,
+            pair_exchange=True,
         )
 
 

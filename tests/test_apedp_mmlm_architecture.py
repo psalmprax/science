@@ -793,3 +793,46 @@ def test_direction_4_bpe_mmlm_tokenizer_subwords_and_byte_fallback():
     # Decoding reconstructs characters
     decoded = bpe.decode(exotic_enc)
     assert decoded == exotic_text
+
+
+def test_one_for_one_exchange_escapes_a_single_bit_local_minimum():
+    """Replacing a correlated feature can improve while deleting it alone cannot."""
+    from apedp_dyn.qed.library import TermLibrary
+    from apedp_dyn.qed.objective import SupportObjective
+    from apedp_mmlm.quantum_discovery import one_for_one_exchange_refinement
+
+    rng = np.random.default_rng(991)
+    x = rng.normal(size=300)
+    v = rng.normal(size=300)
+    wrong = rng.normal(size=300)
+    library = TermLibrary.from_specs(
+        (
+            ("x", lambda states: states[:, 0]),
+            ("v", lambda states: states[:, 1]),
+            ("wrong", lambda states: states[:, 2]),
+        )
+    )
+    states = np.column_stack((x, v, wrong))
+    target = x + v
+    objective = SupportObjective(
+        library,
+        library.design_matrix(states),
+        target,
+        penalty=0.01,
+        budget=8,
+    )
+    incumbent = objective.evaluate((0, 2))
+    deleted_only = objective.evaluate((0,))
+    assert deleted_only.objective > incumbent.objective
+    refined, evaluated, neighborhood = one_for_one_exchange_refinement(objective, incumbent)
+
+    assert refined.support == (0, 1)
+    assert refined.objective < incumbent.objective
+    assert evaluated == neighborhood == 2
+
+
+def test_qed_mmlm_v2_enables_exchange_without_changing_v1_default():
+    from apedp_mmlm.quantum_discovery import MMLMQEDProposer, MMLMQEDProposerV2
+
+    assert MMLMQEDProposer().pair_exchange is False
+    assert MMLMQEDProposerV2().pair_exchange is True
