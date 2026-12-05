@@ -49,7 +49,7 @@ def test_rff_trajectory_model_rejects_bad_shapes_and_unfitted_prediction():
         model.predict(np.ones((4, 3)))
     with pytest.raises(ValueError, match="shape"):
         model.fit(np.ones((5, 2)), np.ones(5))
-    with pytest.raises(ValueError, match="order 1 or 2"):
+    with pytest.raises(ValueError, match="first and second time derivatives"):
         model.fit(
             np.column_stack((np.linspace(0, 1, 10), np.ones((10, 2)))),
             np.ones(10),
