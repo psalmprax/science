@@ -356,6 +356,12 @@ def run_benchmark(
             )
             circuit = build_simon_oracle_circuit(n, secret, output_table)
             quantum = quantum_simon_recover(circuit, n, seed=experiment_seed + 1)
+            quantum_constraints_valid = all(
+                (row & secret).bit_count() % 2 == 0
+                for row in quantum["observed_constraint_rows"]
+            )
+            if not quantum_constraints_valid:
+                raise AssertionError("Simon sample violated y dot secret = 0")
             classical = classical_birthday_recover(
                 classical_query,
                 n,
@@ -367,6 +373,7 @@ def run_benchmark(
                 "repeat": repeat,
                 "seed": experiment_seed,
                 "quantum_recovered": quantum["recovered_secret"] == secret,
+                "quantum_constraints_valid": quantum_constraints_valid,
                 "quantum_queries": quantum["oracle_queries"],
                 "quantum_candidate": quantum["recovered_secret"],
                 "quantum_constraint_rows": quantum["observed_constraint_rows"],
@@ -400,7 +407,9 @@ def run_benchmark(
         }
 
     all_recovered = all(
-        bool(row["quantum_recovered"]) and bool(row["classical_recovered"])
+        bool(row["quantum_recovered"])
+        and bool(row["classical_recovered"])
+        and bool(row["quantum_constraints_valid"])
         for row in rows
     )
     return {

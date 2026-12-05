@@ -1,6 +1,9 @@
 """Conformance tests for the random Simon query-model benchmark."""
 from __future__ import annotations
 
+import numpy as np
+
+from apedp_dyn.vqc.backends import StatevectorBackend
 from scripts.benchmark_simon_query_separation import (
     _quotient_index,
     build_simon_oracle_circuit,
@@ -29,7 +32,6 @@ def test_random_oracle_has_exactly_the_promised_period_and_distinct_coset_labels
 def test_gf2_nullspace_recovers_a_single_secret_vector():
     n = 5
     secret = 0b10110
-    # Construct rows whose nullspace is span(secret).
     pivot = (secret & -secret).bit_length() - 1
     rows = tuple(
         (1 << column) | ((1 << pivot) if ((secret >> column) & 1) else 0)
@@ -51,6 +53,21 @@ def test_quantum_simon_circuit_recovers_period_for_random_oracle():
     assert all((row & secret).bit_count() % 2 == 0 for row in result["observed_constraint_rows"])
 
 
+def test_qrom_work_ancillas_return_to_zero_on_every_shot():
+    n = 4
+    secret, table, _query = make_random_simon_instance(n, seed=27)
+    circuit = build_simon_oracle_circuit(n, secret, table)
+    result = StatevectorBackend().run(circuit, shots=8, seed=19, keep_states=True)
+    assert result.final_states is not None
+    basis = np.arange(1 << circuit.num_qubits)
+    excited = np.zeros_like(basis, dtype=bool)
+    for ancilla in circuit.ancillas:
+        excited |= ((basis >> ancilla) & 1).astype(bool)
+    for state in result.final_states:
+        leakage = float(np.sum(np.abs(state[excited]) ** 2))
+        assert leakage < 1e-10
+
+
 def test_classical_birthday_query_recovers_secret_and_stops_at_collision():
     n = 6
     secret, _table, query = make_random_simon_instance(n, seed=31)
@@ -67,3 +84,4 @@ def test_benchmark_runs_and_marks_scope_as_query_model_only():
     assert record["claim_boundary"]["P_versus_BQP_proof"] is False
     assert record["all_recovery_checks_passed"]
     assert len(record["runs"]) == 4
+    assert all(row["quantum_recovered"] and row["classical_recovered"] for row in record["runs"])
