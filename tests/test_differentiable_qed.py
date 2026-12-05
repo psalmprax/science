@@ -1,0 +1,63 @@
+"""Analytic derivative and discovery tests for the DQC equation proposer."""
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from apedp_dyn.qed.tasks import damped_oscillator_task
+from apedp_mmlm.differentiable_qed import (
+    DifferentiableQuantumEquationProposer,
+    DifferentiableQuantumFunction,
+)
+
+
+def test_parameter_shift_input_derivative_matches_a_tight_central_difference():
+    x = np.linspace(-1.2, 1.2, 51).reshape(-1, 1)
+    mean = float(np.mean(x))
+    scale = float(np.std(x))
+    z = (x[:, 0] - mean) / scale
+    y = np.cos(2.0 * z + 0.37)
+
+    model = DifferentiableQuantumFunction(1, n_qubits=1, depth=1, seed=7)
+    model.fit(x, y, steps=80, learning_rate=0.04, batch_size=len(x), seed=7)
+
+    probes = np.asarray([[-0.7], [0.1], [0.8]])
+    analytic = model.predict_derivative(probes, 0)
+    epsilon = 1e-6
+    numeric = (
+        model.predict(probes + epsilon) - model.predict(probes - epsilon)
+    ) / (2.0 * epsilon)
+
+    np.testing.assert_allclose(analytic, numeric, rtol=2e-5, atol=2e-5)
+    assert model.fit_report["statevector_evaluations"] > 0
+    assert model.fit_report["execution"] == "exact classical statevector simulation"
+
+
+def test_small_dqc_ansatz_can_fit_a_shifted_bandlimited_function():
+    x = np.linspace(-1.2, 1.2, 81).reshape(-1, 1)
+    z = (x[:, 0] - float(np.mean(x))) / float(np.std(x))
+    y = np.cos(2.0 * z + 0.42)
+
+    model = DifferentiableQuantumFunction(1, n_qubits=1, depth=1, seed=19)
+    model.fit(x, y, steps=120, learning_rate=0.04, batch_size=len(x), seed=19)
+
+    assert model.fit_report["train_rmse"] < 0.03
+    assert np.all(np.isfinite(model.predict(x)))
+
+
+def test_dqc_proposer_distils_from_development_data_with_a_hard_fit_budget():
+    task = damped_oscillator_task(seed=17, budget=48)
+    proposer = DifferentiableQuantumEquationProposer(
+        depth=1,
+        n_qubits=2,
+        fit_steps=3,
+        batch_size=32,
+    )
+    result = proposer.run_task(task, seed=5, budget=48)
+
+    assert result.arm == "dqc_symbolic_distill"
+    assert result.evaluations <= 48
+    assert result.budget == 48
+    assert result.detail["holdout_accessed"] is False
+    assert result.detail["dqc_fit"]["execution"] == "exact classical statevector simulation"
+    assert result.status in {"searched", "abstained"}

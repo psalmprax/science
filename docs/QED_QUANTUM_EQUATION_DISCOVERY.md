@@ -309,3 +309,27 @@ larger than the budget, that no advantage is claimed, and that no proposer could
 reach the holdout — and that last one is structural, not asserted: an arm is
 handed a `SupportObjective` built from development rows only, and
 `tests/test_qed_recovery.py` pins that the object carries no holdout attribute.
+
+
+## 11. Differentiable-circuit proposer — experimental implementation
+
+The new module apedp_mmlm/differentiable_qed.py introduces a small data-reuploading
+differentiable quantum-circuit function model and a proposer that distils its
+fitted derivative function into the shared symbolic term library.
+
+The ansatz encodes standardized inputs through RY(2 z_i), uses trainable RY
+rotations and alternating nearest-neighbour CNOT layers, and reads expectation
+Z_0. Trainable-angle gradients use the two-evaluation parameter-shift identity.
+Input derivatives sum the parameter-shift contributions of each re-uploaded
+input rotation. The function is fitted on development observations; Boolean-GP
+support selection distils the fitted function. APEDP remains the independent
+authority for holdout forward validation and structural verdicts.
+
+Execution boundary: the current implementation uses APEDP's exact classical
+statevector simulator for small circuits. It demonstrates exact circuit
+differentiation and a QMoD-style proposer interface; it does not execute on
+quantum hardware or demonstrate quantum advantage. The ansatz is capped at
+12 qubits in this dense simulator. The new unit tests verify parameter-shift
+input derivatives against an external central-difference check and a
+band-limited regression case. No multi-system discovery result is claimed
+until a separate frozen comparison has run.

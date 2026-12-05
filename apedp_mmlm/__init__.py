@@ -84,6 +84,11 @@ from apedp_mmlm.quantum_discovery import (
     synthesize_stabilizer_target_mmlm,
 )
 
+from apedp_mmlm.differentiable_qed import (
+    DifferentiableQuantumEquationProposer,
+    DifferentiableQuantumFunction,
+)
+
 __all__ = [
     "AblationComparisonReport",
     "AttentionFreeMMLM_C0",
@@ -91,6 +96,8 @@ __all__ = [
     "BayesianLanguageEngine",
     "BenchmarkMetrics",
     "DQIScheduleProposal",
+    "DifferentiableQuantumEquationProposer",
+    "DifferentiableQuantumFunction",
     "DfthcsosBankingProposal",
     "DynamicalContextEngine",
     "EnergyBreakdown",

@@ -1,0 +1,387 @@
+"""Differentiable quantum-circuit function models for equation discovery.
+
+Experimental QMoD-style proposer machinery. The circuit is currently executed by
+APEDP's exact classical statevector tier: parameter-shift derivatives are exact
+for the declared rotation gates, but this is not quantum-hardware execution or
+evidence of quantum advantage.
+"""
+from __future__ import annotations
+
+import time
+from typing import Any
+
+import numpy as np
+
+from apedp_dyn.qed.arms import ABSTAINED, SEARCHED, ArmAbstained, ArmResult, boolean_gp
+from apedp_dyn.qed.objective import BudgetExhausted, Fit, SupportObjective
+from apedp_dyn.quantum_compilation.statevector_sim import StatevectorSimulator
+from apedp_dyn.vqc.gates import matrix_for
+
+
+class DifferentiableQuantumFunction:
+    """Small re-uploading quantum feature model with exact parameter-shift rules.
+
+    The circuit encodes each input coordinate with an RY(2 z_i) rotation on its
+    own qubit, applies trainable RY(theta[l, q]) rotations and an alternating
+    nearest-neighbour CNOT entangler, then returns expectation Z_0. A fitted
+    affine readout maps the expectation into target units.
+
+    The input derivative is computed by shifting each input-encoding rotation
+    independently and summing the chain-rule contributions. Trainable-angle
+    gradients use the standard two-evaluation parameter-shift rule. Both are
+    exact for this circuit ansatz; no finite-difference approximation is used
+    internally.
+    """
+
+    def __init__(
+        self,
+        n_inputs: int,
+        *,
+        n_qubits: int | None = None,
+        depth: int = 2,
+        seed: int = 0,
+    ) -> None:
+        if isinstance(n_inputs, bool) or not isinstance(n_inputs, int) or n_inputs < 1:
+            raise ValueError("n_inputs must be a positive integer")
+        if isinstance(depth, bool) or not isinstance(depth, int) or depth < 1:
+            raise ValueError("depth must be a positive integer")
+        resolved_qubits = max(2, n_inputs) if n_qubits is None else n_qubits
+        if (
+            isinstance(resolved_qubits, bool)
+            or not isinstance(resolved_qubits, int)
+            or resolved_qubits < n_inputs
+        ):
+            raise ValueError("n_qubits must be an integer >= n_inputs")
+        if resolved_qubits > 12:
+            raise ValueError("the dense differentiable circuit tier is capped at 12 qubits")
+
+        self.n_inputs = n_inputs
+        self.n_qubits = resolved_qubits
+        self.depth = depth
+        self.seed = int(seed)
+        self.weights = np.random.default_rng(seed).normal(
+            0.0, 0.15, size=(depth, resolved_qubits)
+        )
+        self.input_mean = np.zeros(n_inputs, dtype=float)
+        self.input_scale = np.ones(n_inputs, dtype=float)
+        self.output_scale = 1.0
+        self.output_bias = 0.0
+        self._fitted = False
+        self.statevector_evaluations = 0
+        self.fit_report: dict[str, Any] = {}
+
+    def _matrix(self, X: Any) -> np.ndarray:
+        values = np.asarray(X, dtype=float)
+        if values.ndim == 1:
+            if self.n_inputs == 1:
+                values = values.reshape(-1, 1)
+            elif values.shape == (self.n_inputs,):
+                values = values.reshape(1, -1)
+        if values.ndim != 2 or values.shape[1] != self.n_inputs:
+            raise ValueError(
+                f"expected a 2-D input with {self.n_inputs} columns, got {values.shape}"
+            )
+        if not np.all(np.isfinite(values)):
+            raise ValueError("inputs must be finite")
+        return values
+
+    def _raw_expectation(
+        self,
+        scaled_row: np.ndarray,
+        *,
+        weights: np.ndarray | None = None,
+        input_shift: tuple[int, int, float] | None = None,
+        weight_shift: tuple[int, int, float] | None = None,
+    ) -> float:
+        parameters = self.weights if weights is None else weights
+        sim = StatevectorSimulator(self.n_qubits)
+        for layer in range(self.depth):
+            for coordinate in range(self.n_inputs):
+                angle = 2.0 * float(scaled_row[coordinate])
+                if input_shift is not None:
+                    shift_layer, shift_coordinate, delta = input_shift
+                    if layer == shift_layer and coordinate == shift_coordinate:
+                        angle += delta
+                sim.apply_matrix(coordinate, matrix_for("ry", (angle,)))
+
+            for qubit in range(self.n_qubits):
+                angle = float(parameters[layer, qubit])
+                if weight_shift is not None:
+                    shift_layer, shift_qubit, delta = weight_shift
+                    if layer == shift_layer and qubit == shift_qubit:
+                        angle += delta
+                sim.apply_matrix(qubit, matrix_for("ry", (angle,)))
+
+            if self.n_qubits > 1:
+                if layer % 2 == 0:
+                    for qubit in range(self.n_qubits - 1):
+                        sim.cx(qubit, qubit + 1)
+                else:
+                    for qubit in range(self.n_qubits - 2, -1, -1):
+                        sim.cx(qubit + 1, qubit)
+
+        p0, p1 = sim.probabilities(0)
+        self.statevector_evaluations += 1
+        return float(p0 - p1)
+
+    def _raw_batch(self, scaled: np.ndarray) -> np.ndarray:
+        return np.asarray([self._raw_expectation(row) for row in scaled], dtype=float)
+
+    def fit(
+        self,
+        X: Any,
+        y: Any,
+        *,
+        steps: int = 80,
+        learning_rate: float = 0.04,
+        batch_size: int = 64,
+        seed: int | None = None,
+    ) -> DifferentiableQuantumFunction:
+        """Fit trainable rotation angles using Adam and exact parameter shifts."""
+        values = self._matrix(X)
+        target = np.asarray(y, dtype=float).reshape(-1)
+        if target.shape != (values.shape[0],):
+            raise ValueError("target must contain one value per input row")
+        if not np.all(np.isfinite(target)):
+            raise ValueError("target must be finite")
+        if isinstance(steps, bool) or not isinstance(steps, int) or steps < 1:
+            raise ValueError("steps must be a positive integer")
+        if isinstance(batch_size, bool) or not isinstance(batch_size, int) or batch_size < 1:
+            raise ValueError("batch_size must be a positive integer")
+        if not np.isfinite(learning_rate) or learning_rate <= 0:
+            raise ValueError("learning_rate must be finite and positive")
+
+        started = time.perf_counter()
+        self.statevector_evaluations = 0
+        self.input_mean = np.mean(values, axis=0)
+        self.input_scale = np.std(values, axis=0)
+        self.input_scale = np.where(self.input_scale > 1e-9, self.input_scale, 1.0)
+        scaled = (values - self.input_mean) / self.input_scale
+
+        rng = np.random.default_rng(self.seed if seed is None else seed)
+        self.weights = rng.normal(0.0, 0.15, size=(self.depth, self.n_qubits))
+        first_moment = np.zeros_like(self.weights)
+        second_moment = np.zeros_like(self.weights)
+        beta1, beta2 = 0.9, 0.999
+        epsilon = 1e-8
+        batch_n = min(batch_size, len(target))
+        loss_history: list[float] = []
+
+        for step in range(1, steps + 1):
+            # The output affine readout is solved exactly for the current circuit
+            # features. The envelope theorem permits the circuit-angle gradient
+            # to hold this optimal readout fixed for the current update.
+            raw_all = self._raw_batch(scaled)
+            readout = np.linalg.lstsq(
+                np.column_stack((raw_all, np.ones_like(raw_all))),
+                target,
+                rcond=None,
+            )[0]
+            self.output_scale, self.output_bias = float(readout[0]), float(readout[1])
+
+            indices = (
+                np.arange(len(target))
+                if batch_n == len(target)
+                else rng.choice(len(target), size=batch_n, replace=False)
+            )
+            batch_raw = raw_all[indices]
+            residual = self.output_scale * batch_raw + self.output_bias - target[indices]
+            batch_scaled = scaled[indices]
+            gradient = np.zeros_like(self.weights)
+
+            for layer in range(self.depth):
+                for qubit in range(self.n_qubits):
+                    plus = np.asarray(
+                        [
+                            self._raw_expectation(
+                                row,
+                                weight_shift=(layer, qubit, np.pi / 2.0),
+                            )
+                            for row in batch_scaled
+                        ],
+                        dtype=float,
+                    )
+                    minus = np.asarray(
+                        [
+                            self._raw_expectation(
+                                row,
+                                weight_shift=(layer, qubit, -np.pi / 2.0),
+                            )
+                            for row in batch_scaled
+                        ],
+                        dtype=float,
+                    )
+                    derivative = 0.5 * (plus - minus)
+                    gradient[layer, qubit] = float(
+                        np.mean(2.0 * residual * self.output_scale * derivative)
+                    )
+
+            gradient = np.clip(gradient, -10.0, 10.0)
+            first_moment = beta1 * first_moment + (1.0 - beta1) * gradient
+            second_moment = beta2 * second_moment + (1.0 - beta2) * (gradient * gradient)
+            corrected_first = first_moment / (1.0 - beta1**step)
+            corrected_second = second_moment / (1.0 - beta2**step)
+            self.weights -= learning_rate * corrected_first / (
+                np.sqrt(corrected_second) + epsilon
+            )
+
+            if step == 1 or step % max(1, steps // 10) == 0 or step == steps:
+                current_raw = self._raw_batch(scaled)
+                current_pred = self.output_scale * current_raw + self.output_bias
+                loss_history.append(float(np.mean((current_pred - target) ** 2)))
+
+        final_raw = self._raw_batch(scaled)
+        final_readout = np.linalg.lstsq(
+            np.column_stack((final_raw, np.ones_like(final_raw))),
+            target,
+            rcond=None,
+        )[0]
+        self.output_scale, self.output_bias = float(final_readout[0]), float(final_readout[1])
+        final_prediction = self.output_scale * final_raw + self.output_bias
+        self._fitted = True
+        self.fit_report = {
+            "steps": steps,
+            "learning_rate": float(learning_rate),
+            "batch_size": batch_n,
+            "train_rmse": float(np.sqrt(np.mean((final_prediction - target) ** 2))),
+            "loss_history": loss_history,
+            "parameter_count": int(self.weights.size),
+            "statevector_evaluations": int(self.statevector_evaluations),
+            "wall_seconds": float(time.perf_counter() - started),
+            "execution": "exact classical statevector simulation",
+        }
+        return self
+
+    def predict(self, X: Any) -> np.ndarray:
+        if not self._fitted:
+            raise RuntimeError("fit the differentiable quantum function before prediction")
+        values = self._matrix(X)
+        scaled = (values - self.input_mean) / self.input_scale
+        raw = self._raw_batch(scaled)
+        return self.output_scale * raw + self.output_bias
+
+    def predict_derivative(self, X: Any, coordinate: int) -> np.ndarray:
+        """Return the exact input derivative via chained parameter-shift rules."""
+        if not self._fitted:
+            raise RuntimeError("fit the differentiable quantum function before differentiating")
+        if isinstance(coordinate, bool) or not isinstance(coordinate, int):
+            raise ValueError("coordinate must be an integer")
+        if not 0 <= coordinate < self.n_inputs:
+            raise ValueError(f"coordinate {coordinate} is out of range")
+        values = self._matrix(X)
+        scaled = (values - self.input_mean) / self.input_scale
+        output = np.zeros(len(values), dtype=float)
+
+        for row_index, row in enumerate(scaled):
+            derivative = 0.0
+            for layer in range(self.depth):
+                plus = self._raw_expectation(
+                    row,
+                    input_shift=(layer, coordinate, np.pi / 2.0),
+                )
+                minus = self._raw_expectation(
+                    row,
+                    input_shift=(layer, coordinate, -np.pi / 2.0),
+                )
+                # RY uses angle 2*z. The chain factor of two cancels
+                # the 1/2 in the standard parameter-shift identity.
+                derivative += plus - minus
+            output[row_index] = (
+                self.output_scale * derivative / self.input_scale[coordinate]
+            )
+        return output
+
+
+class DifferentiableQuantumEquationProposer:
+    """DQC function regression followed by sparse symbolic distillation.
+
+    The statevector circuit learns the measured derivative on development
+    observations. A classical Boolean-GP support search then distils that
+    learned function into the shared equation term library. APEDP remains the
+    independent authority for holdout forward validation and structural verdicts.
+    """
+
+    def __init__(
+        self,
+        *,
+        depth: int = 2,
+        n_qubits: int | None = None,
+        fit_steps: int = 60,
+        batch_size: int = 64,
+        learning_rate: float = 0.04,
+    ) -> None:
+        if isinstance(depth, bool) or not isinstance(depth, int) or depth < 1:
+            raise ValueError("depth must be a positive integer")
+        if isinstance(fit_steps, bool) or not isinstance(fit_steps, int) or fit_steps < 1:
+            raise ValueError("fit_steps must be a positive integer")
+        if isinstance(batch_size, bool) or not isinstance(batch_size, int) or batch_size < 1:
+            raise ValueError("batch_size must be a positive integer")
+        if not np.isfinite(learning_rate) or learning_rate <= 0:
+            raise ValueError("learning_rate must be finite and positive")
+        self.depth = depth
+        self.n_qubits = n_qubits
+        self.fit_steps = fit_steps
+        self.batch_size = batch_size
+        self.learning_rate = float(learning_rate)
+
+    def run_task(self, task: Any, *, seed: int = 0, budget: int | None = None) -> ArmResult:
+        """Fit and distil using development data only; never reads task holdout fields."""
+        started = time.perf_counter()
+        fit_budget = int(task.budget if budget is None else budget)
+        model = DifferentiableQuantumFunction(
+            task.dev_states.shape[1],
+            n_qubits=self.n_qubits,
+            depth=self.depth,
+            seed=seed,
+        )
+        model.fit(
+            task.dev_states,
+            task.dev_target,
+            steps=self.fit_steps,
+            learning_rate=self.learning_rate,
+            batch_size=self.batch_size,
+            seed=seed,
+        )
+        smoothed_target = model.predict(task.dev_states)
+
+        objective = SupportObjective(
+            task.library,
+            task.library.design_matrix(task.dev_states),
+            smoothed_target,
+            penalty=task.penalty,
+            budget=fit_budget,
+        )
+        rng = np.random.default_rng(seed + 1)
+        detail: dict[str, Any] = {}
+        status = SEARCHED
+        reason = ""
+        try:
+            detail = boolean_gp(objective, rng)
+        except (ArmAbstained, BudgetExhausted) as exc:
+            status, reason = ABSTAINED, f"symbolic distillation could not complete: {exc}"
+
+        best: Fit | None = objective.best if status == SEARCHED else None
+        if best is None and status == SEARCHED:
+            status, reason = ABSTAINED, "symbolic distillation returned no scored candidate"
+        elapsed = time.perf_counter() - started
+        return ArmResult(
+            arm="dqc_symbolic_distill",
+            status=status,
+            reason=reason,
+            best=best,
+            evaluations=objective.evaluations,
+            budget=fit_budget,
+            seconds=elapsed,
+            detail={
+                "proposer": "DQC function regression + Boolean-GP symbolic distillation",
+                "dqc_fit": dict(model.fit_report),
+                "symbolic_distillation": detail,
+                "holdout_accessed": False,
+            },
+        )
+
+
+__all__ = [
+    "DifferentiableQuantumEquationProposer",
+    "DifferentiableQuantumFunction",
+]
