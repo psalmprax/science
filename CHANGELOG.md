@@ -117,6 +117,17 @@ inferred releases.
 
 ### Changed
 
+- **Six Dependabot updates applied on `stage`; three closed because `pyproject.toml` is frozen (2026-12-05, the
+  owner's word: "resolve all the PR").** Dependabot opens its pull requests against `master`, which takes nothing
+  directly, so each update was applied here and its pull request closed.
+  - Pull requests 67 to 71: `.github/workflows/red-team.yml`, `red-team-checks.yml` and `sparrow-fig12-drift.yml`
+    move to `actions/checkout@v7`, `setup-python@v7`, `upload-artifact@v7`, `download-artifact@v8` and `cache@v6`.
+    The other workflows already used these versions. No frozen plan holds the three files.
+  - Pull request 76: `sha2` 0.11.1 to 0.11.3 in `Cargo.lock`. `cargo check --locked --all-targets` and
+    `cargo test --locked` pass.
+  - Pull requests 72, 73 and 74 (PyYAML 6.0.4, pytest-cov 7.1.0, ruff 0.17.6) are closed unapplied. Each edits
+    `pyproject.toml`, which `preregistration/DIGEST-VIDEO-HYBRID.json` holds byte for byte and
+    `tests/test_video_hybrid_prereg.py` checks. Lifting that freeze is the owner's decision.
 - **A report that is accurate and not the law's own form no longer counts for a new step (2026-11-29, the owner's
   decision: "take the best the decision", point 1).** Asked what the author would decide, the answer was: such a
   report is not a discovery; keep the line that defines a wrong report, so that no recorded result moves; judge a
