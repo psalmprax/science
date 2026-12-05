@@ -15,6 +15,9 @@ def test_generator_is_deterministic_and_three_dimensional():
     states, rates, clean = trajectories(20261206, 3, noisy=True)
     assert states.shape == rates.shape == clean.shape == (1503, 3)
     assert np.all(np.isfinite(states))
+    held_states, _, _ = trajectories(20261206, 3, noisy=False, initial_seed_offset=900001)
+    assert np.array_equal(a[0], system_coefficients(20261206, 3)[0])
+    assert not np.array_equal(states, held_states)
 
 
 def test_feature_libraries_have_expected_size_and_finite_values():

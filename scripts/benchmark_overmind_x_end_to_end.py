@@ -60,10 +60,13 @@ def rhs(states: np.ndarray, coefficients: np.ndarray) -> np.ndarray:
     return terms @ coefficients.T
 
 
-def trajectories(seed: int, system_id: int, noisy: bool) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def trajectories(
+    seed: int, system_id: int, noisy: bool, *, initial_seed_offset: int = 0
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Simulate one fixed system; offset only the initial conditions for held-out paths."""
     coefficients, _ = system_coefficients(seed, system_id)
     t = np.linspace(0.0, DT * (SAMPLES - 1), SAMPLES)
-    rng = np.random.default_rng(seed + 77_777 * system_id)
+    rng = np.random.default_rng(seed + 77_777 * system_id + initial_seed_offset)
     initial = rng.uniform(-0.7, 0.7, size=(TRAJECTORIES, 3))
     observed, derivatives, clean = [], [], []
     for x0 in initial:
@@ -152,7 +155,9 @@ def run(seed: int = SEED, n_systems: int = SYSTEMS) -> dict[str, Any]:
             agg["fp"] += int(np.sum(support & ~truth))
             agg["fn"] += int(np.sum(~support & truth))
             # One-step derivative prediction on held-out trajectory states, not training rows.
-            held_states, held_rates, _ = trajectories(seed + 900_001, system_id, noisy=False)
+            held_states, held_rates, _ = trajectories(
+                seed, system_id, noisy=False, initial_seed_offset=900_001
+            )
             held_design, _ = library(held_states, label == "expanded")
             prediction = held_design @ coeff
             relative_error = float(np.linalg.norm(prediction-held_rates) /
