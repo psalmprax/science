@@ -513,3 +513,8 @@ def test_term_selection_and_rendering_reject_coerced_or_invalid_indices():
         SMALL.render((-1,), (1.0,))
     with pytest.raises(LibraryRefusal):
         SMALL.render((1.5,), (1.0,))
+
+
+def test_rendering_preserves_the_coefficient_to_support_order():
+    rendered = SMALL.render((1, 0), (2.0, 3.0), lhs="dy/dt")
+    assert rendered == "dy/dt = +2*x +3"

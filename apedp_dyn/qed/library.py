@@ -137,7 +137,20 @@ class TermLibrary:
         lhs: str = "dy/dt",
     ) -> str:
         """Render ``lhs = c0*term0 + ...`` with explicit signs."""
-        indices = self._normalise_support(support, size=len(self.terms))
+        try:
+            raw_indices = tuple(support)
+        except TypeError as exc:
+            raise LibraryRefusal("support must be a sequence of integer term indices") from exc
+        if any(
+            isinstance(index, (bool, np.bool_)) or not isinstance(index, (Integral, np.integer))
+            for index in raw_indices
+        ):
+            raise LibraryRefusal("support indices must be integers (booleans and floats are not indices)")
+        indices = tuple(int(index) for index in raw_indices)
+        if len(set(indices)) != len(indices):
+            raise LibraryRefusal(f"support repeats an index: {indices}")
+        if any(index < 0 or index >= len(self.terms) for index in indices):
+            raise LibraryRefusal(f"support {indices} is out of range for {len(self.terms)} terms")
         values = tuple(float(value) for value in coefficients)
         if len(indices) != len(values):
             raise LibraryRefusal(
