@@ -11,6 +11,9 @@ APEDP contains several discovery surfaces. They are complementary, not interchan
 | `HypothesisComposer` | Data-free theoretical candidate composition | Generating speculative priors, not validating laws |
 | `hybrid_discover` | Orchestrates probes, priors, bounded GP, and assurance reporting | A complete bounded discovery workflow is needed |
 | `run_adaptive_discovery` | Stateful controller-managed `MultiVariableSRE` search | Search policy should react to telemetry during evolution |
+| `MMLMQEDProposer` (V1) | Sparse cubic HUBO + Koopman-assisted QAOA; fixed feature-support selection | Reproducing the original QED-002 arm |
+| `MMLMQEDProposerV2` | V1 plus one-for-one support exchange and candidate-source attribution | Testing local support replacement without changing V1 |
+| `MMLMQEDProposerV3` | V2 plus Frisch–Waugh–Lovell conditional residual screening of missing terms and replacements | Testing whether conditional nonlinear terms were suppressed by singleton screening |
 | `DifferentiableQuantumTrajectoryCandidateProposer` | Circuit-parameterized trajectory model; exact parameter-shift derivatives; Boolean-GP law distillation | Complete ordered two-state position/velocity trajectories, explicit trajectory count/length, and measured derivative pairs are available |
 
 ## Authority rules
@@ -22,6 +25,7 @@ APEDP contains several discovery surfaces. They are complementary, not interchan
 5. `run_adaptive_discovery` changes search policy only. It cannot override scientific refusal gates.
 6. `LocalSearchController` escalates rather than repeating itself: a stall past `stagnation_limit` first widens the grammar, and only once it reaches `stagnation_limit * LocalSearchController.ESCALATION_FACTOR` does it emit `STOP_STAGNATION`. An incumbent score that is missing or NaN yields `HUMAN_REVIEW`, because no rung of the policy can be evaluated against a score that does not exist. A stopped search reports the reason in `AdaptiveSearchResult.stopped_reason`; `None` means the search was still making progress, not that stopping was unreachable.
 7. `JevCompatibleBackend` is optional. Local fallback decisions are recorded explicitly, and no network service is required.
+8. V1/V2/V3 are proposers only. Every promoted equation must pass APEDP's independent holdout/referee path. QED-003 is the fresh confirmatory test of V3; the earlier QED-002 V2 diagnostic is post-hoc and cannot establish generalisation.
 
 ## Evidence status
 
