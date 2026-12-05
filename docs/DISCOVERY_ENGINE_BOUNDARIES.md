@@ -11,6 +11,7 @@ APEDP contains several discovery surfaces. They are complementary, not interchan
 | `HypothesisComposer` | Data-free theoretical candidate composition | Generating speculative priors, not validating laws |
 | `hybrid_discover` | Orchestrates probes, priors, bounded GP, and assurance reporting | A complete bounded discovery workflow is needed |
 | `run_adaptive_discovery` | Stateful controller-managed `MultiVariableSRE` search | Search policy should react to telemetry during evolution |
+| `DifferentiableQuantumTrajectoryCandidateProposer` | Circuit-parameterized trajectory model; exact parameter-shift derivatives; Boolean-GP law distillation | Complete ordered two-state position/velocity trajectories, explicit trajectory count/length, and measured derivative pairs are available |
 
 ## Authority rules
 
@@ -25,3 +26,7 @@ APEDP contains several discovery surfaces. They are complementary, not interchan
 ## Evidence status
 
 A module test demonstrates executable behavior. It does not establish the benchmark claims in the neural discovery plan. Claims about SRBench recovery, calibration, OOD AUROC, label savings, or physical truth require a measured report produced from independent datasets.
+
+## Differentiable-circuit evidence boundary
+
+The trajectory DQC proposer is a **classically simulated statevector** model. Its parameter-shift derivatives are exact for the declared rotation gates and circuit, but this does not imply quantum hardware execution, quantum advantage, or global equation-discovery capability. It requires explicitly segmented trajectories; the adapter refuses to infer boundaries or synthesize missing derivative inputs. Its circuit-fitting work (statevector evaluations, circuit resources and wall time) is reported separately from the symbolic objective-fit budget. A matched classical function-approximation and symbolic-distillation control is required before attributing gains to the circuit representation.

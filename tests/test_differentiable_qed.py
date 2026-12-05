@@ -8,6 +8,7 @@ from apedp_dyn.qed.tasks import damped_oscillator_task
 from apedp_mmlm.differentiable_qed import (
     DifferentiableQuantumEquationProposer,
     DifferentiableQuantumFunction,
+    DifferentiableQuantumTrajectoryCandidateProposer,
 )
 
 
@@ -344,3 +345,71 @@ def test_dqc_trajectory_nonfinite_predictions_produce_json_safe_diagnostics(monk
         value is None
         for value in result.detail["trajectory_prediction_diagnostics"].values()
     )
+
+
+def test_trajectory_dqc_candidate_adapter_requires_explicit_complete_segments(monkeypatch):
+    import pandas as pd
+    import apedp_mmlm.differentiable_qed as dqc_module
+
+    from apedp_dyn.qed.tasks import damped_oscillator_task
+
+    task = damped_oscillator_task(seed=79, budget=8)
+    derivatives = np.column_stack((task.dev_states[:, 1], task.dev_target))
+
+    def choose_known_support(objective, rng):
+        objective.evaluate(task.truth_support)
+        return {"method": "test_support_selector"}
+
+    monkeypatch.setattr(dqc_module, "boolean_gp", choose_known_support)
+    proposer = DifferentiableQuantumTrajectoryCandidateProposer(
+        library=task.library,
+        dt=task.dt,
+        trajectory_count=1,
+        trajectory_length=len(task.dev_states),
+        fit_budget=8,
+        n_qubits=3,
+        depth=1,
+        fit_steps=1,
+        batch_size=32,
+    )
+    with pytest.raises(ValueError, match="complete ordered"):
+        proposer.fit_and_propose(task.dev_states[:-1], derivatives[:-1], ["x", "v"])
+    with pytest.raises(ValueError, match="requires measured derivative pairs"):
+        proposer.fit_and_propose(task.dev_states, None, ["x", "v"])
+
+    candidates = proposer.fit_and_propose(
+        task.dev_states,
+        derivatives,
+        variable_names=["x", "v"],
+    )
+    assert len(candidates) == 1
+    candidate = candidates[0]
+    assert candidate.proposer_id == "differentiable_quantum_trajectory_equation"
+    assert candidate.formula.startswith("d(v)/dt =")
+    assert candidate.metadata["holdout_accessed"] is False
+    assert candidate.metadata["derivative_method"] == "analytic first- and second-order parameter shift"
+    predicted = candidate.compute_score(
+        pd.DataFrame(task.dev_states, columns=["x", "v"])
+    )
+    assert predicted.shape == (len(task.dev_states),)
+    assert np.all(np.isfinite(predicted))
+
+
+def test_trajectory_dqc_candidate_adapter_rejects_non_acceleration_target():
+    from apedp_dyn.qed.tasks import damped_oscillator_task
+
+    task = damped_oscillator_task(seed=83, budget=8)
+    proposer = DifferentiableQuantumTrajectoryCandidateProposer(
+        library=task.library,
+        dt=task.dt,
+        trajectory_count=1,
+        trajectory_length=len(task.dev_states),
+    )
+    derivatives = np.column_stack((task.dev_states[:, 1], task.dev_target))
+    with pytest.raises(ValueError, match="target_column=1"):
+        proposer.fit_and_propose(
+            task.dev_states,
+            derivatives,
+            variable_names=["x", "v"],
+            target_column=0,
+        )

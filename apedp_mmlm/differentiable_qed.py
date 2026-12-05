@@ -944,9 +944,203 @@ class DifferentiableQuantumCandidateProposer(ProposerBase):
                 },
             )
         ]
+
+class DifferentiableQuantumTrajectoryCandidateProposer(ProposerBase):
+    """Expose the trajectory-based DQC proposer through APEDP's proposal API.
+
+    Input rows must be concatenated complete trajectories in a declared order.
+    No trajectory boundaries are inferred from the data. The two state columns
+    are (position, velocity), and measured derivatives must be supplied as
+    (velocity, acceleration). The trajectory model's circuit-derived
+    derivatives select the symbolic support; final coefficients are refitted
+    against the supplied measured acceleration.
+    """
+
+    def __init__(
+        self,
+        *,
+        library: Any,
+        dt: float,
+        trajectory_count: int,
+        trajectory_length: int,
+        penalty: float = 0.002,
+        fit_budget: int = 256,
+        seed: int = 0,
+        n_qubits: int = 3,
+        depth: int = 2,
+        fit_steps: int = 40,
+        batch_size: int = 64,
+        learning_rate: float = 0.04,
+    ) -> None:
+        for name, value in (
+            ("trajectory_count", trajectory_count),
+            ("trajectory_length", trajectory_length),
+            ("fit_budget", fit_budget),
+            ("n_qubits", n_qubits),
+            ("depth", depth),
+            ("fit_steps", fit_steps),
+            ("batch_size", batch_size),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ValueError(f"{name} must be an integer")
+        if trajectory_count < 1:
+            raise ValueError("trajectory_count must be positive")
+        if trajectory_length < 2:
+            raise ValueError("trajectory_length must be at least 2")
+        if fit_budget < 2:
+            raise ValueError("fit_budget must be at least 2")
+        if not np.isfinite(dt) or dt <= 0:
+            raise ValueError("dt must be finite and positive")
+        if not np.isfinite(penalty) or penalty < 0:
+            raise ValueError("penalty must be finite and non-negative")
+        if n_qubits < 3 or n_qubits > 12:
+            raise ValueError("n_qubits must be between 3 and 12")
+        if depth < 1 or fit_steps < 1 or batch_size < 1:
+            raise ValueError("depth, fit_steps, and batch_size must be positive")
+        if not np.isfinite(learning_rate) or learning_rate <= 0:
+            raise ValueError("learning_rate must be finite and positive")
+
+        self.library = library
+        self.dt = float(dt)
+        self.trajectory_count = trajectory_count
+        self.trajectory_length = trajectory_length
+        self.penalty = float(penalty)
+        self.fit_budget = fit_budget
+        self.seed = int(seed)
+        self.n_qubits = n_qubits
+        self.depth = depth
+        self.fit_steps = fit_steps
+        self.batch_size = batch_size
+        self.learning_rate = float(learning_rate)
+
+    @property
+    def proposer_id(self) -> str:
+        return "differentiable_quantum_trajectory_equation"
+
+    def fit_and_propose(
+        self,
+        X: np.ndarray,
+        dX: np.ndarray | None = None,
+        variable_names: list[str] | None = None,
+        *,
+        target_column: int = 1,
+        **kwargs: Any,
+    ) -> list[CandidateProposal]:
+        states = np.asarray(X, dtype=float)
+        expected_rows = self.trajectory_count * self.trajectory_length
+        if states.shape != (expected_rows, 2) or not np.all(np.isfinite(states)):
+            raise ValueError(
+                f"X must be a finite matrix of shape ({expected_rows}, 2) "
+                "containing complete ordered (position, velocity) trajectories"
+            )
+        if dX is None:
+            raise ValueError(
+                "trajectory DQC requires measured derivative pairs (velocity, acceleration)"
+            )
+        derivatives = np.asarray(dX, dtype=float)
+        if derivatives.shape != (expected_rows, 2) or not np.all(np.isfinite(derivatives)):
+            raise ValueError(
+                f"dX must be a finite matrix of shape ({expected_rows}, 2) "
+                "with columns (velocity, acceleration)"
+            )
+        if target_column != 1:
+            raise ValueError("trajectory DQC discovers acceleration and requires target_column=1")
+
+        names = ["x", "v"] if variable_names is None else list(variable_names)
+        if len(names) != 2 or len(set(names)) != 2:
+            raise ValueError("variable_names must contain unique position and velocity names")
+
+        class _DevelopmentTrajectoryTask:
+            """Only ordered development trajectories and measured derivatives."""
+
+            def __init__(self) -> None:
+                self.library = library
+                self.dev_states = states
+                self.dev_target = derivatives[:, 1]
+                self.dt = dt_value
+                self.budget = budget_value
+
+            def objective(self, *, budget: int | None = None) -> SupportObjective:
+                return SupportObjective(
+                    self.library,
+                    self.library.design_matrix(self.dev_states),
+                    self.dev_target,
+                    penalty=penalty_value,
+                    budget=self.budget if budget is None else budget,
+                )
+
+        library = self.library
+        dt_value = self.dt
+        budget_value = self.fit_budget
+        penalty_value = self.penalty
+        task = _DevelopmentTrajectoryTask()
+        result = DifferentiableQuantumTrajectoryEquationProposer(
+            trajectory_count=self.trajectory_count,
+            trajectory_length=self.trajectory_length,
+            n_qubits=self.n_qubits,
+            depth=self.depth,
+            fit_steps=self.fit_steps,
+            batch_size=self.batch_size,
+            learning_rate=self.learning_rate,
+        ).run_task(task, seed=self.seed, budget=self.fit_budget)
+        if result.best is None or result.status != SEARCHED:
+            return []
+
+        best = result.best
+        formula = self.library.render(
+            best.support,
+            best.coefficients,
+            lhs=f"d({names[1]})/dt",
+        )
+        support = list(best.support)
+        coefficients = [float(value) for value in best.coefficients]
+        library = self.library
+
+        def compute_score(frame: pd.DataFrame) -> np.ndarray:
+            values = np.asarray(frame.to_numpy(dtype=float), dtype=float)
+            if values.ndim != 2 or values.shape[1] != 2:
+                raise ValueError("trajectory candidate scoring expects a two-state frame")
+            design = library.design_matrix(values)
+            return library.select(design, support) @ np.asarray(coefficients, dtype=float)
+
+        return [
+            CandidateProposal(
+                proposer_id=self.proposer_id,
+                candidate_id=f"dqc_traj_{zlib.crc32(formula.encode()) % 10**8}",
+                formula=formula,
+                strategy_archetype=StrategyArchetype.DYNAMICAL_SYSTEM,
+                declared_scale_invariant=False,
+                declared_nominal_dependencies=tuple(names),
+                compute_score=compute_score,
+                parameters={
+                    "support": [self.library.names[index] for index in support],
+                    "coefficients": coefficients,
+                    "objective": float(best.objective),
+                    "residual": float(best.residual),
+                },
+                metadata={
+                    "method": "dqc_trajectory_parameter_shift_distillation",
+                    "evaluations": result.evaluations,
+                    "budget": result.budget,
+                    "trajectory_count": self.trajectory_count,
+                    "trajectory_length": self.trajectory_length,
+                    "dt": self.dt,
+                    "derivative_method": "analytic first- and second-order parameter shift",
+                    "dqc_fit": dict(result.detail.get("dqc_fit", {})),
+                    "trajectory_prediction_diagnostics": dict(
+                        result.detail.get("trajectory_prediction_diagnostics", {})
+                    ),
+                    "execution": "classical statevector simulation through canonical VQC Circuit IR",
+                    "holdout_accessed": False,
+                },
+            )
+        ]
+
+
 __all__ = [
     "DifferentiableQuantumCandidateProposer",
     "DifferentiableQuantumEquationProposer",
+    "DifferentiableQuantumTrajectoryCandidateProposer",
     "DifferentiableQuantumFunction",
     "DifferentiableQuantumTrajectoryEquationProposer",
 ]
