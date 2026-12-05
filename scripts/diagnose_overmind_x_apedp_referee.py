@@ -99,7 +99,7 @@ def _contrast_trace(contrast: Any) -> dict[str, Any] | None:
         "survivor": contrast.survivor,
         "equivalent": list(contrast.equivalent),
         "eliminated": list(contrast.eliminated),
-        "rows_read": int(contrast.rows_read),
+        "rows_read": contrast.rows_read,
         "survivor_fit": dict(contrast.survivor_fit),
     }
 
@@ -239,14 +239,19 @@ def diagnose_system(
         original_contrast = cc.contrast_confirm
         contrast_comparisons: list[dict[str, Any]] = []
 
-        def capture_contrast(*args: Any, **kwargs: Any) -> Any:
-            contrast_comparisons.append(
+        def capture_contrast(
+            *args: Any,
+            _original: Any = original_contrast,
+            _comparisons: list[dict[str, Any]] = contrast_comparisons,
+            _precision: float = float(confirmation_rows.rate_sd[component]),
+            **kwargs: Any,
+        ) -> Any:
+            _comparisons.append(
                 _contrast_counterfactual(
-                    original_contrast, args, kwargs,
-                    float(confirmation_rows.rate_sd[component]),
+                    _original, args, kwargs, _precision
                 )
             )
-            return original_contrast(*args, **kwargs)
+            return _original(*args, **kwargs)
 
         cc.contrast_confirm = capture_contrast
         try:
