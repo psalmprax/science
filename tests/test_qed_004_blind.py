@@ -196,3 +196,88 @@ def test_holm_adjustment_is_monotone_in_sorted_p_values():
     assert ordered == sorted(ordered)
     assert all(0.0 <= value <= 1.0 for value in adjusted.values())
     assert len(FAMILIES) == 6
+
+
+def test_qed004_runner_selects_both_physics_informed_model_modes(monkeypatch):
+    import scripts.benchmark_qed_004_unified as benchmark
+
+    full = damped_oscillator_task(seed=197, budget=48)
+    view = DevelopmentOnlyTask.from_discovery_task(full, problem_id="blind-mode-test")
+    observed = {}
+
+    class SpyDQC:
+        def __init__(self, **kwargs):
+            observed["dqc"] = kwargs
+
+        def run_task(self, task, *, seed, budget):
+            observed["dqc_input"] = task
+            return "dqc-result"
+
+    class SpyRFF:
+        def __init__(self, **kwargs):
+            observed["rff"] = kwargs
+
+        def run_task(self, task, *, seed, budget):
+            observed["rff_input"] = task
+            return "rff-result"
+
+    monkeypatch.setattr(benchmark, "DifferentiableQuantumTrajectoryEquationProposer", SpyDQC)
+    monkeypatch.setattr(benchmark, "RandomFourierTrajectoryEquationProposer", SpyRFF)
+
+    assert benchmark._run_arm("dqc_physics_informed", view, 7) == "dqc-result"
+    assert benchmark._run_arm("rff_physics_informed", view, 7) == "rff-result"
+    assert observed["dqc"]["physics_informed"] is True
+    assert observed["rff"]["physics_informed"] is True
+    assert observed["dqc_input"] is view
+    assert observed["rff_input"] is view
+
+
+def test_qed004_evaluator_holds_full_task_and_proposer_receives_only_dto(monkeypatch):
+    import scripts.benchmark_qed_004_unified as benchmark
+    from apedp_dyn.qed.arms import ArmResult
+
+    full = damped_oscillator_task(seed=199, budget=48)
+    objective = full.objective(budget=1)
+    fit = objective.evaluate(full.truth_support)
+    result = ArmResult(
+        arm="test-arm",
+        status="searched",
+        reason="",
+        best=fit,
+        evaluations=1,
+        budget=1,
+        seconds=0.01,
+        detail={"holdout_accessed": False},
+    )
+    seen = {}
+
+    def fake_run(name, view, seed):
+        seen["view"] = view
+        assert isinstance(view, DevelopmentOnlyTask)
+        assert not hasattr(view, "holdout_states")
+        assert not hasattr(view, "truth_support")
+        assert not hasattr(view, "truth_coefficients")
+        return result
+
+    def fake_adjudicate(evaluator_task, arm_result, **kwargs):
+        seen["evaluator_task"] = evaluator_task
+        assert evaluator_task is full
+        assert arm_result is result
+        return {
+            "status": "VALID",
+            "recovered": True,
+            "checks": [{"passed": True} for _ in range(5)],
+            "support": list(full.truth_names),
+            "coefficients": list(full.truth_coefficients),
+            "holdout_r2": 1.0,
+        }
+
+    monkeypatch.setattr(benchmark, "_run_arm", fake_run)
+    monkeypatch.setattr(benchmark, "adjudicate", fake_adjudicate)
+    row = benchmark._evaluate("test-arm", full, 13, problem_id="blind-evaluator-test")
+
+    assert seen["view"] is not full
+    assert seen["evaluator_task"] is full
+    assert row["blind_boundary_passed"] is True
+    assert row["primary_success"] is True
+    assert row["full_five_check_certificate"] is True
