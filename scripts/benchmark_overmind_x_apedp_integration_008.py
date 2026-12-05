@@ -78,6 +78,7 @@ def summarize_method(raw: dict[str, Any], heldout_systems: int) -> dict[str, Any
         raise ValueError("per-system records are missing, duplicated, or out of order")
 
     invalid_hashes = []
+    mismatched_hashes = []
     for row in per_system:
         formulas = row.get("candidate_formulas")
         digest = row.get("candidate_formula_sha256")
@@ -88,17 +89,18 @@ def summarize_method(raw: dict[str, Any], heldout_systems: int) -> dict[str, Any
             and isinstance(digest, str)
             and re.fullmatch(r"[0-9a-f]{64}", digest) is not None
         )
-        expected_digest = (
-            hashlib.sha256("\n".join(formulas).encode("utf-8")).hexdigest()
-            if valid_shape
-            else None
-        )
-        if not valid_shape or digest != expected_digest:
+        if not valid_shape:
             invalid_hashes.append(row.get("system"))
+            continue
+        expected_digest = hashlib.sha256(
+            "\n".join(formulas).encode("utf-8")
+        ).hexdigest()
+        if digest != expected_digest:
+            mismatched_hashes.append(row.get("system"))
     if invalid_hashes:
-        raise ValueError(
-            f"invalid or mismatched candidate formula digest for systems: {invalid_hashes}"
-        )
+        raise ValueError(f"invalid candidate formula digest for systems: {invalid_hashes}")
+    if mismatched_hashes:
+        raise ValueError(f"candidate formula digest mismatch for systems: {mismatched_hashes}")
 
     false_components = 0
     systems_with_false_components = 0
