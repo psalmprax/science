@@ -402,3 +402,20 @@ to provide measured derivatives, refuses to silently substitute finite
 differences, returns a scored candidate with provenance/resource metadata, and
 does not make any acceptance decision. The standard APEDP referee remains
 independent and authoritative.
+
+
+## 16. ZX graph lowering integrity correction
+
+A source audit found that the previous ZXDiagram.to_circuit() discarded its
+graph and returned an optimized empty circuit. That was unsafe: it could turn
+a non-identity input into the identity without signalling data loss.
+
+The corrected implementation is intentionally conservative. from_circuit
+records the original source circuit, whether every operation is represented by
+the current graph projection, and a canonical snapshot of all nodes and
+undirected edges. to_circuit returns the optimized original source only when
+the graph remains structurally unchanged and every source operation is
+supported. It raises NotImplementedError for graph-created, modified, or
+incomplete projections. This is a safe source-preserving round-trip, not a
+general ZX graph-to-circuit extractor or a claim that arbitrary graph rewrites
+can yet be synthesized.

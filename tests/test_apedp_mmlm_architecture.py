@@ -586,10 +586,44 @@ def test_direction_1_zx_calculus_clifford_plus_t_synthesis_and_equivalence():
         fidelity = abs(np.vdot(sv1, sv2))
         assert np.isclose(fidelity, 1.0, atol=1e-7), f"Unitary fidelity mismatch: {fidelity}"
 
-    # Test 6: Verify ZXDiagram graph construction
+    # Test 6: Verify ZXDiagram source projection and safe round-trip lowering.
     diag = ZXDiagram.from_circuit(c1)
     assert len(diag.nodes) >= 5
     assert diag.num_qubits == 2
+    round_tripped = diag.to_circuit()
+    assert round_tripped.ops
+    assert round_tripped.sha256() == optimize_clifford_plus_t_zx(c1).sha256()
+
+    # The returned circuit must be semantically equivalent on superposition input.
+    h_prep = (Gate("h", (0,)), Gate("h", (1,)))
+    original_state = sim.run(
+        Circuit(h_prep + c1.ops, 2), shots=1, keep_states=True
+    ).final_states[0]
+    round_trip_state = sim.run(
+        Circuit(h_prep + round_tripped.ops, 2), shots=1, keep_states=True
+    ).final_states[0]
+    assert np.isclose(abs(np.vdot(original_state, round_trip_state)), 1.0, atol=1e-7)
+
+
+def test_zx_graph_lowering_refuses_unprovenanced_or_modified_graphs():
+    """Graph edits cannot be silently discarded by a fake identity circuit."""
+    with pytest.raises(NotImplementedError, match="graph-created"):
+        ZXDiagram(2).to_circuit()
+
+    source = Circuit((Gate("h", (0,)), Gate("t", (0,))), 1)
+    graph = ZXDiagram.from_circuit(source)
+    graph.add_spider("Z", phase_eighths=1, qubit=0)
+    with pytest.raises(NotImplementedError, match="modified ZX graphs"):
+        graph.to_circuit()
+
+
+def test_zx_graph_lowering_refuses_unsupported_source_operations():
+    """Operations omitted from the ZX projection must make reverse conversion refuse."""
+    source = Circuit((Gate("ry", (0,), (0.25,)),), 1)
+    graph = ZXDiagram.from_circuit(source)
+    with pytest.raises(NotImplementedError, match="not represented"):
+        graph.to_circuit()
+
 
 
 def test_direction_2_dmrg_two_site_sweep_and_entanglement_entropy():

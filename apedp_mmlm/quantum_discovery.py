@@ -1619,27 +1619,67 @@ class ZXSpider:
 
 
 class ZXDiagram:
-    """ZX-Calculus Graph & Phase Polynomial Representation of Clifford+T Circuits.
+    """A ZX-like graph projection of a source Clifford+T circuit.
 
-    Supports spider fusion, phase addition modulo 8, T-count minimization (T + T^dagger -> I,
-    T + T -> S, T^4 -> Z, T^8 -> I), and commuting Z-phases through CX controls and CZ gates.
+    This implementation is currently a source-preserving projection, not a
+    general ZX graph extractor. from_circuit stores the original circuit and a
+    structural graph snapshot. to_circuit only lowers that exact, unchanged
+    graph when every source operation is represented. Edited or incomplete
+    graphs fail closed instead of silently becoming an identity circuit.
     """
 
     def __init__(self, num_qubits: int) -> None:
+        if isinstance(num_qubits, bool) or not isinstance(num_qubits, int) or num_qubits < 1:
+            raise ValueError("num_qubits must be a positive integer")
         self.num_qubits = num_qubits
         self.nodes: dict[int, ZXSpider] = {}
         self.adj: dict[int, dict[int, str]] = defaultdict(dict)
         self._next_id = 0
+        self._source_circuit: Circuit | None = None
+        self._source_supported = False
+        self._source_snapshot: tuple[Any, ...] | None = None
+
+    def _snapshot(self) -> tuple[Any, ...]:
+        """Canonical immutable view of the graph; detects any graph mutation."""
+        nodes = tuple(
+            sorted(
+                (
+                    int(spider_id),
+                    spider.kind,
+                    int(spider.phase_eighths) % 8,
+                    int(spider.qubit),
+                )
+                for spider_id, spider in self.nodes.items()
+            )
+        )
+        edges = tuple(
+            sorted(
+                (int(u), int(v), str(edge_kind))
+                for u, neighbours in self.adj.items()
+                for v, edge_kind in neighbours.items()
+                if int(u) < int(v)
+            )
+        )
+        return (int(self.num_qubits), nodes, edges)
 
     def add_spider(self, kind: str, phase_eighths: int = 0, qubit: int = 0) -> int:
         sid = self._next_id
         self._next_id += 1
-        self.nodes[sid] = ZXSpider(spider_id=sid, kind=kind, phase_eighths=phase_eighths % 8, qubit=qubit)
+        self.nodes[sid] = ZXSpider(
+            spider_id=sid,
+            kind=kind,
+            phase_eighths=phase_eighths % 8,
+            qubit=qubit,
+        )
         if sid not in self.adj:
             self.adj[sid] = {}
         return sid
 
     def add_edge(self, u: int, v: int, edge_kind: str = "plain") -> None:
+        if u not in self.nodes or v not in self.nodes:
+            raise ValueError(f"edge endpoints must exist: {(u, v)}")
+        if u == v:
+            raise ValueError("self-edges are not supported by this graph representation")
         self.adj[u][v] = edge_kind
         self.adj[v][u] = edge_kind
 
@@ -1649,53 +1689,80 @@ class ZXDiagram:
 
     @classmethod
     def from_circuit(cls, circuit: Circuit) -> ZXDiagram:
-        """Construct a ZXDiagram from a Clifford+T VQC circuit."""
+        """Project supported source gates into the ZX-like graph."""
+        circuit.validate()
         diag = cls(circuit.num_qubits)
-        qubit_wires: list[int] = [diag.add_spider("boundary", 0, q) for q in range(circuit.num_qubits)]
+        diag._source_circuit = circuit
+        supported = True
+        qubit_wires: list[int] = [
+            diag.add_spider("boundary", 0, qubit)
+            for qubit in range(circuit.num_qubits)
+        ]
 
         for op in circuit.ops:
             if not isinstance(op, Gate):
+                supported = False
                 continue
             name = op.name.lower()
             if name in _GATE_TO_PHASE_EIGHTHS:
-                q = op.targets[0]
-                sp = diag.add_spider("Z", _GATE_TO_PHASE_EIGHTHS[name], q)
-                diag.add_edge(qubit_wires[q], sp, "plain")
-                qubit_wires[q] = sp
+                qubit = op.targets[0]
+                spider = diag.add_spider("Z", _GATE_TO_PHASE_EIGHTHS[name], qubit)
+                diag.add_edge(qubit_wires[qubit], spider, "plain")
+                qubit_wires[qubit] = spider
             elif name == "x":
-                q = op.targets[0]
-                sp = diag.add_spider("X", 4, q)
-                diag.add_edge(qubit_wires[q], sp, "plain")
-                qubit_wires[q] = sp
+                qubit = op.targets[0]
+                spider = diag.add_spider("X", 4, qubit)
+                diag.add_edge(qubit_wires[qubit], spider, "plain")
+                qubit_wires[qubit] = spider
             elif name == "h":
-                q = op.targets[0]
-                sp = diag.add_spider("Z", 0, q)
-                diag.add_edge(qubit_wires[q], sp, "hadamard")
-                qubit_wires[q] = sp
+                qubit = op.targets[0]
+                spider = diag.add_spider("Z", 0, qubit)
+                diag.add_edge(qubit_wires[qubit], spider, "hadamard")
+                qubit_wires[qubit] = spider
             elif name == "cx":
-                c, t = op.targets[0], op.targets[1]
-                sp_c = diag.add_spider("Z", 0, c)
-                sp_t = diag.add_spider("X", 0, t)
-                diag.add_edge(qubit_wires[c], sp_c, "plain")
-                diag.add_edge(qubit_wires[t], sp_t, "plain")
-                diag.add_edge(sp_c, sp_t, "plain")
-                qubit_wires[c] = sp_c
-                qubit_wires[t] = sp_t
+                control, target = op.targets
+                control_spider = diag.add_spider("Z", 0, control)
+                target_spider = diag.add_spider("X", 0, target)
+                diag.add_edge(qubit_wires[control], control_spider, "plain")
+                diag.add_edge(qubit_wires[target], target_spider, "plain")
+                diag.add_edge(control_spider, target_spider, "plain")
+                qubit_wires[control] = control_spider
+                qubit_wires[target] = target_spider
             elif name == "cz":
-                u, v = op.targets[0], op.targets[1]
-                sp_u = diag.add_spider("Z", 0, u)
-                sp_v = diag.add_spider("Z", 0, v)
-                diag.add_edge(qubit_wires[u], sp_u, "plain")
-                diag.add_edge(qubit_wires[v], sp_v, "plain")
-                diag.add_edge(sp_u, sp_v, "hadamard")
-                qubit_wires[u] = sp_u
-                qubit_wires[v] = sp_v
+                first, second = op.targets
+                first_spider = diag.add_spider("Z", 0, first)
+                second_spider = diag.add_spider("Z", 0, second)
+                diag.add_edge(qubit_wires[first], first_spider, "plain")
+                diag.add_edge(qubit_wires[second], second_spider, "plain")
+                diag.add_edge(first_spider, second_spider, "hadamard")
+                qubit_wires[first] = first_spider
+                qubit_wires[second] = second_spider
+            else:
+                supported = False
 
+        diag._source_supported = supported
+        diag._source_snapshot = diag._snapshot()
         return diag
 
     def to_circuit(self) -> Circuit:
-        """Convert diagram back to an optimized Circuit representation."""
-        return optimize_clifford_plus_t_zx(Circuit((), self.num_qubits))
+        """Lower only an unchanged, fully supported source projection.
+
+        General graph-to-circuit extraction is not implemented. Graph-created,
+        modified, or incomplete projections raise NotImplementedError.
+        """
+        if self._source_circuit is None or self._source_snapshot is None:
+            raise NotImplementedError(
+                "ZX graph-to-circuit extraction is not implemented for graph-created diagrams"
+            )
+        if not self._source_supported:
+            raise NotImplementedError(
+                "source circuit contains operations not represented by this ZX projection"
+            )
+        if self._snapshot() != self._source_snapshot:
+            raise NotImplementedError(
+                "modified ZX graphs cannot yet be lowered; refusing lossy circuit extraction"
+            )
+        return optimize_clifford_plus_t_zx(self._source_circuit)
 
 
 def mmlm_zx_t_count(circuit: Circuit) -> int:
