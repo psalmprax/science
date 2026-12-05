@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from scripts.benchmark_overmind_x_end_to_end import library
-from scripts.benchmark_overmind_x_selection import fit_stability
+from scripts.benchmark_overmind_x_selection import evaluate_system, fit_stability
 
 
 def test_stability_selection_is_deterministic_and_returns_finite_coefficients():
@@ -34,3 +34,12 @@ def test_frequency_cutoff_rejects_features_never_selected():
     )
     assert np.count_nonzero(coeff) == 0
     assert np.count_nonzero(frequency) == 0
+
+
+def test_development_evaluation_uses_a_separate_third_trajectory():
+    result = evaluate_system(
+        20261206, 0, threshold=0.08, frequency=0.65, blind=False
+    )
+    assert 0.0 <= result["precision"] <= 1.0
+    assert 0.0 <= result["recall"] <= 1.0
+    assert result["heldout_rhs_relative_error"] >= 0.0

@@ -14,18 +14,19 @@ from typing import Any
 import numpy as np
 
 from scripts.benchmark_overmind_x_end_to_end import (
-    DT, NOISE, SAMPLES, SYSTEMS, TRAJECTORIES, library, score_from_counts,
+    SAMPLES, TRAJECTORIES, library, score_from_counts,
     stlsq, system_coefficients, trajectories, truth_support,
 )
 
 DEV_SEED = 20261206
 BLIND_SEED = 20300117
-DEV_SYSTEMS = 16
+DEV_SYSTEMS = 12
 BLIND_SYSTEMS = 24
-SUBSAMPLES = 40
+SUBSAMPLES = 20
 FRACTION = 0.70
-THRESHOLDS = (0.02, 0.04, 0.08, 0.12, 0.16)
-FREQUENCIES = (0.55, 0.65, 0.75, 0.85)
+BLOCK_SIZE = 25
+THRESHOLDS = (0.04, 0.08, 0.12)
+FREQUENCIES = (0.60, 0.70, 0.80)
 
 
 def fit_stability(
@@ -41,9 +42,12 @@ def fit_stability(
     rng = np.random.default_rng(seed)
     n_rows, n_features = design.shape
     counts = np.zeros((n_features, target.shape[1]), dtype=np.int32)
-    sample_size = max(20, int(FRACTION * n_rows))
+    blocks = [np.arange(start, min(start + BLOCK_SIZE, n_rows))
+              for start in range(0, n_rows, BLOCK_SIZE)]
+    n_blocks = max(1, int(np.ceil(FRACTION * len(blocks))))
     for _ in range(n_subsamples):
-        rows = np.sort(rng.choice(n_rows, size=sample_size, replace=False))
+        chosen = rng.choice(len(blocks), size=n_blocks, replace=False)
+        rows = np.sort(np.concatenate([blocks[index] for index in chosen]))
         candidate = stlsq(design[rows], target[rows], threshold=threshold)
         counts += (np.abs(candidate) > 1e-12)
     frequencies = counts / float(n_subsamples)
@@ -87,7 +91,6 @@ def evaluate_system(seed: int, system_id: int, threshold: float,
     )
     _, expanded_names = library(np.zeros((1, 3)), expanded=True)
     predicted_support = support_of(coefficients, names, expanded_names)
-    truth, _ = system_coefficients(seed, system_id)
     true_support = truth_support((), expanded_names)
     metrics = score_from_counts(
         int(np.sum(predicted_support & true_support)),
@@ -191,6 +194,7 @@ def run() -> dict[str, Any]:
         "blind_systems": BLIND_SYSTEMS,
         "selection": "subsample stability selection; hyperparameters selected on development systems only",
         "subsamples_per_fit": SUBSAMPLES,
+        "block_size_rows": BLOCK_SIZE,
         "subsample_fraction": FRACTION,
         "chosen_threshold": threshold,
         "chosen_frequency": frequency,
