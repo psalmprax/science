@@ -54,7 +54,7 @@ jobs:
       - name: Run Simon query-model benchmark
         run: |
           python scripts/benchmark_simon_query_separation.py \
-            --n-values 4 6 8 10 --repeats 8 \
+            --n-values 3 4 5 6 --repeats 4 \
             --output out/simon_query_benchmark.json
       - name: Retain Simon query record
         if: always()

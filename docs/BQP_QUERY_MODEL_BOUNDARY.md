@@ -14,17 +14,23 @@ Simon’s hidden-period problem is a standard oracle/query model with:
 
 This gives a rigorous query-complexity separation under the black-box promise. It is not an unrelativized P versus BQP proof. The project implements the circuit using its canonical Circuit IR and StatevectorBackend, independently verifies the recovered period, and compares it with a classical birthday-search baseline that sees only point queries.
 
+## Oracle family and the correction from the first prototype
+
+The oracle is now a random injective labelling of the cosets of a nonzero XOR period. It is constructed by a CNOT quotient transform and a reversible QROM implemented with X, CX and CCX gates; work ancillas are uncomputed. This is a genuine random two-to-one Simon-function family.
+
+An earlier pre-execution prototype used a linear map f(x)=Ax. That restricted family can be solved classically with O(n) queries by exploiting linearity, so it did not justify the standard Simon lower bound. It was superseded before a benchmark result was produced. The current benchmark randomises the output labels over the 2^(n-1) cosets to remove that special structure.
+
 ## Critical fairness condition
 
-The classical algorithm receives only a callable f(x). It must not be handed the matrix A or the oracle circuit decomposition. If the classical algorithm sees the explicit linear map, it can solve the finite linear algebra instance directly, and the query lower bound no longer applies. This is a query-model experiment: the quantum arm has one application of U_f per circuit shot; the classical arm has one application of f per point query.
+The classical algorithm receives only a callable f(x). It must not be handed the output table, hidden period or circuit decomposition. If the classical algorithm sees the explicit oracle description, it can inspect the finite instance and the black-box lower bound no longer applies. This is a query-model experiment: the quantum arm has one application of U_f per circuit shot; the classical arm has one application of f per point query.
 
 ## Reproduction
 
 Run:
 
-    python scripts/benchmark_simon_query_separation.py --n-values 4 6 8 10 --repeats 8 --output simon_query_benchmark.json
+    python scripts/benchmark_simon_query_separation.py --n-values 3 4 5 6 --repeats 4 --output simon_query_benchmark.json
 
-The report includes success rates, query counts, circuit qubit/gate resources, statevector dimensions and simulator runtime. It does not call simulator runtime a quantum runtime.
+The report includes success rates, query counts, circuit qubit/gate resources, statevector dimensions and simulator runtime. It does not call simulator runtime a quantum runtime. The reversible QROM oracle itself has exponential size and is only a small-instance realisation.
 
 ## Primary references
 

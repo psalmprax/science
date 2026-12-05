@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Verify Simon's hidden-period algorithm and compare oracle-query counts."""
+"""Verify Simon's algorithm on random two-to-one oracles and compare query counts."""
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import platform
 import time
@@ -16,67 +17,172 @@ from apedp_dyn.vqc.backends import StatevectorBackend
 from apedp_dyn.vqc.circuit import Circuit, Gate, Measure
 
 RECORD = "simon_hidden_period_query_benchmark"
-SCHEMA = "apedp.quantum_query.simon/1"
-DEFAULT_N_VALUES = (4, 6, 8, 10)
-DEFAULT_REPEATS = 8
+SCHEMA = "apedp.quantum_query.simon/2"
+DEFAULT_N_VALUES = (3, 4, 5, 6)
+DEFAULT_REPEATS = 4
 DEFAULT_SEED = 20261205
 
 
-def _row_masks_for_secret(secret: int, n: int) -> tuple[int, ...]:
-    """Build n-1 independent rows whose GF(2) nullspace is span(secret)."""
-    if isinstance(n, bool) or not isinstance(n, int) or n < 2:
-        raise ValueError("n must be an integer >= 2")
+def _quotient_index(x: int, secret: int, n: int) -> int:
+    """Map x to canonical coordinates on the quotient by span(secret)."""
+    pivot = (secret & -secret).bit_length() - 1
+    quotient = 0
+    destination_bit = 0
+    pivot_value = (x >> pivot) & 1
+    for source_bit in range(n):
+        if source_bit == pivot:
+            continue
+        value = (x >> source_bit) & 1
+        if (secret >> source_bit) & 1:
+            value ^= pivot_value
+        quotient |= value << destination_bit
+        destination_bit += 1
+    return quotient
+
+
+def make_random_simon_instance(
+    n: int,
+    *,
+    seed: int,
+) -> tuple[int, tuple[int, ...], Callable[[int], int]]:
+    """Draw a uniform hidden period and random injective labels for its cosets.
+
+    The output table is a random permutation of all (n-1)-bit labels. Unlike a
+    linear hidden map, this construction gives the classical point-query
+    algorithm no exploitable linear structure beyond the Simon promise.
+    """
+    if isinstance(n, bool) or not isinstance(n, int) or not 3 <= n <= 6:
+        raise ValueError("n must be an integer in [3, 6] for the dense QROM oracle")
+    rng = np.random.default_rng(seed)
+    secret = int(rng.integers(1, 1 << n))
+    output_width = n - 1
+    output_table = tuple(
+        int(value) for value in rng.permutation(1 << output_width).tolist()
+    )
+
+    def query(x: int) -> int:
+        if isinstance(x, bool) or not isinstance(x, int) or not 0 <= x < (1 << n):
+            raise ValueError("query x must be an n-bit integer")
+        return output_table[_quotient_index(x, secret, n)]
+
+    return secret, output_table, query
+
+
+def _append_mcx(
+    ops: list[Gate | Measure],
+    controls: tuple[int, ...],
+    target: int,
+    work_ancillas: tuple[int, ...],
+) -> None:
+    """Append an exact multi-controlled X using a clean Toffoli ladder."""
+    count = len(controls)
+    if count == 1:
+        ops.append(Gate("cx", (controls[0], target)))
+        return
+    if count == 2:
+        ops.append(Gate("ccx", (controls[0], controls[1], target)))
+        return
+    if len(work_ancillas) < count - 2:
+        raise ValueError(f"{count} controls require at least {count - 2} clean ancillas")
+
+    ops.append(Gate("ccx", (controls[0], controls[1], work_ancillas[0])))
+    for index in range(2, count - 1):
+        ops.append(
+            Gate(
+                "ccx",
+                (
+                    work_ancillas[index - 2],
+                    controls[index],
+                    work_ancillas[index - 1],
+                ),
+            )
+        )
+    ops.append(Gate("ccx", (work_ancillas[count - 3], controls[count - 1], target)))
+    for index in reversed(range(2, count - 1)):
+        ops.append(
+            Gate(
+                "ccx",
+                (
+                    work_ancillas[index - 2],
+                    controls[index],
+                    work_ancillas[index - 1],
+                ),
+            )
+        )
+    ops.append(Gate("ccx", (controls[0], controls[1], work_ancillas[0])))
+
+
+def build_simon_oracle_circuit(
+    n: int,
+    secret: int,
+    output_table: tuple[int, ...],
+) -> Circuit:
+    """Build U_f for a random two-to-one Simon function f(x)=F(q_s(x)).
+
+    Register layout: n input qubits, n-1 output qubits and n-3 clean work
+    ancillas. The input is mapped to quotient coordinates by an invertible
+    CNOT network, a reversible truth-table QROM XORs F(q) into the output
+    register, then the input transform is undone. This implements the full
+    reversible oracle |x,y> -> |x,y XOR f(x)>.
+    """
+    if isinstance(n, bool) or not isinstance(n, int) or not 3 <= n <= 6:
+        raise ValueError("n must be an integer in [3, 6]")
     if isinstance(secret, bool) or not isinstance(secret, int) or not 0 < secret < (1 << n):
         raise ValueError("secret must be a nonzero n-bit integer")
-    pivot = (secret & -secret).bit_length() - 1
-    rows = []
-    for column in range(n):
-        if column == pivot:
-            continue
-        row = 1 << column
-        if (secret >> column) & 1:
-            row |= 1 << pivot
-        rows.append(row)
-    if len(rows) != n - 1:
-        raise AssertionError("oracle matrix must have exactly n-1 rows")
-    return tuple(rows)
-
-
-def oracle_query(x: int, row_masks: tuple[int, ...], n: int) -> int:
-    """One classical black-box query to the hidden Simon function."""
-    if isinstance(x, bool) or not isinstance(x, int) or not 0 <= x < (1 << n):
-        raise ValueError("query x must be an n-bit integer")
-    output = 0
-    for bit, row in enumerate(row_masks):
-        output |= ((x & row).bit_count() & 1) << bit
-    return output
-
-
-def build_simon_oracle_circuit(n: int, secret: int) -> Circuit:
-    """Compile the query unitary U_f for the hidden linear two-to-one oracle."""
-    rows = _row_masks_for_secret(secret, n)
     output_width = n - 1
-    ops: list[Gate | Measure] = []
-    input_qubits = tuple(range(n))
-    output_qubits = tuple(range(n, n + output_width))
+    if len(output_table) != (1 << output_width):
+        raise ValueError("output table must have exactly 2^(n-1) entries")
+    if set(output_table) != set(range(1 << output_width)):
+        raise ValueError("output table must be a permutation of all output labels")
 
-    ops.extend(Gate("h", (qubit,)) for qubit in input_qubits)
-    for output_bit, row in enumerate(rows):
-        target = output_qubits[output_bit]
-        for input_bit in range(n):
-            if (row >> input_bit) & 1:
-                ops.append(Gate("cx", (input_bit, target)))
-    ops.extend(Gate("h", (qubit,)) for qubit in input_qubits)
-    ops.extend(Measure(qubit, qubit) for qubit in input_qubits)
+    pivot = (secret & -secret).bit_length() - 1
+    quotient_inputs = tuple(index for index in range(n) if index != pivot)
+    output_qubits = tuple(range(n, n + output_width))
+    work_ancillas = tuple(range(n + output_width, n + output_width + output_width - 2))
+    num_qubits = n + output_width + len(work_ancillas)
+    ops: list[Gate | Measure] = []
+
+    # Prepare a uniform superposition over x.
+    ops.extend(Gate("h", (qubit,)) for qubit in range(n))
+
+    # Compute q_s(x) in-place. The same CNOTs undo this linear transform.
+    for source_bit, target_bit in enumerate(quotient_inputs):
+        if (secret >> target_bit) & 1:
+            ops.append(Gate("cx", (pivot, target_bit)))
+
+    # Reversible QROM: for each quotient input, XOR its unique random label.
+    for quotient in range(1 << output_width):
+        label = output_table[quotient]
+        if label == 0:
+            continue
+        for bit, qubit in enumerate(quotient_inputs):
+            if ((quotient >> bit) & 1) == 0:
+                ops.append(Gate("x", (qubit,)))
+        controls = quotient_inputs
+        for output_bit, target in enumerate(output_qubits):
+            if (label >> output_bit) & 1:
+                _append_mcx(ops, controls, target, work_ancillas)
+        for bit, qubit in enumerate(quotient_inputs):
+            if ((quotient >> bit) & 1) == 0:
+                ops.append(Gate("x", (qubit,)))
+
+    # Uncompute q_s(x), then perform Simon's final Hadamards and measurement.
+    for target_bit in reversed(quotient_inputs):
+        if (secret >> target_bit) & 1:
+            ops.append(Gate("cx", (pivot, target_bit)))
+    ops.extend(Gate("h", (qubit,)) for qubit in range(n))
+    ops.extend(Measure(qubit, qubit) for qubit in range(n))
 
     circuit = Circuit(
         ops=tuple(ops),
-        num_qubits=2 * n - 1,
+        num_qubits=num_qubits,
         num_bits=n,
+        ancillas=work_ancillas,
         metadata={
             "algorithm": "simon",
             "oracle_access": "one U_f application per circuit shot",
-            "oracle_promise": "unique nonzero XOR period",
+            "oracle_promise": "random injective labels on XOR-period cosets",
+            "oracle_encoding": "CNOT quotient transform plus reversible QROM/CCX ladder",
         },
     )
     circuit.validate()
@@ -142,7 +248,7 @@ def quantum_simon_recover(
     """Recover the one-dimensional Simon period nullspace using circuit execution."""
     if isinstance(n, bool) or not isinstance(n, int) or n < 2:
         raise ValueError("n must be an integer >= 2")
-    if oracle_circuit.num_qubits != 2 * n - 1 or oracle_circuit.num_bits != n:
+    if oracle_circuit.num_bits != n:
         raise ValueError("oracle circuit dimensions do not match n")
     oracle_circuit.validate()
 
@@ -181,6 +287,7 @@ def quantum_simon_recover(
         "observed_samples": len(observed_rows),
         "sample_rank": n - len(final_basis),
         "nullspace_dimension": len(final_basis),
+        "observed_constraint_rows": observed_rows,
         "circuit": {
             "qubits": oracle_circuit.num_qubits,
             "bits": oracle_circuit.num_bits,
@@ -232,9 +339,9 @@ def run_benchmark(
     seed: int = DEFAULT_SEED,
 ) -> dict[str, Any]:
     if not n_values or any(
-        isinstance(n, bool) or not isinstance(n, int) or n < 2 or n > 10 for n in n_values
+        isinstance(n, bool) or not isinstance(n, int) or n < 3 or n > 6 for n in n_values
     ):
-        raise ValueError("n_values must be nonempty integers in [2, 10]")
+        raise ValueError("n_values must be nonempty integers in [3, 6] for the dense QROM circuit")
     if isinstance(repeats, bool) or not isinstance(repeats, int) or repeats < 1:
         raise ValueError("repeats must be a positive integer")
 
@@ -243,17 +350,18 @@ def run_benchmark(
     for n in n_values:
         for repeat in range(repeats):
             experiment_seed = int(seed + n * 1009 + repeat * 9176)
-            rng = np.random.default_rng(experiment_seed)
-            secret = int(rng.integers(1, 1 << n))
-            row_masks = _row_masks_for_secret(secret, n)
-            circuit = build_simon_oracle_circuit(n, secret)
-
+            secret, output_table, classical_query = make_random_simon_instance(
+                n,
+                seed=experiment_seed,
+            )
+            circuit = build_simon_oracle_circuit(n, secret, output_table)
             quantum = quantum_simon_recover(circuit, n, seed=experiment_seed + 1)
             classical = classical_birthday_recover(
-                lambda x, rows=row_masks, width=n: oracle_query(x, rows, width),
+                classical_query,
                 n,
                 seed=experiment_seed + 2,
             )
+            table_bytes = np.asarray(output_table, dtype=np.uint32).tobytes()
             rows.append({
                 "n": n,
                 "repeat": repeat,
@@ -261,10 +369,12 @@ def run_benchmark(
                 "quantum_recovered": quantum["recovered_secret"] == secret,
                 "quantum_queries": quantum["oracle_queries"],
                 "quantum_candidate": quantum["recovered_secret"],
+                "quantum_constraint_rows": quantum["observed_constraint_rows"],
                 "classical_recovered": classical["recovered_secret"] == secret,
                 "classical_queries": classical["oracle_queries"],
                 "classical_candidate": classical["recovered_secret"],
                 "expected_secret": secret,
+                "oracle_table_sha256": hashlib.sha256(table_bytes).hexdigest(),
                 "quantum_circuit": quantum["circuit"],
                 "oracle_model": "one U_f call per quantum shot; one f(x) call per classical query",
             })
@@ -289,6 +399,10 @@ def run_benchmark(
             "theoretical_classical_randomized_query_lower_bound": "Omega(2^(n/2))",
         }
 
+    all_recovered = all(
+        bool(row["quantum_recovered"]) and bool(row["classical_recovered"])
+        for row in rows
+    )
     return {
         "record": RECORD,
         "schema": SCHEMA,
@@ -315,6 +429,7 @@ def run_benchmark(
             "repeats_per_n": repeats,
             "seed": seed,
         },
+        "all_recovery_checks_passed": all_recovered,
         "summary_by_n": summary,
         "runs": rows,
         "runtime_seconds": float(time.perf_counter() - started),
@@ -324,11 +439,12 @@ def run_benchmark(
             "numpy": np.__version__,
         },
         "limitations": [
-            "The implementation uses a linear two-to-one Simon oracle with a hidden period; it does not establish a new theorem.",
-            "The classical baseline receives only point queries. Giving it the explicit matrix or circuit description would invalidate the black-box lower-bound comparison.",
+            "The implementation uses random injective labels on the cosets of a nonzero XOR period; it does not establish a new theorem.",
+            "The classical baseline receives only point queries. Giving it the explicit oracle table or circuit description would invalidate the black-box lower-bound comparison.",
             "The VQC circuit is simulated on a classical statevector backend; measured simulator time is not quantum runtime.",
             "An oracle/query separation does not prove P != BQP or P = BQP.",
             "Small n provides conformance and finite-size query measurements, not asymptotic empirical proof.",
+            "The reversible QROM implementation has exponential circuit size in n; it is only a small-instance oracle realisation, not a scalable physical implementation.",
         ],
     }
 
@@ -359,7 +475,7 @@ def main(argv: list[str] | None = None) -> int:
             f"vs {summary['classical_successes']}/{summary['repeats']}"
         )
     print(f"Record: {args.output}")
-    return 0
+    return 0 if record["all_recovery_checks_passed"] else 2
 
 
 if __name__ == "__main__":
