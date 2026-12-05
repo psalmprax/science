@@ -4,8 +4,16 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from apedp_mmlm.quantum_discovery import MMLMQEDProposer
-from scripts.benchmark_qed_002_mmlm import FAMILIES, OBJECTIVE_BUDGET, build_task
+from apedp_dyn.qed.arms import ABSTAINED
+from apedp_dyn.qed.library import TermLibrary
+from apedp_dyn.qed.objective import BudgetExhausted, SupportObjective
+from apedp_mmlm.quantum_discovery import MMLMQEDProposer, build_sparse_hubo_surrogate
+from scripts.benchmark_qed_002_mmlm import (
+    FAMILIES,
+    OBJECTIVE_BUDGET,
+    _paired_comparison,
+    build_task,
+)
 
 
 def test_all_six_families_are_represented_by_the_fixed_library():
@@ -67,3 +75,78 @@ def test_mmlm_qed_proposer_respects_the_shared_objective_fit_budget():
     if result.status == "searched":
         assert result.best is not None
         assert np.isfinite(result.best.objective)
+
+
+def test_sparse_hubo_cubic_screen_uses_quality_rank_not_library_index():
+    """The cubic subset must preserve singleton score ranking."""
+    rng = np.random.default_rng(77)
+    states = rng.normal(size=(500, 10))
+    library = TermLibrary.from_specs(
+        tuple((f"z{index}", lambda s, j=index: s[:, j]) for index in range(10))
+    )
+    design = library.design_matrix(states)
+    target = (
+        0.05 * design[:, 2]
+        + 0.20 * design[:, 6]
+        + 0.30 * design[:, 7]
+        + 0.40 * design[:, 8]
+        + 0.50 * design[:, 9]
+    )
+    objective = SupportObjective(library, design, target, penalty=0.0, budget=25)
+    hubo, used = build_sparse_hubo_surrogate(
+        objective.evaluate, 10, screened_top_k=5, include_cubic=True
+    )
+    assert used == 25
+    assert len(hubo.cubic) == 4
+    cubic_members = sorted({index for triple in hubo.cubic for index in triple[:3]})
+    assert cubic_members == [6, 7, 8, 9]
+
+
+def test_mmlm_proposer_abstains_when_surrogate_search_is_incomplete(monkeypatch):
+    """Partial surrogate fits must not be surfaced as a selected equation."""
+    task = build_task("harmonic", 0, budget=64)
+    proposer = MMLMQEDProposer()
+
+    def exhaust(objective, rng):
+        objective.evaluate((0,))
+        raise BudgetExhausted("injected partial-budget exhaustion")
+
+    monkeypatch.setattr(proposer, "run_on_objective", exhaust)
+    result = proposer.run_task(task, seed=3)
+    assert result.status == ABSTAINED
+    assert result.best is None
+    assert "partial-budget exhaustion" in result.reason
+    assert result.evaluations == 1
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"screened_top_k": 1}, "screened_top_k"),
+        ({"depth": 0}, "depth"),
+        ({"shots": 0}, "shots"),
+    ],
+)
+def test_mmlm_qed_configuration_rejects_invalid_search_parameters(kwargs, message):
+    with pytest.raises(ValueError, match=message):
+        MMLMQEDProposer(**kwargs)
+
+
+def test_paired_statistics_use_systems_not_repeated_search_seeds():
+    """Replicated search seeds must not turn one generated system into n tests."""
+    rows = []
+    for arm, outcome in (("mmlm_hubo_qaoa", True), ("random_restart", False)):
+        for seed in (101, 202, 303, 404):
+            rows.append(
+                {
+                    "task_id": "system-1",
+                    "arm": arm,
+                    "search_seed": seed,
+                    "primary_success": outcome,
+                }
+            )
+    result = _paired_comparison(rows, "random_restart")
+    assert result["paired_systems"] == 1
+    assert result["mmlm_system_wins"] == 1
+    assert result["discordant_systems"] == 1
+    assert result["one_sided_exact_p"] == pytest.approx(0.5)

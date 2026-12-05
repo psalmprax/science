@@ -1,7 +1,7 @@
 # PREREG-QED-002-MMLM-MULTISYSTEM
 
 **Status:** frozen experiment protocol; do not alter after the first benchmark execution  
-**Version:** 1.0  
+**Version:** 1.1 (corrected before the first valid benchmark execution)  
 **Date frozen:** 2026-12-05
 
 ## 1. Research question
@@ -66,7 +66,7 @@ The primary binary outcome is exactly: referee status VALID and recovered=true. 
 
 ## 8. Statistical analysis
 
-For each baseline arm, comparisons use paired task/search-seed blocks. A win is a block where MMLM has the primary outcome and the baseline does not; a loss is the reverse; ties are excluded from the exact one-sided binomial/sign test. The six baseline p-values are corrected using Holm's step-down procedure.
+For each baseline arm, comparisons use the **generated system** as the independent statistical unit. Search seeds are repeated stochastic trials on the same system, not independent problem instances. For each system, each arm's primary success rate is averaged across the fixed search seeds. MMLM wins when its per-system rate is higher than the baseline, loses when lower, and ties when equal. Ties are excluded from the exact one-sided binomial/sign test. The six baseline p-values are corrected using Holm's step-down procedure. Raw task/seed outcomes remain in the record; seed-block wins are descriptive, while unique-system wins are reported separately.
 
 The report also includes per-family outcome rates, exact-recovery and forward-validity counts, complete-certificate counts, abstentions, alternatives, invalids, objective-fit usage, wall time, MMLM-only successful blocks, and raw per-arm adjudications.
 
@@ -77,3 +77,19 @@ No inferential result is extrapolated to unseen equation families, measured phys
 The runner records the data and search seeds, command, Python/platform information, protocol and implementation SHA-256 hashes, every system's oracle result, every candidate support and coefficient vector, fit usage, runtime, and all referee checks. The output JSON is retained as a CI artifact.
 
 QED-001 remains an unchanged historical negative result for the earlier dense-QAOA arm. QED-002 is a separately frozen successor experiment and must not be used to overwrite, reinterpret, or silently combine the QED-001 results.
+
+
+## 10. Pre-execution protocol correction (v1.1)
+
+The first CI attempt failed during test collection because the workflow omitted
+SymPy and Pint, imported by the existing grammar/gate package initialization.
+No benchmark task, proposer, oracle or referee evaluation ran in that attempt.
+
+A source/statistics review also identified pseudo-replication in the initial
+analysis text: the same generated system is evaluated under multiple search
+seeds, so task/seed rows cannot be treated as independent statistical units.
+Before the first valid benchmark execution, the protocol was corrected to
+aggregate fixed search seeds within each generated system and perform paired
+inference at the system level. The runner retains all raw task/seed outcomes.
+This amendment precedes any valid QED-002 measurement and does not replace or
+reinterpret QED-001.

@@ -91,6 +91,8 @@ FROZEN_FILES = (
     "apedp_dyn/qed/tasks.py",
     "apedp_mmlm/quantum_discovery.py",
     "apedp_mmlm/engines.py",
+    "tests/test_qed_002_mmlm.py",
+    ".github/workflows/qed-002-mmlm.yml",
 )
 
 
@@ -290,22 +292,27 @@ def _holm_adjust(p_values: dict[str, float]) -> dict[str, float]:
 
 
 def _paired_comparison(rows: list[dict[str, Any]], baseline: str) -> dict[str, Any]:
-    by_block: dict[tuple[str, int], dict[str, bool]] = defaultdict(dict)
+    """Compare per-system rates; search seeds are repeated measures, not systems."""
+    by_task: dict[str, dict[str, list[bool]]] = defaultdict(lambda: defaultdict(list))
     for row in rows:
-        by_block[(row["task_id"], row["search_seed"])][row["arm"]] = bool(
-            row["primary_success"]
-        )
+        by_task[row["task_id"]][row["arm"]].append(bool(row["primary_success"]))
+
     wins = losses = ties = 0
-    for outcomes in by_block.values():
-        if "mmlm_hubo_qaoa" not in outcomes or baseline not in outcomes:
+    deltas: list[float] = []
+    for outcomes in by_task.values():
+        ours = outcomes.get("mmlm_hubo_qaoa", [])
+        theirs = outcomes.get(baseline, [])
+        if not ours or not theirs:
             continue
-        ours, theirs = outcomes["mmlm_hubo_qaoa"], outcomes[baseline]
-        if ours and not theirs:
+        delta = float(np.mean(ours) - np.mean(theirs))
+        deltas.append(delta)
+        if delta > 0.0:
             wins += 1
-        elif theirs and not ours:
+        elif delta < 0.0:
             losses += 1
         else:
             ties += 1
+
     discordant = wins + losses
     p_value = (
         float(binomtest(wins, discordant, 0.5, alternative="greater").pvalue)
@@ -314,12 +321,14 @@ def _paired_comparison(rows: list[dict[str, Any]], baseline: str) -> dict[str, A
     )
     return {
         "baseline": baseline,
-        "paired_blocks": wins + losses + ties,
-        "mmlm_wins": wins,
-        "mmlm_losses": losses,
+        "paired_systems": wins + losses + ties,
+        "mmlm_system_wins": wins,
+        "mmlm_system_losses": losses,
         "ties": ties,
-        "discordant_blocks": discordant,
+        "mean_per_system_success_rate_difference": float(np.mean(deltas)) if deltas else None,
+        "discordant_systems": discordant,
         "one_sided_exact_p": p_value,
+        "statistical_unit": "generated system; search seeds averaged within system",
     }
 
 
@@ -439,6 +448,17 @@ def run_benchmark(
         if outcomes.get("mmlm_hubo_qaoa", False)
         and not any(outcomes.get(arm, False) for arm in CLASSICAL_ARMS)
     )
+    system_outcomes: dict[str, dict[str, list[bool]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
+    for row in evaluation_rows:
+        system_outcomes[row["task_id"]][row["arm"]].append(bool(row["primary_success"]))
+    mmlm_only_systems = sum(
+        1
+        for outcomes in system_outcomes.values()
+        if any(outcomes.get("mmlm_hubo_qaoa", []))
+        and not any(any(outcomes.get(arm, [])) for arm in CLASSICAL_ARMS)
+    )
 
     family_summaries: dict[str, Any] = {}
     for family in FAMILIES:
@@ -505,6 +525,7 @@ def run_benchmark(
         "family_summary": family_summaries,
         "paired_mmlm_comparisons": comparisons,
         "mmlm_only_successful_blocks": mmlm_only_blocks,
+        "mmlm_only_successful_systems": mmlm_only_systems,
         "cases": cases,
         "evaluation_rows": evaluation_rows,
         "runtime_seconds": float(time.perf_counter() - started),
@@ -576,7 +597,8 @@ def main(argv: list[str] | None = None) -> int:
             f"p={comparison['one_sided_exact_p']:.6g} "
             f"Holm={comparison['holm_adjusted_p']:.6g}"
         )
-    print(f"MMLM-only successful blocks: {record['mmlm_only_successful_blocks']}")
+    print(f"MMLM-only task/search-seed blocks: {record['mmlm_only_successful_blocks']}")
+    print(f"MMLM-only successful systems: {record['mmlm_only_successful_systems']}")
     print(f"Raw record: {args.output}")
     return 0 if record["scope"]["identifiability_gate"]["passed"] else 2
 

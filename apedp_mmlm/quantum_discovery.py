@@ -1304,8 +1304,14 @@ def build_sparse_hubo_surrogate(
 
     # Screen top-K terms with lowest singleton objective
     k = min(max(2, screened_top_k), n)
-    top_indices = sorted(range(n), key=lambda idx: singles[idx].objective)[:k]
-    top_indices.sort()
+    # Preserve singleton-quality rank for screening; sort only for canonical
+    # pair/triple enumeration, not for selecting the cubic subset.
+    ranked_indices = sorted(
+        range(n),
+        key=lambda idx: (singles[idx].objective, idx),
+    )
+    top_ranked = ranked_indices[:k]
+    top_indices = sorted(top_ranked)
 
     pair_objectives: dict[tuple[int, int], float] = {}
     quadratic: list[tuple[int, int, float]] = []
@@ -1318,7 +1324,7 @@ def build_sparse_hubo_surrogate(
 
     cubic: list[tuple[int, int, int, float]] = []
     if include_cubic and len(top_indices) >= 3:
-        cubic_top = top_indices[: min(4, len(top_indices))]
+        cubic_top = sorted(top_ranked[: min(4, len(top_ranked))])
         for i, j, m_idx in combinations(cubic_top, 3):
             t_fit = evaluate((i, j, m_idx))
             fits_used += 1
@@ -1354,6 +1360,19 @@ class MMLMQEDProposer:
         depth: int = 2,
         shots: int = 512,
     ) -> None:
+        for name, value in (
+            ("screened_top_k", screened_top_k),
+            ("depth", depth),
+            ("shots", shots),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ValueError(f"{name} must be an integer")
+        if screened_top_k < 2:
+            raise ValueError("screened_top_k must be at least 2")
+        if depth < 1:
+            raise ValueError("depth must be at least 1")
+        if shots < 1:
+            raise ValueError("shots must be at least 1")
         self.screened_top_k = screened_top_k
         self.depth = depth
         self.shots = shots
@@ -1365,7 +1384,7 @@ class MMLMQEDProposer:
         rng: np.random.Generator,
     ) -> dict:
         m = objective.m
-        k = min(self.screened_top_k, m)
+        k = min(max(2, self.screened_top_k), m)
         c_k = min(4, k)
         needed = 1 + m + (k * (k - 1) // 2) + (c_k * (c_k - 1) * (c_k - 2) // 6)
         if objective.remaining < needed:
@@ -1498,12 +1517,13 @@ class MMLMQEDProposer:
             declared = detail.pop("answer", None)
         except ArmAbstained as exc:
             status, reason = ABSTAINED, str(exc)
-        except BudgetExhausted as exc:
-            reason = f"stopped when budget ran out: {exc}"
+        except (BudgetExhausted, QuboRefusal) as exc:
+            # Partial surrogate fits are not themselves a declared proposal.
+            # Returning objective.best here would credit a candidate the search
+            # never selected, recreating the QED-001 false-positive defect.
+            status, reason = ABSTAINED, f"search could not complete: {exc}"
         elapsed = time.perf_counter() - t0
-        best = declared if (status == SEARCHED and declared is not None) else (
-            objective.best if status == SEARCHED else None
-        )
+        best = declared if (status == SEARCHED and declared is not None) else None
         return ArmResult(
             arm="mmlm_hubo_qaoa",
             status=status,
