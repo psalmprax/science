@@ -1,0 +1,34 @@
+name: OVERMIND-X fresh-seed APEDP integration 008
+
+on:
+  push:
+    branches: [overmind-x-discovery-experiment]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apedp-integration-008:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install APEDP ODE route dependencies
+        run: python -m pip install numpy scipy pandas sympy pint scikit-learn pytest
+      - name: Run focused protocol and accounting tests
+        run: PYTHONPATH=. python -m pytest tests/test_overmind_x_apedp_integration_008.py -q
+      - name: Run frozen fresh-seed APEDP integration
+        run: PYTHONPATH=. python scripts/benchmark_overmind_x_apedp_integration_008.py --output overmind_x_apedp_integration_008.json
+      - name: Retain raw per-system benchmark result
+        uses: actions/upload-artifact@v4
+        with:
+          name: overmind-x-apedp-integration-008
+          path: overmind_x_apedp_integration_008.json
+          if-no-files-found: error
+          retention-days: 90
