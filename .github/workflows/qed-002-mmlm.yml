@@ -1,11 +1,15 @@
 name: QED-002 MMLM multisystem equation discovery
 
 on:
-  push:
-    branches: [overmind-x-discovery-experiment]
   pull_request:
     branches: [stage]
   workflow_dispatch:
+
+# One current benchmark per PR. A newer PR revision supersedes a queued or
+# running evaluation of an older revision; raw completed artifacts are retained.
+concurrency:
+  group: qed-002-mmlm-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
