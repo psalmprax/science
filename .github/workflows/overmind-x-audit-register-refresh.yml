@@ -11,6 +11,7 @@ permissions:
 jobs:
   refresh-module-register:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -21,7 +22,7 @@ jobs:
       - name: Verify the generated register
         run: python scripts/audit_untested_modules.py --check
       - name: Retain the generated register for review
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: generated-untested-modules-register
           path: benchmarks/untested_modules_register.json

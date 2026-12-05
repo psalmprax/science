@@ -3,8 +3,6 @@ name: OVERMIND-X end-to-end ODE discovery
 on:
   push:
     branches: [overmind-x-discovery-experiment]
-  pull_request:
-    branches: [master]
   workflow_dispatch:
 
 permissions:
@@ -19,14 +17,16 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Install benchmark dependencies
-        run: python -m pip install numpy scipy pytest
+      - name: Install the project and its test dependencies
+        run: |
+          python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,test]"
       - name: Run focused tests
         run: python -m pytest tests/test_overmind_x_end_to_end_ode.py -q
       - name: Run frozen benchmark
         run: python scripts/benchmark_overmind_x_end_to_end.py --output overmind_x_end_to_end_ode_001.json
       - name: Retain raw benchmark result
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: overmind-x-end-to-end-ode-001
           path: overmind_x_end_to_end_ode_001.json

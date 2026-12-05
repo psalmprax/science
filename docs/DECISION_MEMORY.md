@@ -246,6 +246,31 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **How to change it:** the owner's word. Making it more than experimental needs a version that meets its marks on
   traps it was not written against, its thresholds named and pinned, and a cold review.
 
+## D-15 A job that runs the tests installs the project with its test extra first
+
+* **Where:** `tests/test_ci_quality_contract.py::test_python_test_jobs_install_test_dependencies_before_pytest`. It
+  reads every workflow and refuses a job that runs `python -m pytest` before a step has run
+  `pip install -e ".[…test…]"`. Added on 19 October 2026 with the scoped quality gates (commit `5c2cacb`).
+* **Root cause:** 44 test files here skip when a package is absent (`pytest.importorskip` for scikit-learn, JAX,
+  Qiskit, torch and others). A job that installs a few packages by name and then runs the tests can be green while
+  it tested less than it appears to, and each such job is one more list of packages to keep in step with
+  `pyproject.toml`. With the project installed, every job tests against the one set of dependencies the project
+  declares, and imports resolve as they do for a user of the package.
+* **What was proposed and not kept (5 December 2026):** the OVERMIND-X experiment's workflows install
+  `numpy scipy pandas sympy pint scikit-learn pytest` by name. Its branch (pull request 77) loosened the check to
+  accept any step that installs `pytest`. On integration the check was restored to its form on `stage`, and the
+  eight workflows that run tests were given the install every other workflow here uses (CPU `torch`, then
+  `python -m pip install -e ".[dev,test]"`).
+* **Expected and observed:** the experiment's tests and benchmarks need nothing beyond the project's declared
+  dependencies, so the standard install was expected to change no result. Observed: its seven recorded results were
+  rerun on `stage`'s tree in an environment with the project installed with its extras (Python 3.13; the
+  workflows use 3.12) and each came out the same (`docs/OVERMIND_X_EXPERIMENT_2026-12-05.md`). The cost is two to
+  three minutes of installing in each run.
+* **Who:** the check is Copilot's coding agent's (October 2026). Keeping it on integration: Claude Fable 5.2.
+* **How to change it:** if a job truly cannot install the project (a different interpreter, a container without
+  the build tools), exempt that job by name in the test with the reason beside it, as the two jobs of `test.yml`
+  already are. Do not widen the pattern to "anything that installs pytest".
+
 ---
 
 ## Proposed, not built

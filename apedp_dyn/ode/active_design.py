@@ -74,9 +74,28 @@ def _cloud(
     return cast(np.ndarray, np.clip(anchors + perturbation, low, high))
 
 
+#: The most numbers one block of the distance computation may hold. Taken whole,
+#: the computation builds an array of cloud points x observed states x dimensions,
+#: and its square beside it: at 4,096 cloud points, 20,000 observed states and
+#: three dimensions that is 2 GB, twice.
+_DISTANCE_BLOCK_NUMBERS = 4_000_000
+
+
 def _support_distance(points: np.ndarray, states: np.ndarray, scale: np.ndarray) -> np.ndarray:
-    delta = (points[:, None, :] - states[None, :, :]) / scale
-    return cast(np.ndarray, np.sqrt(np.min(np.sum(delta * delta, axis=2), axis=1)))
+    """Distance of each point from its nearest observed state, in units of ``scale``.
+
+    Taken a block of points at a time, so the memory in use is bounded whatever
+    the number of observed states. Every number goes through the arithmetic it
+    would go through in one piece, so the result is the same to the last bit
+    (``tests/test_ode_active_design_bounds.py``).
+    """
+    numbers_per_point = max(1, states.shape[0] * states.shape[1])
+    block = max(1, _DISTANCE_BLOCK_NUMBERS // numbers_per_point)
+    nearest: np.ndarray = np.empty(len(points), dtype=float)
+    for start in range(0, len(points), block):
+        delta = (points[start:start + block, None, :] - states[None, :, :]) / scale
+        nearest[start:start + block] = np.sqrt(np.min(np.sum(delta * delta, axis=2), axis=1))
+    return nearest
 
 
 def _greedy_separated(

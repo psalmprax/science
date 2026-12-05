@@ -263,6 +263,34 @@ inferred releases.
 
 ### Added
 
+- **The OVERMIND-X experiment is on `stage` as experimental work (2026-12-05, pull request 77, the owner's word:
+  "Merge into stage").** Another assistant's work from the branch `overmind-x-discovery-experiment`, merged at its
+  head `4a8988e`: one module, `apedp_dyn/ode/active_design.py` (picks states to measure next so that rival ODE laws
+  can be told apart; proposes, decides nothing, and no route calls it), nine benchmark and diagnostic scripts, nine
+  test files, nine workflows and fifteen notes. Nothing in force changed. Index and review record:
+  `docs/OVERMIND_X_EXPERIMENT_2026-12-05.md`.
+  - **What it found, by its own notes.** Chosen follow-up points identify the true law among two supplied rivals
+    more often than random ones (83.0 % against 78.7 % at 1 % noise; exploratory). A wider term library for sparse
+    regression fails twice and then works under changed conditions. Its candidates, given to the ODE route in
+    force, are reported without one component more than 5 % wrong on untouched trajectories. The one change to the
+    route it tried on fresh seeds, a floor on the contrast's noise scale, **missed the mark its plan fixed**
+    (complete systems 14 to 16 and 9 to 9; p = 0.25), and the route stays as it is. A further run on fresh seeds
+    (INTEGRATION-008) had not been run when this was merged.
+  - **Standing.** Its `PREREG-` and `RESULT-` notes are in `docs/`, with no digest and no cold review. They are
+    development records with fixed seeds, not preregistrations of this repository (AGENTS.md 1.6). In four of the
+    experiments the runner changed between the plan's commit and the recorded run; one of the notes says so.
+  - **Changed on integration.** `tests/test_ci_quality_contract.py` keeps `stage`'s rule; the branch had loosened
+    it to accept any job that installs `pytest` by name, and its workflows now install the project the way every
+    other workflow does (`docs/DECISION_MEMORY.md` D-15). The workflows no longer start on every pull request to
+    `master`, and use `actions/upload-artifact@v7`. The selector's distance step is computed in blocks, so its
+    memory no longer grows with the number of observed states (2 GB twice at 20,000); every number is the same to
+    the last bit (`tests/test_ode_active_design_bounds.py`, 8 tests).
+  - **Checked.** Seven recorded results were rerun here on `stage`'s tree and each came out as its note records
+    it, one sentence apart (the 007 note quotes one kind of candidate's count, 104 of 360, as the experiment's;
+    the other is 113 of 360). The branch's 45 tests pass under Python 3.13 and 3.11. Not checked: the generators
+    and scorers line by line, the raw artifacts on GitHub, and INTEGRATION-008, which was left for its own first
+    run.
+
 - **Round 3 of the wrong-report loop: every measuring arm is killed on the traps, none on the fresh tables
   (2026-12-05).** Records `benchmarks/wrong_reports/round3.json`, `traps3.json` and
   `benchmarks/search_recall/s8_run3.json`; the arms' counts in `benchmarks/wrong_reports/round3_arms.json`; the result

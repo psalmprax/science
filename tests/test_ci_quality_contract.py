@@ -42,14 +42,7 @@ def test_python_test_jobs_install_test_dependencies_before_pytest():
             dependencies_installed = False
             for step in job.get("steps", []):
                 script = step.get("run", "")
-                # Accept either the project test extra or an explicit install
-                # of pytest. Focused benchmark workflows may install only their
-                # runtime/test dependencies instead of the repository-wide extra.
-                installs_test_extra = re.search(
-                    r'pip install -e "\.\[[^"]*\btest\b[^"]*\]"', script
-                )
-                installs_pytest = re.search(r"\bpip install\b[^\n]*\bpytest\b", script)
-                if installs_test_extra or installs_pytest:
+                if re.search(r'pip install -e "\.\[[^"]*\btest\b[^"]*\]"', script):
                     dependencies_installed = True
                 if "python -m pytest" in script:
                     assert dependencies_installed, (path.name, step.get("name"))
