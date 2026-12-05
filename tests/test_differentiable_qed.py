@@ -295,3 +295,52 @@ def test_dqc_standard_apepd_candidate_adapter_requires_measured_derivatives_and_
     )
     assert predictions.shape == (task.dev_states.shape[0],)
     assert np.all(np.isfinite(predictions))
+
+
+def test_dqc_rejects_empty_training_data():
+    model = DifferentiableQuantumFunction(1, n_qubits=1, depth=1)
+    with pytest.raises(ValueError, match="at least two"):
+        model.fit(np.empty((0, 1)), np.empty((0,)), steps=1)
+
+
+def test_dqc_trajectory_nonfinite_predictions_produce_json_safe_diagnostics(monkeypatch):
+    from apedp_dyn.qed.tasks import DiscoveryTask, damped_oscillator_task
+
+    base = damped_oscillator_task(seed=73, budget=8)
+    rows = 32
+    task = DiscoveryTask(
+        name="dqc-trajectory-nonfinite-test",
+        library=base.library,
+        dev_states=base.dev_states[:rows],
+        dev_target=base.dev_target[:rows],
+        holdout_states=base.holdout_states,
+        holdout_target=base.holdout_target,
+        dt=base.dt,
+        discovered=base.discovered,
+        kinematic_pairs=base.kinematic_pairs,
+        truth_support=base.truth_support,
+        truth_coefficients=base.truth_coefficients,
+        penalty=base.penalty,
+        budget=8,
+        noise_level=base.noise_level,
+        seed=base.seed,
+    )
+    monkeypatch.setattr(
+        DifferentiableQuantumFunction,
+        "predict",
+        lambda self, X: np.full(len(np.asarray(X)), np.nan),
+    )
+    proposer = DifferentiableQuantumTrajectoryEquationProposer(
+        trajectory_count=1,
+        trajectory_length=rows,
+        n_qubits=3,
+        depth=1,
+        fit_steps=1,
+        batch_size=16,
+    )
+    result = proposer.run_task(task, seed=9, budget=8)
+    assert result.status == "abstained"
+    assert all(
+        value is None
+        for value in result.detail["trajectory_prediction_diagnostics"].values()
+    )

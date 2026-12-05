@@ -8,6 +8,7 @@ from scripts import benchmark_qed_002_mmlm as benchmark
 from apedp_dyn.qed.arms import ABSTAINED
 from apedp_dyn.qed.library import TermLibrary
 from apedp_dyn.qed.objective import BudgetExhausted, SupportObjective
+from apedp_dyn.qed.qaoa import QuboRefusal
 from apedp_mmlm.quantum_discovery import MMLMQEDProposer, build_sparse_hubo_surrogate
 from scripts.benchmark_qed_002_mmlm import (
     FAMILIES,
@@ -192,3 +193,29 @@ def test_benchmark_cli_reports_system_level_comparison_fields(tmp_path, monkeypa
     output = capsys.readouterr().out
     assert "MMLM vs random_restart" in output
     assert "system_wins=1 system_losses=2 ties=15" in output
+
+
+def test_sparse_hubo_rejects_malformed_public_arguments_and_bit_assignments():
+    from apedp_mmlm.quantum_discovery import HigherOrderSurrogate
+
+    objective = build_task("harmonic", 0, budget=64).objective()
+    with pytest.raises(QuboRefusal, match="positive integer"):
+        build_sparse_hubo_surrogate(objective.evaluate, True)
+    with pytest.raises(QuboRefusal, match="screened_top_k"):
+        build_sparse_hubo_surrogate(objective.evaluate, 10, screened_top_k=1)
+
+    surrogate = HigherOrderSurrogate(
+        offset=0.0,
+        linear=(0.0, 1.0),
+        quadratic=((0, 1, -0.5),),
+        cubic=(),
+    )
+    with pytest.raises(QuboRefusal, match="only 0 or 1"):
+        surrogate.energy((0, 2))
+    with pytest.raises(QuboRefusal, match="finite"):
+        HigherOrderSurrogate(
+            offset=0.0,
+            linear=(float("nan"),),
+            quadratic=(),
+            cubic=(),
+        )

@@ -201,6 +201,8 @@ class DifferentiableQuantumFunction:
         target = np.asarray(y, dtype=float).reshape(-1)
         if target.shape != (values.shape[0],):
             raise ValueError("target must contain one value per input row")
+        if values.shape[0] < 2:
+            raise ValueError("at least two finite training rows are required")
         if not np.all(np.isfinite(target)):
             raise ValueError("target must be finite")
         if isinstance(steps, bool) or not isinstance(steps, int) or steps < 1:
@@ -665,30 +667,41 @@ class DifferentiableQuantumTrajectoryEquationProposer:
         model.fit_report["last_circuit_sha256"] = model.last_circuit_sha256
         model.fit_report["last_circuit_resources"] = dict(model.last_circuit_resources)
         predicted_states = np.column_stack((x_predicted, v_predicted))
-        position_error = x_predicted - task.dev_states[:, 0]
-        velocity_error = v_predicted - task.dev_states[:, 1]
-        acceleration_error = acceleration_predicted - task.dev_target
-        prediction_diagnostics = {
-            "position_rmse": float(np.sqrt(np.mean(position_error**2))),
-            "velocity_rmse": float(np.sqrt(np.mean(velocity_error**2))),
-            "acceleration_rmse": float(np.sqrt(np.mean(acceleration_error**2))),
-            "position_relative_rmse": float(
-                np.sqrt(np.mean(position_error**2))
-                / max(float(np.std(task.dev_states[:, 0])), 1e-12)
-            ),
-            "velocity_relative_rmse": float(
-                np.sqrt(np.mean(velocity_error**2))
-                / max(float(np.std(task.dev_states[:, 1])), 1e-12)
-            ),
-            "acceleration_relative_rmse": float(
-                np.sqrt(np.mean(acceleration_error**2))
-                / max(float(np.std(task.dev_target)), 1e-12)
-            ),
-        }
-        if not (
+        prediction_is_finite = bool(
             np.all(np.isfinite(predicted_states))
             and np.all(np.isfinite(acceleration_predicted))
-        ):
+        )
+        if prediction_is_finite:
+            position_error = x_predicted - task.dev_states[:, 0]
+            velocity_error = v_predicted - task.dev_states[:, 1]
+            acceleration_error = acceleration_predicted - task.dev_target
+            prediction_diagnostics = {
+                "position_rmse": float(np.sqrt(np.mean(position_error**2))),
+                "velocity_rmse": float(np.sqrt(np.mean(velocity_error**2))),
+                "acceleration_rmse": float(np.sqrt(np.mean(acceleration_error**2))),
+                "position_relative_rmse": float(
+                    np.sqrt(np.mean(position_error**2))
+                    / max(float(np.std(task.dev_states[:, 0])), 1e-12)
+                ),
+                "velocity_relative_rmse": float(
+                    np.sqrt(np.mean(velocity_error**2))
+                    / max(float(np.std(task.dev_states[:, 1])), 1e-12)
+                ),
+                "acceleration_relative_rmse": float(
+                    np.sqrt(np.mean(acceleration_error**2))
+                    / max(float(np.std(task.dev_target)), 1e-12)
+                ),
+            }
+        else:
+            prediction_diagnostics = {
+                "position_rmse": None,
+                "velocity_rmse": None,
+                "acceleration_rmse": None,
+                "position_relative_rmse": None,
+                "velocity_relative_rmse": None,
+                "acceleration_relative_rmse": None,
+            }
+        if not prediction_is_finite:
             return ArmResult(
                 arm="dqc_trajectory_symbolic_distill",
                 status=ABSTAINED,

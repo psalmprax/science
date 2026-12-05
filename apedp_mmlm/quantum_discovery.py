@@ -1243,6 +1243,36 @@ class HigherOrderSurrogate:
     quadratic: tuple[tuple[int, int, float], ...]
     cubic: tuple[tuple[int, int, int, float], ...]
 
+    def __post_init__(self) -> None:
+        if not self.linear:
+            raise QuboRefusal("a HUBO surrogate needs at least one variable")
+        if not np.isfinite(self.offset):
+            raise QuboRefusal("HUBO offset must be finite")
+        if not np.all(np.isfinite(np.asarray(self.linear, dtype=float))):
+            raise QuboRefusal("HUBO linear coefficients must be finite")
+        n = len(self.linear)
+        seen_pairs: set[tuple[int, int]] = set()
+        for i, j, value in self.quadratic:
+            if (
+                isinstance(i, bool) or not isinstance(i, int)
+                or isinstance(j, bool) or not isinstance(j, int)
+                or not (0 <= i < j < n) or (i, j) in seen_pairs
+            ):
+                raise QuboRefusal(f"invalid or duplicate quadratic term {(i, j)}")
+            if not np.isfinite(value):
+                raise QuboRefusal("HUBO quadratic coefficients must be finite")
+            seen_pairs.add((i, j))
+        seen_triples: set[tuple[int, int, int]] = set()
+        for i, j, k, value in self.cubic:
+            if (
+                any(isinstance(v, bool) or not isinstance(v, int) for v in (i, j, k))
+                or not (0 <= i < j < k < n) or (i, j, k) in seen_triples
+            ):
+                raise QuboRefusal(f"invalid or duplicate cubic term {(i, j, k)}")
+            if not np.isfinite(value):
+                raise QuboRefusal("HUBO cubic coefficients must be finite")
+            seen_triples.add((i, j, k))
+
     @property
     def n(self) -> int:
         return len(self.linear)
@@ -1250,6 +1280,11 @@ class HigherOrderSurrogate:
     def energy(self, bits: Sequence[int]) -> float:
         if len(bits) != self.n:
             raise QuboRefusal(f"expected {self.n} bits, got {len(bits)}")
+        if any(
+            not isinstance(bit, (int, np.integer, bool, np.bool_)) or int(bit) not in (0, 1)
+            for bit in bits
+        ):
+            raise QuboRefusal("HUBO bit assignments must contain only 0 or 1")
         total = self.offset
         for idx, b in enumerate(bits):
             if b:
@@ -1294,8 +1329,16 @@ def build_sparse_hubo_surrogate(
     preserving budget for multi-step QAOA candidate evaluation and local refinement while capturing
     3-body colinearity interactions (such as `{x, v, x^3}`).
     """
-    if n < 1:
-        raise QuboRefusal("surrogate requires at least 1 bit")
+    if isinstance(n, bool) or not isinstance(n, int) or n < 1:
+        raise QuboRefusal("surrogate requires a positive integer number of bits")
+    if (
+        isinstance(screened_top_k, bool)
+        or not isinstance(screened_top_k, int)
+        or screened_top_k < 2
+    ):
+        raise QuboRefusal("screened_top_k must be an integer of at least 2")
+    if not isinstance(include_cubic, bool):
+        raise QuboRefusal("include_cubic must be boolean")
     empty_fit = evaluate(())
     empty = empty_fit.objective
     singles = [evaluate((i,)) for i in range(n)]
