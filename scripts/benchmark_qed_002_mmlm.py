@@ -592,8 +592,8 @@ def main(argv: list[str] | None = None) -> int:
         )
     for arm, comparison in record["paired_mmlm_comparisons"].items():
         print(
-            f"MMLM vs {arm:20s} wins={comparison['mmlm_wins']} "
-            f"losses={comparison['mmlm_losses']} ties={comparison['ties']} "
+            f"MMLM vs {arm:20s} system_wins={comparison['mmlm_system_wins']} "
+            f"system_losses={comparison['mmlm_system_losses']} ties={comparison['ties']} "
             f"p={comparison['one_sided_exact_p']:.6g} "
             f"Holm={comparison['holm_adjusted_p']:.6g}"
         )

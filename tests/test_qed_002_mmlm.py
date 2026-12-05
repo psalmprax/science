@@ -4,6 +4,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from scripts import benchmark_qed_002_mmlm as benchmark
 from apedp_dyn.qed.arms import ABSTAINED
 from apedp_dyn.qed.library import TermLibrary
 from apedp_dyn.qed.objective import BudgetExhausted, SupportObjective
@@ -150,3 +151,36 @@ def test_paired_statistics_use_systems_not_repeated_search_seeds():
     assert result["mmlm_system_wins"] == 1
     assert result["discordant_systems"] == 1
     assert result["one_sided_exact_p"] == pytest.approx(0.5)
+
+
+def test_benchmark_cli_reports_system_level_comparison_fields(tmp_path, monkeypatch, capsys):
+    """The CLI must print the same keys that the non-pseudoreplicated test returns."""
+    fake_record = {
+        "scope": {
+            "eligible_systems": 18,
+            "requested_systems": 18,
+            "identifiability_gate": {"passed": True},
+        },
+        "arm_summary": {},
+        "paired_mmlm_comparisons": {
+            "random_restart": {
+                "mmlm_system_wins": 1,
+                "mmlm_system_losses": 2,
+                "ties": 15,
+                "one_sided_exact_p": 0.5,
+                "holm_adjusted_p": 1.0,
+            }
+        },
+        "mmlm_only_successful_blocks": 0,
+        "mmlm_only_successful_systems": 0,
+        "reproducibility": {},
+    }
+    monkeypatch.setattr(benchmark, "run_benchmark", lambda **kwargs: dict(fake_record))
+    output_path = tmp_path / "fake_qed_002.json"
+    code = benchmark.main(["--output", str(output_path)])
+
+    assert code == 0
+    assert output_path.exists()
+    output = capsys.readouterr().out
+    assert "MMLM vs random_restart" in output
+    assert "system_wins=1 system_losses=2 ties=15" in output

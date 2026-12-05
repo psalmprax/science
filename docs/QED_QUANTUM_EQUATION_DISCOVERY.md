@@ -351,3 +351,22 @@ surrogates and the final candidate:
   exclusive QAOA source, and whether one-bit local refinement subsequently
   changed the winner. The algorithm name alone is not evidence that QAOA
   supplied the winning support.
+
+
+## 13. QED-002 multi-system result
+
+The first QED-002 run evaluates 18 synthetic systems across six equation
+families, with two search seeds and a 64-fit cap per proposer. The exhaustive
+development-only identifiability gate passed for all 18 systems. Its measured
+outcome is negative for the current MMLM sparse-HUBO/Koopman-QAOA configuration:
+10/36 primary VALID exact-support recoveries and 9/36 full five-check
+certificates, versus 25/36 and 20/36 respectively for random restart and
+Boolean GP. No MMLM-only successful system was observed. MMLM outperformed the
+older dense QAOA and RIME variants but did not match the leading classical
+search methods. The report and raw artifact are retained in
+docs/RESULT-QED-002-MMLM-MULTISYSTEM-001.md and the workflow artifact.
+
+The workflow failed after generating the record because of a stale console
+summary field name. The raw measurement is retained; the print-path defect is
+covered by a regression test in the corrected runner. This result is neither a
+quantum-hardware experiment nor a quantum-advantage claim.
