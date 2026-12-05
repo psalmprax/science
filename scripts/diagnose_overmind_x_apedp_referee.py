@@ -7,12 +7,15 @@ are not a new confirmatory or blind benchmark.
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
+from apedp_dyn.discovery_l2 import contrast_confirmation as cc
 from apedp_dyn.ode import route_in_force
 from apedp_dyn.proposers.portfolio import FixedFormulasProposer
 from scripts.benchmark_overmind_x_apedp_referee import (
@@ -101,6 +104,71 @@ def _contrast_trace(contrast: Any) -> dict[str, Any] | None:
     }
 
 
+def precision_adjusted_candidates(
+    candidates: list[Any],
+    precision: float,
+    noise: str = "absolute",
+) -> tuple[list[Any], dict[str, Any]]:
+    """Inflate development residual scales to a measured confirmation precision floor.
+
+    This is a diagnostic counterfactual, not a production adjudication rule.
+    For the absolute-noise ODE path, the current contrast test estimates noise
+    from development residuals. The confirmation WindowRows carries an
+    independent derivative standard-error estimate. We scale only each
+    candidate's stored development residual vector, preserving its fitted
+    coefficients, prediction basis, and coefficient covariance.
+    """
+    if noise != "absolute":
+        raise ValueError("the precision-floor diagnostic supports absolute noise only")
+    if not np.isfinite(precision) or precision < 0:
+        raise ValueError("precision must be finite and non-negative")
+    adjusted: list[Any] = []
+    before: list[float] = []
+    after: list[float] = []
+    changed: list[bool] = []
+    for candidate in candidates:
+        current = float(cc.noise_scale(candidate, noise))
+        before.append(current)
+        factor = max(1.0, precision / max(current, 1e-300))
+        if factor > 1.0 and current > 1e-15:
+            scaled_y = candidate.dev_pred + (candidate.dev_y - candidate.dev_pred) * factor
+            adjusted_candidate = replace(candidate, dev_y=scaled_y)
+        else:
+            adjusted_candidate = candidate
+        adjusted.append(adjusted_candidate)
+        after.append(float(cc.noise_scale(adjusted_candidate, noise)))
+        changed.append(adjusted_candidate is not candidate)
+    return adjusted, {
+        "confirmation_precision_floor": float(precision),
+        "development_noise_scales_before": before,
+        "development_noise_scales_after": after,
+        "candidate_residuals_inflated": changed,
+    }
+
+
+def _contrast_counterfactual(
+    original: Any,
+    args: tuple[Any, ...],
+    kwargs: dict[str, Any],
+    precision: float,
+) -> dict[str, Any]:
+    """Run the exact contrast call twice on the same recorded pool labels."""
+    bound = inspect.signature(original).bind(*args, **kwargs)
+    bound.apply_defaults()
+    arguments = dict(bound.arguments)
+    noise = str(arguments["noise"])
+    candidates = list(arguments["candidates"])
+    standard = original(*args, **kwargs)
+    adjusted, calibration = precision_adjusted_candidates(candidates, precision, noise)
+    arguments["candidates"] = adjusted
+    calibrated = original(**arguments)
+    return {
+        "calibration": calibration,
+        "standard": _contrast_trace(standard),
+        "precision_aware_counterfactual": _contrast_trace(calibrated),
+    }
+
+
 def _route_trace(found: Any, record: dict[str, Any]) -> dict[str, Any]:
     refined = found.result
     path = getattr(refined, "path", None)
@@ -168,14 +236,30 @@ def diagnose_system(
 
     for component in range(3):
         proposed = candidate_formula(fitted, names, component)
-        found, record = route_in_force.discover_component(
-            dev_rows,
-            confirmation_rows,
-            component,
-            budget_seconds=0.0,
-            seed=APEDP_HELDOUT_SEED + system_id * 31 + component,
-            proposer=FixedFormulasProposer([proposed]),
-        )
+        original_contrast = cc.contrast_confirm
+        contrast_comparisons: list[dict[str, Any]] = []
+
+        def capture_contrast(*args: Any, **kwargs: Any) -> Any:
+            contrast_comparisons.append(
+                _contrast_counterfactual(
+                    original_contrast, args, kwargs,
+                    float(confirmation_rows.rate_sd[component]),
+                )
+            )
+            return original_contrast(*args, **kwargs)
+
+        cc.contrast_confirm = capture_contrast
+        try:
+            found, record = route_in_force.discover_component(
+                dev_rows,
+                confirmation_rows,
+                component,
+                budget_seconds=0.0,
+                seed=APEDP_HELDOUT_SEED + system_id * 31 + component,
+                proposer=FixedFormulasProposer([proposed]),
+            )
+        finally:
+            cc.contrast_confirm = original_contrast
         accepted = found.law
         unpruned = found.unpruned_law
         components.append(
@@ -195,6 +279,9 @@ def diagnose_system(
                 },
                 "measurement_noise": measurement_noise_summary(
                     proposed, dev_rows, confirmation_rows, component
+                ),
+                "contrast_calibration_counterfactual": (
+                    contrast_comparisons[0] if contrast_comparisons else None
                 ),
                 "accepted_rhs_relative_error": {
                     "training_domain": relative_rhs_error(
@@ -245,11 +332,13 @@ def run(system_ids: list[int], methods: list[str]) -> dict[str, Any]:
     tuning = tune_threshold(DEV_SEED, SYSTEMS, expanded=True)
     threshold = float(tuning["selected_threshold"])
     return {
-        "benchmark": "OVERMIND-X-APEDP-REFEREE-DIAGNOSTIC-005",
+        "benchmark": "OVERMIND-X-APEDP-REFEREE-DIAGNOSTIC-006",
         "status": "POST_HOC_DIAGNOSTIC_NOT_CONFIRMATORY",
         "selection_note": (
             "System IDs were chosen after inspecting integration-004. These traces "
-            "explain the existing held-out outcomes and are not independent evidence."
+            "explain the existing held-out outcomes and are not independent evidence. "
+            "The precision-aware contrast result is a post-hoc paired counterfactual "
+            "on the same recorded confirmation labels; it is not the APEDP route verdict."
         ),
         "development": {
             "seed": DEV_SEED,
