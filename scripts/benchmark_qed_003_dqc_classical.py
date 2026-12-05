@@ -224,6 +224,13 @@ def _evaluate(name: str, task: DiscoveryTask, seed: int) -> dict[str, Any]:
     dqc_evals = None
     if name == DQC_ARM:
         dqc_evals = detail.get("dqc_fit", {}).get("statevector_evaluations_total")
+    rff_feature_rows = None
+    if name == RFF_ARM:
+        rff_feature_rows = detail.get("rff_fit", {}).get("feature_rows_evaluated_total")
+    formula = (
+        task.render(result.best.support, result.best.coefficients)
+        if result.best is not None else None
+    )
     return {
         "arm": name, "task_id": task.name, "family": task.name.split("/")[1],
         "data_seed": task.seed, "search_seed": int(seed),
@@ -232,6 +239,7 @@ def _evaluate(name: str, task: DiscoveryTask, seed: int) -> dict[str, Any]:
         "full_five_check_certificate": bool(decision["checks"])
         and all(bool(c["passed"]) for c in decision["checks"]),
         "support": list(decision["support"]),
+        "formula": formula,
         "coefficients": list(decision["coefficients"]),
         "holdout_r2": decision["holdout_r2"],
         "checks": decision["checks"],
@@ -240,6 +248,7 @@ def _evaluate(name: str, task: DiscoveryTask, seed: int) -> dict[str, Any]:
         "objective_fits": int(result.evaluations),
         "objective_fit_budget": int(result.budget),
         "statevector_evaluations": dqc_evals,
+        "rff_feature_rows_evaluated": rff_feature_rows,
         "model_trainable_parameters": DQC_PARAMS if name == DQC_ARM else RFF_PARAMS if name == RFF_ARM else None,
         "model_diagnostics": detail.get("trajectory_prediction_diagnostics") or detail.get("trajectory_diagnostics"),
         "wall_seconds": float(result.seconds),
@@ -290,6 +299,7 @@ def _summary(rows: list[dict[str, Any]], arm: str) -> dict[str, Any]:
     for r in chosen:
         statuses[r["status"]] += 1
     sv = [r["statevector_evaluations"] for r in chosen if r["statevector_evaluations"] is not None]
+    rff_rows = [r["rff_feature_rows_evaluated"] for r in chosen if r["rff_feature_rows_evaluated"] is not None]
     return {
         "evaluated_blocks": len(chosen),
         "primary_successes": sum(bool(r["primary_success"]) for r in chosen),
@@ -299,6 +309,7 @@ def _summary(rows: list[dict[str, Any]], arm: str) -> dict[str, Any]:
         "abstentions": statuses["ABSTAIN"],
         "mean_objective_fits": float(np.mean([r["objective_fits"] for r in chosen])) if chosen else None,
         "mean_statevector_evaluations": float(np.mean(sv)) if sv else None,
+        "mean_rff_feature_rows_evaluated": float(np.mean(rff_rows)) if rff_rows else None,
         "mean_wall_seconds": float(np.mean([r["wall_seconds"] for r in chosen])) if chosen else None,
     }
 
@@ -355,6 +366,22 @@ def run_benchmark(*, systems_per_family: int = 3,
     adjusted = _holm({name: row["one_sided_exact_p"] for name, row in comparisons.items()})
     for name in comparisons:
         comparisons[name]["holm_adjusted_p"] = adjusted[name]
+    dqc_summary = _summary(rows, DQC_ARM)
+    rff_summary = _summary(rows, RFF_ARM)
+    dqc_bad_rate = (
+        (dqc_summary["alternatives"] + dqc_summary["invalid"]) / dqc_summary["evaluated_blocks"]
+        if dqc_summary["evaluated_blocks"] else 1.0
+    )
+    rff_bad_rate = (
+        (rff_summary["alternatives"] + rff_summary["invalid"]) / rff_summary["evaluated_blocks"]
+        if rff_summary["evaluated_blocks"] else 1.0
+    )
+    dqc_vs_rff = comparisons[RFF_ARM]
+    superiority_criterion = bool(
+        dqc_vs_rff["dqc_system_wins"] > dqc_vs_rff["dqc_system_losses"]
+        and dqc_vs_rff["holm_adjusted_p"] < 0.05
+        and dqc_bad_rate <= rff_bad_rate
+    )
     family_summaries = {}
     for family in FAMILIES:
         group = [r for r in rows if r["family"] == family]
@@ -394,6 +421,9 @@ def run_benchmark(*, systems_per_family: int = 3,
         "arm_summary": {arm: _summary(rows, arm) for arm in ARMS_TO_RUN},
         "family_summary": family_summaries,
         "dqc_paired_system_comparisons": comparisons,
+        "dqc_vs_rff_false_or_alternative_rate": dqc_bad_rate,
+        "rff_false_or_alternative_rate": rff_bad_rate,
+        "dqc_superiority_criterion_met": superiority_criterion,
         "cases": cases, "evaluation_rows": rows,
         "runtime_seconds": float(time.perf_counter() - start),
         "reproducibility": {

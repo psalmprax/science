@@ -1,8 +1,6 @@
 name: QED-003 DQC versus classical trajectory discovery
 
 on:
-  push:
-    branches: [qed-003-dqc-classical-control]
   pull_request:
     branches: [overmind-x-discovery-experiment]
   workflow_dispatch:

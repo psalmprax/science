@@ -82,3 +82,22 @@ def test_rff_equation_proposer_uses_shared_support_search_and_observed_refit(mon
     assert result.detail["holdout_accessed"] is False
     assert result.detail["rff_fit"]["trainable_parameter_count"] == 8
     assert result.detail["objective_fits_accounted"] == 2
+
+
+def test_rff_proposer_reports_feature_row_work_separately_from_objective_fits(monkeypatch):
+    task = damped_oscillator_task(seed=71, budget=8)
+
+    def choose_ground_truth(objective, rng):
+        objective.evaluate(task.truth_support)
+        return {"test_selector": "known_support_for_accounting_test"}
+
+    monkeypatch.setattr(classical_qed, "boolean_gp", choose_ground_truth)
+    proposer = RandomFourierTrajectoryEquationProposer(
+        trajectory_count=1,
+        trajectory_length=task.dev_states.shape[0],
+        n_features=7,
+    )
+    result = proposer.run_task(task, seed=7, budget=8)
+    assert result.detail["rff_fit"]["feature_rows_evaluated_fit"] == len(task.dev_states)
+    assert result.detail["rff_fit"]["feature_rows_evaluated_total"] == 4 * len(task.dev_states)
+    assert result.detail["objective_fits_accounted"] == result.evaluations

@@ -40,6 +40,7 @@ class RandomFourierTrajectoryModel:
         self.phases = np.empty(n_features, dtype=float)
         self.readout = np.zeros(n_features + 1, dtype=float)
         self._fitted = False
+        self.feature_rows_evaluated = 0
         self.fit_report: dict[str, Any] = {}
 
     @staticmethod
@@ -52,12 +53,14 @@ class RandomFourierTrajectoryModel:
         return matrix
 
     def _features(self, values: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        self.feature_rows_evaluated += int(values.shape[0])
         scaled = (values - self.input_mean) / self.input_scale
         angles = scaled @ self.frequencies + self.phases
         return np.sqrt(2.0 / self.n_features) * np.cos(angles), angles
 
     def fit(self, X: Any, y: Any) -> RandomFourierTrajectoryModel:
         started = time.perf_counter()
+        self.feature_rows_evaluated = 0
         values = self._matrix(X)
         target = np.asarray(y, dtype=float).reshape(-1)
         if target.shape != (values.shape[0],) or not np.all(np.isfinite(target)):
@@ -95,6 +98,7 @@ class RandomFourierTrajectoryModel:
             "fixed_random_parameter_count": int(self.frequencies.size + self.phases.size),
             "solver": solver,
             "training_rmse": float(np.sqrt(np.mean((prediction - target) ** 2))),
+            "feature_rows_evaluated_fit": int(self.feature_rows_evaluated),
             "wall_seconds": float(time.perf_counter() - started),
             "feature_map": "sqrt(2/m) cos(normalized_input @ Gaussian_frequency + uniform_phase)",
         }
@@ -180,6 +184,7 @@ class RandomFourierTrajectoryEquationProposer:
         x_predicted = model.predict(inputs)
         v_predicted = model.predict_time_derivative(inputs, order=1)
         acceleration_predicted = model.predict_time_derivative(inputs, order=2)
+        model.fit_report["feature_rows_evaluated_total"] = int(model.feature_rows_evaluated)
         predicted_states = np.column_stack((x_predicted, v_predicted))
         position_error = x_predicted - task.dev_states[:, 0]
         velocity_error = v_predicted - task.dev_states[:, 1]
