@@ -105,5 +105,5 @@ def test_gate_rejects_zero_coverage_abstainer():
 def test_summarize_method_rejects_formula_digest_mismatch():
     raw = _fake_method_result("expanded_cv", 24)
     raw["per_system"][0]["candidate_formulas"][0] = "altered_formula"
-    with pytest.raises(ValueError, match="mismatched candidate formula digest"):
+    with pytest.raises(ValueError, match="candidate formula digest mismatch"):
         benchmark.summarize_method(raw, 24)
