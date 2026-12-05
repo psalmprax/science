@@ -1435,6 +1435,7 @@ class MMLMQEDProposer:
             if not improved:
                 step *= 0.5
 
+        koopman_warm_start_accepted = False
         if len(traj) >= 3:
             self.koopman.fit_trajectories([np.stack(traj, axis=0)])
             pred_pad = self.koopman.predict_next_state(traj[-1])
@@ -1442,6 +1443,7 @@ class MMLMQEDProposer:
             k_val, k_probs = _qaoa_exp(koop_angles)
             if k_val < best_val:
                 best_angles, best_val, best_probs = koop_angles, k_val, k_probs
+                koopman_warm_start_accepted = True
 
         best_probs = best_probs / float(np.sum(best_probs))
         draws = rng.choice(raw_energies.size, size=self.shots, p=best_probs)
@@ -1451,25 +1453,43 @@ class MMLMQEDProposer:
         ordered = sorted(counts, key=lambda mask: (-counts[mask], -best_probs[mask], mask))
         surrogate_mask, surrogate_min = hubo.argmin()
 
-        # Rank HUBO low-energy states + QAOA sampled candidates
+        # Preserve source attribution for each candidate. The selected equation
+        # is a hybrid-search result unless the source audit proves it came from
+        # a particular QAOA sample; never infer QAOA contribution from the arm name.
         top_hubo_masks = [int(x) for x in np.argsort(raw_energies)[:8]]
-        candidate_masks: list[int] = []
-        for mask in [surrogate_mask, *top_hubo_masks, *ordered]:
-            if mask not in candidate_masks:
-                candidate_masks.append(mask)
+        candidate_sources: dict[int, set[str]] = {}
+
+        def add_candidates(source: str, masks: Sequence[int]) -> None:
+            for candidate_mask in masks:
+                candidate_sources.setdefault(int(candidate_mask), set()).add(source)
+
+        add_candidates("hubo_surrogate_argmin", [surrogate_mask])
+        add_candidates("top_hubo_energy", top_hubo_masks)
+        add_candidates("qaoa_measurement", ordered)
+        candidate_masks = list(candidate_sources)
 
         answer: Fit | None = None
+        answer_mask: int | None = None
+        answer_candidate_sources: list[str] = []
+        answer_parent_sources: list[str] = []
+        local_refinement_steps = 0
         offered = 0
+        scored_masks: list[int] = []
         for mask in candidate_masks[:12]:
             if objective.remaining <= 0:
                 break
             sup = mask_to_support(mask, m)
             fit = objective.evaluate(sup)
             offered += 1
+            scored_masks.append(mask)
             if answer is None or fit.objective < answer.objective:
                 answer = fit
+                answer_mask = mask
+                answer_candidate_sources = sorted(candidate_sources[mask])
 
-        # Single-bit local refinement around the best QAOA/HUBO candidate within remaining budget
+        # Single-bit local refinement around the best ranked candidate. The
+        # local-search result is labelled separately rather than attributed to
+        # the QAOA sampler or the HUBO surrogate.
         if answer is not None and objective.remaining > 0:
             improved_local = True
             while improved_local and objective.remaining > 0:
@@ -1483,11 +1503,30 @@ class MMLMQEDProposer:
                     offered += 1
                     if fit.objective < answer.objective - 1e-12:
                         answer = fit
+                        answer_parent_sources = (
+                            answer_candidate_sources
+                            if not answer_parent_sources
+                            else answer_parent_sources
+                        )
+                        answer_candidate_sources = ["one_bit_local_refinement"]
+                        answer_mask = sum(1 << int(index) for index in fit.support)
+                        local_refinement_steps += 1
                         improved_local = True
                         break
 
         if answer is None:
             raise ArmAbstained("budget exhausted before any HUBO-QAOA candidate could be scored")
+
+        qaoa_scored = [
+            mask for mask in scored_masks if "qaoa_measurement" in candidate_sources[mask]
+        ]
+        qaoa_only_scored = [
+            mask for mask in qaoa_scored if candidate_sources[mask] == {"qaoa_measurement"}
+        ]
+        source_counts = {
+            source: sum(source in sources for sources in candidate_sources.values())
+            for source in ("hubo_surrogate_argmin", "top_hubo_energy", "qaoa_measurement")
+        }
 
         return {
             "answer": answer,
@@ -1501,6 +1540,15 @@ class MMLMQEDProposer:
             "shots": self.shots,
             "angles": [float(a) for a in best_angles],
             "candidates_offered": offered,
+            "candidate_source_counts": source_counts,
+            "qaoa_unique_candidates_scored": len(qaoa_scored),
+            "qaoa_exclusive_candidates_scored": len(qaoa_only_scored),
+            "qaoa_candidates_sampled": len(ordered),
+            "selected_candidate_mask": answer_mask,
+            "selected_candidate_sources": answer_candidate_sources,
+            "selected_candidate_parent_sources": answer_parent_sources,
+            "local_refinement_steps": local_refinement_steps,
+            "koopman_angle_warm_start_accepted": koopman_warm_start_accepted,
         }
 
     def run_task(self, task: object, *, seed: int = 0) -> ArmResult:

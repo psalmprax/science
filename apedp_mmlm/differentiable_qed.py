@@ -374,9 +374,21 @@ class DifferentiableQuantumEquationProposer:
         self.learning_rate = float(learning_rate)
 
     def run_task(self, task: Any, *, seed: int = 0, budget: int | None = None) -> ArmResult:
-        """Fit and distil using development data only; never reads task holdout fields."""
+        """Fit and distil on development data; refit the selected support on observations.
+
+        The DQC model proposes a smooth function. It is not the final scientific
+        equation and must not supply the coefficients that APEDP later tests.
+        Boolean-GP distillation selects a support on the DQC predictions; a
+        separate, reserved development-only objective fit then estimates the
+        reported coefficients against the original measured derivative.
+        """
         started = time.perf_counter()
-        fit_budget = int(task.budget if budget is None else budget)
+        fit_budget = task.budget if budget is None else budget
+        if isinstance(fit_budget, bool) or not isinstance(fit_budget, int):
+            raise ValueError("budget must be a positive integer")
+        if fit_budget < 2:
+            raise ValueError("budget must be at least 2: one distillation fit and one observed-data refit")
+
         model = DifferentiableQuantumFunction(
             task.dev_states.shape[1],
             n_qubits=self.n_qubits,
@@ -393,38 +405,75 @@ class DifferentiableQuantumEquationProposer:
         )
         smoothed_target = model.predict(task.dev_states)
 
-        objective = SupportObjective(
+        distillation_objective = SupportObjective(
             task.library,
             task.library.design_matrix(task.dev_states),
             smoothed_target,
             penalty=task.penalty,
-            budget=fit_budget,
+            budget=fit_budget - 1,
         )
         rng = np.random.default_rng(seed + 1)
-        detail: dict[str, Any] = {}
+        distillation_detail: dict[str, Any] = {}
         status = SEARCHED
         reason = ""
         try:
-            detail = boolean_gp(objective, rng)
+            distillation_detail = boolean_gp(distillation_objective, rng)
         except (ArmAbstained, BudgetExhausted) as exc:
             status, reason = ABSTAINED, f"symbolic distillation could not complete: {exc}"
 
-        best: Fit | None = objective.best if status == SEARCHED else None
-        if best is None and status == SEARCHED:
-            status, reason = ABSTAINED, "symbolic distillation returned no scored candidate"
+        selected = distillation_objective.best if status == SEARCHED else None
+        if selected is None:
+            status, reason = ABSTAINED, reason or "symbolic distillation returned no scored support"
+            elapsed = time.perf_counter() - started
+            return ArmResult(
+                arm="dqc_symbolic_distill",
+                status=status,
+                reason=reason,
+                best=None,
+                evaluations=distillation_objective.evaluations,
+                budget=fit_budget,
+                seconds=elapsed,
+                detail={
+                    "proposer": "DQC function regression + Boolean-GP symbolic distillation",
+                    "dqc_fit": dict(model.fit_report),
+                    "symbolic_distillation": distillation_detail,
+                    "distillation_target": "DQC-predicted development derivative",
+                    "observed_data_refit": "not reached",
+                    "holdout_accessed": False,
+                    "objective_fits_accounted": int(distillation_objective.evaluations),
+                },
+            )
+
+        # Critical separation: the circuit only chooses a support. The final
+        # coefficient vector is estimated on the original observed derivative,
+        # not on the circuit's own fitted predictions.
+        observed_objective: SupportObjective = task.objective(budget=1)
+        observed_fit = observed_objective.evaluate(selected.support)
+        total_fits = distillation_objective.evaluations + observed_objective.evaluations
+        if total_fits > fit_budget:
+            raise AssertionError("DQC proposer exceeded its combined objective-fit budget")
+
         elapsed = time.perf_counter() - started
         return ArmResult(
             arm="dqc_symbolic_distill",
-            status=status,
-            reason=reason,
-            best=best,
-            evaluations=objective.evaluations,
+            status=SEARCHED,
+            reason="",
+            best=observed_fit,
+            evaluations=total_fits,
             budget=fit_budget,
             seconds=elapsed,
             detail={
-                "proposer": "DQC function regression + Boolean-GP symbolic distillation",
+                "proposer": "DQC function regression + Boolean-GP support distillation + observed-data refit",
                 "dqc_fit": dict(model.fit_report),
-                "symbolic_distillation": detail,
+                "symbolic_distillation": distillation_detail,
+                "distillation_target": "DQC-predicted development derivative",
+                "final_coefficient_target": "original observed development derivative",
+                "selected_support": [task.library.names[index] for index in selected.support],
+                "distillation_objective": float(selected.objective),
+                "observed_refit_objective": float(observed_fit.objective),
+                "distillation_fits": int(distillation_objective.evaluations),
+                "observed_data_refit_fits": int(observed_objective.evaluations),
+                "objective_fits_accounted": int(total_fits),
                 "holdout_accessed": False,
             },
         )

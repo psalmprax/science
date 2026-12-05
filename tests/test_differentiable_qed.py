@@ -75,3 +75,33 @@ def test_dqc_builds_hashable_canonical_vqc_circuit_ir():
     assert circuit.resources()["gates"]["ry"] == 6
     assert circuit.resources()["gates"]["cx"] == 2
     assert model.fit_report["execution"] == "StatevectorBackend over canonical VQC Circuit IR"
+
+
+def test_dqc_final_coefficients_are_refit_to_observed_development_derivatives(monkeypatch):
+    """The circuit suggests support; only observed derivatives determine coefficients."""
+    import apedp_mmlm.differentiable_qed as dqc_module
+
+    task = damped_oscillator_task(seed=29, budget=8)
+
+    def choose_known_support(objective, rng):
+        objective.evaluate(task.truth_support)
+        return {"method": "test_support_selector"}
+
+    monkeypatch.setattr(dqc_module, "boolean_gp", choose_known_support)
+    proposer = DifferentiableQuantumEquationProposer(
+        depth=1,
+        n_qubits=2,
+        fit_steps=2,
+        batch_size=24,
+    )
+    result = proposer.run_task(task, seed=13, budget=8)
+    assert result.status == "searched"
+    assert result.evaluations == 2
+    assert result.detail["distillation_fits"] == 1
+    assert result.detail["observed_data_refit_fits"] == 1
+    assert result.detail["final_coefficient_target"] == "original observed development derivative"
+
+    design = task.library.design_matrix(task.dev_states)
+    columns = task.library.select(design, result.best.support)
+    expected, *_ = np.linalg.lstsq(columns, task.dev_target, rcond=None)
+    np.testing.assert_allclose(result.best.coefficients, expected, rtol=1e-12, atol=1e-12)
