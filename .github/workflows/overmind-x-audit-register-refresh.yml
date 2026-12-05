@@ -1,0 +1,29 @@
+name: OVERMIND-X refresh generated module register
+
+on:
+  push:
+    branches: [overmind-x-discovery-experiment]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh-module-register:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Regenerate the module register from the current source tree
+        run: python scripts/audit_untested_modules.py --write
+      - name: Verify the generated register
+        run: python scripts/audit_untested_modules.py --check
+      - name: Retain the generated register for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-untested-modules-register
+          path: benchmarks/untested_modules_register.json
+          if-no-files-found: error
+          retention-days: 30
