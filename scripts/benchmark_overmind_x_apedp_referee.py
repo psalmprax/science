@@ -14,8 +14,8 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import sympy as sp
 from scipy.integrate import solve_ivp
+import sympy as sp
 
 from apedp_dyn.ode import route_in_force
 from apedp_dyn.ode.window_rows import WindowRows, window_rows
@@ -23,10 +23,11 @@ from apedp_dyn.proposers.portfolio import FixedFormulasProposer
 from scripts.benchmark_overmind_x_model_selection_v3 import (
     DEV_SEED,
     HELDOUT_SEED,
+    DT,
+    HELDOUT_SEED,
     SAMPLES,
     SYSTEMS,
     TRAIN_TRAJECTORIES,
-    DT,
     library,
     map_coefficients,
     refit_support,

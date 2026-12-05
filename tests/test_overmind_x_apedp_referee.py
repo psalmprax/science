@@ -10,10 +10,10 @@ from scripts.benchmark_overmind_x_apedp_referee import (
     forward_audit,
 )
 from scripts.benchmark_overmind_x_model_selection_v3 import (
-    SAMPLES,
     DT,
-    simulate,
+    SAMPLES,
     library,
+    simulate,
 )
 
 
