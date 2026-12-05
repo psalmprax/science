@@ -181,7 +181,7 @@ def evaluate_method(method: str, seed: int, n_systems: int,
         rhs_error = float(np.linalg.norm(held_design @ coefficients - exact_held_rates) /
                           max(np.linalg.norm(exact_held_rates), 1e-12))
         truth_coefficients, truth_names = system_coefficients(seed, system_id)
-        true_mapped = map_coefficients(truth_coefficients, truth_names, expanded_names)
+        true_mapped = map_coefficients(truth_coefficients.T, truth_names, expanded_names)
         coefficient_error = float(np.linalg.norm(mapped - true_mapped) /
                                   max(np.linalg.norm(true_mapped), 1e-12))
         selected = int(np.sum(support))
