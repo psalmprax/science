@@ -408,7 +408,7 @@ def _summary(rows: list[dict[str, Any]], arm: str) -> dict[str, Any]:
         "invalid": statuses["INVALID"],
         "abstentions": statuses["ABSTAIN"],
         "mean_objective_fits": (
-            float(np.mean([row["objective_fits"] for row in selected)) if selected else None
+            float(np.mean([row["objective_fits"] for row in selected])) if selected else None
         ),
         "mean_statevector_evaluations": float(np.mean(sv)) if sv else None,
         "mean_rff_feature_rows_evaluated": float(np.mean(rff_rows)) if rff_rows else None,
