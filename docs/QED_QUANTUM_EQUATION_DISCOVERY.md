@@ -309,3 +309,160 @@ larger than the budget, that no advantage is claimed, and that no proposer could
 reach the holdout — and that last one is structural, not asserted: an arm is
 handed a `SupportObjective` built from development rows only, and
 `tests/test_qed_recovery.py` pins that the object carries no holdout attribute.
+
+
+## 11. Differentiable-circuit proposer — experimental implementation
+
+The new module apedp_mmlm/differentiable_qed.py introduces a small data-reuploading
+differentiable quantum-circuit function model and a proposer that distils its
+fitted derivative function into the shared symbolic term library.
+
+The ansatz encodes standardized inputs through RY(2 z_i), uses trainable RY
+rotations and alternating nearest-neighbour CNOT layers, and reads expectation
+Z_0. Trainable-angle gradients use the two-evaluation parameter-shift identity.
+Input derivatives sum the parameter-shift contributions of each re-uploaded
+input rotation. The function is fitted on development observations; Boolean-GP
+support selection distils the fitted function. APEDP remains the independent
+authority for holdout forward validation and structural verdicts.
+
+Execution boundary: the current implementation emits the canonical VQC Circuit
+IR and executes it through APEDP's StatevectorBackend. This demonstrates exact
+circuit differentiation and a QMoD-style proposer interface; it does not execute
+on quantum hardware or demonstrate quantum advantage. The ansatz is capped at
+12 qubits in this dense simulator. Circuit hashes and resource summaries are
+retained in the model's fit report. The new unit tests verify parameter-shift
+input derivatives against an external central-difference check and a
+band-limited regression case. No multi-system discovery result is claimed
+until a separate frozen comparison has run.
+
+
+## 12. Proposal provenance and coefficient authority
+
+Both MMLM equation proposers preserve the distinction between search
+surrogates and the final candidate:
+
+- The differentiable-circuit proposer uses its learned function only to
+  propose a symbolic support. The final coefficients are refitted against the
+  original observed development derivative, and that refit consumes a reserved
+  objective evaluation from the same declared budget.
+- The sparse-HUBO/QAOA proposer records whether a candidate was proposed by the
+  surrogate argmin, the top HUBO energies, or a sampled QAOA bitstring. It
+  records overlaps between these sources, whether the winning support had an
+  exclusive QAOA source, and whether one-bit local refinement subsequently
+  changed the winner. The algorithm name alone is not evidence that QAOA
+  supplied the winning support.
+
+
+## 13. QED-002 multi-system result
+
+The first QED-002 run evaluates 18 synthetic systems across six equation
+families, with two search seeds and a 64-fit cap per proposer. The exhaustive
+development-only identifiability gate passed for all 18 systems. Its measured
+outcome is negative for the current MMLM sparse-HUBO/Koopman-QAOA configuration:
+10/36 primary VALID exact-support recoveries and 9/36 full five-check
+certificates, versus 25/36 and 20/36 respectively for random restart and
+Boolean GP. No MMLM-only successful system was observed. MMLM outperformed the
+older dense QAOA and RIME variants but did not match the leading classical
+search methods. The report and raw artifact are retained in
+docs/RESULT-QED-002-MMLM-MULTISYSTEM-001.md and the workflow artifact.
+
+The workflow failed after generating the record because of a stale console
+summary field name. The raw measurement is retained; the print-path defect is
+covered by a regression test in the corrected runner. This result is neither a
+quantum-hardware experiment nor a quantum-advantage claim.
+
+
+## 14. Trajectory-to-equation DQC proposer — experimental
+
+The trajectory proposer is a more direct QMoD-style route. It fits the state
+trajectory x(t; x0, v0) from multiple development initial conditions, computes
+v=dx/dt and a=d2x/dt2 using first- and second-order parameter-shift identities,
+and distils the acceleration relation in the predicted (x, v) state space.
+The final equation coefficients are refitted against the original measured
+development acceleration, using a reserved objective-fit budget. The holdout
+trajectory is never accessed by the proposer.
+
+The second derivative includes both same-gate second shifts and mixed
+parameter-shift terms between distinct data-reupload rotations. This matters:
+simply summing single-gate second differences would omit cross terms and yield
+an incorrect derivative for a re-uploading circuit.
+
+Execution remains through the canonical VQC Circuit IR and the exact classical
+StatevectorBackend. This is an experimental differentiable proposer, not a
+quantum-hardware or quantum-advantage result. The trajectory layout must be
+declared through trajectory_count and trajectory_length; it is not guessed
+from hidden target metadata.
+
+
+## 15. Standard APEDP proposer adapter
+
+DifferentiableQuantumCandidateProposer exposes the direct DQC support-distillation
+path through APEDP's regular CandidateProposal contract. It requires the caller
+to provide measured derivatives, refuses to silently substitute finite
+differences, returns a scored candidate with provenance/resource metadata, and
+does not make any acceptance decision. The standard APEDP referee remains
+independent and authoritative.
+
+
+## 16. ZX graph lowering integrity correction
+
+A source audit found that the previous ZXDiagram.to_circuit() discarded its
+graph and returned an optimized empty circuit. That was unsafe: it could turn
+a non-identity input into the identity without signalling data loss.
+
+The corrected implementation is intentionally conservative. from_circuit
+records the original source circuit, whether every operation is represented by
+the current graph projection, and a canonical snapshot of all nodes and
+undirected edges. to_circuit returns the optimized original source only when
+the graph remains structurally unchanged and every source operation is
+supported. It raises NotImplementedError for graph-created, modified, or
+incomplete projections. This is a safe source-preserving round-trip, not a
+general ZX graph-to-circuit extractor or a claim that arbitrary graph rewrites
+can yet be synthesized.
+
+
+## 17. Conditional-gate rewrite and circuit metadata correction
+
+The Clifford+T rewrite pass previously ignored classical gate conditions. It
+could therefore fuse or cancel two gates that execute under different
+measurement-bit predicates. Rewrites over overlapping quantum supports now
+require identical conditions; phase fusion carries the condition to the
+replacement gate. Disjoint-support gates remain freely reorderable.
+
+The optimizer now validates its input, validates the optimized output, refuses
+negative or non-integer iteration limits, and preserves circuit ancillas,
+metadata and schema version. Regression tests cover distinct conditions,
+same-condition fusion, metadata retention and validation.
+
+
+## 18. Trajectory-model data-consistency diagnostics
+
+The DQC trajectory proposer now reports development-only position, velocity
+and acceleration RMSE, together with scale-normalised versions. The support
+search still uses the circuit-derived acceleration, while the final equation
+coefficients are refitted to the original measured development acceleration.
+These diagnostics expose whether the trajectory model itself is accurate
+enough to act as a useful proposer; they are not acceptance thresholds and
+do not inspect the holdout trajectory.
+
+The ZX source projection also marks conditioned gates as unsupported because
+the graph representation does not yet encode classical control predicates.
+The source-preserving lowering path consequently refuses such inputs rather
+than claiming that their control structure was preserved.
+
+
+## 19. QED MMLM V2 — one-for-one support exchange
+
+QED-002 showed that the sparse-HUBO/Koopman-QAOA proposer often returned
+predictively accurate alternatives containing correlated feature substitutions
+(for example a nonlinear term standing in for a linear term). V1 only applied
+single-bit add/drop refinement. A replacement can require a two-bit transition:
+remove the alias and add the correct feature together, even though removing
+the alias alone temporarily worsens the objective.
+
+MMLMQEDProposerV2 is a separate configuration that reserves fit budget for the
+complete one-for-one replacement neighborhood of its best initial candidate.
+The V1 class remains unchanged by default. Every exchange candidate is scored
+by the same exact support objective, and the number of tested neighbors and
+selected-source provenance are recorded. V2 is unvalidated until a new
+multi-system protocol is frozen and run; no QED-002 result is attributed to it.

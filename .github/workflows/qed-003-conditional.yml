@@ -1,0 +1,43 @@
+name: QED-003 conditional-residual MMLM equation discovery
+
+on:
+  push:
+    branches: [overmind-x-discovery-experiment]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conditional-residual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install project runtime and test dependencies
+        run: python -m pip install -e . pytest
+      - name: Run focused QED V3 tests
+        run: |
+          python -m pytest \
+            tests/test_qed_003_conditional.py \
+            tests/test_qed_recovery.py \
+            tests/test_qed_recovery_record.py \
+            tests/test_apedp_mmlm_architecture.py \
+            -k "conditional_residual or mmlm_v3 or qed_recovery or budget or proposer"
+          python -m pytest tests/test_qed_003_conditional.py -q
+      - name: Run frozen QED-003 benchmark
+        run: |
+          python scripts/benchmark_qed_003_conditional.py \
+            --output out/qed_003_conditional_residual.json \
+            --systems-per-family 3 --seeds 313 919 --budget 64
+      - name: Retain raw QED-003 record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qed-003-conditional-residual
+          path: out/qed_003_conditional_residual.json
+          if-no-files-found: warn
+          retention-days: 90

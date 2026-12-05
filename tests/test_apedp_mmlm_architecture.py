@@ -541,6 +541,53 @@ def test_quantum_discovery_qed_sparse_hubo_and_koopman_qaoa_recovery():
         assert set(adj.support) == {"x", "v"}
 
 
+
+
+def test_qed_conditional_residual_screen_finds_cubic_term_masked_by_linear_terms():
+    from apedp_dyn.qed.objective import SupportObjective
+    from apedp_dyn.qed.library import oscillator_library
+    from apedp_mmlm.quantum_discovery import conditional_residual_candidates
+
+    rng = np.random.default_rng(20261205)
+    states = rng.normal(0.0, 1.0, size=(2400, 2))
+    x, v = states[:, 0], states[:, 1]
+    target = -1.2 * x - 0.15 * v - 0.09 * (x ** 3)
+    target += rng.normal(0.0, 0.002, size=target.shape)
+    library = oscillator_library()
+    support = tuple(sorted((library.index_of("x"), library.index_of("v"))))
+    objective = SupportObjective(
+        library,
+        library.design_matrix(states),
+        target,
+        penalty=0.0001,
+        budget=64,
+    )
+    incumbent = objective.evaluate(support)
+    before = objective.evaluations
+
+    candidates, detail = conditional_residual_candidates(objective, incumbent, limit=8)
+
+    assert objective.evaluations == before, "screening matrix work must not silently charge objective fits"
+    assert detail["objective_fit_calls"] == 0
+    assert detail["uses_development_rows_only"] is True
+    assert any("x^3" in [library.names[index] for index in candidate] for candidate in candidates)
+    top_names = [library.names[index] for index in candidates[0]]
+    assert "x^3" in top_names
+
+
+def test_qed_mmlm_v3_adds_conditional_screen_without_changing_v1_or_v2():
+    from apedp_mmlm.quantum_discovery import MMLMQEDProposer, MMLMQEDProposerV2, MMLMQEDProposerV3
+
+    assert MMLMQEDProposer().pair_exchange is False
+    assert MMLMQEDProposer().conditional_residual_screen is False
+    assert MMLMQEDProposerV2().pair_exchange is True
+    assert MMLMQEDProposerV2().conditional_residual_screen is False
+    proposer = MMLMQEDProposerV3()
+    assert proposer.pair_exchange is True
+    assert proposer.conditional_residual_screen is True
+    assert proposer.conditional_candidate_limit == 12
+
+
 def test_direction_1_zx_calculus_clifford_plus_t_synthesis_and_equivalence():
     """Verify Direction 1: ZX spider fusion, commutation, T-count minimization, and exact fidelity."""
     # Test 1: T - CX - T - CX - Tdg on control qubit -> T (T-count: 3 -> 1, 2Q gates: 2 -> 0)
@@ -586,10 +633,154 @@ def test_direction_1_zx_calculus_clifford_plus_t_synthesis_and_equivalence():
         fidelity = abs(np.vdot(sv1, sv2))
         assert np.isclose(fidelity, 1.0, atol=1e-7), f"Unitary fidelity mismatch: {fidelity}"
 
-    # Test 6: Verify ZXDiagram graph construction
+    # Test 6: Verify ZXDiagram source projection and safe round-trip lowering.
     diag = ZXDiagram.from_circuit(c1)
     assert len(diag.nodes) >= 5
     assert diag.num_qubits == 2
+    round_tripped = diag.to_circuit()
+    assert round_tripped.ops
+    assert round_tripped.sha256() == optimize_clifford_plus_t_zx(c1).sha256()
+
+    # The returned circuit must be semantically equivalent on superposition input.
+    h_prep = (Gate("h", (0,)), Gate("h", (1,)))
+    original_state = sim.run(
+        Circuit(h_prep + c1.ops, 2), shots=1, keep_states=True
+    ).final_states[0]
+    round_trip_state = sim.run(
+        Circuit(h_prep + round_tripped.ops, 2), shots=1, keep_states=True
+    ).final_states[0]
+    assert np.isclose(abs(np.vdot(original_state, round_trip_state)), 1.0, atol=1e-7)
+
+
+def test_zx_graph_lowering_refuses_unprovenanced_or_modified_graphs():
+    """Graph edits cannot be silently discarded by a fake identity circuit."""
+    with pytest.raises(NotImplementedError, match="graph-created"):
+        ZXDiagram(2).to_circuit()
+
+    source = Circuit((Gate("h", (0,)), Gate("t", (0,))), 1)
+    graph = ZXDiagram.from_circuit(source)
+    graph.add_spider("Z", phase_eighths=1, qubit=0)
+    with pytest.raises(NotImplementedError, match="modified ZX graphs"):
+        graph.to_circuit()
+
+
+def test_zx_graph_lowering_refuses_unsupported_source_operations():
+    """Operations omitted from the ZX projection must make reverse conversion refuse."""
+    source = Circuit((Gate("ry", (0,), (0.25,)),), 1)
+    graph = ZXDiagram.from_circuit(source)
+    with pytest.raises(NotImplementedError, match="not represented"):
+        graph.to_circuit()
+
+
+    from apedp_dyn.vqc.circuit import Measure
+
+    conditional_source = Circuit(
+        (Measure(1, 0), Gate("t", (0,), condition=((0, True),))),
+        num_qubits=2,
+        num_bits=1,
+    )
+    conditional_graph = ZXDiagram.from_circuit(conditional_source)
+    with pytest.raises(NotImplementedError, match="not represented"):
+        conditional_graph.to_circuit()
+
+
+
+def test_zx_rewrite_does_not_cancel_gates_with_different_classical_conditions():
+    """Two X gates controlled by different measured bits are not an inverse pair."""
+    from apedp_dyn.vqc.circuit import Measure
+
+    source = Circuit(
+        (
+            Measure(1, 0),
+            Measure(1, 1),
+            Gate("x", (0,), condition=((0, True),)),
+            Gate("x", (0,), condition=((1, True),)),
+        ),
+        num_qubits=2,
+        num_bits=2,
+    )
+    optimized = optimize_clifford_plus_t_zx(source)
+    conditional_x = [op for op in optimized.ops if isinstance(op, Gate) and op.name == "x"]
+    assert len(conditional_x) == 2
+    assert conditional_x[0].condition == ((0, True),)
+    assert conditional_x[1].condition == ((1, True),)
+
+
+def test_zx_phase_fusion_preserves_identical_classical_condition():
+    from apedp_dyn.vqc.circuit import Measure
+
+    source = Circuit(
+        (
+            Measure(1, 0),
+            Gate("t", (0,), condition=((0, True),)),
+            Gate("tdg", (0,), condition=((0, True),)),
+        ),
+        num_qubits=2,
+        num_bits=1,
+        ancillas=(1,),
+        metadata={"provenance": "conditional-phase-test"},
+    )
+    optimized = optimize_clifford_plus_t_zx(source)
+    assert optimized.ops == (Measure(1, 0),)
+    assert optimized.ancillas == source.ancillas
+    assert dict(optimized.metadata) == dict(source.metadata)
+    assert optimized.schema_version == source.schema_version
+
+
+def test_zx_commuting_rewrite_preserves_circuit_metadata_and_ancillas():
+    source = Circuit(
+        (Gate("t", (0,)), Gate("cx", (0, 1)), Gate("t", (0,)), Gate("cx", (0, 1))),
+        num_qubits=3,
+        ancillas=(2,),
+        metadata={"task": "rewrite-provenance"},
+    )
+    optimized = optimize_clifford_plus_t_zx(source)
+    assert optimized.ancillas == source.ancillas
+    assert dict(optimized.metadata) == dict(source.metadata)
+    assert optimized.schema_version == source.schema_version
+    assert optimized.validate() is None
+
+
+def test_zx_optimizer_refuses_invalid_iteration_parameters():
+    source = Circuit((Gate("h", (0,)), Gate("h", (0,))), 1)
+    with pytest.raises(ValueError, match="max_iterations"):
+        optimize_clifford_plus_t_zx(source, max_iterations=-1)
+    with pytest.raises(ValueError, match="max_iterations"):
+        optimize_clifford_plus_t_zx(source, max_iterations=True)
+
+
+def test_clifford_t_rewrite_matches_exact_unitaries_on_seeded_random_circuits():
+    """Random small unitary circuits exercise rewrite ordering beyond hand-picked examples."""
+    from apedp_dyn.vqc.equivalence import unitary
+
+    rng = np.random.default_rng(20261205)
+    one_qubit = ("h", "x", "z", "t", "tdg", "s", "sdg")
+    two_qubit = ("cx", "cz", "swap")
+
+    for num_qubits in (2, 3):
+        for _case in range(12):
+            operations = []
+            for _step in range(18):
+                if rng.random() < 0.28:
+                    name = two_qubit[int(rng.integers(len(two_qubit)))]
+                    targets = tuple(
+                        int(x)
+                        for x in rng.choice(num_qubits, size=2, replace=False)
+                    )
+                else:
+                    name = one_qubit[int(rng.integers(len(one_qubit)))]
+                    targets = (int(rng.integers(num_qubits)),)
+                operations.append(Gate(name, targets))
+            source = Circuit(tuple(operations), num_qubits)
+            optimized = optimize_clifford_plus_t_zx(source)
+            source_unitary = unitary(source)
+            optimized_unitary = unitary(optimized)
+            assert np.allclose(
+                source_unitary,
+                optimized_unitary,
+                atol=1e-8,
+                rtol=1e-8,
+            ), f"rewrite changed unitary for {num_qubits}q case {_case}"
 
 
 def test_direction_2_dmrg_two_site_sweep_and_entanglement_entropy():
@@ -649,3 +840,84 @@ def test_direction_4_bpe_mmlm_tokenizer_subwords_and_byte_fallback():
     # Decoding reconstructs characters
     decoded = bpe.decode(exotic_enc)
     assert decoded == exotic_text
+
+
+def test_one_for_one_exchange_escapes_a_single_bit_local_minimum():
+    """Replacing a correlated feature can improve while deleting it alone cannot."""
+    from apedp_dyn.qed.library import TermLibrary
+    from apedp_dyn.qed.objective import SupportObjective
+    from apedp_mmlm.quantum_discovery import one_for_one_exchange_refinement
+
+    rng = np.random.default_rng(991)
+    x = rng.normal(size=300)
+    v = rng.normal(size=300)
+    wrong = v + 0.2 * rng.normal(size=300)
+    library = TermLibrary.from_specs(
+        (
+            ("x", lambda states: states[:, 0]),
+            ("v", lambda states: states[:, 1]),
+            ("wrong", lambda states: states[:, 2]),
+        )
+    )
+    states = np.column_stack((x, v, wrong))
+    target = x + v
+    objective = SupportObjective(
+        library,
+        library.design_matrix(states),
+        target,
+        penalty=0.01,
+        budget=8,
+    )
+    incumbent = objective.evaluate((0, 2))
+    deleted_only = objective.evaluate((0,))
+    assert deleted_only.objective > incumbent.objective
+    refined, evaluated, neighborhood = one_for_one_exchange_refinement(objective, incumbent)
+
+    assert refined.support == (0, 1)
+    assert refined.objective < incumbent.objective
+    assert evaluated == neighborhood == 2
+
+
+def test_qed_mmlm_v2_enables_exchange_without_changing_v1_default():
+    from apedp_mmlm.quantum_discovery import MMLMQEDProposer, MMLMQEDProposerV2
+
+    assert MMLMQEDProposer().pair_exchange is False
+    assert MMLMQEDProposerV2().pair_exchange is True
+
+
+@pytest.mark.parametrize("state_dim", [True, 0, -1, 2.5])
+def test_koopman_engine_rejects_invalid_state_dimensions(state_dim):
+    with pytest.raises(ValueError, match="state_dim"):
+        KoopmanOperatorEngine(state_dim=state_dim)
+
+
+def test_koopman_engine_requires_finite_fixed_width_trajectory_data():
+    engine = KoopmanOperatorEngine(state_dim=4)
+    with pytest.raises(ValueError, match="shape"):
+        engine.fit_trajectories([np.ones((8, 3))])
+    bad = np.ones((8, 4))
+    bad[3, 1] = np.nan
+    with pytest.raises(ValueError, match="non-finite"):
+        engine.fit_trajectories([bad])
+    with pytest.raises(ValueError, match="two or more observations"):
+        engine.fit_trajectories([np.ones((1, 4))])
+
+
+def test_koopman_engine_refuses_prediction_before_fit_and_reports_fit_receipt():
+    engine = KoopmanOperatorEngine(state_dim=4)
+    with pytest.raises(RuntimeError, match="before prediction"):
+        engine.predict_next_state(np.zeros(4))
+    with pytest.raises(RuntimeError, match="before requesting its spectrum"):
+        engine.spectral_radius()
+
+    trajectory = np.asarray(
+        [[t, t * 0.5, np.sin(t), np.cos(t)] for t in np.linspace(0.0, 1.0, 20)],
+        dtype=float,
+    )
+    matrix = engine.fit_trajectories([trajectory])
+    prediction = engine.predict_next_state(trajectory[-1])
+    assert matrix.shape == (8, 8)
+    assert prediction.shape == (4,)
+    assert np.all(np.isfinite(prediction))
+    assert engine.fit_report["transitions"] == 19
+    assert engine.spectral_radius() >= 0.0

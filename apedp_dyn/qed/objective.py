@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from numbers import Integral
 from typing import Any
 
 import numpy as np
@@ -67,22 +68,28 @@ class SupportObjective:
         penalty: float,
         budget: int,
     ) -> None:
-        design = np.asarray(design, dtype=float)
-        target = np.asarray(target, dtype=float).ravel()
+        design = np.array(design, dtype=float, copy=True)
+        target = np.array(target, dtype=float, copy=True).ravel()
         if design.ndim != 2 or design.shape[1] != len(library):
             raise LibraryRefusal(
                 f"design matrix {design.shape} does not match a {len(library)}-term library"
             )
+        if design.shape[0] < 1:
+            raise LibraryRefusal("at least one observation is required")
         if target.shape != (design.shape[0],):
             raise LibraryRefusal(
                 f"target has {target.size} rows but the design has {design.shape[0]}"
             )
         if not np.all(np.isfinite(design)) or not np.all(np.isfinite(target)):
             raise LibraryRefusal("design matrix and target must be finite")
-        if not np.isfinite(penalty) or penalty < 0:
+        if isinstance(penalty, (bool, np.bool_)) or not np.isfinite(penalty) or penalty < 0:
             raise LibraryRefusal(f"penalty must be finite and non-negative, got {penalty}")
-        if budget < 1:
+        if isinstance(budget, (bool, np.bool_)) or not isinstance(budget, (Integral, np.integer)):
+            raise LibraryRefusal(f"budget must be a positive integer, got {budget!r}")
+        if int(budget) < 1:
             raise LibraryRefusal(f"budget must be at least one fit, got {budget}")
+        design.setflags(write=False)
+        target.setflags(write=False)
 
         self.library = library
         self.design = design
@@ -110,11 +117,14 @@ class SupportObjective:
         _out: int = 2 ** len(self.library)
         return _out
 
+    def _normalise_support(self, support: Sequence[int]) -> tuple[int, ...]:
+        return self.library._normalise_support(support, size=self.m)
+
     def cached(self, support: Sequence[int]) -> Fit | None:
-        return self._cache.get(tuple(sorted(int(index) for index in support)))
+        return self._cache.get(self._normalise_support(support))
 
     def evaluate(self, support: Sequence[int]) -> Fit:
-        key = tuple(sorted(int(index) for index in support))
+        key = self._normalise_support(support)
         known = self._cache.get(key)
         if known is not None:
             return known

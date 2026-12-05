@@ -23,8 +23,9 @@ and the Quantum-Reach MMLM Circuit Discovery subsystem:
   - Quantum Discovery (`apedp_mmlm.quantum_discovery`): Local Complementation +
     symplectic CX graph-state synthesis, general stabilizer tableau synthesis,
     commutation-aware Clifford rewriting, DAG front-layer lookahead routing,
-    fault-tolerant `invsqrt` / `dqi` / `dfthcsos` proposers, and sparse cubic HUBO
-    + Koopman QAOA equation discovery.
+    fault-tolerant `invsqrt` / `dqi` / `dfthcsos` proposers, sparse cubic HUBO
+    + Koopman QAOA equation discovery, and differentiable-circuit trajectory
+    equation discovery with parameter-shift derivatives.
 """
 from apedp_mmlm.engines import (
     BayesianLanguageEngine,
@@ -71,6 +72,8 @@ from apedp_mmlm.quantum_discovery import (
     MMLMDQIScheduleOptimizer,
     MMLMInvSqrtProposer,
     MMLMQEDProposer,
+    MMLMQEDProposerV2,
+    MMLMQEDProposerV3,
     ZXDiagram,
     build_sparse_hubo_surrogate,
     mmlm_clifford_search,
@@ -84,6 +87,15 @@ from apedp_mmlm.quantum_discovery import (
     synthesize_stabilizer_target_mmlm,
 )
 
+from apedp_mmlm.differentiable_qed import (
+    DifferentiableQuantumCandidateProposer,
+    DifferentiableQuantumEquationProposer,
+    DifferentiableQuantumFunction,
+    DifferentiableQuantumPhysicsInformedTrajectoryEquationProposer,
+    DifferentiableQuantumTrajectoryCandidateProposer,
+    DifferentiableQuantumTrajectoryEquationProposer,
+)
+
 __all__ = [
     "AblationComparisonReport",
     "AttentionFreeMMLM_C0",
@@ -91,6 +103,12 @@ __all__ = [
     "BayesianLanguageEngine",
     "BenchmarkMetrics",
     "DQIScheduleProposal",
+    "DifferentiableQuantumCandidateProposer",
+    "DifferentiableQuantumEquationProposer",
+    "DifferentiableQuantumFunction",
+    "DifferentiableQuantumPhysicsInformedTrajectoryEquationProposer",
+    "DifferentiableQuantumTrajectoryCandidateProposer",
+    "DifferentiableQuantumTrajectoryEquationProposer",
     "DfthcsosBankingProposal",
     "DynamicalContextEngine",
     "EnergyBreakdown",
@@ -109,6 +127,8 @@ __all__ = [
     "MMLMEpistemicAdjudicator",
     "MMLMInvSqrtProposer",
     "MMLMQEDProposer",
+    "MMLMQEDProposerV2",
+    "MMLMQEDProposerV3",
     "MMLMResearchSpecification",
     "MMLMTokenizer",
     "Milestone1BenchmarkSuite",

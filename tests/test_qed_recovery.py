@@ -478,3 +478,43 @@ def test_no_arm_object_or_signature_can_reach_the_holdout():
 
 def test_an_arm_that_cannot_run_raises_its_own_refusal_type():
     assert issubclass(ArmAbstained, RuntimeError)
+
+
+@pytest.mark.parametrize("budget", [True, 1.5, 0, -1])
+def test_objective_rejects_non_integer_or_non_positive_budgets(budget):
+    with pytest.raises(LibraryRefusal, match="budget"):
+        _objective(budget=budget)
+
+
+def test_objective_owns_immutable_copies_of_its_training_arrays():
+    states = np.linspace(0.2, 2.0, 50).reshape(-1, 1)
+    design = SMALL.design_matrix(states)
+    target = 3.0 * states[:, 0] - 4.0
+    objective = SupportObjective(SMALL, design, target, penalty=0.002, budget=8)
+    original_fit = objective.evaluate((1,))
+
+    design[:] = 0.0
+    target[:] = 100.0
+
+    repeated_fit = objective.evaluate((1,))
+    assert repeated_fit == original_fit
+    with pytest.raises(ValueError):
+        objective.design[0, 0] = 123.0
+    with pytest.raises(ValueError):
+        objective.target[0] = 123.0
+
+
+def test_term_selection_and_rendering_reject_coerced_or_invalid_indices():
+    design = SMALL.design_matrix(np.array([[1.0], [2.0]]))
+    for support in ((1.5,), (True,), (-1,), (2,), (1, 1)):
+        with pytest.raises(LibraryRefusal):
+            SMALL.select(design, support)
+    with pytest.raises(LibraryRefusal):
+        SMALL.render((-1,), (1.0,))
+    with pytest.raises(LibraryRefusal):
+        SMALL.render((1.5,), (1.0,))
+
+
+def test_rendering_preserves_the_coefficient_to_support_order():
+    rendered = SMALL.render((1, 0), (2.0, 3.0), lhs="dy/dt")
+    assert rendered == "dy/dt = +2*x +3"

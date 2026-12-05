@@ -1,0 +1,64 @@
+name: QED-002 MMLM multisystem equation discovery
+
+on:
+  push:
+    branches: [overmind-x-discovery-experiment]
+  pull_request:
+    branches: [stage]
+  workflow_dispatch:
+
+# The PR and branch-push events share the head branch name. Only the newest
+# queued/running revision is evaluated; completed artifacts remain retained.
+concurrency:
+  group: qed-002-mmlm-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  multisystem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install focused benchmark dependencies
+        run: python -m pip install numpy scipy pandas sympy pint networkx pytest
+      - name: Run QED-002 and differentiable-circuit tests
+        run: python -m pytest tests/test_qed_002_mmlm.py tests/test_differentiable_qed.py tests/test_qed_recovery.py tests/test_qed_recovery_record.py -q
+      - name: Run ZX graph, rewrite and exact-unitary regressions
+        run: |
+          python -m pytest tests/test_apedp_mmlm_architecture.py -q -k \
+            "direction_1_zx or zx_graph_lowering or zx_rewrite or zx_phase or zx_commuting or zx_optimizer or clifford_t_rewrite_matches_exact_unitaries"
+      - name: Run preregistered multisystem benchmark
+        run: |
+          python scripts/benchmark_qed_002_mmlm.py \
+            --output out/qed_002_mmlm_multisystem.json \
+            --systems-per-family 3 \
+            --seeds 101 202 \
+            --budget 64 \
+            --bootstrap-samples 200
+      - name: Run post-hoc V2 diagnostic on the QED-002 system family
+        run: |
+          python scripts/diagnose_qed_002_mmlm_v2.py \
+            --output out/qed_002_mmlm_v2_diagnostic.json \
+            --seeds 101 202 --budget 64
+      - name: Retain post-hoc V2 diagnostic
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qed-002-mmlm-v2-posthoc-diagnostic
+          path: out/qed_002_mmlm_v2_diagnostic.json
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Retain raw benchmark record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qed-002-mmlm-multisystem
+          path: out/qed_002_mmlm_multisystem.json
+          if-no-files-found: warn
+          retention-days: 90

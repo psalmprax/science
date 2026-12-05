@@ -91,6 +91,10 @@ __all__ = [
     "MMLMDfthcsosOptimizer",
     "MMLMInvSqrtProposer",
     "MMLMQEDProposer",
+    "MMLMQEDProposerV2",
+    "MMLMQEDProposerV3",
+    "conditional_residual_candidates",
+    "one_for_one_exchange_refinement",
     "build_sparse_hubo_surrogate",
     "mmlm_clifford_search",
     "mmlm_resource_score",
@@ -1243,6 +1247,36 @@ class HigherOrderSurrogate:
     quadratic: tuple[tuple[int, int, float], ...]
     cubic: tuple[tuple[int, int, int, float], ...]
 
+    def __post_init__(self) -> None:
+        if not self.linear:
+            raise QuboRefusal("a HUBO surrogate needs at least one variable")
+        if not np.isfinite(self.offset):
+            raise QuboRefusal("HUBO offset must be finite")
+        if not np.all(np.isfinite(np.asarray(self.linear, dtype=float))):
+            raise QuboRefusal("HUBO linear coefficients must be finite")
+        n = len(self.linear)
+        seen_pairs: set[tuple[int, int]] = set()
+        for i, j, value in self.quadratic:
+            if (
+                isinstance(i, bool) or not isinstance(i, int)
+                or isinstance(j, bool) or not isinstance(j, int)
+                or not (0 <= i < j < n) or (i, j) in seen_pairs
+            ):
+                raise QuboRefusal(f"invalid or duplicate quadratic term {(i, j)}")
+            if not np.isfinite(value):
+                raise QuboRefusal("HUBO quadratic coefficients must be finite")
+            seen_pairs.add((i, j))
+        seen_triples: set[tuple[int, int, int]] = set()
+        for i, j, k, value in self.cubic:
+            if (
+                any(isinstance(v, bool) or not isinstance(v, int) for v in (i, j, k))
+                or not (0 <= i < j < k < n) or (i, j, k) in seen_triples
+            ):
+                raise QuboRefusal(f"invalid or duplicate cubic term {(i, j, k)}")
+            if not np.isfinite(value):
+                raise QuboRefusal("HUBO cubic coefficients must be finite")
+            seen_triples.add((i, j, k))
+
     @property
     def n(self) -> int:
         return len(self.linear)
@@ -1250,6 +1284,11 @@ class HigherOrderSurrogate:
     def energy(self, bits: Sequence[int]) -> float:
         if len(bits) != self.n:
             raise QuboRefusal(f"expected {self.n} bits, got {len(bits)}")
+        if any(
+            not isinstance(bit, (int, np.integer, bool, np.bool_)) or int(bit) not in (0, 1)
+            for bit in bits
+        ):
+            raise QuboRefusal("HUBO bit assignments must contain only 0 or 1")
         total = self.offset
         for idx, b in enumerate(bits):
             if b:
@@ -1294,8 +1333,16 @@ def build_sparse_hubo_surrogate(
     preserving budget for multi-step QAOA candidate evaluation and local refinement while capturing
     3-body colinearity interactions (such as `{x, v, x^3}`).
     """
-    if n < 1:
-        raise QuboRefusal("surrogate requires at least 1 bit")
+    if isinstance(n, bool) or not isinstance(n, int) or n < 1:
+        raise QuboRefusal("surrogate requires a positive integer number of bits")
+    if (
+        isinstance(screened_top_k, bool)
+        or not isinstance(screened_top_k, int)
+        or screened_top_k < 2
+    ):
+        raise QuboRefusal("screened_top_k must be an integer of at least 2")
+    if not isinstance(include_cubic, bool):
+        raise QuboRefusal("include_cubic must be boolean")
     empty_fit = evaluate(())
     empty = empty_fit.objective
     singles = [evaluate((i,)) for i in range(n)]
@@ -1304,8 +1351,14 @@ def build_sparse_hubo_surrogate(
 
     # Screen top-K terms with lowest singleton objective
     k = min(max(2, screened_top_k), n)
-    top_indices = sorted(range(n), key=lambda idx: singles[idx].objective)[:k]
-    top_indices.sort()
+    # Preserve singleton-quality rank for screening; sort only for canonical
+    # pair/triple enumeration, not for selecting the cubic subset.
+    ranked_indices = sorted(
+        range(n),
+        key=lambda idx: (singles[idx].objective, idx),
+    )
+    top_ranked = ranked_indices[:k]
+    top_indices = sorted(top_ranked)
 
     pair_objectives: dict[tuple[int, int], float] = {}
     quadratic: list[tuple[int, int, float]] = []
@@ -1318,7 +1371,7 @@ def build_sparse_hubo_surrogate(
 
     cubic: list[tuple[int, int, int, float]] = []
     if include_cubic and len(top_indices) >= 3:
-        cubic_top = top_indices[: min(4, len(top_indices))]
+        cubic_top = sorted(top_ranked[: min(4, len(top_ranked))])
         for i, j, m_idx in combinations(cubic_top, 3):
             t_fit = evaluate((i, j, m_idx))
             fits_used += 1
@@ -1345,6 +1398,178 @@ def build_sparse_hubo_surrogate(
     )
 
 
+def _pair_exchange_candidate_order(
+    surrogate_mask: int,
+    top_hubo_masks: Sequence[int],
+    qaoa_ordered_masks: Sequence[int],
+    candidate_sources: dict[int, set[str]],
+) -> list[int]:
+    """Prioritise a QAOA-only sample before the V2 four-candidate shortlist.
+
+    The V2 exchange arm spends only four objective fits on initial candidates.
+    Appending QAOA samples after the eight HUBO-ranked masks meant those samples
+    could never be scored. Keep the surrogate optimum first, reserve the second
+    slot for the highest-frequency QAOA-only sample when one exists, then fill
+    from the HUBO ranking and remaining measured outcomes. V1 retains its
+    historical ordering and is not changed by this helper.
+    """
+    ranked = [int(surrogate_mask)]
+    qaoa_only = [
+        int(mask)
+        for mask in qaoa_ordered_masks
+        if candidate_sources.get(int(mask), set()) == {"qaoa_measurement"}
+    ]
+    if qaoa_only:
+        ranked.append(qaoa_only[0])
+    ranked.extend(int(mask) for mask in top_hubo_masks)
+    ranked.extend(int(mask) for mask in qaoa_ordered_masks)
+    return list(dict.fromkeys(ranked))
+
+
+def one_for_one_exchange_refinement(
+    objective: SupportObjective,
+    incumbent: Fit,
+) -> tuple[Fit, int, int]:
+    """Search the complete one-term replacement neighborhood of one support.
+
+    This move can replace a redundant or aliased feature without passing through
+    the worse intermediate support produced by a single deletion. Every
+    candidate is evaluated by the same real objective and consumes its normal
+    fit budget. The neighborhood is fixed from the original incumbent.
+    """
+    base = tuple(sorted(incumbent.support))
+    base_set = set(base)
+    outsiders = [index for index in range(objective.m) if index not in base_set]
+    neighborhood_size = len(base) * len(outsiders)
+    best = incumbent
+    evaluated = 0
+    for removed in base:
+        for added in outsiders:
+            if objective.remaining <= 0:
+                return best, evaluated, neighborhood_size
+            support = tuple(sorted((base_set - {removed}) | {added}))
+            candidate = objective.evaluate(support)
+            evaluated += 1
+            if candidate.objective < best.objective - 1e-12:
+                best = candidate
+    return best, evaluated, neighborhood_size
+
+
+
+
+def conditional_residual_candidates(
+    objective: SupportObjective,
+    incumbent: Fit,
+    *,
+    limit: int = 12,
+) -> tuple[list[tuple[int, ...]], dict[str, Any]]:
+    """Rank add/swap supports by exact partial residual reduction.
+
+    For each incumbent term set (and each one-term deletion), residualise every
+    omitted feature against the remaining incumbent columns. The Frisch-Waugh-
+    Lovell identity gives the exact least-squares reduction from adding that
+    feature without fitting every expanded support. The final shortlisted
+    supports are still evaluated by the real objective before they can replace
+    the incumbent.
+
+    This screening is development-only: SupportObjective contains no holdout or
+    planted-truth fields. Its matrix work is measured separately from distinct
+    objective-fit calls, so it is not misrepresented as free compute.
+    """
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+        raise ValueError("limit must be a positive integer")
+    base_support = tuple(sorted(int(index) for index in incumbent.support))
+    if len(set(base_support)) != len(base_support):
+        raise ValueError("incumbent support contains duplicate indices")
+    if any(index < 0 or index >= objective.m for index in base_support):
+        raise ValueError("incumbent support contains an out-of-range term")
+
+    design = np.asarray(objective.design, dtype=float)
+    target = np.asarray(objective.target, dtype=float).reshape(-1)
+    n_rows = int(target.size)
+    ranked: dict[tuple[int, ...], tuple[float, dict[str, Any]]] = {}
+    residualisations = 0
+    candidate_probes = 0
+    degenerate_columns = 0
+
+    # None gives add-one moves; each integer gives a one-for-one replacement.
+    deletion_choices: tuple[int | None, ...] = (None, *base_support)
+    for removed in deletion_choices:
+        working = (
+            base_support
+            if removed is None
+            else tuple(index for index in base_support if index != removed)
+        )
+        if working:
+            base_matrix = objective.library.select(design, working)
+            base_coefficients, *_ = np.linalg.lstsq(base_matrix, target, rcond=None)
+            residual = target - base_matrix @ base_coefficients
+            base_sse = float(residual @ residual)
+        else:
+            base_matrix = np.empty((n_rows, 0), dtype=float)
+            residual = target.copy()
+            base_sse = float(residual @ residual)
+
+        omitted = [index for index in range(objective.m) if index not in working]
+        for feature_index in omitted:
+            candidate_probes += 1
+            feature = design[:, feature_index]
+            if working:
+                projection, *_ = np.linalg.lstsq(base_matrix, feature, rcond=None)
+                orthogonal_feature = feature - base_matrix @ projection
+                residualisations += 1
+            else:
+                orthogonal_feature = feature
+
+            denominator = float(orthogonal_feature @ orthogonal_feature)
+            scale = max(float(feature @ feature), 1.0)
+            if not np.isfinite(denominator) or denominator <= np.finfo(float).eps * scale:
+                degenerate_columns += 1
+                continue
+            covariance = float(orthogonal_feature @ residual)
+            reduction = covariance * covariance / denominator
+            candidate_sse = max(0.0, base_sse - reduction)
+            support = tuple(sorted((*working, feature_index)))
+            predicted_objective = (
+                candidate_sse / n_rows + objective.penalty * len(support)
+            )
+            improvement = float(incumbent.objective - predicted_objective)
+            if not np.isfinite(predicted_objective) or improvement <= 1e-12:
+                continue
+
+            detail = {
+                "support": list(support),
+                "added_term": objective.library.names[feature_index],
+                "removed_term": None if removed is None else objective.library.names[removed],
+                "predicted_objective": float(predicted_objective),
+                "predicted_improvement": improvement,
+                "partial_rss_reduction": float(reduction),
+                "conditional_column_norm_squared": denominator,
+            }
+            previous = ranked.get(support)
+            if previous is None or predicted_objective < previous[0]:
+                ranked[support] = (float(predicted_objective), detail)
+
+    ordered = sorted(
+        ranked.items(),
+        key=lambda item: (item[1][0], len(item[0]), item[0]),
+    )[:limit]
+    return (
+        [support for support, _value in ordered],
+        {
+            "base_support": [objective.library.names[index] for index in base_support],
+            "candidate_probes": int(candidate_probes),
+            "residualisation_solves": int(residualisations),
+            "degenerate_columns": int(degenerate_columns),
+            "candidate_supports_ranked": int(len(ranked)),
+            "objective_fit_calls": 0,
+            "shortlist": [value[1] for _support, value in ordered],
+            "method": "Frisch-Waugh-Lovell conditional partial residual screening",
+            "uses_development_rows_only": True,
+        },
+    )
+
+
 class MMLMQEDProposer:
     """Quantum-assisted equation discovery proposer using Sparse HUBO + Koopman QAOA + 1-bit refinement."""
 
@@ -1353,10 +1578,40 @@ class MMLMQEDProposer:
         screened_top_k: int = 5,
         depth: int = 2,
         shots: int = 512,
+        *,
+        pair_exchange: bool = False,
+        conditional_residual_screen: bool = False,
+        conditional_candidate_limit: int = 12,
     ) -> None:
+        for name, value in (
+            ("screened_top_k", screened_top_k),
+            ("depth", depth),
+            ("shots", shots),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ValueError(f"{name} must be an integer")
+        if screened_top_k < 2:
+            raise ValueError("screened_top_k must be at least 2")
+        if depth < 1:
+            raise ValueError("depth must be at least 1")
+        if shots < 1:
+            raise ValueError("shots must be at least 1")
         self.screened_top_k = screened_top_k
         self.depth = depth
+        if not isinstance(pair_exchange, bool):
+            raise ValueError("pair_exchange must be boolean")
+        if not isinstance(conditional_residual_screen, bool):
+            raise ValueError("conditional_residual_screen must be boolean")
+        if (
+            isinstance(conditional_candidate_limit, bool)
+            or not isinstance(conditional_candidate_limit, int)
+            or conditional_candidate_limit < 1
+        ):
+            raise ValueError("conditional_candidate_limit must be a positive integer")
         self.shots = shots
+        self.pair_exchange = pair_exchange
+        self.conditional_residual_screen = conditional_residual_screen
+        self.conditional_candidate_limit = conditional_candidate_limit
         self.koopman = KoopmanOperatorEngine(state_dim=max(4, 2 * depth))
 
     def run_on_objective(
@@ -1365,7 +1620,7 @@ class MMLMQEDProposer:
         rng: np.random.Generator,
     ) -> dict:
         m = objective.m
-        k = min(self.screened_top_k, m)
+        k = min(max(2, self.screened_top_k), m)
         c_k = min(4, k)
         needed = 1 + m + (k * (k - 1) // 2) + (c_k * (c_k - 1) * (c_k - 2) // 6)
         if objective.remaining < needed:
@@ -1416,6 +1671,7 @@ class MMLMQEDProposer:
             if not improved:
                 step *= 0.5
 
+        koopman_warm_start_accepted = False
         if len(traj) >= 3:
             self.koopman.fit_trajectories([np.stack(traj, axis=0)])
             pred_pad = self.koopman.predict_next_state(traj[-1])
@@ -1423,6 +1679,7 @@ class MMLMQEDProposer:
             k_val, k_probs = _qaoa_exp(koop_angles)
             if k_val < best_val:
                 best_angles, best_val, best_probs = koop_angles, k_val, k_probs
+                koopman_warm_start_accepted = True
 
         best_probs = best_probs / float(np.sum(best_probs))
         draws = rng.choice(raw_energies.size, size=self.shots, p=best_probs)
@@ -1432,25 +1689,103 @@ class MMLMQEDProposer:
         ordered = sorted(counts, key=lambda mask: (-counts[mask], -best_probs[mask], mask))
         surrogate_mask, surrogate_min = hubo.argmin()
 
-        # Rank HUBO low-energy states + QAOA sampled candidates
+        # Preserve source attribution for each candidate. The selected equation
+        # is a hybrid-search result unless the source audit proves it came from
+        # a particular QAOA sample; never infer QAOA contribution from the arm name.
         top_hubo_masks = [int(x) for x in np.argsort(raw_energies)[:8]]
-        candidate_masks: list[int] = []
-        for mask in [surrogate_mask, *top_hubo_masks, *ordered]:
-            if mask not in candidate_masks:
-                candidate_masks.append(mask)
+        candidate_sources: dict[int, set[str]] = {}
+
+        def add_candidates(source: str, masks: Sequence[int]) -> None:
+            for candidate_mask in masks:
+                candidate_sources.setdefault(int(candidate_mask), set()).add(source)
+
+        add_candidates("hubo_surrogate_argmin", [surrogate_mask])
+        add_candidates("top_hubo_energy", top_hubo_masks)
+        add_candidates("qaoa_measurement", ordered)
+        if self.pair_exchange:
+            candidate_masks = _pair_exchange_candidate_order(
+                surrogate_mask,
+                top_hubo_masks,
+                ordered,
+                candidate_sources,
+            )
+        else:
+            # Preserve the frozen V1 candidate order for QED-002 reproducibility.
+            candidate_masks = list(candidate_sources)
 
         answer: Fit | None = None
+        answer_mask: int | None = None
+        answer_candidate_sources: list[str] = []
+        answer_parent_sources: list[str] = []
+        local_refinement_steps = 0
         offered = 0
-        for mask in candidate_masks[:12]:
+        scored_masks: list[int] = []
+        candidate_limit = 4 if self.pair_exchange else 12
+        for mask in candidate_masks[:candidate_limit]:
             if objective.remaining <= 0:
                 break
             sup = mask_to_support(mask, m)
             fit = objective.evaluate(sup)
             offered += 1
+            scored_masks.append(mask)
             if answer is None or fit.objective < answer.objective:
                 answer = fit
+                answer_mask = mask
+                answer_candidate_sources = sorted(candidate_sources[mask])
 
-        # Single-bit local refinement around the best QAOA/HUBO candidate within remaining budget
+        exchange_neighbors_evaluated = 0
+        exchange_neighborhood_size = 0
+        if self.pair_exchange and answer is not None and objective.remaining > 0:
+            previous_answer = answer
+            answer, exchange_neighbors_evaluated, exchange_neighborhood_size = (
+                one_for_one_exchange_refinement(objective, answer)
+            )
+            if answer.support != previous_answer.support:
+                answer_parent_sources = list(answer_candidate_sources)
+                answer_candidate_sources = ["one_for_one_exchange_refinement"]
+                answer_mask = sum(1 << int(index) for index in answer.support)
+
+        conditional_screen_detail: dict[str, Any] = {
+            "enabled": self.conditional_residual_screen,
+            "objective_fit_calls": 0,
+            "objective_fits_scored": 0,
+        }
+        conditional_screen_candidates_scored = 0
+        if (
+            self.conditional_residual_screen
+            and answer is not None
+            and objective.remaining > 8
+        ):
+            # Reserve at least eight real-objective fits for the existing
+            # one-bit neighbourhood search. Conditional matrix work is accounted
+            # separately and every candidate still pays an objective fit.
+            screen_limit = min(
+                self.conditional_candidate_limit,
+                max(0, objective.remaining - 8),
+            )
+            candidate_supports, conditional_screen_detail = conditional_residual_candidates(
+                objective,
+                answer,
+                limit=screen_limit,
+            )
+            conditional_screen_detail["enabled"] = True
+            conditional_screen_detail["objective_fit_calls"] = 0
+            conditional_screen_detail["objective_fits_scored"] = 0
+            conditional_screen_detail["candidate_objective_fit_limit"] = int(screen_limit)
+            for support in candidate_supports:
+                if objective.remaining <= 8:
+                    break
+                candidate = objective.evaluate(support)
+                conditional_screen_candidates_scored += 1
+                offered += 1
+                conditional_screen_detail["objective_fits_scored"] += 1
+                if candidate.objective < answer.objective - 1e-12:
+                    answer_parent_sources = list(answer_candidate_sources)
+                    answer_candidate_sources = ["conditional_residual_screen"]
+                    answer = candidate
+                    answer_mask = sum(1 << int(index) for index in candidate.support)
+
+        # Single-bit local refinement runs after V2 exchange and V3 conditional screening.
         if answer is not None and objective.remaining > 0:
             improved_local = True
             while improved_local and objective.remaining > 0:
@@ -1464,11 +1799,30 @@ class MMLMQEDProposer:
                     offered += 1
                     if fit.objective < answer.objective - 1e-12:
                         answer = fit
+                        answer_parent_sources = (
+                            answer_candidate_sources
+                            if not answer_parent_sources
+                            else answer_parent_sources
+                        )
+                        answer_candidate_sources = ["one_bit_local_refinement"]
+                        answer_mask = sum(1 << int(index) for index in fit.support)
+                        local_refinement_steps += 1
                         improved_local = True
                         break
 
         if answer is None:
             raise ArmAbstained("budget exhausted before any HUBO-QAOA candidate could be scored")
+
+        qaoa_scored = [
+            mask for mask in scored_masks if "qaoa_measurement" in candidate_sources[mask]
+        ]
+        qaoa_only_scored = [
+            mask for mask in qaoa_scored if candidate_sources[mask] == {"qaoa_measurement"}
+        ]
+        source_counts = {
+            source: sum(source in sources for sources in candidate_sources.values())
+            for source in ("hubo_surrogate_argmin", "top_hubo_energy", "qaoa_measurement")
+        }
 
         return {
             "answer": answer,
@@ -1482,6 +1836,29 @@ class MMLMQEDProposer:
             "shots": self.shots,
             "angles": [float(a) for a in best_angles],
             "candidates_offered": offered,
+            "candidate_source_counts": source_counts,
+            "candidate_shortlist_sources": [
+                {"mask": int(mask), "sources": sorted(candidate_sources[mask])}
+                for mask in candidate_masks[:candidate_limit]
+            ],
+            "qaoa_exclusive_candidates_available": sum(
+                1
+                for mask in ordered
+                if candidate_sources.get(int(mask), set()) == {"qaoa_measurement"}
+            ),
+            "qaoa_unique_candidates_scored": len(qaoa_scored),
+            "qaoa_exclusive_candidates_scored": len(qaoa_only_scored),
+            "qaoa_candidates_sampled": len(ordered),
+            "selected_candidate_mask": answer_mask,
+            "selected_candidate_sources": answer_candidate_sources,
+            "selected_candidate_parent_sources": answer_parent_sources,
+            "local_refinement_steps": local_refinement_steps,
+            "conditional_residual_screen": conditional_screen_detail,
+            "conditional_screen_candidates_scored": conditional_screen_candidates_scored,
+            "pair_exchange_enabled": self.pair_exchange,
+            "exchange_neighbors_evaluated": exchange_neighbors_evaluated,
+            "exchange_neighborhood_size": exchange_neighborhood_size,
+            "koopman_angle_warm_start_accepted": koopman_warm_start_accepted,
         }
 
     def run_task(self, task: object, *, seed: int = 0) -> ArmResult:
@@ -1498,12 +1875,13 @@ class MMLMQEDProposer:
             declared = detail.pop("answer", None)
         except ArmAbstained as exc:
             status, reason = ABSTAINED, str(exc)
-        except BudgetExhausted as exc:
-            reason = f"stopped when budget ran out: {exc}"
+        except (BudgetExhausted, QuboRefusal) as exc:
+            # Partial surrogate fits are not themselves a declared proposal.
+            # Returning objective.best here would credit a candidate the search
+            # never selected, recreating the QED-001 false-positive defect.
+            status, reason = ABSTAINED, f"search could not complete: {exc}"
         elapsed = time.perf_counter() - t0
-        best = declared if (status == SEARCHED and declared is not None) else (
-            objective.best if status == SEARCHED else None
-        )
+        best = declared if (status == SEARCHED and declared is not None) else None
         return ArmResult(
             arm="mmlm_hubo_qaoa",
             status=status,
@@ -1513,6 +1891,56 @@ class MMLMQEDProposer:
             budget=objective.budget,
             seconds=elapsed,
             detail=detail,
+        )
+
+
+
+
+class MMLMQEDProposerV2(MMLMQEDProposer):
+    """QED proposer V2: sparse HUBO/QAOA plus bounded one-for-one exchanges.
+
+    V1 is preserved with pair_exchange=False. V2 shortens the initial candidate
+    shortlist to reserve objective-fit budget for support replacement moves.
+    It is a new experimental configuration and requires its own frozen
+    multi-system evaluation.
+    """
+
+    def __init__(
+        self,
+        screened_top_k: int = 5,
+        depth: int = 2,
+        shots: int = 512,
+    ) -> None:
+        super().__init__(
+            screened_top_k=screened_top_k,
+            depth=depth,
+            shots=shots,
+            pair_exchange=True,
+        )
+
+
+class MMLMQEDProposerV3(MMLMQEDProposer):
+    """QED proposer V3: QAOA/HUBO, exchange moves and conditional residual screening.
+
+    The new residual screen evaluates features conditional on the incumbent law,
+    so terms with weak singleton scores but strong partial residual contribution
+    can enter the shortlist. V1 and V2 retain their original configurations.
+    """
+
+    def __init__(
+        self,
+        screened_top_k: int = 5,
+        depth: int = 2,
+        shots: int = 512,
+        conditional_candidate_limit: int = 12,
+    ) -> None:
+        super().__init__(
+            screened_top_k=screened_top_k,
+            depth=depth,
+            shots=shots,
+            pair_exchange=True,
+            conditional_residual_screen=True,
+            conditional_candidate_limit=conditional_candidate_limit,
         )
 
 
@@ -1551,27 +1979,67 @@ class ZXSpider:
 
 
 class ZXDiagram:
-    """ZX-Calculus Graph & Phase Polynomial Representation of Clifford+T Circuits.
+    """A ZX-like graph projection of a source Clifford+T circuit.
 
-    Supports spider fusion, phase addition modulo 8, T-count minimization (T + T^dagger -> I,
-    T + T -> S, T^4 -> Z, T^8 -> I), and commuting Z-phases through CX controls and CZ gates.
+    This implementation is currently a source-preserving projection, not a
+    general ZX graph extractor. from_circuit stores the original circuit and a
+    structural graph snapshot. to_circuit only lowers that exact, unchanged
+    graph when every source operation is represented. Edited or incomplete
+    graphs fail closed instead of silently becoming an identity circuit.
     """
 
     def __init__(self, num_qubits: int) -> None:
+        if isinstance(num_qubits, bool) or not isinstance(num_qubits, int) or num_qubits < 1:
+            raise ValueError("num_qubits must be a positive integer")
         self.num_qubits = num_qubits
         self.nodes: dict[int, ZXSpider] = {}
         self.adj: dict[int, dict[int, str]] = defaultdict(dict)
         self._next_id = 0
+        self._source_circuit: Circuit | None = None
+        self._source_supported = False
+        self._source_snapshot: tuple[Any, ...] | None = None
+
+    def _snapshot(self) -> tuple[Any, ...]:
+        """Canonical immutable view of the graph; detects any graph mutation."""
+        nodes = tuple(
+            sorted(
+                (
+                    int(spider_id),
+                    spider.kind,
+                    int(spider.phase_eighths) % 8,
+                    int(spider.qubit),
+                )
+                for spider_id, spider in self.nodes.items()
+            )
+        )
+        edges = tuple(
+            sorted(
+                (int(u), int(v), str(edge_kind))
+                for u, neighbours in self.adj.items()
+                for v, edge_kind in neighbours.items()
+                if int(u) < int(v)
+            )
+        )
+        return (int(self.num_qubits), nodes, edges)
 
     def add_spider(self, kind: str, phase_eighths: int = 0, qubit: int = 0) -> int:
         sid = self._next_id
         self._next_id += 1
-        self.nodes[sid] = ZXSpider(spider_id=sid, kind=kind, phase_eighths=phase_eighths % 8, qubit=qubit)
+        self.nodes[sid] = ZXSpider(
+            spider_id=sid,
+            kind=kind,
+            phase_eighths=phase_eighths % 8,
+            qubit=qubit,
+        )
         if sid not in self.adj:
             self.adj[sid] = {}
         return sid
 
     def add_edge(self, u: int, v: int, edge_kind: str = "plain") -> None:
+        if u not in self.nodes or v not in self.nodes:
+            raise ValueError(f"edge endpoints must exist: {(u, v)}")
+        if u == v:
+            raise ValueError("self-edges are not supported by this graph representation")
         self.adj[u][v] = edge_kind
         self.adj[v][u] = edge_kind
 
@@ -1581,53 +2049,83 @@ class ZXDiagram:
 
     @classmethod
     def from_circuit(cls, circuit: Circuit) -> ZXDiagram:
-        """Construct a ZXDiagram from a Clifford+T VQC circuit."""
+        """Project supported source gates into the ZX-like graph."""
+        circuit.validate()
         diag = cls(circuit.num_qubits)
-        qubit_wires: list[int] = [diag.add_spider("boundary", 0, q) for q in range(circuit.num_qubits)]
+        diag._source_circuit = circuit
+        supported = True
+        qubit_wires: list[int] = [
+            diag.add_spider("boundary", 0, qubit)
+            for qubit in range(circuit.num_qubits)
+        ]
 
         for op in circuit.ops:
             if not isinstance(op, Gate):
+                supported = False
                 continue
+            if op.condition:
+                # The graph projection does not encode classical predicates.
+                supported = False
             name = op.name.lower()
             if name in _GATE_TO_PHASE_EIGHTHS:
-                q = op.targets[0]
-                sp = diag.add_spider("Z", _GATE_TO_PHASE_EIGHTHS[name], q)
-                diag.add_edge(qubit_wires[q], sp, "plain")
-                qubit_wires[q] = sp
+                qubit = op.targets[0]
+                spider = diag.add_spider("Z", _GATE_TO_PHASE_EIGHTHS[name], qubit)
+                diag.add_edge(qubit_wires[qubit], spider, "plain")
+                qubit_wires[qubit] = spider
             elif name == "x":
-                q = op.targets[0]
-                sp = diag.add_spider("X", 4, q)
-                diag.add_edge(qubit_wires[q], sp, "plain")
-                qubit_wires[q] = sp
+                qubit = op.targets[0]
+                spider = diag.add_spider("X", 4, qubit)
+                diag.add_edge(qubit_wires[qubit], spider, "plain")
+                qubit_wires[qubit] = spider
             elif name == "h":
-                q = op.targets[0]
-                sp = diag.add_spider("Z", 0, q)
-                diag.add_edge(qubit_wires[q], sp, "hadamard")
-                qubit_wires[q] = sp
+                qubit = op.targets[0]
+                spider = diag.add_spider("Z", 0, qubit)
+                diag.add_edge(qubit_wires[qubit], spider, "hadamard")
+                qubit_wires[qubit] = spider
             elif name == "cx":
-                c, t = op.targets[0], op.targets[1]
-                sp_c = diag.add_spider("Z", 0, c)
-                sp_t = diag.add_spider("X", 0, t)
-                diag.add_edge(qubit_wires[c], sp_c, "plain")
-                diag.add_edge(qubit_wires[t], sp_t, "plain")
-                diag.add_edge(sp_c, sp_t, "plain")
-                qubit_wires[c] = sp_c
-                qubit_wires[t] = sp_t
+                control, target = op.targets
+                control_spider = diag.add_spider("Z", 0, control)
+                target_spider = diag.add_spider("X", 0, target)
+                diag.add_edge(qubit_wires[control], control_spider, "plain")
+                diag.add_edge(qubit_wires[target], target_spider, "plain")
+                diag.add_edge(control_spider, target_spider, "plain")
+                qubit_wires[control] = control_spider
+                qubit_wires[target] = target_spider
             elif name == "cz":
-                u, v = op.targets[0], op.targets[1]
-                sp_u = diag.add_spider("Z", 0, u)
-                sp_v = diag.add_spider("Z", 0, v)
-                diag.add_edge(qubit_wires[u], sp_u, "plain")
-                diag.add_edge(qubit_wires[v], sp_v, "plain")
-                diag.add_edge(sp_u, sp_v, "hadamard")
-                qubit_wires[u] = sp_u
-                qubit_wires[v] = sp_v
+                first, second = op.targets
+                first_spider = diag.add_spider("Z", 0, first)
+                second_spider = diag.add_spider("Z", 0, second)
+                diag.add_edge(qubit_wires[first], first_spider, "plain")
+                diag.add_edge(qubit_wires[second], second_spider, "plain")
+                diag.add_edge(first_spider, second_spider, "hadamard")
+                qubit_wires[first] = first_spider
+                qubit_wires[second] = second_spider
+            else:
+                supported = False
 
+        diag._source_supported = supported
+        diag._source_snapshot = diag._snapshot()
         return diag
 
     def to_circuit(self) -> Circuit:
-        """Convert diagram back to an optimized Circuit representation."""
-        return optimize_clifford_plus_t_zx(Circuit((), self.num_qubits))
+        """Lower only an unchanged, fully supported source projection.
+
+        General graph-to-circuit extraction is not implemented. Graph-created,
+        modified, or incomplete projections raise NotImplementedError.
+        """
+        if self._source_circuit is None or self._source_snapshot is None:
+            raise NotImplementedError(
+                "ZX graph-to-circuit extraction is not implemented for graph-created diagrams"
+            )
+        if not self._source_supported:
+            raise NotImplementedError(
+                "source circuit contains operations not represented by this ZX projection"
+            )
+        if self._snapshot() != self._source_snapshot:
+            raise NotImplementedError(
+                "modified ZX graphs cannot yet be lowered; refusing lossy circuit extraction"
+            )
+        return optimize_clifford_plus_t_zx(self._source_circuit)
 
 
 def mmlm_zx_t_count(circuit: Circuit) -> int:
@@ -1641,6 +2139,10 @@ def _zx_can_commute_past(gate_a: Gate, gate_b: Gate) -> bool:
     targets_b = set(gate_b.targets)
     if not targets_a.intersection(targets_b):
         return True
+    # Conditional operations on overlapping quantum supports are only
+    # reordered when their classical predicates are identical.
+    if gate_a.condition != gate_b.condition:
+        return False
 
     name_a, name_b = gate_a.name.lower(), gate_b.name.lower()
     z_phase_names = {"t", "tdg", "s", "sdg", "z"}
@@ -1689,6 +2191,9 @@ def optimize_clifford_plus_t_zx(circuit: Circuit, max_iterations: int = 12) -> C
 
     Strictly preserves exact unitary equivalence.
     """
+    circuit.validate()
+    if isinstance(max_iterations, bool) or not isinstance(max_iterations, int) or max_iterations < 0:
+        raise ValueError("max_iterations must be a non-negative integer")
     current_ops = list(circuit.ops)
     z_phase_names = {"t", "tdg", "s", "sdg", "z"}
 
@@ -1708,58 +2213,59 @@ def optimize_clifford_plus_t_zx(circuit: Circuit, max_iterations: int = 12) -> C
                 op_b = current_ops[k]
                 if not isinstance(op_b, Gate):
                     break
-
-                can_commute_b = True
-                for m in range(k - 1, j, -1):
-                    if not _zx_can_commute_past(current_ops[m], op_b):
-                        can_commute_b = False
-                        break
-
-                if not can_commute_b:
-                    can_commute_a = True
-                    for m in range(j + 1, k):
-                        if not _zx_can_commute_past(op_a, current_ops[m]):
-                            can_commute_a = False
-                            break
-                    if not can_commute_a:
-                        continue
-
-                # Case A: Two Z-phase gates on the same target qubit
-                if (
+                same_condition = op_a.condition == op_b.condition
+                phase_pair = (
                     op_a.name.lower() in z_phase_names
                     and op_b.name.lower() in z_phase_names
                     and op_a.targets == op_b.targets
-                ):
-                    commuted = current_ops[k]
-                    del current_ops[k]
-                    current_ops.insert(j + 1, commuted)
-                    changed = True
-                    break
-
-                # Case B: Identical 2-qubit gates (CX, CZ, SWAP)
-                if (
+                    and same_condition
+                )
+                two_qubit_pair = (
                     op_a.name.lower() in {"cx", "cz", "swap"}
                     and op_b.name.lower() == op_a.name.lower()
                     and (
                         op_a.targets == op_b.targets
-                        or (op_a.name.lower() in {"cz", "swap"} and set(op_a.targets) == set(op_b.targets))
+                        or (
+                            op_a.name.lower() in {"cz", "swap"}
+                            and set(op_a.targets) == set(op_b.targets)
+                        )
                     )
-                ):
+                    and same_condition
+                )
+                self_inverse_pair = (
+                    op_a.name.lower() in {"h", "x", "z"}
+                    and op_b.name.lower() == op_a.name.lower()
+                    and op_a.targets == op_b.targets
+                    and same_condition
+                )
+                if not (phase_pair or two_qubit_pair or self_inverse_pair):
+                    continue
+
+                # Move B left only if B commutes with every gate it crosses.
+                can_move_b = all(
+                    _zx_can_commute_past(current_ops[m], op_b)
+                    for m in range(k - 1, j, -1)
+                )
+                if can_move_b:
+                    if k == j + 1:
+                        continue
                     commuted = current_ops[k]
                     del current_ops[k]
                     current_ops.insert(j + 1, commuted)
                     changed = True
                     break
 
-                # Case C: Adjacent self-inverses (H, X, Z)
-                if (
-                    op_a.name.lower() in {"h", "x", "z"}
-                    and op_b.name.lower() == op_a.name.lower()
-                    and op_a.targets == op_b.targets
-                ):
-                    commuted = current_ops[k]
-                    del current_ops[k]
-                    current_ops.insert(j + 1, commuted)
+                # Otherwise move A right only if A commutes with every
+                # intermediate operation. Never use A's commutation as proof
+                # that B can cross those operations.
+                can_move_a = all(
+                    _zx_can_commute_past(op_a, current_ops[m])
+                    for m in range(j + 1, k)
+                )
+                if can_move_a:
+                    commuted = current_ops[j]
+                    del current_ops[j]
+                    current_ops.insert(k - 1, commuted)
                     changed = True
                     break
 
@@ -1787,13 +2293,16 @@ def optimize_clifford_plus_t_zx(circuit: Circuit, max_iterations: int = 12) -> C
                     name in z_phase_names
                     and next_name in z_phase_names
                     and op.targets == next_op.targets
+                    and op.condition == next_op.condition
                 ):
                     phase_1 = _GATE_TO_PHASE_EIGHTHS[name]
                     phase_2 = _GATE_TO_PHASE_EIGHTHS[next_name]
                     fused_phase = (phase_1 + phase_2) % 8
                     replacement_names = _PHASE_EIGHTHS_TO_GATES[fused_phase]
                     for r_name in replacement_names:
-                        new_ops.append(Gate(r_name, op.targets))
+                        new_ops.append(
+                            Gate(r_name, op.targets, condition=op.condition)
+                        )
                     i += 2
                     changed = True
                     continue
@@ -1806,6 +2315,7 @@ def optimize_clifford_plus_t_zx(circuit: Circuit, max_iterations: int = 12) -> C
                         op.targets == next_op.targets
                         or (name in {"cz", "swap"} and set(op.targets) == set(next_op.targets))
                     )
+                    and op.condition == next_op.condition
                 ):
                     i += 2
                     changed = True
@@ -1816,6 +2326,7 @@ def optimize_clifford_plus_t_zx(circuit: Circuit, max_iterations: int = 12) -> C
                     name in {"h", "x", "z"}
                     and next_name == name
                     and op.targets == next_op.targets
+                    and op.condition == next_op.condition
                 ):
                     i += 2
                     changed = True
@@ -1828,4 +2339,13 @@ def optimize_clifford_plus_t_zx(circuit: Circuit, max_iterations: int = 12) -> C
         if not changed:
             break
 
-    return Circuit(tuple(current_ops), circuit.num_qubits, circuit.num_bits)
+    optimized = Circuit(
+        tuple(current_ops),
+        circuit.num_qubits,
+        circuit.num_bits,
+        circuit.ancillas,
+        circuit.metadata,
+        circuit.schema_version,
+    )
+    optimized.validate()
+    return optimized
