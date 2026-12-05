@@ -252,6 +252,25 @@ inferred releases.
 
 ### Added
 
+- **Round 3 of the wrong-report loop: every measuring arm is killed on the traps, none on the fresh tables
+  (2026-12-05).** Records `benchmarks/wrong_reports/round3.json`, `traps3.json` and
+  `benchmarks/search_recall/s8_run3.json`; the arms' counts in `benchmarks/wrong_reports/round3_arms.json`; the result
+  in `docs/WRONG_REPORTS_LEDGER.md` and `docs/SEARCH_RECALL_LEDGER.md`. The arms, their predictions and their pass
+  marks had been committed before any record was fetched.
+  - **Fresh tables.** On 299 curriculum tables whose structures no earlier round had, the route in force reports
+    196 = 60 the law + 72 accurate + 64 wrong. With measurements: verify 98 = 59 + 35 + 4, choose 169 = 78 + 86 + 5,
+    the hybrid 178 = 79 + 93 + 6. Every arm meets its marks there.
+  - **Traps of a second generator.** The route reports 87 = 38 + 19 + 30. Verify keeps 26 of 38 true laws, choose
+    reports 33 against 38, and the hybrid leaves 4 wrong of 69. Each misses a mark. Nothing is promoted and nothing
+    in force changes.
+  - **The views (S8)** survive their kill criterion, with the law among the candidates on 17 more tables of 300, and
+    add no true laws at the end of the line.
+  - The asking mode's `track_record` shows this round beside its development numbers (decision memory D-14).
+  - `summarise` in `scripts/run_search_recall.py` counts the views arm once a set's readings are on record, and no
+    longer fails on a set recorded with one reading a table. `scripts/eval_contrast_beyond.py` saves the formula each
+    arm reported.
+  - **Recorded, not repaired:** the search in force raised `LinAlgError` on one table of 300, and the form test counts
+    some formulas much larger than the law as the law.
 - **The product has an opt-in mode that asks for measurements (2026-12-05, the owner's decision: "do all the 3").**
   `"ask": true` on `POST /api/discover/route` adds a `confirmation` that names a row beyond the table to measure;
   `POST /api/discover/confirm` takes the readings one at a time and says whether the route's report stands

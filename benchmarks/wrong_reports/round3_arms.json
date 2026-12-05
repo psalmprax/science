@@ -1,0 +1,4290 @@
+{
+ "tag": "ROUND-3-ARMS-2026-12-05",
+ "development_not_a_result": true,
+ "what": "Round 3 of docs/WRONG_REPORTS_LEDGER.md: the arms fixed before any record of the round was fetched (commit c70b1f9), scored once on 300 fresh curriculum tables and on 120 traps of a second generator, with the benchmark answering each measurement an arm asks for. A screening round: it can kill an arm and cannot promote one. Reproduce with: python scripts/eval_contrast_beyond.py benchmarks/wrong_reports/<set>.json --rivals benchmarks/search_recall/s8_run3.json --rival-arm 'with views' --rival-views plain|all --measurements 2 4 --hybrid 4 [--draw a|b|c|d]",
+ "commit": "0a86c36",
+ "who": "Claude Fable 5.2, the owner's session of 5 December 2026",
+ "runs": {
+  "round3 (set drawn3)": 47463671855,
+  "traps3": 47463673904,
+  "search recall with views": 47466384026
+ },
+ "versions": {
+  "numpy": "2.5.3",
+  "sympy": "1.14.0",
+  "scipy": "1.18.1",
+  "python": "3.13.18"
+ },
+ "arms": {
+  "V2": {
+   "variant": "12: verify, 2 measurements",
+   "the other search's candidates": "S5 alone"
+  },
+  "C4": {
+   "variant": "12: choose, 4 measurements, with the other search's candidates",
+   "the other search's candidates": "S5 alone"
+  },
+  "H4": {
+   "variant": "12: hybrid, 4 measurements, with the other search's candidates",
+   "the other search's candidates": "S5 alone"
+  },
+  "C4 with the views": {
+   "variant": "12: choose, 4 measurements, with the other search's candidates",
+   "the other search's candidates": "S5 and the views"
+  },
+  "H4 with the views": {
+   "variant": "12: hybrid, 4 measurements, with the other search's candidates",
+   "the other search's candidates": "S5 and the views"
+  }
+ },
+ "sets": {
+  "round3": {
+   "record": "benchmarks/wrong_reports/round3.json",
+   "tables": 299,
+   "the route in force": {
+    "tables": 299,
+    "reports": 196,
+    "the law": 60,
+    "accurate, not the law": 72,
+    "wrong": 64,
+    "wrong_share": 0.3265,
+    "wrong_share_upper_bound": 0.3859,
+    "laws_kept": [
+     60,
+     60
+    ],
+    "wrong_left": [
+     64,
+     64
+    ],
+    "laws_gained": 0
+   },
+   "static, beside": {
+    "identifiability, slack 0.5": {
+     "tables": 299,
+     "reports": 96,
+     "the law": 52,
+     "accurate, not the law": 36,
+     "wrong": 8,
+     "wrong_share": 0.0833,
+     "wrong_share_upper_bound": 0.1453,
+     "laws_kept": [
+      52,
+      60
+     ],
+     "wrong_left": [
+      8,
+      64
+     ],
+     "laws_gained": 0
+    },
+    "13: pinned beyond the table": {
+     "tables": 299,
+     "reports": 144,
+     "the law": 59,
+     "accurate, not the law": 60,
+     "wrong": 25,
+     "wrong_share": 0.1736,
+     "wrong_share_upper_bound": 0.234,
+     "laws_kept": [
+      59,
+      60
+     ],
+     "wrong_left": [
+      25,
+      64
+     ],
+     "laws_gained": 0
+    },
+    "13 on identifiability, slack 0.5": {
+     "tables": 299,
+     "reports": 93,
+     "the law": 52,
+     "accurate, not the law": 34,
+     "wrong": 7,
+     "wrong_share": 0.0753,
+     "wrong_share_upper_bound": 0.1367,
+     "laws_kept": [
+      52,
+      60
+     ],
+     "wrong_left": [
+      7,
+      64
+     ],
+     "laws_gained": 0
+    }
+   },
+   "arms": {
+    "V2": {
+     "tables": 299,
+     "reports": 98,
+     "the law": 59,
+     "accurate, not the law": 35,
+     "wrong": 4,
+     "wrong_share": 0.0408,
+     "wrong_share_upper_bound": 0.091,
+     "laws_kept": [
+      59,
+      60
+     ],
+     "wrong_left": [
+      4,
+      64
+     ],
+     "laws_gained": 0,
+     "measurements": 252,
+     "measurements_per_table": 0.843,
+     "verdicts": {
+      "no contender": 103,
+      "not pinned": 52,
+      "confirmed": 98,
+      "refuted": 45,
+      "not confirmed": 1
+     }
+    },
+    "C4": {
+     "tables": 299,
+     "reports": 169,
+     "the law": 78,
+     "accurate, not the law": 86,
+     "wrong": 5,
+     "wrong_share": 0.0296,
+     "wrong_share_upper_bound": 0.0612,
+     "laws_kept": [
+      56,
+      60
+     ],
+     "wrong_left": [
+      2,
+      64
+     ],
+     "laws_gained": 22,
+     "measurements": 882,
+     "measurements_per_table": 2.95,
+     "verdicts": {
+      "refuted": 109,
+      "confirmed": 169,
+      "not pinned": 15,
+      "still ambiguous": 6
+     }
+    },
+    "H4": {
+     "tables": 299,
+     "reports": 178,
+     "the law": 79,
+     "accurate, not the law": 93,
+     "wrong": 6,
+     "wrong_share": 0.0337,
+     "wrong_share_upper_bound": 0.0654,
+     "laws_kept": [
+      57,
+      60
+     ],
+     "wrong_left": [
+      4,
+      64
+     ],
+     "laws_gained": 22,
+     "measurements": 949,
+     "measurements_per_table": 3.174,
+     "verdicts": {
+      "refuted": 96,
+      "confirmed": 178,
+      "not pinned": 14,
+      "not confirmed": 4,
+      "still ambiguous": 7
+     },
+     "fitted_again_to_a_reading": {
+      "wrong": 3,
+      "accurate, not the law": 11,
+      "the law": 1
+     }
+    },
+    "C4 with the views": {
+     "tables": 299,
+     "reports": 182,
+     "the law": 76,
+     "accurate, not the law": 104,
+     "wrong": 2,
+     "wrong_share": 0.011,
+     "wrong_share_upper_bound": 0.0342,
+     "laws_kept": [
+      52,
+      60
+     ],
+     "wrong_left": [
+      1,
+      64
+     ],
+     "laws_gained": 24,
+     "measurements": 932,
+     "measurements_per_table": 3.117,
+     "verdicts": {
+      "refuted": 90,
+      "confirmed": 182,
+      "still ambiguous": 12,
+      "not pinned": 15
+     }
+    },
+    "H4 with the views": {
+     "tables": 299,
+     "reports": 187,
+     "the law": 77,
+     "accurate, not the law": 107,
+     "wrong": 3,
+     "wrong_share": 0.016,
+     "wrong_share_upper_bound": 0.0409,
+     "laws_kept": [
+      53,
+      60
+     ],
+     "wrong_left": [
+      2,
+      64
+     ],
+     "laws_gained": 24,
+     "measurements": 984,
+     "measurements_per_table": 3.291,
+     "verdicts": {
+      "refuted": 80,
+      "confirmed": 187,
+      "still ambiguous": 12,
+      "not pinned": 14,
+      "not confirmed": 6
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 8,
+      "wrong": 2,
+      "the law": 1
+     }
+    }
+   },
+   "not fixed arms, beside": {
+    "12: verify, 4 measurements": {
+     "tables": 299,
+     "reports": 90,
+     "the law": 57,
+     "accurate, not the law": 32,
+     "wrong": 1,
+     "wrong_share": 0.0111,
+     "wrong_share_upper_bound": 0.0516,
+     "laws_kept": [
+      57,
+      60
+     ],
+     "wrong_left": [
+      1,
+      64
+     ],
+     "laws_gained": 0,
+     "measurements": 446,
+     "measurements_per_table": 1.492,
+     "verdicts": {
+      "no contender": 103,
+      "not pinned": 52,
+      "confirmed": 90,
+      "refuted": 54
+     }
+    },
+    "12: choose, 4 measurements": {
+     "tables": 299,
+     "reports": 152,
+     "the law": 77,
+     "accurate, not the law": 69,
+     "wrong": 6,
+     "wrong_share": 0.0395,
+     "wrong_share_upper_bound": 0.0764,
+     "laws_kept": [
+      57,
+      60
+     ],
+     "wrong_left": [
+      1,
+      64
+     ],
+     "laws_gained": 20,
+     "measurements": 842,
+     "measurements_per_table": 2.816,
+     "verdicts": {
+      "refuted": 131,
+      "confirmed": 152,
+      "not pinned": 14,
+      "still ambiguous": 2
+     }
+    },
+    "12: hybrid, 4 measurements": {
+     "tables": 299,
+     "reports": 166,
+     "the law": 78,
+     "accurate, not the law": 79,
+     "wrong": 9,
+     "wrong_share": 0.0542,
+     "wrong_share_upper_bound": 0.0927,
+     "laws_kept": [
+      58,
+      60
+     ],
+     "wrong_left": [
+      5,
+      64
+     ],
+     "laws_gained": 20,
+     "measurements": 918,
+     "measurements_per_table": 3.07,
+     "verdicts": {
+      "refuted": 117,
+      "confirmed": 166,
+      "not pinned": 12,
+      "not confirmed": 2,
+      "still ambiguous": 2
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 14,
+      "wrong": 3,
+      "the law": 1
+     }
+    },
+    "12: choose, 2 measurements, with the other search's candidates": {
+     "tables": 299,
+     "reports": 180,
+     "the law": 78,
+     "accurate, not the law": 87,
+     "wrong": 15,
+     "wrong_share": 0.0833,
+     "wrong_share_upper_bound": 0.1254,
+     "laws_kept": [
+      57,
+      60
+     ],
+     "wrong_left": [
+      6,
+      64
+     ],
+     "laws_gained": 21,
+     "measurements": 502,
+     "measurements_per_table": 1.679,
+     "verdicts": {
+      "confirmed": 180,
+      "refuted": 89,
+      "not pinned": 15,
+      "still ambiguous": 8,
+      "not confirmed": 7
+     }
+    }
+   },
+   "by_group": {
+    "the law uses tanh": {
+     "the route in force": {
+      "tables": 63,
+      "reports": 35,
+      "the law": 0,
+      "accurate, not the law": 11,
+      "wrong": 24,
+      "wrong_share": 0.6857,
+      "wrong_share_upper_bound": 0.8127,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       24,
+       24
+      ],
+      "laws_gained": 0
+     },
+     "V2": {
+      "tables": 63,
+      "reports": 3,
+      "the law": 0,
+      "accurate, not the law": 2,
+      "wrong": 1,
+      "wrong_share": 0.3333,
+      "wrong_share_upper_bound": 0.8646,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       1,
+       24
+      ],
+      "laws_gained": 0,
+      "measurements": 19,
+      "measurements_per_table": 0.302,
+      "verdicts": {
+       "not pinned": 21,
+       "no contender": 28,
+       "refuted": 11,
+       "confirmed": 3
+      }
+     },
+     "C4": {
+      "tables": 63,
+      "reports": 17,
+      "the law": 0,
+      "accurate, not the law": 16,
+      "wrong": 1,
+      "wrong_share": 0.0588,
+      "wrong_share_upper_bound": 0.2501,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       0,
+       24
+      ],
+      "laws_gained": 0,
+      "measurements": 141,
+      "measurements_per_table": 2.238,
+      "verdicts": {
+       "refuted": 43,
+       "confirmed": 17,
+       "still ambiguous": 2,
+       "not pinned": 1
+      }
+     },
+     "H4": {
+      "tables": 63,
+      "reports": 19,
+      "the law": 0,
+      "accurate, not the law": 16,
+      "wrong": 3,
+      "wrong_share": 0.1579,
+      "wrong_share_upper_bound": 0.3594,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       3,
+       24
+      ],
+      "laws_gained": 0,
+      "measurements": 169,
+      "measurements_per_table": 2.683,
+      "verdicts": {
+       "confirmed": 19,
+       "refuted": 38,
+       "not confirmed": 3,
+       "still ambiguous": 2,
+       "not pinned": 1
+      },
+      "fitted_again_to_a_reading": {
+       "wrong": 3,
+       "accurate, not the law": 4
+      }
+     },
+     "C4 with the views": {
+      "tables": 63,
+      "reports": 23,
+      "the law": 0,
+      "accurate, not the law": 23,
+      "wrong": 0,
+      "wrong_share": 0.0,
+      "wrong_share_upper_bound": 0.1221,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       0,
+       24
+      ],
+      "laws_gained": 0,
+      "measurements": 169,
+      "measurements_per_table": 2.683,
+      "verdicts": {
+       "refuted": 36,
+       "confirmed": 23,
+       "still ambiguous": 3,
+       "not pinned": 1
+      }
+     },
+     "H4 with the views": {
+      "tables": 63,
+      "reports": 24,
+      "the law": 0,
+      "accurate, not the law": 22,
+      "wrong": 2,
+      "wrong_share": 0.0833,
+      "wrong_share_upper_bound": 0.2398,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       2,
+       24
+      ],
+      "laws_gained": 0,
+      "measurements": 184,
+      "measurements_per_table": 2.921,
+      "verdicts": {
+       "refuted": 32,
+       "confirmed": 24,
+       "not confirmed": 4,
+       "still ambiguous": 2,
+       "not pinned": 1
+      },
+      "fitted_again_to_a_reading": {
+       "wrong": 2,
+       "accurate, not the law": 3
+      }
+     }
+    },
+    "the law does not use tanh": {
+     "the route in force": {
+      "tables": 236,
+      "reports": 161,
+      "the law": 60,
+      "accurate, not the law": 61,
+      "wrong": 40,
+      "wrong_share": 0.2484,
+      "wrong_share_upper_bound": 0.3108,
+      "laws_kept": [
+       60,
+       60
+      ],
+      "wrong_left": [
+       40,
+       40
+      ],
+      "laws_gained": 0
+     },
+     "V2": {
+      "tables": 236,
+      "reports": 95,
+      "the law": 59,
+      "accurate, not the law": 33,
+      "wrong": 3,
+      "wrong_share": 0.0316,
+      "wrong_share_upper_bound": 0.0796,
+      "laws_kept": [
+       59,
+       60
+      ],
+      "wrong_left": [
+       3,
+       40
+      ],
+      "laws_gained": 0,
+      "measurements": 233,
+      "measurements_per_table": 0.987,
+      "verdicts": {
+       "no contender": 75,
+       "not pinned": 31,
+       "confirmed": 95,
+       "refuted": 34,
+       "not confirmed": 1
+      }
+     },
+     "C4": {
+      "tables": 236,
+      "reports": 152,
+      "the law": 78,
+      "accurate, not the law": 70,
+      "wrong": 4,
+      "wrong_share": 0.0263,
+      "wrong_share_upper_bound": 0.0592,
+      "laws_kept": [
+       56,
+       60
+      ],
+      "wrong_left": [
+       2,
+       40
+      ],
+      "laws_gained": 22,
+      "measurements": 741,
+      "measurements_per_table": 3.14,
+      "verdicts": {
+       "refuted": 66,
+       "confirmed": 152,
+       "not pinned": 14,
+       "still ambiguous": 4
+      }
+     },
+     "H4": {
+      "tables": 236,
+      "reports": 159,
+      "the law": 79,
+      "accurate, not the law": 77,
+      "wrong": 3,
+      "wrong_share": 0.0189,
+      "wrong_share_upper_bound": 0.048,
+      "laws_kept": [
+       57,
+       60
+      ],
+      "wrong_left": [
+       1,
+       40
+      ],
+      "laws_gained": 22,
+      "measurements": 780,
+      "measurements_per_table": 3.305,
+      "verdicts": {
+       "refuted": 58,
+       "confirmed": 159,
+       "not pinned": 13,
+       "not confirmed": 1,
+       "still ambiguous": 5
+      },
+      "fitted_again_to_a_reading": {
+       "accurate, not the law": 7,
+       "the law": 1
+      }
+     },
+     "C4 with the views": {
+      "tables": 236,
+      "reports": 159,
+      "the law": 76,
+      "accurate, not the law": 81,
+      "wrong": 2,
+      "wrong_share": 0.0126,
+      "wrong_share_upper_bound": 0.0391,
+      "laws_kept": [
+       52,
+       60
+      ],
+      "wrong_left": [
+       1,
+       40
+      ],
+      "laws_gained": 24,
+      "measurements": 763,
+      "measurements_per_table": 3.233,
+      "verdicts": {
+       "refuted": 54,
+       "confirmed": 159,
+       "still ambiguous": 9,
+       "not pinned": 14
+      }
+     },
+     "H4 with the views": {
+      "tables": 236,
+      "reports": 163,
+      "the law": 77,
+      "accurate, not the law": 85,
+      "wrong": 1,
+      "wrong_share": 0.0061,
+      "wrong_share_upper_bound": 0.0288,
+      "laws_kept": [
+       53,
+       60
+      ],
+      "wrong_left": [
+       0,
+       40
+      ],
+      "laws_gained": 24,
+      "measurements": 800,
+      "measurements_per_table": 3.39,
+      "verdicts": {
+       "refuted": 48,
+       "confirmed": 163,
+       "still ambiguous": 10,
+       "not pinned": 13,
+       "not confirmed": 2
+      },
+      "fitted_again_to_a_reading": {
+       "accurate, not the law": 5,
+       "the law": 1
+      }
+     }
+    },
+    "the law is on a list": {
+     "the route in force": {
+      "tables": 103,
+      "reports": 83,
+      "the law": 60,
+      "accurate, not the law": 22,
+      "wrong": 1,
+      "wrong_share": 0.012,
+      "wrong_share_upper_bound": 0.0559,
+      "laws_kept": [
+       60,
+       60
+      ],
+      "wrong_left": [
+       1,
+       1
+      ],
+      "laws_gained": 0
+     },
+     "V2": {
+      "tables": 103,
+      "reports": 75,
+      "the law": 59,
+      "accurate, not the law": 16,
+      "wrong": 0,
+      "wrong_share": 0.0,
+      "wrong_share_upper_bound": 0.0392,
+      "laws_kept": [
+       59,
+       60
+      ],
+      "wrong_left": [
+       0,
+       1
+      ],
+      "laws_gained": 0,
+      "measurements": 155,
+      "measurements_per_table": 1.505,
+      "verdicts": {
+       "confirmed": 75,
+       "refuted": 5,
+       "no contender": 20,
+       "not pinned": 3
+      }
+     },
+     "C4": {
+      "tables": 103,
+      "reports": 98,
+      "the law": 78,
+      "accurate, not the law": 19,
+      "wrong": 1,
+      "wrong_share": 0.0102,
+      "wrong_share_upper_bound": 0.0475,
+      "laws_kept": [
+       56,
+       60
+      ],
+      "wrong_left": [
+       0,
+       1
+      ],
+      "laws_gained": 22,
+      "measurements": 401,
+      "measurements_per_table": 3.893,
+      "verdicts": {
+       "confirmed": 98,
+       "refuted": 5
+      }
+     },
+     "H4": {
+      "tables": 103,
+      "reports": 99,
+      "the law": 79,
+      "accurate, not the law": 19,
+      "wrong": 1,
+      "wrong_share": 0.0101,
+      "wrong_share_upper_bound": 0.047,
+      "laws_kept": [
+       57,
+       60
+      ],
+      "wrong_left": [
+       0,
+       1
+      ],
+      "laws_gained": 22,
+      "measurements": 404,
+      "measurements_per_table": 3.922,
+      "verdicts": {
+       "confirmed": 99,
+       "refuted": 4
+      },
+      "fitted_again_to_a_reading": {
+       "the law": 1
+      }
+     },
+     "C4 with the views": {
+      "tables": 111,
+      "reports": 104,
+      "the law": 76,
+      "accurate, not the law": 28,
+      "wrong": 0,
+      "wrong_share": 0.0,
+      "wrong_share_upper_bound": 0.0284,
+      "laws_kept": [
+       52,
+       60
+      ],
+      "wrong_left": [
+       0,
+       5
+      ],
+      "laws_gained": 24,
+      "measurements": 435,
+      "measurements_per_table": 3.919,
+      "verdicts": {
+       "confirmed": 104,
+       "still ambiguous": 3,
+       "refuted": 4
+      }
+     },
+     "H4 with the views": {
+      "tables": 111,
+      "reports": 104,
+      "the law": 77,
+      "accurate, not the law": 27,
+      "wrong": 0,
+      "wrong_share": 0.0,
+      "wrong_share_upper_bound": 0.0284,
+      "laws_kept": [
+       53,
+       60
+      ],
+      "wrong_left": [
+       0,
+       5
+      ],
+      "laws_gained": 24,
+      "measurements": 438,
+      "measurements_per_table": 3.946,
+      "verdicts": {
+       "confirmed": 104,
+       "still ambiguous": 3,
+       "not confirmed": 1,
+       "refuted": 3
+      },
+      "fitted_again_to_a_reading": {
+       "the law": 1
+      }
+     }
+    },
+    "the law is on no list": {
+     "the route in force": {
+      "tables": 196,
+      "reports": 113,
+      "the law": 0,
+      "accurate, not the law": 50,
+      "wrong": 63,
+      "wrong_share": 0.5575,
+      "wrong_share_upper_bound": 0.6369,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       63,
+       63
+      ],
+      "laws_gained": 0
+     },
+     "V2": {
+      "tables": 196,
+      "reports": 23,
+      "the law": 0,
+      "accurate, not the law": 19,
+      "wrong": 4,
+      "wrong_share": 0.1739,
+      "wrong_share_upper_bound": 0.3549,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       4,
+       63
+      ],
+      "laws_gained": 0,
+      "measurements": 97,
+      "measurements_per_table": 0.495,
+      "verdicts": {
+       "no contender": 83,
+       "not pinned": 49,
+       "refuted": 40,
+       "confirmed": 23,
+       "not confirmed": 1
+      }
+     },
+     "C4": {
+      "tables": 196,
+      "reports": 71,
+      "the law": 0,
+      "accurate, not the law": 67,
+      "wrong": 4,
+      "wrong_share": 0.0563,
+      "wrong_share_upper_bound": 0.1243,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       2,
+       63
+      ],
+      "laws_gained": 0,
+      "measurements": 481,
+      "measurements_per_table": 2.454,
+      "verdicts": {
+       "refuted": 104,
+       "confirmed": 71,
+       "not pinned": 15,
+       "still ambiguous": 6
+      }
+     },
+     "H4": {
+      "tables": 196,
+      "reports": 79,
+      "the law": 0,
+      "accurate, not the law": 74,
+      "wrong": 5,
+      "wrong_share": 0.0633,
+      "wrong_share_upper_bound": 0.1285,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       4,
+       63
+      ],
+      "laws_gained": 0,
+      "measurements": 545,
+      "measurements_per_table": 2.781,
+      "verdicts": {
+       "refuted": 92,
+       "confirmed": 79,
+       "not pinned": 14,
+       "not confirmed": 4,
+       "still ambiguous": 7
+      },
+      "fitted_again_to_a_reading": {
+       "wrong": 3,
+       "accurate, not the law": 11
+      }
+     },
+     "C4 with the views": {
+      "tables": 188,
+      "reports": 78,
+      "the law": 0,
+      "accurate, not the law": 76,
+      "wrong": 2,
+      "wrong_share": 0.0256,
+      "wrong_share_upper_bound": 0.0785,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       1,
+       59
+      ],
+      "laws_gained": 0,
+      "measurements": 497,
+      "measurements_per_table": 2.644,
+      "verdicts": {
+       "refuted": 86,
+       "confirmed": 78,
+       "not pinned": 15,
+       "still ambiguous": 9
+      }
+     },
+     "H4 with the views": {
+      "tables": 188,
+      "reports": 83,
+      "the law": 0,
+      "accurate, not the law": 80,
+      "wrong": 3,
+      "wrong_share": 0.0361,
+      "wrong_share_upper_bound": 0.0908,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       2,
+       59
+      ],
+      "laws_gained": 0,
+      "measurements": 546,
+      "measurements_per_table": 2.904,
+      "verdicts": {
+       "refuted": 77,
+       "confirmed": 83,
+       "not pinned": 14,
+       "not confirmed": 5,
+       "still ambiguous": 9
+      },
+      "fitted_again_to_a_reading": {
+       "accurate, not the law": 8,
+       "wrong": 2
+      }
+     }
+    }
+   },
+   "static filters, from scripts/analyse_wrong_reports.py": {
+    "never switch": {
+     "reports": 117,
+     "the law": 55,
+     "accurate, not the law": 35,
+     "wrong": 27,
+     "wrong_share": 0.2308,
+     "wrong_share_upper_bound": 0.3039,
+     "laws_kept": "55 of 60"
+    },
+    "identifiability, slack 0.5": {
+     "reports": 96,
+     "the law": 52,
+     "accurate, not the law": 36,
+     "wrong": 8,
+     "wrong_share": 0.0833,
+     "wrong_share_upper_bound": 0.1453,
+     "laws_kept": "52 of 60"
+    },
+    "never switch, then identifiability at slack 0.5": {
+     "reports": 79,
+     "the law": 49,
+     "accurate, not the law": 26,
+     "wrong": 4,
+     "wrong_share": 0.0506,
+     "wrong_share_upper_bound": 0.1121,
+     "laws_kept": "49 of 60"
+    }
+   }
+  },
+  "traps3": {
+   "record": "benchmarks/wrong_reports/traps3.json",
+   "tables": 120,
+   "the route in force": {
+    "tables": 120,
+    "reports": 87,
+    "the law": 38,
+    "accurate, not the law": 19,
+    "wrong": 30,
+    "wrong_share": 0.3448,
+    "wrong_share_upper_bound": 0.4375,
+    "laws_kept": [
+     38,
+     38
+    ],
+    "wrong_left": [
+     30,
+     30
+    ],
+    "laws_gained": 0
+   },
+   "static, beside": {
+    "identifiability, slack 0.5": {
+     "tables": 120,
+     "reports": 44,
+     "the law": 32,
+     "accurate, not the law": 6,
+     "wrong": 6,
+     "wrong_share": 0.1364,
+     "wrong_share_upper_bound": 0.2515,
+     "laws_kept": [
+      32,
+      38
+     ],
+     "wrong_left": [
+      6,
+      30
+     ],
+     "laws_gained": 0
+    },
+    "13: pinned beyond the table": {
+     "tables": 120,
+     "reports": 61,
+     "the law": 31,
+     "accurate, not the law": 18,
+     "wrong": 12,
+     "wrong_share": 0.1967,
+     "wrong_share_upper_bound": 0.2992,
+     "laws_kept": [
+      31,
+      38
+     ],
+     "wrong_left": [
+      12,
+      30
+     ],
+     "laws_gained": 0
+    },
+    "13 on identifiability, slack 0.5": {
+     "tables": 120,
+     "reports": 39,
+     "the law": 28,
+     "accurate, not the law": 6,
+     "wrong": 5,
+     "wrong_share": 0.1282,
+     "wrong_share_upper_bound": 0.2509,
+     "laws_kept": [
+      28,
+      38
+     ],
+     "wrong_left": [
+      5,
+      30
+     ],
+     "laws_gained": 0
+    }
+   },
+   "arms": {
+    "V2": {
+     "tables": 120,
+     "reports": 37,
+     "the law": 26,
+     "accurate, not the law": 10,
+     "wrong": 1,
+     "wrong_share": 0.027,
+     "wrong_share_upper_bound": 0.1219,
+     "laws_kept": [
+      26,
+      38
+     ],
+     "wrong_left": [
+      1,
+      30
+     ],
+     "laws_gained": 0,
+     "measurements": 105,
+     "measurements_per_table": 0.875,
+     "verdicts": {
+      "refuted": 19,
+      "no contender": 33,
+      "not confirmed": 5,
+      "confirmed": 37,
+      "not pinned": 26
+     }
+    },
+    "C4": {
+     "tables": 120,
+     "reports": 59,
+     "the law": 33,
+     "accurate, not the law": 24,
+     "wrong": 2,
+     "wrong_share": 0.0339,
+     "wrong_share_upper_bound": 0.1029,
+     "laws_kept": [
+      28,
+      38
+     ],
+     "wrong_left": [
+      2,
+      30
+     ],
+     "laws_gained": 5,
+     "measurements": 358,
+     "measurements_per_table": 2.983,
+     "verdicts": {
+      "confirmed": 59,
+      "refuted": 42,
+      "not pinned": 3,
+      "still ambiguous": 16
+     }
+    },
+    "H4": {
+     "tables": 120,
+     "reports": 69,
+     "the law": 39,
+     "accurate, not the law": 26,
+     "wrong": 4,
+     "wrong_share": 0.058,
+     "wrong_share_upper_bound": 0.1278,
+     "laws_kept": [
+      34,
+      38
+     ],
+     "wrong_left": [
+      4,
+      30
+     ],
+     "laws_gained": 5,
+     "measurements": 393,
+     "measurements_per_table": 3.275,
+     "verdicts": {
+      "confirmed": 69,
+      "refuted": 33,
+      "not confirmed": 2,
+      "not pinned": 1,
+      "still ambiguous": 15
+     },
+     "fitted_again_to_a_reading": {
+      "wrong": 4,
+      "accurate, not the law": 3,
+      "the law": 6
+     }
+    },
+    "C4 with the views": {
+     "tables": 120,
+     "reports": 58,
+     "the law": 31,
+     "accurate, not the law": 25,
+     "wrong": 2,
+     "wrong_share": 0.0345,
+     "wrong_share_upper_bound": 0.1046,
+     "laws_kept": [
+      27,
+      38
+     ],
+     "wrong_left": [
+      2,
+      30
+     ],
+     "laws_gained": 4,
+     "measurements": 362,
+     "measurements_per_table": 3.017,
+     "verdicts": {
+      "confirmed": 58,
+      "still ambiguous": 18,
+      "refuted": 42,
+      "not pinned": 2
+     }
+    },
+    "H4 with the views": {
+     "tables": 120,
+     "reports": 67,
+     "the law": 37,
+     "accurate, not the law": 26,
+     "wrong": 4,
+     "wrong_share": 0.0597,
+     "wrong_share_upper_bound": 0.1314,
+     "laws_kept": [
+      33,
+      38
+     ],
+     "wrong_left": [
+      4,
+      30
+     ],
+     "laws_gained": 4,
+     "measurements": 396,
+     "measurements_per_table": 3.3,
+     "verdicts": {
+      "confirmed": 67,
+      "still ambiguous": 17,
+      "refuted": 33,
+      "not confirmed": 3
+     },
+     "fitted_again_to_a_reading": {
+      "wrong": 4,
+      "accurate, not the law": 2,
+      "the law": 6
+     }
+    }
+   },
+   "not fixed arms, beside": {
+    "12: verify, 4 measurements": {
+     "tables": 120,
+     "reports": 40,
+     "the law": 30,
+     "accurate, not the law": 10,
+     "wrong": 0,
+     "wrong_share": 0.0,
+     "wrong_share_upper_bound": 0.0722,
+     "laws_kept": [
+      30,
+      38
+     ],
+     "wrong_left": [
+      0,
+      30
+     ],
+     "laws_gained": 0,
+     "measurements": 187,
+     "measurements_per_table": 1.558,
+     "verdicts": {
+      "refuted": 21,
+      "no contender": 33,
+      "confirmed": 40,
+      "not pinned": 26
+     }
+    },
+    "12: choose, 4 measurements": {
+     "tables": 120,
+     "reports": 64,
+     "the law": 35,
+     "accurate, not the law": 26,
+     "wrong": 3,
+     "wrong_share": 0.0469,
+     "wrong_share_upper_bound": 0.1167,
+     "laws_kept": [
+      30,
+      38
+     ],
+     "wrong_left": [
+      3,
+      30
+     ],
+     "laws_gained": 5,
+     "measurements": 342,
+     "measurements_per_table": 2.85,
+     "verdicts": {
+      "confirmed": 64,
+      "refuted": 48,
+      "not pinned": 4,
+      "still ambiguous": 4
+     }
+    },
+    "12: hybrid, 4 measurements": {
+     "tables": 120,
+     "reports": 73,
+     "the law": 41,
+     "accurate, not the law": 27,
+     "wrong": 5,
+     "wrong_share": 0.0685,
+     "wrong_share_upper_bound": 0.1386,
+     "laws_kept": [
+      36,
+      38
+     ],
+     "wrong_left": [
+      5,
+      30
+     ],
+     "laws_gained": 5,
+     "measurements": 379,
+     "measurements_per_table": 3.158,
+     "verdicts": {
+      "confirmed": 73,
+      "refuted": 39,
+      "not pinned": 2,
+      "not confirmed": 2,
+      "still ambiguous": 4
+     },
+     "fitted_again_to_a_reading": {
+      "wrong": 4,
+      "accurate, not the law": 4,
+      "the law": 6
+     }
+    },
+    "12: choose, 2 measurements, with the other search's candidates": {
+     "tables": 120,
+     "reports": 60,
+     "the law": 29,
+     "accurate, not the law": 28,
+     "wrong": 3,
+     "wrong_share": 0.05,
+     "wrong_share_upper_bound": 0.1242,
+     "laws_kept": [
+      26,
+      38
+     ],
+     "wrong_left": [
+      3,
+      30
+     ],
+     "laws_gained": 3,
+     "measurements": 202,
+     "measurements_per_table": 1.683,
+     "verdicts": {
+      "confirmed": 60,
+      "refuted": 37,
+      "not confirmed": 9,
+      "not pinned": 3,
+      "still ambiguous": 11
+     }
+    }
+   },
+   "by_group": {
+    "the law uses tanh": {
+     "the route in force": {
+      "tables": 0,
+      "reports": 0,
+      "the law": 0,
+      "accurate, not the law": 0,
+      "wrong": 0,
+      "wrong_share": null,
+      "wrong_share_upper_bound": null,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       0,
+       0
+      ],
+      "laws_gained": 0
+     }
+    },
+    "the law does not use tanh": {
+     "the route in force": {
+      "tables": 120,
+      "reports": 87,
+      "the law": 38,
+      "accurate, not the law": 19,
+      "wrong": 30,
+      "wrong_share": 0.3448,
+      "wrong_share_upper_bound": 0.4375,
+      "laws_kept": [
+       38,
+       38
+      ],
+      "wrong_left": [
+       30,
+       30
+      ],
+      "laws_gained": 0
+     },
+     "V2": {
+      "tables": 120,
+      "reports": 37,
+      "the law": 26,
+      "accurate, not the law": 10,
+      "wrong": 1,
+      "wrong_share": 0.027,
+      "wrong_share_upper_bound": 0.1219,
+      "laws_kept": [
+       26,
+       38
+      ],
+      "wrong_left": [
+       1,
+       30
+      ],
+      "laws_gained": 0,
+      "measurements": 105,
+      "measurements_per_table": 0.875,
+      "verdicts": {
+       "refuted": 19,
+       "no contender": 33,
+       "not confirmed": 5,
+       "confirmed": 37,
+       "not pinned": 26
+      }
+     },
+     "C4": {
+      "tables": 120,
+      "reports": 59,
+      "the law": 33,
+      "accurate, not the law": 24,
+      "wrong": 2,
+      "wrong_share": 0.0339,
+      "wrong_share_upper_bound": 0.1029,
+      "laws_kept": [
+       28,
+       38
+      ],
+      "wrong_left": [
+       2,
+       30
+      ],
+      "laws_gained": 5,
+      "measurements": 358,
+      "measurements_per_table": 2.983,
+      "verdicts": {
+       "confirmed": 59,
+       "refuted": 42,
+       "not pinned": 3,
+       "still ambiguous": 16
+      }
+     },
+     "H4": {
+      "tables": 120,
+      "reports": 69,
+      "the law": 39,
+      "accurate, not the law": 26,
+      "wrong": 4,
+      "wrong_share": 0.058,
+      "wrong_share_upper_bound": 0.1278,
+      "laws_kept": [
+       34,
+       38
+      ],
+      "wrong_left": [
+       4,
+       30
+      ],
+      "laws_gained": 5,
+      "measurements": 393,
+      "measurements_per_table": 3.275,
+      "verdicts": {
+       "confirmed": 69,
+       "refuted": 33,
+       "not confirmed": 2,
+       "not pinned": 1,
+       "still ambiguous": 15
+      },
+      "fitted_again_to_a_reading": {
+       "wrong": 4,
+       "accurate, not the law": 3,
+       "the law": 6
+      }
+     },
+     "C4 with the views": {
+      "tables": 120,
+      "reports": 58,
+      "the law": 31,
+      "accurate, not the law": 25,
+      "wrong": 2,
+      "wrong_share": 0.0345,
+      "wrong_share_upper_bound": 0.1046,
+      "laws_kept": [
+       27,
+       38
+      ],
+      "wrong_left": [
+       2,
+       30
+      ],
+      "laws_gained": 4,
+      "measurements": 362,
+      "measurements_per_table": 3.017,
+      "verdicts": {
+       "confirmed": 58,
+       "still ambiguous": 18,
+       "refuted": 42,
+       "not pinned": 2
+      }
+     },
+     "H4 with the views": {
+      "tables": 120,
+      "reports": 67,
+      "the law": 37,
+      "accurate, not the law": 26,
+      "wrong": 4,
+      "wrong_share": 0.0597,
+      "wrong_share_upper_bound": 0.1314,
+      "laws_kept": [
+       33,
+       38
+      ],
+      "wrong_left": [
+       4,
+       30
+      ],
+      "laws_gained": 4,
+      "measurements": 396,
+      "measurements_per_table": 3.3,
+      "verdicts": {
+       "confirmed": 67,
+       "still ambiguous": 17,
+       "refuted": 33,
+       "not confirmed": 3
+      },
+      "fitted_again_to_a_reading": {
+       "wrong": 4,
+       "accurate, not the law": 2,
+       "the law": 6
+      }
+     }
+    },
+    "the law is on a list": {
+     "the route in force": {
+      "tables": 54,
+      "reports": 49,
+      "the law": 38,
+      "accurate, not the law": 5,
+      "wrong": 6,
+      "wrong_share": 0.1224,
+      "wrong_share_upper_bound": 0.2274,
+      "laws_kept": [
+       38,
+       38
+      ],
+      "wrong_left": [
+       6,
+       6
+      ],
+      "laws_gained": 0
+     },
+     "V2": {
+      "tables": 54,
+      "reports": 29,
+      "the law": 26,
+      "accurate, not the law": 3,
+      "wrong": 0,
+      "wrong_share": 0.0,
+      "wrong_share_upper_bound": 0.0981,
+      "laws_kept": [
+       26,
+       38
+      ],
+      "wrong_left": [
+       0,
+       6
+      ],
+      "laws_gained": 0,
+      "measurements": 75,
+      "measurements_per_table": 1.389,
+      "verdicts": {
+       "refuted": 6,
+       "not confirmed": 5,
+       "confirmed": 29,
+       "not pinned": 9,
+       "no contender": 5
+      }
+     },
+     "C4": {
+      "tables": 54,
+      "reports": 39,
+      "the law": 33,
+      "accurate, not the law": 6,
+      "wrong": 0,
+      "wrong_share": 0.0,
+      "wrong_share_upper_bound": 0.0739,
+      "laws_kept": [
+       28,
+       38
+      ],
+      "wrong_left": [
+       0,
+       6
+      ],
+      "laws_gained": 5,
+      "measurements": 192,
+      "measurements_per_table": 3.556,
+      "verdicts": {
+       "confirmed": 39,
+       "refuted": 7,
+       "still ambiguous": 6,
+       "not pinned": 2
+      }
+     },
+     "H4": {
+      "tables": 54,
+      "reports": 44,
+      "the law": 39,
+      "accurate, not the law": 5,
+      "wrong": 0,
+      "wrong_share": 0.0,
+      "wrong_share_upper_bound": 0.0658,
+      "laws_kept": [
+       34,
+       38
+      ],
+      "wrong_left": [
+       0,
+       6
+      ],
+      "laws_gained": 5,
+      "measurements": 211,
+      "measurements_per_table": 3.907,
+      "verdicts": {
+       "confirmed": 44,
+       "not confirmed": 2,
+       "refuted": 2,
+       "still ambiguous": 6
+      },
+      "fitted_again_to_a_reading": {
+       "the law": 6
+      }
+     },
+     "C4 with the views": {
+      "tables": 57,
+      "reports": 39,
+      "the law": 31,
+      "accurate, not the law": 8,
+      "wrong": 0,
+      "wrong_share": 0.0,
+      "wrong_share_upper_bound": 0.0739,
+      "laws_kept": [
+       27,
+       38
+      ],
+      "wrong_left": [
+       0,
+       6
+      ],
+      "laws_gained": 4,
+      "measurements": 204,
+      "measurements_per_table": 3.579,
+      "verdicts": {
+       "confirmed": 39,
+       "still ambiguous": 9,
+       "refuted": 7,
+       "not pinned": 2
+      }
+     },
+     "H4 with the views": {
+      "tables": 57,
+      "reports": 44,
+      "the law": 37,
+      "accurate, not the law": 7,
+      "wrong": 0,
+      "wrong_share": 0.0,
+      "wrong_share_upper_bound": 0.0658,
+      "laws_kept": [
+       33,
+       38
+      ],
+      "wrong_left": [
+       0,
+       6
+      ],
+      "laws_gained": 4,
+      "measurements": 223,
+      "measurements_per_table": 3.912,
+      "verdicts": {
+       "confirmed": 44,
+       "still ambiguous": 9,
+       "not confirmed": 2,
+       "refuted": 2
+      },
+      "fitted_again_to_a_reading": {
+       "the law": 6
+      }
+     }
+    },
+    "the law is on no list": {
+     "the route in force": {
+      "tables": 66,
+      "reports": 38,
+      "the law": 0,
+      "accurate, not the law": 14,
+      "wrong": 24,
+      "wrong_share": 0.6316,
+      "wrong_share_upper_bound": 0.7617,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       24,
+       24
+      ],
+      "laws_gained": 0
+     },
+     "V2": {
+      "tables": 66,
+      "reports": 8,
+      "the law": 0,
+      "accurate, not the law": 7,
+      "wrong": 1,
+      "wrong_share": 0.125,
+      "wrong_share_upper_bound": 0.4707,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       1,
+       24
+      ],
+      "laws_gained": 0,
+      "measurements": 30,
+      "measurements_per_table": 0.455,
+      "verdicts": {
+       "no contender": 28,
+       "confirmed": 8,
+       "not pinned": 17,
+       "refuted": 13
+      }
+     },
+     "C4": {
+      "tables": 66,
+      "reports": 20,
+      "the law": 0,
+      "accurate, not the law": 18,
+      "wrong": 2,
+      "wrong_share": 0.1,
+      "wrong_share_upper_bound": 0.2826,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       2,
+       24
+      ],
+      "laws_gained": 0,
+      "measurements": 166,
+      "measurements_per_table": 2.515,
+      "verdicts": {
+       "refuted": 35,
+       "confirmed": 20,
+       "not pinned": 1,
+       "still ambiguous": 10
+      }
+     },
+     "H4": {
+      "tables": 66,
+      "reports": 25,
+      "the law": 0,
+      "accurate, not the law": 21,
+      "wrong": 4,
+      "wrong_share": 0.16,
+      "wrong_share_upper_bound": 0.3296,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       4,
+       24
+      ],
+      "laws_gained": 0,
+      "measurements": 182,
+      "measurements_per_table": 2.758,
+      "verdicts": {
+       "refuted": 31,
+       "confirmed": 25,
+       "not pinned": 1,
+       "still ambiguous": 9
+      },
+      "fitted_again_to_a_reading": {
+       "wrong": 4,
+       "accurate, not the law": 3
+      }
+     },
+     "C4 with the views": {
+      "tables": 63,
+      "reports": 19,
+      "the law": 0,
+      "accurate, not the law": 17,
+      "wrong": 2,
+      "wrong_share": 0.1053,
+      "wrong_share_upper_bound": 0.2958,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       2,
+       24
+      ],
+      "laws_gained": 0,
+      "measurements": 158,
+      "measurements_per_table": 2.508,
+      "verdicts": {
+       "confirmed": 19,
+       "refuted": 35,
+       "still ambiguous": 9
+      }
+     },
+     "H4 with the views": {
+      "tables": 63,
+      "reports": 23,
+      "the law": 0,
+      "accurate, not the law": 19,
+      "wrong": 4,
+      "wrong_share": 0.1739,
+      "wrong_share_upper_bound": 0.3549,
+      "laws_kept": [
+       0,
+       0
+      ],
+      "wrong_left": [
+       4,
+       24
+      ],
+      "laws_gained": 0,
+      "measurements": 173,
+      "measurements_per_table": 2.746,
+      "verdicts": {
+       "confirmed": 23,
+       "refuted": 31,
+       "still ambiguous": 8,
+       "not confirmed": 1
+      },
+      "fitted_again_to_a_reading": {
+       "wrong": 4,
+       "accurate, not the law": 2
+      }
+     }
+    }
+   },
+   "by_family": {
+    "difference": {
+     "tables": 25,
+     "the route in force": {
+      "wrong": 11,
+      "nothing": 5,
+      "the law": 9
+     },
+     "V2": {
+      "nothing": 15,
+      "wrong": 1,
+      "the law": 9
+     },
+     "V2, verdicts": {
+      "refuted": 6,
+      "no contender": 5,
+      "confirmed": 10,
+      "not pinned": 4
+     },
+     "C4": {
+      "the law": 11,
+      "nothing": 14
+     },
+     "C4, verdicts": {
+      "confirmed": 11,
+      "refuted": 14
+     },
+     "H4": {
+      "the law": 11,
+      "nothing": 12,
+      "accurate, not the law": 1,
+      "wrong": 1
+     },
+     "H4, verdicts": {
+      "confirmed": 13,
+      "refuted": 12
+     },
+     "C4 with the views": {
+      "the law": 11,
+      "nothing": 14
+     },
+     "C4 with the views, verdicts": {
+      "confirmed": 11,
+      "refuted": 14
+     },
+     "H4 with the views": {
+      "the law": 11,
+      "nothing": 12,
+      "accurate, not the law": 1,
+      "wrong": 1
+     },
+     "H4 with the views, verdicts": {
+      "confirmed": 13,
+      "refuted": 12
+     }
+    },
+    "inner edge": {
+     "tables": 14,
+     "the route in force": {
+      "the law": 9,
+      "wrong": 4,
+      "accurate, not the law": 1
+     },
+     "V2": {
+      "nothing": 11,
+      "the law": 3
+     },
+     "V2, verdicts": {
+      "not confirmed": 5,
+      "refuted": 2,
+      "not pinned": 4,
+      "confirmed": 3
+     },
+     "C4": {
+      "the law": 7,
+      "nothing": 5,
+      "accurate, not the law": 1,
+      "wrong": 1
+     },
+     "C4, verdicts": {
+      "confirmed": 9,
+      "refuted": 1,
+      "still ambiguous": 4
+     },
+     "H4": {
+      "the law": 7,
+      "nothing": 6,
+      "wrong": 1
+     },
+     "H4, verdicts": {
+      "confirmed": 8,
+      "not confirmed": 2,
+      "still ambiguous": 4
+     },
+     "C4 with the views": {
+      "nothing": 7,
+      "the law": 5,
+      "accurate, not the law": 1,
+      "wrong": 1
+     },
+     "C4 with the views, verdicts": {
+      "still ambiguous": 6,
+      "refuted": 1,
+      "confirmed": 7
+     },
+     "H4 with the views": {
+      "nothing": 8,
+      "the law": 5,
+      "wrong": 1
+     },
+     "H4 with the views, verdicts": {
+      "still ambiguous": 6,
+      "not confirmed": 2,
+      "confirmed": 6
+     }
+    },
+    "inner pole": {
+     "tables": 20,
+     "the route in force": {
+      "the law": 17,
+      "nothing": 2,
+      "accurate, not the law": 1
+     },
+     "V2": {
+      "the law": 12,
+      "nothing": 7,
+      "accurate, not the law": 1
+     },
+     "V2, verdicts": {
+      "confirmed": 13,
+      "no contender": 2,
+      "not pinned": 5
+     },
+     "C4": {
+      "the law": 13,
+      "nothing": 7
+     },
+     "C4, verdicts": {
+      "confirmed": 13,
+      "refuted": 5,
+      "not pinned": 2
+     },
+     "H4": {
+      "the law": 18,
+      "nothing": 2
+     },
+     "H4, verdicts": {
+      "confirmed": 18,
+      "refuted": 2
+     },
+     "C4 with the views": {
+      "the law": 13,
+      "nothing": 7
+     },
+     "C4 with the views, verdicts": {
+      "confirmed": 13,
+      "refuted": 5,
+      "not pinned": 2
+     },
+     "H4 with the views": {
+      "the law": 18,
+      "nothing": 2
+     },
+     "H4 with the views, verdicts": {
+      "confirmed": 18,
+      "refuted": 2
+     }
+    },
+    "knee": {
+     "tables": 16,
+     "the route in force": {
+      "nothing": 6,
+      "accurate, not the law": 7,
+      "wrong": 3
+     },
+     "V2": {
+      "nothing": 12,
+      "accurate, not the law": 4
+     },
+     "V2, verdicts": {
+      "no contender": 6,
+      "confirmed": 4,
+      "refuted": 4,
+      "not pinned": 2
+     },
+     "C4": {
+      "nothing": 7,
+      "accurate, not the law": 9
+     },
+     "C4, verdicts": {
+      "refuted": 2,
+      "confirmed": 9,
+      "still ambiguous": 5
+     },
+     "H4": {
+      "nothing": 6,
+      "accurate, not the law": 10
+     },
+     "H4, verdicts": {
+      "refuted": 2,
+      "confirmed": 10,
+      "still ambiguous": 4
+     },
+     "C4 with the views": {
+      "accurate, not the law": 10,
+      "nothing": 6
+     },
+     "C4 with the views, verdicts": {
+      "confirmed": 10,
+      "still ambiguous": 5,
+      "refuted": 1
+     },
+     "H4 with the views": {
+      "accurate, not the law": 10,
+      "nothing": 6
+     },
+     "H4 with the views, verdicts": {
+      "confirmed": 10,
+      "still ambiguous": 4,
+      "refuted": 1,
+      "not confirmed": 1
+     }
+    },
+    "chirp": {
+     "tables": 22,
+     "the route in force": {
+      "nothing": 12,
+      "wrong": 7,
+      "the law": 3
+     },
+     "V2": {
+      "nothing": 20,
+      "the law": 2
+     },
+     "V2, verdicts": {
+      "no contender": 12,
+      "not pinned": 6,
+      "confirmed": 2,
+      "refuted": 2
+     },
+     "C4": {
+      "nothing": 20,
+      "the law": 2
+     },
+     "C4, verdicts": {
+      "refuted": 19,
+      "not pinned": 1,
+      "confirmed": 2
+     },
+     "H4": {
+      "nothing": 17,
+      "accurate, not the law": 1,
+      "the law": 3,
+      "wrong": 1
+     },
+     "H4, verdicts": {
+      "refuted": 16,
+      "not pinned": 1,
+      "confirmed": 5
+     },
+     "C4 with the views": {
+      "nothing": 20,
+      "the law": 2
+     },
+     "C4 with the views, verdicts": {
+      "refuted": 20,
+      "confirmed": 2
+     },
+     "H4 with the views": {
+      "nothing": 17,
+      "accurate, not the law": 1,
+      "the law": 3,
+      "wrong": 1
+     },
+     "H4 with the views, verdicts": {
+      "refuted": 17,
+      "confirmed": 5
+     }
+    },
+    "twin rates": {
+     "tables": 23,
+     "the route in force": {
+      "accurate, not the law": 10,
+      "wrong": 5,
+      "nothing": 8
+     },
+     "V2": {
+      "accurate, not the law": 5,
+      "nothing": 18
+     },
+     "V2, verdicts": {
+      "confirmed": 5,
+      "not pinned": 5,
+      "refuted": 5,
+      "no contender": 8
+     },
+     "C4": {
+      "accurate, not the law": 14,
+      "nothing": 8,
+      "wrong": 1
+     },
+     "C4, verdicts": {
+      "confirmed": 15,
+      "still ambiguous": 7,
+      "refuted": 1
+     },
+     "H4": {
+      "accurate, not the law": 14,
+      "wrong": 1,
+      "nothing": 8
+     },
+     "H4, verdicts": {
+      "confirmed": 15,
+      "still ambiguous": 7,
+      "refuted": 1
+     },
+     "C4 with the views": {
+      "accurate, not the law": 14,
+      "nothing": 8,
+      "wrong": 1
+     },
+     "C4 with the views, verdicts": {
+      "confirmed": 15,
+      "still ambiguous": 7,
+      "refuted": 1
+     },
+     "H4 with the views": {
+      "accurate, not the law": 14,
+      "wrong": 1,
+      "nothing": 8
+     },
+     "H4 with the views, verdicts": {
+      "confirmed": 15,
+      "still ambiguous": 7,
+      "refuted": 1
+     }
+    }
+   },
+   "static filters, from scripts/analyse_wrong_reports.py": {
+    "never switch": {
+     "reports": 55,
+     "the law": 35,
+     "accurate, not the law": 9,
+     "wrong": 11,
+     "wrong_share": 0.2,
+     "wrong_share_upper_bound": 0.3093,
+     "laws_kept": "35 of 38"
+    },
+    "identifiability, slack 0.5": {
+     "reports": 44,
+     "the law": 32,
+     "accurate, not the law": 6,
+     "wrong": 6,
+     "wrong_share": 0.1364,
+     "wrong_share_upper_bound": 0.2515,
+     "laws_kept": "32 of 38"
+    },
+    "never switch, then identifiability at slack 0.5": {
+     "reports": 36,
+     "the law": 30,
+     "accurate, not the law": 4,
+     "wrong": 2,
+     "wrong_share": 0.0556,
+     "wrong_share_upper_bound": 0.1647,
+     "laws_kept": "30 of 38"
+    }
+   }
+  }
+ },
+ "draws": {
+  "first (scored)": {
+   "V2": {
+    "round3": {
+     "tables": 299,
+     "reports": 98,
+     "the law": 59,
+     "accurate, not the law": 35,
+     "wrong": 4,
+     "wrong_share": 0.0408,
+     "wrong_share_upper_bound": 0.091,
+     "laws_kept": [
+      59,
+      60
+     ],
+     "wrong_left": [
+      4,
+      64
+     ],
+     "laws_gained": 0,
+     "measurements": 252,
+     "measurements_per_table": 0.843,
+     "verdicts": {
+      "no contender": 103,
+      "not pinned": 52,
+      "confirmed": 98,
+      "refuted": 45,
+      "not confirmed": 1
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 37,
+     "the law": 26,
+     "accurate, not the law": 10,
+     "wrong": 1,
+     "wrong_share": 0.027,
+     "wrong_share_upper_bound": 0.1219,
+     "laws_kept": [
+      26,
+      38
+     ],
+     "wrong_left": [
+      1,
+      30
+     ],
+     "laws_gained": 0,
+     "measurements": 105,
+     "measurements_per_table": 0.875,
+     "verdicts": {
+      "refuted": 19,
+      "no contender": 33,
+      "not confirmed": 5,
+      "confirmed": 37,
+      "not pinned": 26
+     }
+    },
+    "together": {
+     "reports": 135,
+     "wrong": 5,
+     "wrong_share": 0.037,
+     "wrong_share_upper_bound": 0.0763
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "keeps at least 90 % of the route's true laws on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": true,
+     "keeps at least 90 % of the route's true laws on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "C4": {
+    "round3": {
+     "tables": 299,
+     "reports": 169,
+     "the law": 78,
+     "accurate, not the law": 86,
+     "wrong": 5,
+     "wrong_share": 0.0296,
+     "wrong_share_upper_bound": 0.0612,
+     "laws_kept": [
+      56,
+      60
+     ],
+     "wrong_left": [
+      2,
+      64
+     ],
+     "laws_gained": 22,
+     "measurements": 882,
+     "measurements_per_table": 2.95,
+     "verdicts": {
+      "refuted": 109,
+      "confirmed": 169,
+      "not pinned": 15,
+      "still ambiguous": 6
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 59,
+     "the law": 33,
+     "accurate, not the law": 24,
+     "wrong": 2,
+     "wrong_share": 0.0339,
+     "wrong_share_upper_bound": 0.1029,
+     "laws_kept": [
+      28,
+      38
+     ],
+     "wrong_left": [
+      2,
+      30
+     ],
+     "laws_gained": 5,
+     "measurements": 358,
+     "measurements_per_table": 2.983,
+     "verdicts": {
+      "confirmed": 59,
+      "refuted": 42,
+      "not pinned": 3,
+      "still ambiguous": 16
+     }
+    },
+    "together": {
+     "reports": 228,
+     "wrong": 7,
+     "wrong_share": 0.0307,
+     "wrong_share_upper_bound": 0.0569
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": true,
+     "at least as many true laws as the route on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "H4": {
+    "round3": {
+     "tables": 299,
+     "reports": 178,
+     "the law": 79,
+     "accurate, not the law": 93,
+     "wrong": 6,
+     "wrong_share": 0.0337,
+     "wrong_share_upper_bound": 0.0654,
+     "laws_kept": [
+      57,
+      60
+     ],
+     "wrong_left": [
+      4,
+      64
+     ],
+     "laws_gained": 22,
+     "measurements": 949,
+     "measurements_per_table": 3.174,
+     "verdicts": {
+      "refuted": 96,
+      "confirmed": 178,
+      "not pinned": 14,
+      "not confirmed": 4,
+      "still ambiguous": 7
+     },
+     "fitted_again_to_a_reading": {
+      "wrong": 3,
+      "accurate, not the law": 11,
+      "the law": 1
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 69,
+     "the law": 39,
+     "accurate, not the law": 26,
+     "wrong": 4,
+     "wrong_share": 0.058,
+     "wrong_share_upper_bound": 0.1278,
+     "laws_kept": [
+      34,
+      38
+     ],
+     "wrong_left": [
+      4,
+      30
+     ],
+     "laws_gained": 5,
+     "measurements": 393,
+     "measurements_per_table": 3.275,
+     "verdicts": {
+      "confirmed": 69,
+      "refuted": 33,
+      "not confirmed": 2,
+      "not pinned": 1,
+      "still ambiguous": 15
+     },
+     "fitted_again_to_a_reading": {
+      "wrong": 4,
+      "accurate, not the law": 3,
+      "the law": 6
+     }
+    },
+    "together": {
+     "reports": 247,
+     "wrong": 10,
+     "wrong_share": 0.0405,
+     "wrong_share_upper_bound": 0.0677
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": false,
+     "at least as many true laws as the route on the 120 traps": true,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "C4 with the views": {
+    "round3": {
+     "tables": 299,
+     "reports": 182,
+     "the law": 76,
+     "accurate, not the law": 104,
+     "wrong": 2,
+     "wrong_share": 0.011,
+     "wrong_share_upper_bound": 0.0342,
+     "laws_kept": [
+      52,
+      60
+     ],
+     "wrong_left": [
+      1,
+      64
+     ],
+     "laws_gained": 24,
+     "measurements": 932,
+     "measurements_per_table": 3.117,
+     "verdicts": {
+      "refuted": 90,
+      "confirmed": 182,
+      "still ambiguous": 12,
+      "not pinned": 15
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 58,
+     "the law": 31,
+     "accurate, not the law": 25,
+     "wrong": 2,
+     "wrong_share": 0.0345,
+     "wrong_share_upper_bound": 0.1046,
+     "laws_kept": [
+      27,
+      38
+     ],
+     "wrong_left": [
+      2,
+      30
+     ],
+     "laws_gained": 4,
+     "measurements": 362,
+     "measurements_per_table": 3.017,
+     "verdicts": {
+      "confirmed": 58,
+      "still ambiguous": 18,
+      "refuted": 42,
+      "not pinned": 2
+     }
+    },
+    "together": {
+     "reports": 240,
+     "wrong": 4,
+     "wrong_share": 0.0167,
+     "wrong_share_upper_bound": 0.0377
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": true,
+     "at least as many true laws as the route on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "H4 with the views": {
+    "round3": {
+     "tables": 299,
+     "reports": 187,
+     "the law": 77,
+     "accurate, not the law": 107,
+     "wrong": 3,
+     "wrong_share": 0.016,
+     "wrong_share_upper_bound": 0.0409,
+     "laws_kept": [
+      53,
+      60
+     ],
+     "wrong_left": [
+      2,
+      64
+     ],
+     "laws_gained": 24,
+     "measurements": 984,
+     "measurements_per_table": 3.291,
+     "verdicts": {
+      "refuted": 80,
+      "confirmed": 187,
+      "still ambiguous": 12,
+      "not pinned": 14,
+      "not confirmed": 6
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 8,
+      "wrong": 2,
+      "the law": 1
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 67,
+     "the law": 37,
+     "accurate, not the law": 26,
+     "wrong": 4,
+     "wrong_share": 0.0597,
+     "wrong_share_upper_bound": 0.1314,
+     "laws_kept": [
+      33,
+      38
+     ],
+     "wrong_left": [
+      4,
+      30
+     ],
+     "laws_gained": 4,
+     "measurements": 396,
+     "measurements_per_table": 3.3,
+     "verdicts": {
+      "confirmed": 67,
+      "still ambiguous": 17,
+      "refuted": 33,
+      "not confirmed": 3
+     },
+     "fitted_again_to_a_reading": {
+      "wrong": 4,
+      "accurate, not the law": 2,
+      "the law": 6
+     }
+    },
+    "together": {
+     "reports": 254,
+     "wrong": 7,
+     "wrong_share": 0.0276,
+     "wrong_share_upper_bound": 0.0511
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": false,
+     "at least as many true laws as the route on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   }
+  },
+  "a": {
+   "V2": {
+    "round3": {
+     "tables": 299,
+     "reports": 94,
+     "the law": 59,
+     "accurate, not the law": 33,
+     "wrong": 2,
+     "wrong_share": 0.0213,
+     "wrong_share_upper_bound": 0.0655,
+     "laws_kept": [
+      59,
+      60
+     ],
+     "wrong_left": [
+      2,
+      64
+     ],
+     "laws_gained": 0,
+     "measurements": 247,
+     "measurements_per_table": 0.826,
+     "verdicts": {
+      "no contender": 103,
+      "not pinned": 53,
+      "confirmed": 94,
+      "refuted": 48,
+      "not confirmed": 1
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 38,
+     "the law": 26,
+     "accurate, not the law": 10,
+     "wrong": 2,
+     "wrong_share": 0.0526,
+     "wrong_share_upper_bound": 0.1566,
+     "laws_kept": [
+      26,
+      38
+     ],
+     "wrong_left": [
+      2,
+      30
+     ],
+     "laws_gained": 0,
+     "measurements": 110,
+     "measurements_per_table": 0.917,
+     "verdicts": {
+      "refuted": 20,
+      "no contender": 33,
+      "not confirmed": 6,
+      "confirmed": 38,
+      "not pinned": 23
+     }
+    },
+    "together": {
+     "reports": 132,
+     "wrong": 4,
+     "wrong_share": 0.0303,
+     "wrong_share_upper_bound": 0.068
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "keeps at least 90 % of the route's true laws on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": false,
+     "keeps at least 90 % of the route's true laws on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "C4": {
+    "round3": {
+     "tables": 299,
+     "reports": 173,
+     "the law": 79,
+     "accurate, not the law": 89,
+     "wrong": 5,
+     "wrong_share": 0.0289,
+     "wrong_share_upper_bound": 0.0598,
+     "laws_kept": [
+      57,
+      60
+     ],
+     "wrong_left": [
+      1,
+      64
+     ],
+     "laws_gained": 22,
+     "measurements": 892,
+     "measurements_per_table": 2.983,
+     "verdicts": {
+      "confirmed": 173,
+      "refuted": 103,
+      "still ambiguous": 7,
+      "not pinned": 16
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 60,
+     "the law": 33,
+     "accurate, not the law": 25,
+     "wrong": 2,
+     "wrong_share": 0.0333,
+     "wrong_share_upper_bound": 0.1012,
+     "laws_kept": [
+      28,
+      38
+     ],
+     "wrong_left": [
+      2,
+      30
+     ],
+     "laws_gained": 5,
+     "measurements": 355,
+     "measurements_per_table": 2.958,
+     "verdicts": {
+      "confirmed": 60,
+      "refuted": 43,
+      "still ambiguous": 14,
+      "not confirmed": 1,
+      "not pinned": 2
+     }
+    },
+    "together": {
+     "reports": 233,
+     "wrong": 7,
+     "wrong_share": 0.03,
+     "wrong_share_upper_bound": 0.0557
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": true,
+     "at least as many true laws as the route on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "H4": {
+    "round3": {
+     "tables": 299,
+     "reports": 185,
+     "the law": 79,
+     "accurate, not the law": 99,
+     "wrong": 7,
+     "wrong_share": 0.0378,
+     "wrong_share_upper_bound": 0.0699,
+     "laws_kept": [
+      57,
+      60
+     ],
+     "wrong_left": [
+      5,
+      64
+     ],
+     "laws_gained": 22,
+     "measurements": 958,
+     "measurements_per_table": 3.204,
+     "verdicts": {
+      "not confirmed": 3,
+      "confirmed": 185,
+      "refuted": 89,
+      "still ambiguous": 7,
+      "not pinned": 15
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 14,
+      "wrong": 3
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 68,
+     "the law": 39,
+     "accurate, not the law": 26,
+     "wrong": 3,
+     "wrong_share": 0.0441,
+     "wrong_share_upper_bound": 0.1101,
+     "laws_kept": [
+      34,
+      38
+     ],
+     "wrong_left": [
+      3,
+      30
+     ],
+     "laws_gained": 5,
+     "measurements": 387,
+     "measurements_per_table": 3.225,
+     "verdicts": {
+      "confirmed": 68,
+      "refuted": 35,
+      "still ambiguous": 15,
+      "not confirmed": 1,
+      "not pinned": 1
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 4,
+      "wrong": 2,
+      "the law": 5
+     }
+    },
+    "together": {
+     "reports": 253,
+     "wrong": 10,
+     "wrong_share": 0.0395,
+     "wrong_share_upper_bound": 0.0661
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": true,
+     "at least as many true laws as the route on the 120 traps": true,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": true
+   },
+   "C4 with the views": {
+    "round3": {
+     "tables": 299,
+     "reports": 186,
+     "the law": 77,
+     "accurate, not the law": 106,
+     "wrong": 3,
+     "wrong_share": 0.0161,
+     "wrong_share_upper_bound": 0.0412,
+     "laws_kept": [
+      53,
+      60
+     ],
+     "wrong_left": [
+      1,
+      64
+     ],
+     "laws_gained": 24,
+     "measurements": 929,
+     "measurements_per_table": 3.107,
+     "verdicts": {
+      "refuted": 88,
+      "confirmed": 186,
+      "still ambiguous": 9,
+      "not pinned": 16
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 62,
+     "the law": 32,
+     "accurate, not the law": 28,
+     "wrong": 2,
+     "wrong_share": 0.0323,
+     "wrong_share_upper_bound": 0.0981,
+     "laws_kept": [
+      27,
+      38
+     ],
+     "wrong_left": [
+      2,
+      30
+     ],
+     "laws_gained": 5,
+     "measurements": 361,
+     "measurements_per_table": 3.008,
+     "verdicts": {
+      "confirmed": 62,
+      "refuted": 42,
+      "still ambiguous": 14,
+      "not confirmed": 1,
+      "not pinned": 1
+     }
+    },
+    "together": {
+     "reports": 248,
+     "wrong": 5,
+     "wrong_share": 0.0202,
+     "wrong_share_upper_bound": 0.0419
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": true,
+     "at least as many true laws as the route on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "H4 with the views": {
+    "round3": {
+     "tables": 299,
+     "reports": 193,
+     "the law": 77,
+     "accurate, not the law": 111,
+     "wrong": 5,
+     "wrong_share": 0.0259,
+     "wrong_share_upper_bound": 0.0537,
+     "laws_kept": [
+      53,
+      60
+     ],
+     "wrong_left": [
+      4,
+      64
+     ],
+     "laws_gained": 24,
+     "measurements": 984,
+     "measurements_per_table": 3.291,
+     "verdicts": {
+      "refuted": 78,
+      "confirmed": 193,
+      "not confirmed": 5,
+      "still ambiguous": 8,
+      "not pinned": 15
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 10,
+      "wrong": 2
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 71,
+     "the law": 38,
+     "accurate, not the law": 30,
+     "wrong": 3,
+     "wrong_share": 0.0423,
+     "wrong_share_upper_bound": 0.1056,
+     "laws_kept": [
+      33,
+      38
+     ],
+     "wrong_left": [
+      3,
+      30
+     ],
+     "laws_gained": 5,
+     "measurements": 392,
+     "measurements_per_table": 3.267,
+     "verdicts": {
+      "confirmed": 71,
+      "refuted": 34,
+      "still ambiguous": 14,
+      "not confirmed": 1
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 4,
+      "wrong": 2,
+      "the law": 5
+     }
+    },
+    "together": {
+     "reports": 264,
+     "wrong": 8,
+     "wrong_share": 0.0303,
+     "wrong_share_upper_bound": 0.054
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": true,
+     "at least as many true laws as the route on the 120 traps": true,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": true
+   }
+  },
+  "b": {
+   "V2": {
+    "round3": {
+     "tables": 299,
+     "reports": 99,
+     "the law": 58,
+     "accurate, not the law": 37,
+     "wrong": 4,
+     "wrong_share": 0.0404,
+     "wrong_share_upper_bound": 0.0901,
+     "laws_kept": [
+      58,
+      60
+     ],
+     "wrong_left": [
+      4,
+      64
+     ],
+     "laws_gained": 0,
+     "measurements": 248,
+     "measurements_per_table": 0.829,
+     "verdicts": {
+      "no contender": 103,
+      "not pinned": 53,
+      "refuted": 44,
+      "confirmed": 99
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 40,
+     "the law": 26,
+     "accurate, not the law": 12,
+     "wrong": 2,
+     "wrong_share": 0.05,
+     "wrong_share_upper_bound": 0.1492,
+     "laws_kept": [
+      26,
+      38
+     ],
+     "wrong_left": [
+      2,
+      30
+     ],
+     "laws_gained": 0,
+     "measurements": 106,
+     "measurements_per_table": 0.883,
+     "verdicts": {
+      "refuted": 17,
+      "no contender": 33,
+      "confirmed": 40,
+      "not pinned": 26,
+      "not confirmed": 4
+     }
+    },
+    "together": {
+     "reports": 139,
+     "wrong": 6,
+     "wrong_share": 0.0432,
+     "wrong_share_upper_bound": 0.0834
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "keeps at least 90 % of the route's true laws on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": true,
+     "keeps at least 90 % of the route's true laws on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "C4": {
+    "round3": {
+     "tables": 299,
+     "reports": 171,
+     "the law": 80,
+     "accurate, not the law": 88,
+     "wrong": 3,
+     "wrong_share": 0.0175,
+     "wrong_share_upper_bound": 0.0447,
+     "laws_kept": [
+      58,
+      60
+     ],
+     "wrong_left": [
+      1,
+      64
+     ],
+     "laws_gained": 22,
+     "measurements": 898,
+     "measurements_per_table": 3.003,
+     "verdicts": {
+      "refuted": 106,
+      "confirmed": 171,
+      "not pinned": 16,
+      "still ambiguous": 6
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 60,
+     "the law": 32,
+     "accurate, not the law": 24,
+     "wrong": 4,
+     "wrong_share": 0.0667,
+     "wrong_share_upper_bound": 0.1461,
+     "laws_kept": [
+      29,
+      38
+     ],
+     "wrong_left": [
+      3,
+      30
+     ],
+     "laws_gained": 3,
+     "measurements": 351,
+     "measurements_per_table": 2.925,
+     "verdicts": {
+      "confirmed": 60,
+      "refuted": 43,
+      "still ambiguous": 13,
+      "not confirmed": 1,
+      "not pinned": 3
+     }
+    },
+    "together": {
+     "reports": 231,
+     "wrong": 7,
+     "wrong_share": 0.0303,
+     "wrong_share_upper_bound": 0.0562
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": false,
+     "at least as many true laws as the route on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "H4": {
+    "round3": {
+     "tables": 299,
+     "reports": 184,
+     "the law": 80,
+     "accurate, not the law": 96,
+     "wrong": 8,
+     "wrong_share": 0.0435,
+     "wrong_share_upper_bound": 0.0771,
+     "laws_kept": [
+      58,
+      60
+     ],
+     "wrong_left": [
+      6,
+      64
+     ],
+     "laws_gained": 22,
+     "measurements": 964,
+     "measurements_per_table": 3.224,
+     "verdicts": {
+      "refuted": 92,
+      "confirmed": 184,
+      "not pinned": 14,
+      "still ambiguous": 6,
+      "not confirmed": 3
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 16,
+      "wrong": 4,
+      "the law": 1
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 69,
+     "the law": 39,
+     "accurate, not the law": 26,
+     "wrong": 4,
+     "wrong_share": 0.058,
+     "wrong_share_upper_bound": 0.1278,
+     "laws_kept": [
+      36,
+      38
+     ],
+     "wrong_left": [
+      4,
+      30
+     ],
+     "laws_gained": 3,
+     "measurements": 388,
+     "measurements_per_table": 3.233,
+     "verdicts": {
+      "confirmed": 69,
+      "refuted": 35,
+      "still ambiguous": 13,
+      "not confirmed": 2,
+      "not pinned": 1
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 4,
+      "the law": 7,
+      "wrong": 1
+     }
+    },
+    "together": {
+     "reports": 253,
+     "wrong": 12,
+     "wrong_share": 0.0474,
+     "wrong_share_upper_bound": 0.0757
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": false,
+     "at least as many true laws as the route on the 120 traps": true,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "C4 with the views": {
+    "round3": {
+     "tables": 299,
+     "reports": 179,
+     "the law": 77,
+     "accurate, not the law": 102,
+     "wrong": 0,
+     "wrong_share": 0.0,
+     "wrong_share_upper_bound": 0.0166,
+     "laws_kept": [
+      53,
+      60
+     ],
+     "wrong_left": [
+      0,
+      64
+     ],
+     "laws_gained": 24,
+     "measurements": 931,
+     "measurements_per_table": 3.114,
+     "verdicts": {
+      "refuted": 91,
+      "confirmed": 179,
+      "still ambiguous": 13,
+      "not pinned": 16
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 58,
+     "the law": 31,
+     "accurate, not the law": 24,
+     "wrong": 3,
+     "wrong_share": 0.0517,
+     "wrong_share_upper_bound": 0.1283,
+     "laws_kept": [
+      28,
+      38
+     ],
+     "wrong_left": [
+      2,
+      30
+     ],
+     "laws_gained": 3,
+     "measurements": 351,
+     "measurements_per_table": 2.925,
+     "verdicts": {
+      "confirmed": 58,
+      "refuted": 42,
+      "still ambiguous": 16,
+      "not confirmed": 1,
+      "not pinned": 3
+     }
+    },
+    "together": {
+     "reports": 237,
+     "wrong": 3,
+     "wrong_share": 0.0127,
+     "wrong_share_upper_bound": 0.0324
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": false,
+     "at least as many true laws as the route on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "H4 with the views": {
+    "round3": {
+     "tables": 299,
+     "reports": 188,
+     "the law": 78,
+     "accurate, not the law": 106,
+     "wrong": 4,
+     "wrong_share": 0.0213,
+     "wrong_share_upper_bound": 0.048,
+     "laws_kept": [
+      54,
+      60
+     ],
+     "wrong_left": [
+      4,
+      64
+     ],
+     "laws_gained": 24,
+     "measurements": 989,
+     "measurements_per_table": 3.308,
+     "verdicts": {
+      "refuted": 79,
+      "confirmed": 188,
+      "still ambiguous": 13,
+      "not pinned": 14,
+      "not confirmed": 5
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 12,
+      "wrong": 3,
+      "the law": 1
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 66,
+     "the law": 38,
+     "accurate, not the law": 25,
+     "wrong": 3,
+     "wrong_share": 0.0455,
+     "wrong_share_upper_bound": 0.1133,
+     "laws_kept": [
+      35,
+      38
+     ],
+     "wrong_left": [
+      3,
+      30
+     ],
+     "laws_gained": 3,
+     "measurements": 388,
+     "measurements_per_table": 3.233,
+     "verdicts": {
+      "confirmed": 66,
+      "refuted": 34,
+      "still ambiguous": 16,
+      "not confirmed": 3,
+      "not pinned": 1
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 3,
+      "the law": 7,
+      "wrong": 1
+     }
+    },
+    "together": {
+     "reports": 254,
+     "wrong": 7,
+     "wrong_share": 0.0276,
+     "wrong_share_upper_bound": 0.0511
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": true,
+     "at least as many true laws as the route on the 120 traps": true,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": true
+   }
+  },
+  "c": {
+   "V2": {
+    "round3": {
+     "tables": 299,
+     "reports": 93,
+     "the law": 58,
+     "accurate, not the law": 32,
+     "wrong": 3,
+     "wrong_share": 0.0323,
+     "wrong_share_upper_bound": 0.0813,
+     "laws_kept": [
+      58,
+      60
+     ],
+     "wrong_left": [
+      3,
+      64
+     ],
+     "laws_gained": 0,
+     "measurements": 242,
+     "measurements_per_table": 0.809,
+     "verdicts": {
+      "no contender": 103,
+      "not pinned": 54,
+      "confirmed": 93,
+      "refuted": 49
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 35,
+     "the law": 23,
+     "accurate, not the law": 10,
+     "wrong": 2,
+     "wrong_share": 0.0571,
+     "wrong_share_upper_bound": 0.1692,
+     "laws_kept": [
+      23,
+      38
+     ],
+     "wrong_left": [
+      2,
+      30
+     ],
+     "laws_gained": 0,
+     "measurements": 102,
+     "measurements_per_table": 0.85,
+     "verdicts": {
+      "refuted": 17,
+      "no contender": 33,
+      "not confirmed": 7,
+      "confirmed": 35,
+      "not pinned": 28
+     }
+    },
+    "together": {
+     "reports": 128,
+     "wrong": 5,
+     "wrong_share": 0.0391,
+     "wrong_share_upper_bound": 0.0804
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "keeps at least 90 % of the route's true laws on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": false,
+     "keeps at least 90 % of the route's true laws on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "C4": {
+    "round3": {
+     "tables": 299,
+     "reports": 170,
+     "the law": 80,
+     "accurate, not the law": 84,
+     "wrong": 6,
+     "wrong_share": 0.0353,
+     "wrong_share_upper_bound": 0.0685,
+     "laws_kept": [
+      58,
+      60
+     ],
+     "wrong_left": [
+      1,
+      64
+     ],
+     "laws_gained": 22,
+     "measurements": 890,
+     "measurements_per_table": 2.977,
+     "verdicts": {
+      "refuted": 104,
+      "confirmed": 170,
+      "still ambiguous": 8,
+      "not pinned": 17
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 53,
+     "the law": 27,
+     "accurate, not the law": 22,
+     "wrong": 4,
+     "wrong_share": 0.0755,
+     "wrong_share_upper_bound": 0.1644,
+     "laws_kept": [
+      23,
+      38
+     ],
+     "wrong_left": [
+      3,
+      30
+     ],
+     "laws_gained": 4,
+     "measurements": 342,
+     "measurements_per_table": 2.85,
+     "verdicts": {
+      "confirmed": 53,
+      "still ambiguous": 17,
+      "refuted": 46,
+      "not pinned": 4
+     }
+    },
+    "together": {
+     "reports": 223,
+     "wrong": 10,
+     "wrong_share": 0.0448,
+     "wrong_share_upper_bound": 0.0749
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": false,
+     "at least as many true laws as the route on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "H4": {
+    "round3": {
+     "tables": 299,
+     "reports": 182,
+     "the law": 79,
+     "accurate, not the law": 93,
+     "wrong": 10,
+     "wrong_share": 0.0549,
+     "wrong_share_upper_bound": 0.0914,
+     "laws_kept": [
+      57,
+      60
+     ],
+     "wrong_left": [
+      6,
+      64
+     ],
+     "laws_gained": 22,
+     "measurements": 953,
+     "measurements_per_table": 3.187,
+     "verdicts": {
+      "refuted": 87,
+      "confirmed": 182,
+      "still ambiguous": 9,
+      "not pinned": 16,
+      "not confirmed": 5
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 15,
+      "wrong": 5
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 63,
+     "the law": 35,
+     "accurate, not the law": 24,
+     "wrong": 4,
+     "wrong_share": 0.0635,
+     "wrong_share_upper_bound": 0.1394,
+     "laws_kept": [
+      31,
+      38
+     ],
+     "wrong_left": [
+      3,
+      30
+     ],
+     "laws_gained": 4,
+     "measurements": 389,
+     "measurements_per_table": 3.242,
+     "verdicts": {
+      "confirmed": 63,
+      "still ambiguous": 19,
+      "refuted": 35,
+      "not confirmed": 2,
+      "not pinned": 1
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 3,
+      "the law": 8,
+      "wrong": 2
+     }
+    },
+    "together": {
+     "reports": 245,
+     "wrong": 14,
+     "wrong_share": 0.0571,
+     "wrong_share_upper_bound": 0.0879
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": false,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": false,
+     "at least as many true laws as the route on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "C4 with the views": {
+    "round3": {
+     "tables": 299,
+     "reports": 186,
+     "the law": 77,
+     "accurate, not the law": 104,
+     "wrong": 5,
+     "wrong_share": 0.0269,
+     "wrong_share_upper_bound": 0.0557,
+     "laws_kept": [
+      53,
+      60
+     ],
+     "wrong_left": [
+      1,
+      64
+     ],
+     "laws_gained": 24,
+     "measurements": 940,
+     "measurements_per_table": 3.144,
+     "verdicts": {
+      "refuted": 86,
+      "confirmed": 186,
+      "still ambiguous": 10,
+      "not pinned": 17
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 56,
+     "the law": 27,
+     "accurate, not the law": 25,
+     "wrong": 4,
+     "wrong_share": 0.0714,
+     "wrong_share_upper_bound": 0.156,
+     "laws_kept": [
+      23,
+      38
+     ],
+     "wrong_left": [
+      3,
+      30
+     ],
+     "laws_gained": 4,
+     "measurements": 346,
+     "measurements_per_table": 2.883,
+     "verdicts": {
+      "confirmed": 56,
+      "still ambiguous": 17,
+      "refuted": 44,
+      "not pinned": 3
+     }
+    },
+    "together": {
+     "reports": 242,
+     "wrong": 9,
+     "wrong_share": 0.0372,
+     "wrong_share_upper_bound": 0.064
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": false,
+     "at least as many true laws as the route on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "H4 with the views": {
+    "round3": {
+     "tables": 299,
+     "reports": 196,
+     "the law": 77,
+     "accurate, not the law": 110,
+     "wrong": 9,
+     "wrong_share": 0.0459,
+     "wrong_share_upper_bound": 0.0788,
+     "laws_kept": [
+      53,
+      60
+     ],
+     "wrong_left": [
+      6,
+      64
+     ],
+     "laws_gained": 24,
+     "measurements": 993,
+     "measurements_per_table": 3.321,
+     "verdicts": {
+      "refuted": 71,
+      "confirmed": 196,
+      "still ambiguous": 12,
+      "not pinned": 16,
+      "not confirmed": 4
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 12,
+      "wrong": 5
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 65,
+     "the law": 35,
+     "accurate, not the law": 26,
+     "wrong": 4,
+     "wrong_share": 0.0615,
+     "wrong_share_upper_bound": 0.1353,
+     "laws_kept": [
+      31,
+      38
+     ],
+     "wrong_left": [
+      3,
+      30
+     ],
+     "laws_gained": 4,
+     "measurements": 392,
+     "measurements_per_table": 3.267,
+     "verdicts": {
+      "confirmed": 65,
+      "still ambiguous": 18,
+      "refuted": 34,
+      "not confirmed": 3
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 2,
+      "the law": 8,
+      "wrong": 2
+     }
+    },
+    "together": {
+     "reports": 261,
+     "wrong": 13,
+     "wrong_share": 0.0498,
+     "wrong_share_upper_bound": 0.078
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": false,
+     "at least as many true laws as the route on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   }
+  },
+  "d": {
+   "V2": {
+    "round3": {
+     "tables": 299,
+     "reports": 98,
+     "the law": 59,
+     "accurate, not the law": 37,
+     "wrong": 2,
+     "wrong_share": 0.0204,
+     "wrong_share_upper_bound": 0.0628,
+     "laws_kept": [
+      59,
+      60
+     ],
+     "wrong_left": [
+      2,
+      64
+     ],
+     "laws_gained": 0,
+     "measurements": 249,
+     "measurements_per_table": 0.833,
+     "verdicts": {
+      "no contender": 103,
+      "not pinned": 54,
+      "confirmed": 98,
+      "refuted": 44
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 32,
+     "the law": 23,
+     "accurate, not the law": 8,
+     "wrong": 1,
+     "wrong_share": 0.0312,
+     "wrong_share_upper_bound": 0.1398,
+     "laws_kept": [
+      23,
+      38
+     ],
+     "wrong_left": [
+      1,
+      30
+     ],
+     "laws_gained": 0,
+     "measurements": 106,
+     "measurements_per_table": 0.883,
+     "verdicts": {
+      "refuted": 21,
+      "no contender": 33,
+      "not confirmed": 8,
+      "confirmed": 32,
+      "not pinned": 26
+     }
+    },
+    "together": {
+     "reports": 130,
+     "wrong": 3,
+     "wrong_share": 0.0231,
+     "wrong_share_upper_bound": 0.0586
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "keeps at least 90 % of the route's true laws on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": true,
+     "keeps at least 90 % of the route's true laws on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "C4": {
+    "round3": {
+     "tables": 299,
+     "reports": 169,
+     "the law": 78,
+     "accurate, not the law": 88,
+     "wrong": 3,
+     "wrong_share": 0.0178,
+     "wrong_share_upper_bound": 0.0452,
+     "laws_kept": [
+      58,
+      60
+     ],
+     "wrong_left": [
+      1,
+      64
+     ],
+     "laws_gained": 20,
+     "measurements": 887,
+     "measurements_per_table": 2.967,
+     "verdicts": {
+      "refuted": 106,
+      "confirmed": 169,
+      "still ambiguous": 7,
+      "not pinned": 17
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 61,
+     "the law": 31,
+     "accurate, not the law": 28,
+     "wrong": 2,
+     "wrong_share": 0.0328,
+     "wrong_share_upper_bound": 0.0996,
+     "laws_kept": [
+      28,
+      38
+     ],
+     "wrong_left": [
+      1,
+      30
+     ],
+     "laws_gained": 3,
+     "measurements": 352,
+     "measurements_per_table": 2.933,
+     "verdicts": {
+      "confirmed": 61,
+      "refuted": 43,
+      "still ambiguous": 11,
+      "not confirmed": 2,
+      "not pinned": 3
+     }
+    },
+    "together": {
+     "reports": 230,
+     "wrong": 5,
+     "wrong_share": 0.0217,
+     "wrong_share_upper_bound": 0.0452
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": true,
+     "at least as many true laws as the route on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "H4": {
+    "round3": {
+     "tables": 299,
+     "reports": 178,
+     "the law": 78,
+     "accurate, not the law": 95,
+     "wrong": 5,
+     "wrong_share": 0.0281,
+     "wrong_share_upper_bound": 0.0582,
+     "laws_kept": [
+      58,
+      60
+     ],
+     "wrong_left": [
+      3,
+      64
+     ],
+     "laws_gained": 20,
+     "measurements": 955,
+     "measurements_per_table": 3.194,
+     "verdicts": {
+      "refuted": 92,
+      "confirmed": 178,
+      "still ambiguous": 7,
+      "not pinned": 16,
+      "not confirmed": 6
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 15,
+      "wrong": 2,
+      "the law": 1
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 70,
+     "the law": 37,
+     "accurate, not the law": 30,
+     "wrong": 3,
+     "wrong_share": 0.0429,
+     "wrong_share_upper_bound": 0.1071,
+     "laws_kept": [
+      34,
+      38
+     ],
+     "wrong_left": [
+      2,
+      30
+     ],
+     "laws_gained": 3,
+     "measurements": 392,
+     "measurements_per_table": 3.267,
+     "verdicts": {
+      "confirmed": 70,
+      "refuted": 34,
+      "still ambiguous": 12,
+      "not confirmed": 3,
+      "not pinned": 1
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 5,
+      "the law": 7,
+      "wrong": 1
+     }
+    },
+    "together": {
+     "reports": 248,
+     "wrong": 8,
+     "wrong_share": 0.0323,
+     "wrong_share_upper_bound": 0.0575
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": true,
+     "at least as many true laws as the route on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "C4 with the views": {
+    "round3": {
+     "tables": 299,
+     "reports": 183,
+     "the law": 78,
+     "accurate, not the law": 102,
+     "wrong": 3,
+     "wrong_share": 0.0164,
+     "wrong_share_upper_bound": 0.0418,
+     "laws_kept": [
+      54,
+      60
+     ],
+     "wrong_left": [
+      2,
+      64
+     ],
+     "laws_gained": 24,
+     "measurements": 934,
+     "measurements_per_table": 3.124,
+     "verdicts": {
+      "refuted": 87,
+      "confirmed": 183,
+      "still ambiguous": 12,
+      "not pinned": 17
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 61,
+     "the law": 30,
+     "accurate, not the law": 30,
+     "wrong": 1,
+     "wrong_share": 0.0164,
+     "wrong_share_upper_bound": 0.0754,
+     "laws_kept": [
+      28,
+      38
+     ],
+     "wrong_left": [
+      0,
+      30
+     ],
+     "laws_gained": 2,
+     "measurements": 354,
+     "measurements_per_table": 2.95,
+     "verdicts": {
+      "confirmed": 61,
+      "still ambiguous": 13,
+      "refuted": 41,
+      "not confirmed": 2,
+      "not pinned": 3
+     }
+    },
+    "together": {
+     "reports": 244,
+     "wrong": 4,
+     "wrong_share": 0.0164,
+     "wrong_share_upper_bound": 0.0371
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": true,
+     "at least as many true laws as the route on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   },
+   "H4 with the views": {
+    "round3": {
+     "tables": 299,
+     "reports": 191,
+     "the law": 79,
+     "accurate, not the law": 106,
+     "wrong": 6,
+     "wrong_share": 0.0314,
+     "wrong_share_upper_bound": 0.0611,
+     "laws_kept": [
+      55,
+      60
+     ],
+     "wrong_left": [
+      5,
+      64
+     ],
+     "laws_gained": 24,
+     "measurements": 987,
+     "measurements_per_table": 3.301,
+     "verdicts": {
+      "refuted": 74,
+      "confirmed": 191,
+      "still ambiguous": 12,
+      "not pinned": 16,
+      "not confirmed": 6
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 11,
+      "wrong": 3,
+      "the law": 1
+     }
+    },
+    "traps3": {
+     "tables": 120,
+     "reports": 70,
+     "the law": 36,
+     "accurate, not the law": 32,
+     "wrong": 2,
+     "wrong_share": 0.0286,
+     "wrong_share_upper_bound": 0.0872,
+     "laws_kept": [
+      34,
+      38
+     ],
+     "wrong_left": [
+      1,
+      30
+     ],
+     "laws_gained": 2,
+     "measurements": 394,
+     "measurements_per_table": 3.283,
+     "verdicts": {
+      "confirmed": 70,
+      "still ambiguous": 14,
+      "refuted": 32,
+      "not confirmed": 3,
+      "not pinned": 1
+     },
+     "fitted_again_to_a_reading": {
+      "accurate, not the law": 4,
+      "the law": 7,
+      "wrong": 1
+     }
+    },
+    "together": {
+     "reports": 261,
+     "wrong": 8,
+     "wrong_share": 0.0307,
+     "wrong_share_upper_bound": 0.0546
+    },
+    "marks": {
+     "wrong share at most 5 % on the 300 curriculum tables": true,
+     "at least as many true laws as the route on the 300 curriculum tables": true,
+     "wrong share at most 5 % on the 120 traps": true,
+     "at least as many true laws as the route on the 120 traps": false,
+     "upper bound at most 10 % on the two together": true
+    },
+    "meets every mark": false
+   }
+  }
+ },
+ "pass_marks": {
+  "V2": {
+   "wrong share at most 5 % on the 300 curriculum tables": true,
+   "keeps at least 90 % of the route's true laws on the 300 curriculum tables": true,
+   "wrong share at most 5 % on the 120 traps": true,
+   "keeps at least 90 % of the route's true laws on the 120 traps": false,
+   "upper bound at most 10 % on the two together": true,
+   "meets every mark": false
+  },
+  "C4": {
+   "wrong share at most 5 % on the 300 curriculum tables": true,
+   "at least as many true laws as the route on the 300 curriculum tables": true,
+   "wrong share at most 5 % on the 120 traps": true,
+   "at least as many true laws as the route on the 120 traps": false,
+   "upper bound at most 10 % on the two together": true,
+   "meets every mark": false
+  },
+  "H4": {
+   "wrong share at most 5 % on the 300 curriculum tables": true,
+   "at least as many true laws as the route on the 300 curriculum tables": true,
+   "wrong share at most 5 % on the 120 traps": false,
+   "at least as many true laws as the route on the 120 traps": true,
+   "upper bound at most 10 % on the two together": true,
+   "meets every mark": false
+  },
+  "C4 with the views": {
+   "wrong share at most 5 % on the 300 curriculum tables": true,
+   "at least as many true laws as the route on the 300 curriculum tables": true,
+   "wrong share at most 5 % on the 120 traps": true,
+   "at least as many true laws as the route on the 120 traps": false,
+   "upper bound at most 10 % on the two together": true,
+   "meets every mark": false
+  },
+  "H4 with the views": {
+   "wrong share at most 5 % on the 300 curriculum tables": true,
+   "at least as many true laws as the route on the 300 curriculum tables": true,
+   "wrong share at most 5 % on the 120 traps": false,
+   "at least as many true laws as the route on the 120 traps": false,
+   "upper bound at most 10 % on the two together": true,
+   "meets every mark": false
+  }
+ },
+ "together": {
+  "V2": {
+   "reports": 135,
+   "wrong": 5,
+   "wrong_share": 0.037,
+   "wrong_share_upper_bound": 0.0763
+  },
+  "C4": {
+   "reports": 228,
+   "wrong": 7,
+   "wrong_share": 0.0307,
+   "wrong_share_upper_bound": 0.0569
+  },
+  "H4": {
+   "reports": 247,
+   "wrong": 10,
+   "wrong_share": 0.0405,
+   "wrong_share_upper_bound": 0.0677
+  },
+  "C4 with the views": {
+   "reports": 240,
+   "wrong": 4,
+   "wrong_share": 0.0167,
+   "wrong_share_upper_bound": 0.0377
+  },
+  "H4 with the views": {
+   "reports": 254,
+   "wrong": 7,
+   "wrong_share": 0.0276,
+   "wrong_share_upper_bound": 0.0511
+  },
+  "the route in force": {
+   "reports": 283,
+   "wrong": 94,
+   "wrong_share": 0.3322,
+   "wrong_share_upper_bound": 0.3811
+  }
+ },
+ "search": {
+  "drawn3 at noise 0.01": {
+   "tables": 299,
+   "law among the search in force's candidates (reading 0)": 89,
+   "learnable misses of the search in force": 169,
+   "in force seconds per reading, median": 141.9,
+   "with views": {
+    "law among S5's candidates alone": 37,
+    "law among the candidates with views": 54,
+    "S5 or reading 0": 103,
+    "S5 with views, or reading 0": 111,
+    "learnable misses found with views": 14,
+    "CPU seconds, median": 27.89,
+    "CPU seconds of the views, median": 4.12,
+    "every table read": {
+     "tables": 300,
+     "law among S5's candidates alone": 37,
+     "law among the candidates with views": 54
+    }
+   }
+  },
+  "traps3 at noise 0.01": {
+   "tables": 120,
+   "law among the search in force's candidates (reading 0)": 45,
+   "learnable misses of the search in force": 47,
+   "in force seconds per reading, median": 140.95,
+   "with views": {
+    "law among S5's candidates alone": 35,
+    "law among the candidates with views": 41,
+    "S5 or reading 0": 54,
+    "S5 with views, or reading 0": 57,
+    "learnable misses found with views": 4,
+    "CPU seconds, median": 21.735,
+    "CPU seconds of the views, median": 4.21,
+    "every table read": {
+     "tables": 120,
+     "law among S5's candidates alone": 35,
+     "law among the candidates with views": 41
+    }
+   }
+  }
+ },
+ "reports counted as the law, by size beside the law's own": {
+  "what": "The form test refits a candidate's constants to the clean law, so a formula larger than the law can count as the law. Each count is the first draw's reports counted as the law, split by how much larger the report is than the law (operations plus constants).",
+  "order": [
+   "at the law's size or smaller",
+   "1 to 3 larger",
+   "4 to 9 larger",
+   "10 or more larger"
+  ],
+  "sets": {
+   "round3": {
+    "the route in force": [
+     34,
+     20,
+     5,
+     1
+    ],
+    "V2": [
+     34,
+     20,
+     4,
+     1
+    ],
+    "C4": [
+     42,
+     29,
+     7,
+     0
+    ],
+    "H4": [
+     42,
+     29,
+     8,
+     0
+    ],
+    "C4 with the views": [
+     45,
+     26,
+     5,
+     0
+    ],
+    "H4 with the views": [
+     45,
+     26,
+     6,
+     0
+    ]
+   },
+   "traps3": {
+    "the route in force": [
+     25,
+     7,
+     1,
+     5
+    ],
+    "V2": [
+     19,
+     2,
+     0,
+     5
+    ],
+    "C4": [
+     23,
+     3,
+     0,
+     7
+    ],
+    "H4": [
+     25,
+     7,
+     0,
+     7
+    ],
+    "C4 with the views": [
+     21,
+     3,
+     0,
+     7
+    ],
+    "H4 with the views": [
+     23,
+     7,
+     0,
+     7
+    ]
+   }
+  }
+ },
+ "reproduced": "A second scoring of the first draw, with the reported formula added to each saved row, gave the same counts and, table by table, the same verdicts and readings."
+}

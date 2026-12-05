@@ -333,7 +333,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                   f"       {t['laws_kept'][0]:3d}/{t['laws_kept'][1]:<3d}    {t['wrong_left'][0]:3d}/{t['wrong_left'][1]:<3d}"
                   f"   {t['laws_gained']:4d}   {t.get('measurements_per_table', '')}")
     out["rows"] = [{"key": r["key"], "noise": r["noise"], "pinned": r["pinned"],
-                    "variants": {name: {"verdict": v["verdict"], "kind": kind_of(v["report"]), "contenders": v["contenders"],
+                    "variants": {name: {"verdict": v["verdict"], "kind": kind_of(v["report"]),
+                                        "law": None if v["report"] is None else str(v["report"]["law"]),
+                                        "contenders": v["contenders"],
                                         "pinned": v["pinned"], "confirmed": v["confirmed"], "asked": v["asked"]}
                                  for name, v in r["variants"].items()}} for r in results]
     if args.out:

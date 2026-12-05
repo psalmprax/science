@@ -708,6 +708,178 @@ most 10 %. They are looser than the 2 % line I set for the first run, which was 
   each set.
 * An arm that misses a mark is killed. An arm that meets them all is not promoted: 420 tables screen.
 
+### Round 3 result (5 Dec 2026, Claude Fable 5.2)
+
+**Every arm is killed: each misses a mark on the traps, and none misses one on the fresh tables.** The marks above
+were committed before any record was fetched, and are applied as written.
+
+**Data.** GitHub runs 47463671855 (the 300 curriculum tables), 47463673904 (the 120 traps) and 47466384026 (S5 with
+the views, both sets), all at 1 % noise. Records: `benchmarks/wrong_reports/round3.json`, `traps3.json` and
+`benchmarks/search_recall/s8_run3.json`. Scored by `scripts/eval_contrast_beyond.py` at commit 0a86c36; every count
+below is in `benchmarks/wrong_reports/round3_arms.json`. A second scoring of the first draw gave the same counts and,
+table by table, the same verdicts and readings.
+
+* One curriculum table is left out, so 299 are scored: the search in force raised `LinAlgError: SVD did not converge`
+  on `0.3*x0/(x1/(x1 + 0.45) + 0.45)`. A reading that ends in an error is a fault of the route in force. It is
+  recorded here and not repaired: the route's files are frozen.
+* 63 of the 299 use tanh, which the search cannot write. No trap does.
+
+**The route in force, with no measurement.**
+
+| set | reports = the law + accurate, not the law + wrong | wrong share | 95 % upper bound |
+|---|---|---|---|
+| 299 curriculum tables | 196 = 60 + 72 + 64 | 32.7 % | 38.6 % |
+| of them, the 63 whose law uses tanh | 35 = 0 + 11 + 24 | 68.6 % | |
+| of them, the other 236 | 161 = 60 + 61 + 40 | 24.8 % | |
+| 120 traps | 87 = 38 + 19 + 30 | 34.5 % | 43.8 % |
+
+On structures no earlier round had, one report in three is wrong. The recorded sets gave 26.1 % at the same noise.
+The law is among the candidates of the first reading or of S5 on 103 of the 299 tables.
+
+**The arms, first draw (the scored one).** "Kept" is how many of the route's true laws the arm still reports;
+"gained" is true laws the route did not report.
+
+| arm | 299 curriculum tables | wrong share (upper bound) | of the route's 60 laws: kept, gained | 120 traps | wrong share (upper bound) | of the route's 38 laws: kept, gained | measurements a table |
+|---|---|---|---|---|---|---|---|
+| V2 | 98 = 59 + 35 + 4 | 4.1 % (9.1 %) | 59, 0 | 37 = 26 + 10 + 1 | 2.7 % (12.2 %) | 26, 0 | 0.84, 0.88 |
+| C4 | 169 = 78 + 86 + 5 | 3.0 % (6.1 %) | 56, 22 | 59 = 33 + 24 + 2 | 3.4 % (10.3 %) | 28, 5 | 2.95, 2.98 |
+| H4 | 178 = 79 + 93 + 6 | 3.4 % (6.5 %) | 57, 22 | 69 = 39 + 26 + 4 | 5.8 % (12.8 %) | 34, 5 | 3.17, 3.28 |
+| C4 with the views | 182 = 76 + 104 + 2 | 1.1 % (3.4 %) | 52, 24 | 58 = 31 + 25 + 2 | 3.4 % (10.5 %) | 27, 4 | 3.12, 3.02 |
+| H4 with the views | 187 = 77 + 107 + 3 | 1.6 % (4.1 %) | 53, 24 | 67 = 37 + 26 + 4 | 6.0 % (13.1 %) | 33, 4 | 3.29, 3.30 |
+
+Beside the arms, the filters that ask for no measurement, on the same records (`scripts/analyse_wrong_reports.py`
+and the scoring script; they were not arms of this round):
+
+| no measurement | 299 curriculum tables | wrong share (upper bound) | of the route's 60 laws kept | 120 traps | wrong share (upper bound) | of the route's 38 laws kept |
+|---|---|---|---|---|---|---|
+| never switch (idea 1) | 117 = 55 + 35 + 27 | 23.1 % (30.4 %) | 55 | 55 = 35 + 9 + 11 | 20.0 % (30.9 %) | 35 |
+| identifiability, slack 0.5 (idea 3) | 96 = 52 + 36 + 8 | 8.3 % (14.5 %) | 52 | 44 = 32 + 6 + 6 | 13.6 % (25.1 %) | 32 |
+| never switch, then identifiability | 79 = 49 + 26 + 4 | 5.1 % (11.2 %) | 49 | 36 = 30 + 4 + 2 | 5.6 % (16.5 %) | 30 |
+| pinned beyond the table (idea 13) | 144 = 59 + 60 + 25 | 17.4 % (23.4 %) | 59 | 61 = 31 + 18 + 12 | 19.7 % (29.9 %) | 31 |
+
+Tanh apart, on the curriculum tables:
+
+| arm | the 63 tables whose law uses tanh | the other 236 |
+|---|---|---|
+| the route in force | 35 = 0 + 11 + 24 | 161 = 60 + 61 + 40 |
+| V2 | 3 = 0 + 2 + 1 | 95 = 59 + 33 + 3 |
+| C4 | 17 = 0 + 16 + 1 | 152 = 78 + 70 + 4 |
+| H4 | 19 = 0 + 16 + 3 | 159 = 79 + 77 + 3 |
+| C4 with the views | 23 = 0 + 23 + 0 | 159 = 76 + 81 + 2 |
+| H4 with the views | 24 = 0 + 22 + 2 | 163 = 77 + 85 + 1 |
+
+**The marks, as written.**
+
+| arm | wrong share on the curriculum tables (at most 5 %) | true laws on the curriculum tables | wrong share on the traps (at most 5 %) | true laws on the traps | upper bound on the two together (at most 10 %) | |
+|---|---|---|---|---|---|---|
+| V2 | 4.1 %, met | keeps 59 of 60, met | 2.7 %, met | keeps 26 of 38 (68 %; 90 % needed), **missed** | 5 wrong of 135, 7.6 %, met | **killed** |
+| C4 | 3.0 %, met | 78 against the route's 60, met | 3.4 %, met | 33 against the route's 38, **missed** | 7 of 228, 5.7 %, met | **killed** |
+| H4 | 3.4 %, met | 79 against 60, met | 5.8 %, **missed** | 39 against 38, met | 10 of 247, 6.8 %, met | **killed** |
+| C4 with the views | 1.1 %, met | 76 against 60, met | 3.4 %, met | 31 against 38, **missed** | 4 of 240, 3.8 %, met | **killed** |
+| H4 with the views | 1.6 %, met | 77 against 60, met | 6.0 %, **missed** | 37 against 38, **missed** | 7 of 254, 5.1 %, met | **killed** |
+
+H4 misses by one report: three wrong of 69 would be 4.3 %. The report rule calls a difference of one report bench
+noise, and the mark is applied as written all the same. The four more draws say how firm each kill is.
+
+**Four more draws, beside the scored one** (other rows to choose from and other noise in the readings; the five
+values are the scored draw, then draws a to d).
+
+| arm | curriculum: wrong share | curriculum: true laws | traps: wrong share | traps: true laws (the route: 38) | draws in which every mark is met |
+|---|---|---|---|---|---|
+| V2 | 4.1, 2.1, 4.0, 3.2, 2.0 % | keeps 59, 59, 58, 58, 59 of 60 | 2.7, 5.3, 5.0, 5.7, 3.1 % | keeps 26, 26, 26, 23, 23 | 0 of 5 |
+| C4 | 3.0, 2.9, 1.8, 3.5, 1.8 % | 78, 79, 80, 80, 78 | 3.4, 3.3, 6.7, 7.5, 3.3 % | 33, 33, 32, 27, 31 | 0 of 5 |
+| H4 | 3.4, 3.8, 4.3, 5.5, 2.8 % | 79, 79, 80, 79, 78 | 5.8, 4.4, 5.8, 6.3, 4.3 % | 39, 39, 39, 35, 37 | 1 of 5 |
+| C4 with the views | 1.1, 1.6, 0.0, 2.7, 1.6 % | 76, 77, 77, 77, 78 | 3.4, 3.2, 5.2, 7.1, 1.6 % | 31, 32, 31, 27, 30 | 0 of 5 |
+| H4 with the views | 1.6, 2.6, 2.1, 4.6, 3.1 % | 77, 77, 78, 77, 79 | 6.0, 4.2, 4.5, 6.2, 2.9 % | 37, 38, 38, 35, 36 | 2 of 5 |
+
+V2 and C4 miss their trap mark in every draw. H4 meets every mark in one draw of five, and in two of five with the
+views: its kill is not firm, and a pass would not have been either.
+
+**The traps by family** (first draw; the law / accurate, not the law / wrong / nothing).
+
+| family (tables) | the route in force | V2 | C4 | H4 |
+|---|---|---|---|---|
+| difference (25) | 9 / 0 / 11 / 5 | 9 / 0 / 1 / 15 | 11 / 0 / 0 / 14 | 11 / 1 / 1 / 12 |
+| inner edge (14) | 9 / 1 / 4 / 0 | 3 / 0 / 0 / 11 | 7 / 1 / 1 / 5 | 7 / 0 / 1 / 6 |
+| inner pole (20) | 17 / 1 / 0 / 2 | 12 / 1 / 0 / 7 | 13 / 0 / 0 / 7 | 18 / 0 / 0 / 2 |
+| knee (16) | 0 / 7 / 3 / 6 | 0 / 4 / 0 / 12 | 0 / 9 / 0 / 7 | 0 / 10 / 0 / 6 |
+| chirp (22) | 3 / 0 / 7 / 12 | 2 / 0 / 0 / 20 | 2 / 0 / 0 / 20 | 3 / 1 / 1 / 17 |
+| twin rates (23) | 0 / 10 / 5 / 8 | 0 / 5 / 0 / 18 | 0 / 14 / 1 / 8 | 0 / 14 / 1 / 8 |
+
+* **Where V2 and C4 lose true laws: a pole or an edge inside the range.** A law's error bars are widest where it
+  changes fastest. With a pole or an edge between the table and the end of the range, the table "does not pin" the
+  law by the rule, so V2 withholds it and C4 never considers it. On `0.8/(x0 - 0.8) + 1.0*(x1 + 0.5)` the route
+  reports the law with its pole fitted at 0.80009. V2 says "not pinned". C4's five pinned contenders are other
+  formulas, one reading at x0 = 0.53 refutes all five, and nothing is reported.
+* **A reading next to a pole refutes the right form.** On `1.7/(x0 - 0.7) + 0.5*(x1 + 1.8)` a check falls at
+  x0 = 0.676. The reading is -68.24, and the formula with its pole fitted at 0.70048 predicts -66.60. The error bar
+  is a straight-line estimate and is too narrow that close to a pole.
+* **H4's learning step brings those laws back, and lets wrong reports through.** It fits the report again to a
+  reading before testing it: 18 laws of 20 tables on inner pole, where the route has 17. Its four wrong trap reports
+  are one each on difference, inner edge, chirp and twin rates.
+* **The family I wrote to make V2 report wrong laws did not.** On *difference* V2 keeps all 9 laws and leaves 1 of
+  the route's 11 wrong reports.
+* **Knee and twin rates: no arm reports the law.** No search writes a *knee* law (0 of 16 tables). On *twin rates*
+  S5's list holds the law's form on 7 of 23 tables and no arm ends up reporting it. On these 39 tables the route's 8
+  wrong reports become 0 or 1.
+
+**Bloated formulas counted as the law.** The form test fits a candidate's constants again to the clean law, so a
+formula larger than the law can count as the law. The first draw's reports counted as the law, by how much larger
+than the law they are (operations plus constants): the law's size or smaller, 1 to 3 larger, 4 to 9 larger, 10 or
+more larger.
+
+| | curriculum tables | traps |
+|---|---|---|
+| the route in force | 34, 20, 5, 1 | 25, 7, 1, 5 |
+| V2 | 34, 20, 4, 1 | 19, 2, 0, 5 |
+| C4 | 42, 29, 7, 0 | 23, 3, 0, 7 |
+| H4 | 42, 29, 8, 0 | 25, 7, 0, 7 |
+
+Counting only reports within 3 of the law's size, the trap marks read the same way: the route 32, V2 21, C4 26,
+H4 32. The counting is the owner's rule and is not changed here; the split is reported beside it.
+
+**Predictions scored: 17 of 22 held.**
+
+| | prediction | result | |
+|---|---|---|---|
+| the route, curriculum | 190 to 235 reports; 60 to 85 the law; 40 to 60 wrong | 196; 60; 64 | held; held; **missed** |
+| the route, traps | 60 to 95 reports; 20 to 45 the law; 20 to 45 wrong | 87; 38; 30 | held three times |
+| V2, curriculum | keeps at least 90 % of true laws; leaves 0 to 4 wrong; wrong share at most 3 % | 98 %; 4; 4.1 % | held; held; **missed** |
+| V2, traps | keeps 55 to 85 %; leaves 2 to 10 wrong, most on *difference*; fails here | 68 %; 1; fails | held; **missed**; held, for another reason than the one I gave |
+| C4, curriculum | 1.3 to 1.6 times the route's true laws; 1 to 6 wrong | 1.30 times; 5 | held twice |
+| C4, traps | 0 to 4 wrong; true laws 0.9 to 1.3 times the route's | 2; 0.87 times | held; **missed** |
+| H4, curriculum | true laws within 4 of C4's; 0 to 5 more wrong than C4 | 79 against 78; 1 more | held twice |
+| H4, traps | keeps at least 85 % of the route's true laws; 1 to 6 wrong | 89 %; 4 | held twice |
+| with the views, curriculum | 1 to 6 more true laws than without | 2 fewer, for C4 and for H4 | **missed** |
+| with the views, traps | no more than 2 either way | 2 fewer, for C4 and for H4 | held |
+
+**What the round says.**
+
+1. *A measurement does on fresh tables what the first run said.* V2, C4 and H4 leave 3 to 4 % wrong where the route
+   has 33 % (1 to 2 % with the views' candidates), and choosing among candidates reports 30 % more true laws than
+   the route (78 and 79 against 60). No arm was developed on these structures.
+2. *No arm survives traps written against it.* V2 and C4 lose in every draw. H4 is at the line: over it by one
+   report in the scored draw, under it in one draw of five.
+3. *The route in force is worse on new structures than the recorded rounds said*: 64 wrong of 196 reports.
+4. *The wall is the search.* The law is on a list for 103 of 299 tables. Over the two sets V2 leaves 5 wrong reports,
+   C4 7 and H4 10; all but one each of C4's and H4's are on tables where the law is on no list.
+
+**What is not changed.** Nothing in force. No arm is promoted or proposed for a promotion run. The asking mode
+(`ask_mode.py`, which is V2) stays opt-in and experimental. The track record it shows now has this round beside its
+development numbers, and `tests/test_ask_mode.py` ties the two.
+
+**For the owner's word** (nothing below is started).
+
+* *Whether V2's mark fits the mode the product offers.* V2 missed a mark I set: keep 90 % of the route's true laws on
+  each set. Its wrong share was within the limit on both sets in the scored draw (4.1 % and 2.7 %), and above it on
+  the traps in two of the four other draws (2 wrong of 38 reports and of 35). Withholding is what the mode says it
+  does on a table that does not pin a law. Whether a third of true laws withheld on hostile tables is acceptable for
+  an opt-in check is the owner's call, and it belongs before the next round, not on this one.
+* *A next version as a new idea*, with its own prediction and kill criterion: error bars that are not a straight-line
+  estimate near a pole or an edge (the two losses above), tried on traps from a generator I did not write.
+* *The error in the search in force* on one table of 300.
+* *A second count beside the owner's*: "the law as written", for reports no more than 3 larger than the law.
+
 ## Ideas
 
 Each idea has a kill criterion fixed before it is tried. On the recorded readings, an idea is killed if it removes
@@ -732,8 +904,8 @@ round 1's data was read. Each is for round 1's 240 drawn tables (reading 0), aga
 | 8 | calibrated selective reporting (an outside review, 1 Dec) | a score from what a reading has in production (error on the table against the noise estimate, size, whether both readings agree, how many rivals no larger disagree beyond the range, whether the checks switched); the reporting threshold is chosen on one half of the development tables so that the 95 % upper bound on the wrong share is at most 10 %, as in conformal risk control, then judged on the other half and on the trap tables | on the held-out half: wrong share at most 5 %, but only 60 to 80 % of true laws kept (killed by the 90 % criterion); on the trap tables the guarantee breaks, wrong share 8 to 15 %, because they are not exchangeable with the calibration tables | after round 1 and the trap baseline: needs both |
 | 11 | adversarial rival synthesis + identifiability certifier (`apedp_dyn/discovery_l2/adversarial_identifiability.py`, `scripts/eval_adversarial_identifiability.py`, 4 Dec 2026, Gemini) | three-pillar post-route identifiability certifier using only `(X, y)`, the candidate formula, and optional pool (never truth): (1) algebraic compaction of bloated pool rivals (`factor_terms`/`cancel`/`simplify`), (2) vocabulary-free GSVD parameter-perturbation certificate inside the exact `1 - LAST_CHECKS_TEST_LEVEL` (99 %) F-confidence ellipsoid, and (3) active adversarial symbolic rival synthesis strictly inside PySR's fair vocabulary (polynomials, Padé `[1/1]` & `[2/1]`, fractional powers, exp, late peak `x*exp(-c*x)`, logistic `1/(1+exp(-c*(x-d)))`, shifted log/sqrt, slow sin, plus 2D/multi-D AST common-factor and additive-group swaps and multi-D `[1/1]` rational / additive backfit) | written before any recorded-bench scoring (4 Dec 2026): on `round1.json`, wrong reports fall from 20 to 0–2 (1 %-noise share <= 5 %) while keeping >= 88–95 % of the 85 true laws (100 % at noise 0); on `traps1.json`, removes >= 3 of the 4 trap wrong reports left by passive identifiability (0–1 wrong total, <= 2 %) while keeping >= 47/52 laws (>= 90 %); on `round2.json` without S5 rivals, reduces wrong reports from 50 (7 after passive slack 0.5) to 1–4 (<= 3.5 %, 95 % UB <= 8.0 %) while keeping >= 65/74 laws (>= 88 %); with S5 rivals, 1–3 wrong (<= 3.0 %, 95 % UB <= 7.0 %); on unseen OOV blind probes (`erf`, `arctan`, `softplus`), withholds >= 75 % of cubic approximations at 1 % noise. Kill criterion: killed if it keeps < 90 % of route-in-force true laws on round 1 or round 2, or fails to reduce wrong reports below passive identifiability (slack 0.5) on both `traps1` and `round2` | **scored on `round1` & `traps1` (4 Dec 2026; superseded by 11b):** on `round1.json` (s=0.15) **0 wrong of 92 (0.0 %, UB 3.2 %)**, 20/20 wrong removed, 80/85 laws kept (94.1 %; at s=0.05: **0 wrong of 97, UB 3.0 %, 82/85 kept = 96.5 %**); on `traps1.json` (s=0.15) **1 wrong of 50 (2.0 %, UB 9.1 %)**, 19/20 wrong removed, **killed on `traps1` laws kept (42/52 = 80.8 %)** because Pillar 2's GSVD perturbation shifted the asymptote of 6 true rational pole laws (`1/(c - x0)`) inside `X_wide`, and fixed `synthesis_slack=0.15` accepted a 1.14x RMSE (`p < 10^-20`) rival on noisy 2D true laws |
 | 11b | pole-guarded GSVD + paired-residual-tested adversarial synthesis (`adversarial_identifiability.py`, 4 Dec 2026, Gemini) | refines Idea 11 on three findings from `round1`/`traps1` (before touching `round2.json`): (1) Pillar 2 skips formulas approaching a pole or `sqrt`/`log` domain boundary on `X_wide` (asymptote/boundary jitter is not form non-identifiability); (2) Pillar 3 tests rival in-sample indistinguishability via a one-sided paired squared-residual `t`-test at canonical `LAST_CHECKS_TEST_LEVEL` (0.01) instead of a raw 15 % RMSE slack, and adds the size-9 complex-pole Padé `[0/2]` Lorentzian basis `c0 + c1/(a + (x - d)**2)` strictly inside fair vocabulary; (3) fast positive-domain algebraic compaction (`factor_terms`/`cancel`/`powsimp` on positive domains) normalizes `sqrt(x0)*sqrt(x0*x1)` to `x0*sqrt(x1)` without slow `sp.simplify` | written before running `round2.json` (4 Dec 2026): on `traps1.json`, recovers the pole laws (`>= 48/52 >= 92 %` kept) and removes 19–20/20 wrong traps (`0–1` wrong, `<= 2.0 %`); on `round1.json`, stays at `0–1` wrong (`<= 1.0 %`, UB `<= 4.8 %`) with `>= 82/85` (`>= 96 %`) kept; on **unseen `round2.json`** (295 1 %-noise tables, without S5 rivals), cuts wrong reports from 50 (7 after passive slack 0.5) to **1–4 (`<= 3.5 %`, 95 % UB `<= 8.0 %`)** while keeping **`>= 67/74` (`>= 90.5 %`)** true laws; with S5 rivals (`s7_run2.json`), **0–3 wrong (`<= 3.0 %`, UB `<= 7.0 %`)** with `>= 65/74` kept. Kill criterion: killed if `< 90 %` of route-in-force true laws are kept on `round1`, `traps1`, or `round2` (without S5), or if wrong reports are not strictly below passive slack 0.5 on both `traps1` and `round2` | **measured across all 4 benches (4 Dec 2026, Gemini, not in force):** `round1.json` (239 tables): **0 wrong of 98 (0.0 %, UB 3.0 %)**, 83 the law, 15 accurate beyond, **83/85 kept (97.6 %)**, 20/20 wrong removed (at 1 % noise alone: **0/34 wrong, UB 8.4 %, 21/23 = 91.3 % kept**); `traps1.json` (120 red-team traps): **0 wrong of 52 (0.0 %, UB 5.6 %)**, 45 the law, 7 accurate beyond, **20/20 wrong traps removed**, **45/52 kept (86.5 %; 28/28 at noise 0, 17/17 exact laws at 1 % noise — 3.5 pts short of the 90 % `traps1` retention prediction due to 5 pole-law pool/Padé-far rivals)**; **unseen `round2.json`** (295 1 %-noise tables, NO S5): **5 wrong of 113 (4.4 %, UB 9.1 %)**, 67 the law, 41 accurate beyond, **67/74 kept (90.5 %)**, 45/50 wrong removed (clears the `<= 5 %` share, `<= 10 %` UB, and `>= 90 %` retention development bar without S5, though 5 wrong missed the optimistic `1–4` prediction by 1); **`round2.json + s7_run2.json`**: **4 wrong of 103 (3.9 %, UB 8.7 %)**, 65 the law, 34 accurate beyond, **65/74 kept (87.8 %)**, 46/50 wrong removed (misses `0–3` by 1; sets new development low of 4 wrong across all 654 tables vs 6 for passive 0.5 + S5 and 90 for `in_force`). Unseen OOV blind unit traps (`erf`, `arctan`, `softplus`): **3/3 (100 %) caught** inside strictly fair vocabulary. Ready for fresh blind preregistration with cold review only if the owner approves |
-| 12 | **ask for a measurement beyond the table** (idea 6 made measurable; after the non-neural project's build of 5 Dec and this repository's contrast confirmation; to be built as `apedp_dyn/discovery_l2/contrast_beyond.py`, 5 Dec 2026, Claude Fable 5.2) | at most two measurements at points the system chooses in the range twice as wide, where the contenders that fit the table disagree most; a report must be confirmed by them | see the section "Idea 12" above | **first run 5 Dec, killed by its own criteria on the traps.** Verify: over the three sets 272 reports = 200 the law + 70 accurate + 2 wrong (the route: 435 = 211 + 134 + 90), 1 to 4 wrong over five draws; it withholds 8 of 24 trap laws at 1 % noise as not pinned. Choose: 278 true laws against 211, with 15 wrong, every one on a table where the law is on no list |
-| 13 | **pinned beyond the table** (a by-product of idea 12; no measurement; `contrast_beyond.pinned_beyond`, 5 Dec 2026, Claude Fable 5.2) | withhold a report whose own error bars, from the table's noise in its fitted constants, exceed the accuracy line over the range twice as wide | see "Idea 13" in the section above | **first run 5 Dec: passes on rounds 1 and 2** (removes 41 of 70 wrong reports, keeps 157 of 159 true laws), **killed on the traps** (keeps 16 of 24 at 1 % noise); on top of identifiability it removes one wrong report on each round and loses six more trap laws |
+| 12 | **ask for a measurement beyond the table** (idea 6 made measurable; after the non-neural project's build of 5 Dec and this repository's contrast confirmation; to be built as `apedp_dyn/discovery_l2/contrast_beyond.py`, 5 Dec 2026, Claude Fable 5.2) | at most two measurements at points the system chooses in the range twice as wide, where the contenders that fit the table disagree most; a report must be confirmed by them | see the section "Idea 12" above | **first run 5 Dec, killed by its own criteria on the traps.** Verify: over the three sets 272 reports = 200 the law + 70 accurate + 2 wrong (the route: 435 = 211 + 134 + 90), 1 to 4 wrong over five draws; it withholds 8 of 24 trap laws at 1 % noise as not pinned. Choose: 278 true laws against 211, with 15 wrong, every one on a table where the law is on no list. **Round 3 (5 Dec; 299 fresh tables, then 120 new traps): every arm killed on the traps, none on the fresh tables.** The route: 196 = 60 + 72 + 64 and 87 = 38 + 19 + 30. Verify, two measurements: 98 = 59 + 35 + 4 and 37 = 26 + 10 + 1 (keeps 26 of 38 trap laws). Choose, four: 169 = 78 + 86 + 5 and 59 = 33 + 24 + 2 (33 true laws against the route's 38). Hybrid, four: 178 = 79 + 93 + 6 and 69 = 39 + 26 + 4 (5.8 % wrong on the traps) |
+| 13 | **pinned beyond the table** (a by-product of idea 12; no measurement; `contrast_beyond.pinned_beyond`, 5 Dec 2026, Claude Fable 5.2) | withhold a report whose own error bars, from the table's noise in its fitted constants, exceed the accuracy line over the range twice as wide | see "Idea 13" in the section above | **first run 5 Dec: passes on rounds 1 and 2** (removes 41 of 70 wrong reports, keeps 157 of 159 true laws), **killed on the traps** (keeps 16 of 24 at 1 % noise); on top of identifiability it removes one wrong report on each round and loses six more trap laws. **Round 3: passes on the fresh tables** (144 = 59 + 60 + 25: removes 39 of 64 wrong reports, keeps 59 of 60 true laws), **killed on the new traps** (61 = 31 + 18 + 12: keeps 31 of 38) |
 | — | edge test | hold out each input's edges, refit, test | (not predicted before its run) | dropped 30 Nov: three faults; withheld 2 wrong reports and 0 right ones |
 
 Every idea is also reported as a point on a precision and coverage curve: coverage is the share of tables with a

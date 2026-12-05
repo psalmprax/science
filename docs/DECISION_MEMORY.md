@@ -231,14 +231,20 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Expected and observed (development, 654 tables that had been inspected):** the route reports 435 = 211 the law +
   134 accurate + 90 wrong; after the measurements 272 = 200 + 70 + 2, with 1 to 4 wrong over five draws. By its own
   pass marks it failed on the trap tables: 8 of 24 trap laws at 1 % noise are withheld as not pinned.
+* **Observed on tables it was not developed on (round 3, 5 December 2026):** on 299 fresh curriculum tables the route
+  reports 196 = 60 the law + 72 accurate + 64 wrong, and the check keeps 98 = 59 + 35 + 4. On 120 traps written
+  against the check the route reports 87 = 38 + 19 + 30 and the check keeps 37 = 26 + 10 + 1. It withholds 12 of 38
+  true laws there, most where the law has a pole or an edge inside the range, and so misses the mark fixed before
+  the round (keep 90 %). By that mark it is killed as a candidate for a promotion run. It stays opt-in and
+  experimental, and shows these numbers (`docs/WRONG_REPORTS_LEDGER.md`, round 3 result).
 * **Why it is opt-in and experimental:** it needs a caller who can measure again; its evidence is development
   evidence; its constants are a prototype's and are not pinned thresholds.
 * **Do not "repair":** the rule that an unpinned formula is withheld without a measurement (two made-up tables showed
   that confirming at one sharp row lets look-alikes through); the rule that "no reading" refutes nobody; the store
   that keeps open checks in memory so that no formula comes back from a caller to be parsed.
 * **Who:** the owner's decision of 5 December 2026 ("do all the 3"); built by Claude Fable 5.2.
-* **How to change it:** the owner's word. Making it more than experimental needs round 3's result, its thresholds
-  named and pinned, and a cold review.
+* **How to change it:** the owner's word. Making it more than experimental needs a version that meets its marks on
+  traps it was not written against, its thresholds named and pinned, and a cold review.
 
 ---
 

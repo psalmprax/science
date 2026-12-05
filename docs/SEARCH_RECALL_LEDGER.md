@@ -268,6 +268,47 @@ remaining misses are mostly of that kind: the table does not prefer the law.
 `search-recall-run-3`). Its candidates say which part each came from, so the one run gives S5 alone and S5 with the
 views. S8's prediction and kill criterion above are scored on the 300 curriculum tables.
 
+### S8 on round 3: it survives as a search, and adds no true laws at the end of the line (5 December 2026)
+
+GitHub run 47466384026, record `benchmarks/search_recall/s8_run3.json`, summarised with the readings in force on
+record (`summarise` in `scripts/run_search_recall.py`). Claude Fable 5.2.
+
+| the 300 curriculum tables at 1 % noise | S5 alone | S5 with the views | prediction | |
+|---|---|---|---|---|
+| the law among the candidates | 37 | 54, so 17 more | 10 to 35 more | held |
+| CPU seconds a table, median | 23.9 | 27.9, so 1.17 times | at most twice | held |
+| with one reading of the search in force (299 tables; that reading alone: 89) | 103 | 111, so 8 more | 5 to 20 more | held |
+
+The kill criterion is not met: 17 more than S5 alone where fewer than 8 would kill, and on the 120 traps the law is
+among the candidates on 41 tables against S5's 35 (with one reading in force: 57 against 54). **S8 survives.**
+
+**Which of the 17 are the law as written.** The form test fits a candidate's constants again to the clean law, so a
+formula that is not the law as fitted can count.
+* Ten are the law as the view wrote it, at the law's own size: for example `2.3*x1**2*exp(-0.3*x0)`, from the log
+  view.
+* Two are the law with a term that fits away to nothing.
+* Four come from the root view. The square of its model expands into a family that holds the law, while the fitted
+  formula has other constants: for `0.3*x0/((0.45 + 1/x0)*(x0 + 0.3))`, one double pole at -1.32 where the law has
+  poles at -0.3 and -2.22.
+* One is on a table whose law uses tanh. A product of three exponentials counts as the law there, because
+  `tanh(1.3*x1)` is nearly flat over the table.
+
+By view: log 12, root 4, reciprocal 1. On the traps three of the six are of the root kind: three *twin rates* laws,
+one of them with rates fitted at 0.90 and 0.45 where the law has 1.11 and 0.24. Counted as written, the views add 10
+to 12 tables on the curriculum set, which is still inside the prediction and above the kill line.
+
+**At the end of the line the views add no true laws.** With the views' candidates the choosing arm of the
+wrong-reports ledger (round 3 result) reports 76 true laws against 78 without them, and the hybrid 77 against 79.
+My prediction was 1 to 6 more. They do report fewer wrong formulas (2 against 5, and 3 against 6) and more that are
+accurate and not the law (104 against 86, and 107 against 93). On the 111 tables where the law is then on a list the
+choosing arm reports 104 = 76 the law + 28 accurate + 0 wrong; on the 103 without the views, 98 = 78 + 19 + 1. More
+candidates bring more look-alikes that the readings also confirm, and the shortest confirmed one is reported.
+
+**What it says about the wall.** On structures no earlier round had, the law is on a list for 103 of 299 tables with
+S5 and one reading in force, and for 111 with the views. Rounds 1 and 2 and the first traps had it on 343 of 654. Of
+the 210 tables where the reading in force misses the law, 169 are tables that prefer the law to the best candidate
+found; the views find 14 of those.
+
 ## Sources
 
 * G. Kronberger, F. O. de França, H. Desmond, D. J. Bartlett, L. Kammerer, *The Inefficiency of Genetic Programming for

@@ -87,3 +87,25 @@ Yes, in four ways (`docs/WRONG_REPORTS_LEDGER.md`, the section on the owner's qu
    each table.
 
 The hybrid is an arm of round 3. It is not the product's mode: that is *verify*, the arm with a record.
+
+## What round 3 showed, for each of the above (5 December 2026, later the same day)
+
+The full record is in `docs/WRONG_REPORTS_LEDGER.md` (round 3 result), `docs/SEARCH_RECALL_LEDGER.md` (S8 on round 3)
+and `benchmarks/wrong_reports/round3_arms.json`. The marks were fixed before any of the round's data was fetched.
+
+* **The mode that asks (decision 1).** On 299 fresh tables it kept 59 of the route's 60 true laws and left 4 wrong
+  reports of 98, where the route has 64 of 196. On the 120 traps written against it, it left 1 wrong report of 37
+  and withheld 12 of 38 true laws. That misses the mark fixed for it (keep 90 %), so it is killed as a candidate
+  for a promotion run. It stays opt-in and experimental, and its reply now shows this round.
+* **The fresh run (decision 2).** Every arm met its marks on the fresh tables and missed one on the traps. On new
+  structures the route in force reports one wrong formula in three: 64 of 196, and 30 of 87 on the traps.
+* **The views (decision 3).** S8 survives its kill criterion: the law is among the candidates on 17 more tables of
+  300, or 10 to 12 counted as written. At the end of the line it adds no true laws.
+* **The hybrid.** It is the arm nearest the marks. On the fresh tables it reports 79 true laws against the route's
+  60, with 3.4 % wrong. On the traps it reports 39 against 38, with 5.8 % wrong: one report over the limit. It meets
+  every mark in one draw of five. "More lists, one judge" held for wrong reports, which fall with the views'
+  candidates, and not for true laws, which fall by two.
+
+*What follows is the owner's.* Nothing is started. The four open points are at the end of the ledger's round 3 result:
+whether the checking mode's mark fits an opt-in check, a next version tried on traps from another author, the error
+the search in force raised on one table, and a second count for reports written at the law's own size.

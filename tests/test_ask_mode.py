@@ -61,6 +61,7 @@ def test_a_report_that_is_the_law_is_asked_about_twice_and_confirmed() -> None:
     assert sp.sympify(reply["law"]) == sp.sympify(context["incumbent"]["law"])                 # the route's own formula, untouched
     assert len(readings) == len(reply["asked"]) == ask_mode.MEASUREMENTS
     assert reply["track_record"]["source"] == ask_mode.RECORD and "trap" in reply["track_record"]["note"]
+    assert reply["track_record"]["source of the fresh tables and traps"] == ask_mode.FRESH_RECORD
 
 
 def test_a_rigid_wrong_report_is_refuted_and_nothing_is_put_in_its_place() -> None:
@@ -145,6 +146,20 @@ def test_the_record_it_shows_is_the_committed_one() -> None:
             for name, total in totals.items():
                 for key in total:
                     total[key] += tallies[name][key]
-    assert ask_mode.TRACK_RECORD == {"the route's reports": totals["the route in force"],
-                                     "kept after the measurements": totals["12: verify, 2 measurements"]}
+    kinds = ("reports", "the law", "accurate, not the law", "wrong")
+    fresh = json.loads((ROOT / ask_mode.FRESH_RECORD).read_text(encoding="utf-8"))
+    assert fresh["arms"]["V2"]["variant"] == "12: verify, 2 measurements"         # the check this mode runs
+    expected = {"the route's reports": totals["the route in force"],
+                "kept after the measurements": totals["12: verify, 2 measurements"]}
+    for label, which in (("fresh tables", "round3"), ("traps written against this check", "traps3")):
+        there = fresh["sets"][which]
+        expected[f"{label}: the route's reports"] = {k: there["the route in force"][k] for k in kinds}
+        expected[f"{label}: kept after the measurements"] = {k: there["arms"]["V2"][k] for k in kinds}
+    assert ask_mode.TRACK_RECORD == expected
+    # what the note says of the fresh round is what the record holds
+    kept, had = fresh["sets"]["round3"]["arms"]["V2"]["laws_kept"]
+    trap_kept, trap_had = fresh["sets"]["traps3"]["arms"]["V2"]["laws_kept"]
+    assert f"kept {kept} of the route's {had} true laws" in ask_mode.NOTE
+    assert f"withheld {trap_had - trap_kept} of {trap_had} true laws" in ask_mode.NOTE
+    assert fresh["pass_marks"]["V2"]["meets every mark"] is False and "missed the mark" in ask_mode.NOTE
     assert ask_mode.MEASUREMENTS == contrast_beyond.MEASUREMENTS == 2

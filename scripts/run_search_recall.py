@@ -88,7 +88,9 @@ def _in_force(which: str) -> dict[str, dict[str, Any]] | None:
 
 
 def _found(row: dict[str, Any], readings: Sequence[int]) -> bool:
-    return any(c.get("counted") == wider_rows.THE_LAW for k in readings for c in row["readings"][k].get("candidates", []))
+    """Is the law among the candidates of these readings of the search in force? (a set may record one reading only)"""
+    return any(c.get("counted") == wider_rows.THE_LAW for k in readings if k < len(row["readings"])
+               for c in row["readings"][k].get("candidates", []))
 
 
 def summarise(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
@@ -100,7 +102,7 @@ def summarise(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
         for noise in sorted({r["noise"] for r in rows if r["set"] == which}):
             if before is None:        # the readings in force are not recorded yet: S5 and the views by themselves
                 got = [r for r in rows if r["set"] == which and r["noise"] == noise]
-                entry = {"tables": len(got), "the search in force": "not recorded yet"}
+                entry: dict[str, Any] = {"tables": len(got), "the search in force": "not recorded yet"}
                 for arm in (*ARMS, VIEWS_ARM):
                     there = [r["arms"][arm] for r in got if arm in r["arms"]]
                     if there:
@@ -117,13 +119,15 @@ def summarise(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
                 split = analysis.learnability([before[r["problem_key"]]], problems)
                 if split["missed_learnable"]:
                     learnable.append(r)
-            entry: dict[str, Any] = {
+            entry = {
                 "tables": len(mine),
                 "law among the search in force's candidates (reading 0)": sum(_found(before[r["problem_key"]], [0]) for r in mine),
                 "either reading in force": sum(_found(before[r["problem_key"]], [0, 1]) for r in mine),
                 "learnable misses of the search in force": len(learnable),
                 "in force seconds per reading, median": statistics.median(before[r["problem_key"]]["readings"][0]["seconds"] for r in mine) if mine else None,
             }
+            if not any(len(before[r["problem_key"]]["readings"]) > 1 for r in mine):
+                del entry["either reading in force"]        # round 3 recorded one reading a table
             for arm in ARMS:
                 got = [r for r in mine if arm in r["arms"]]
                 if not got:
@@ -135,6 +139,24 @@ def summarise(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
                     "S5's shortest description, counted": dict(Counter(r["arms"][arm]["shortest"] for r in got)),
                     "S5 CPU seconds, median and most": [statistics.median(r["arms"][arm]["seconds"] for r in got),
                                                         max(r["arms"][arm]["seconds"] for r in got)] if got else None,
+                }
+            seen = [r for r in mine if VIEWS_ARM in r["arms"]]
+            if seen:        # S8: S5 alone and with the views, each beside one reading of the search in force
+                parts = [r["arms"][VIEWS_ARM] for r in seen]
+                first = [_found(before[r["problem_key"]], [0]) for r in seen]
+                every = [r["arms"][VIEWS_ARM] for r in rows if r["set"] == which and r["noise"] == noise and VIEWS_ARM in r["arms"]]
+                entry[VIEWS_ARM] = {
+                    "law among S5's candidates alone": sum(a["found_without_views"] for a in parts),
+                    "law among the candidates with views": sum(a["found"] for a in parts),
+                    "S5 or reading 0": sum(a["found_without_views"] or f for a, f in zip(parts, first, strict=True)),
+                    "S5 with views, or reading 0": sum(a["found"] or f for a, f in zip(parts, first, strict=True)),
+                    "learnable misses found with views": sum(r["arms"][VIEWS_ARM]["found"] for r in learnable if VIEWS_ARM in r["arms"]),
+                    "CPU seconds, median": statistics.median(a["seconds"] for a in parts),
+                    "CPU seconds of the views, median": statistics.median(a["view_seconds"] for a in parts),
+                    # every table the views arm read, whether or not the search in force's reading of it is on record
+                    "every table read": {"tables": len(every),
+                                         "law among S5's candidates alone": sum(a["found_without_views"] for a in every),
+                                         "law among the candidates with views": sum(a["found"] for a in every)},
                 }
             out[f"{which} at noise {noise}"] = entry
     return out

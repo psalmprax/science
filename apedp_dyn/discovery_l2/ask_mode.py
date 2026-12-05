@@ -34,7 +34,7 @@ import sympy as sp
 
 from apedp_dyn.discovery_l2 import contrast_beyond, refined_search
 
-__all__ = ["LABEL", "MEASUREMENTS", "RECORD", "TRACK_RECORD", "Store", "contender", "opened", "step"]
+__all__ = ["FRESH_RECORD", "LABEL", "MEASUREMENTS", "RECORD", "TRACK_RECORD", "Store", "contender", "opened", "step"]
 
 MEASUREMENTS = contrast_beyond.MEASUREMENTS
 #: What a formula is called once its readings confirm it. Still not "the law" (docs/DECISION_MEMORY.md, D-13).
@@ -42,9 +42,16 @@ LABEL = "screened predictive equation, confirmed by measurements beyond its tabl
 #: The development record of this check: rounds 1 and 2 and the traps of the wrong-report loop, 654 tables that had
 #: been inspected, the benchmark answering each measurement (tests/test_ask_mode.py ties these numbers to the file).
 RECORD = "benchmarks/wrong_reports/idea12_run1.json"
+#: Round 3 of that loop (5 December 2026), the first tables this check was not developed on: 299 curriculum tables
+#: whose structures no earlier round had, and 120 traps written against the check. A screening round.
+FRESH_RECORD = "benchmarks/wrong_reports/round3_arms.json"
 TRACK_RECORD: dict[str, dict[str, int]] = {
     "the route's reports": {"reports": 435, "the law": 211, "accurate, not the law": 134, "wrong": 90},
     "kept after the measurements": {"reports": 272, "the law": 200, "accurate, not the law": 70, "wrong": 2},
+    "fresh tables: the route's reports": {"reports": 196, "the law": 60, "accurate, not the law": 72, "wrong": 64},
+    "fresh tables: kept after the measurements": {"reports": 98, "the law": 59, "accurate, not the law": 35, "wrong": 4},
+    "traps written against this check: the route's reports": {"reports": 87, "the law": 38, "accurate, not the law": 19, "wrong": 30},
+    "traps written against this check: kept after the measurements": {"reports": 37, "the law": 26, "accurate, not the law": 10, "wrong": 1},
 }
 EXPLAINED = {
     "ask": "Measure the target at this row and send the value back; send null if nothing can be measured there.",
@@ -56,8 +63,10 @@ EXPLAINED = {
     "no report": "The route reported nothing on this table; this mode checks a report.",
     "no contender": "The route's report could not be read as a formula of the table's columns.",
 }
-NOTE = ("Development evidence on tables that had been inspected; on trap tables this check withholds true laws their "
-        "tables do not pin down. A confirmed equation has met one or two readings beyond its table, not a second table.")
+NOTE = ("Development evidence. The first two rows are tables that had been inspected. On fresh tables the check kept 59 "
+        "of the route's 60 true laws. On trap tables written against it, it withheld 12 of 38 true laws their tables do "
+        "not pin down, and so missed the mark set for it before that round. A confirmed equation has met one or two "
+        "readings beyond its table, not a second table.")
 
 
 def contender(formula: str, names: Sequence[str], X: np.ndarray, y: np.ndarray, *, noise: str = "absolute",
@@ -148,7 +157,8 @@ def step(context: Mapping[str, Any], readings: Sequence[Mapping[str, Any]] = ())
             "law": str(outcome.report["law"]) if confirmed and outcome.report is not None else None,
             "label": LABEL if confirmed else None, "asked": outcome.as_dict()["asked"],
             "contenders": outcome.contenders, "pinned": outcome.pinned,
-            "track_record": {**{k: dict(v) for k, v in TRACK_RECORD.items()}, "source": RECORD, "note": NOTE}}
+            "track_record": {**{k: dict(v) for k, v in TRACK_RECORD.items()}, "source": RECORD,
+                             "source of the fresh tables and traps": FRESH_RECORD, "note": NOTE}}
 
 
 class Store:
