@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Any
 
 import numpy as np
 import pytest
@@ -21,7 +22,7 @@ def _constant_basis(values: np.ndarray) -> np.ndarray:
     return np.ones((len(values), 1))
 
 
-def _method_result(pass_flags: list[bool]) -> dict[str, object]:
+def _method_result(pass_flags: list[bool]) -> dict[str, Any]:
     systems = []
     for index, passed in enumerate(pass_flags):
         systems.append({

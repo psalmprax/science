@@ -7,6 +7,7 @@ trajectories. A second, untouched trajectory family is used for forward rollout.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import time
@@ -213,6 +214,13 @@ def evaluate_method(method: str, seed: int, n_systems: int,
         fitted, names, model_fit_calls = fit_proposer(
             train_states, train_rates, method, threshold
         )
+        candidate_formulas = [
+            candidate_formula(fitted, names, component)
+            for component in range(3)
+        ]
+        candidate_formula_sha256 = hashlib.sha256(
+            "\n".join(candidate_formulas).encode("utf-8")
+        ).hexdigest()
         fit_calls += model_fit_calls
         dev_rows = combine_window_rows(train_states)
         pool_rows = combine_window_rows(confirmation_states)
@@ -220,7 +228,7 @@ def evaluate_method(method: str, seed: int, n_systems: int,
         actions = []
         system_component_errors = []
         for component in range(3):
-            formula = candidate_formula(fitted, names, component)
+            formula = candidate_formulas[component]
             found, _record = route_in_force.discover_component(
                 dev_rows, pool_rows, component,
                 budget_seconds=0.0, seed=seed + system_id * 31 + component,
@@ -269,7 +277,10 @@ def evaluate_method(method: str, seed: int, n_systems: int,
         totals["fp"] += fp
         totals["fn"] += fn
         per_system.append({
-            "system": system_id, "component_actions": actions,
+            "system": system_id,
+            "candidate_formulas": candidate_formulas,
+            "candidate_formula_sha256": candidate_formula_sha256,
+            "component_actions": actions,
             "reported_components": sum(law is not None for law in laws),
             "component_rhs_errors": system_component_errors,
             "forward_audit": audit, "candidate_tp": tp, "candidate_fp": fp,

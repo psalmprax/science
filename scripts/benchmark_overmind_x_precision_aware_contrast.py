@@ -187,6 +187,14 @@ def _assert_same_candidate_generation(
     for base_system, treated_system in zip(
         baseline["per_system"], treatment["per_system"], strict=True
     ):
+        if base_system["candidate_formula_sha256"] != treated_system["candidate_formula_sha256"]:
+            raise RuntimeError(
+                f"system {base_system['system']} candidate formulas differ between paired arms"
+            )
+        if base_system["candidate_formulas"] != treated_system["candidate_formulas"]:
+            raise RuntimeError(
+                f"system {base_system['system']} candidate formulas are not identical"
+            )
         for key in ("candidate_tp", "candidate_fp", "candidate_fn"):
             if base_system[key] != treated_system[key]:
                 raise RuntimeError(
