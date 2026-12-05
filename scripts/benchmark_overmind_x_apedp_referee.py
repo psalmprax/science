@@ -238,17 +238,17 @@ def evaluate_method(method: str, seed: int, n_systems: int,
             if relative_error > MAX_COMPONENT_RHS_ERROR:
                 component_false_promotions += 1
 
-        audit = forward_audit(laws, forward_clean, system_coefficients(seed, system_id))
+        audit = forward_audit(laws, forward_clean)
         if audit["verdict"] == "ABSTAINED_INCOMPLETE_FIELD":
             forward_abstained += 1
-        elif audit["verdict"] == "FORWARD_PASS":
+        else:
             system_complete += 1
-            forward_pass += 1
-            forward_r2.append(audit["mean_r2"])
-        elif audit["verdict"] == "FORWARD_REJECT":
-            system_complete += 1
-            forward_reject += 1
-            forward_r2.append(audit["mean_r2"])
+            if audit["verdict"] == "FORWARD_PASS":
+                forward_pass += 1
+            else:
+                forward_reject += 1
+            if audit["mean_r2"] is not None:
+                forward_r2.append(audit["mean_r2"])
 
         # Evaluator-only structural scoring of the pre-adjudication proposer.
         _, expanded_names = library(np.zeros((1, 3)), True)

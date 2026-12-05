@@ -17,7 +17,7 @@ from scripts.benchmark_overmind_x_model_selection_v3 import (
 )
 
 
-def test_candidate_formula_uses_ap edp_state_names():
+def test_candidate_formula_uses_apedp_state_names():
     states = np.array([[0.1, 0.2, 0.3], [0.2, 0.1, 0.4]])
     _, names = library(states, expanded=True)
     coefficients = np.zeros((len(names), 3))
