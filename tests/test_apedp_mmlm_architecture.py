@@ -804,7 +804,7 @@ def test_one_for_one_exchange_escapes_a_single_bit_local_minimum():
     rng = np.random.default_rng(991)
     x = rng.normal(size=300)
     v = rng.normal(size=300)
-    wrong = rng.normal(size=300)
+    wrong = v + 0.2 * rng.normal(size=300)
     library = TermLibrary.from_specs(
         (
             ("x", lambda states: states[:, 0]),
