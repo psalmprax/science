@@ -261,6 +261,16 @@ inferred releases.
     at most two measurements. Its protocol, predictions and kill criteria are fixed before any scoring.
   - **S8, views and splitting** (`docs/SEARCH_RECALL_LEDGER.md`), after that project's study 31: search for log y, 1/y,
     y² and √y as sums of pieces, so that products, quotients and nested forms become plain sums. Planned, not built.
+  - **Idea 12 built, and its protocol changed before any scoring** (`apedp_dyn/discovery_l2/contrast_beyond.py`,
+    experimental; `scripts/eval_contrast_beyond.py`, audit-only; tests for both). Two made-up tables showed the first
+    wording too weak. A four-term look-alike was confirmed at rows where it predicts sharply, though its own error
+    bars are wide over part of the range; and a rigid wrong formula was confirmed because its sharp rows avoid the
+    corner where it is most wrong. So a contender now takes part only if the table **pins it down** over the range
+    twice as wide, and the first check is the row furthest outside the table, sharp or not. The ledger records each
+    change and why. On 120 fresh curriculum laws in their true form, 113 were confirmed and 7 not pinned at 1 % noise,
+    none refuted; all 120 at noise 0.
+  - **Idea 13, a by-product that needs no measurement:** withhold a report its own table does not pin down beyond
+    itself (`contrast_beyond.pinned_beyond`). Prediction and kill criterion are in the ledger, before its data.
 - **Idea 11b checked by a second model; a red CI gate repaired (2026-12-05).** Rerun with its own script, every
   number of the adversarial identifiability certifier reproduces (round 1: 0 wrong of 98; traps: 0 of 52; round 2: 5 of
   113; round 2 with S5's rivals: 4 of 103). The check, recorded in `docs/WRONG_REPORTS_LEDGER.md`, adds what the entry

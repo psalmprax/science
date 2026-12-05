@@ -1,0 +1,135 @@
+"""Scoring ideas 12 and 13 of the wrong-reports ledger on recorded readings (scripts/eval_contrast_beyond.py): the source
+that answers a measurement is the benchmark, and a report is counted by the outcome recorded for its formula."""
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+import sympy as sp
+
+from apedp_dyn.discovery_l2 import wider_rows
+from apedp_dyn.recursion import curriculum
+
+ROOT = Path(__file__).resolve().parents[1]
+NAMES = ["x0", "x1"]
+
+
+@pytest.fixture(scope="module")
+def e() -> Any:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    spec = importlib.util.spec_from_file_location("eval_contrast_beyond", ROOT / "scripts" / "eval_contrast_beyond.py")
+    module = importlib.util.module_from_spec(spec)                                         # type: ignore[arg-type]
+    spec.loader.exec_module(module)                                                        # type: ignore[union-attr]
+    return module
+
+
+def _record(terms: list[str], rows: dict[str, np.ndarray], counted: str) -> dict[str, Any]:
+    symbols = [sp.Symbol(n) for n in NAMES]
+    basis = np.column_stack([np.asarray(sp.lambdify(symbols, sp.sympify(t), "numpy")(*rows["X"].T), dtype=float) for t in terms])
+    coef = np.linalg.lstsq(basis, rows["y"], rcond=None)[0]
+    text = " + ".join(f"{float(c)!r}*({t})" for c, t in zip(coef, terms, strict=True))
+    expr = sp.sympify(text)
+    error = float(np.sqrt(np.mean((basis @ coef - rows["y"]) ** 2)) / np.sqrt(np.mean(rows["y"] ** 2)))
+    return {"given": text, "law": text, "size": int(sp.count_ops(expr)) + len(expr.atoms(sp.Float)), "table_error": error,
+            "counted": counted}
+
+
+@pytest.fixture(scope="module")
+def table(e: Any) -> dict[str, Any]:
+    """One made-up table: the route reported a rigid wrong formula and the law is on its list."""
+    problem = curriculum.Problem("test|contrast-beyond|0", "x0/(1 + 0.2*x1)", 2, 2, 0.05)
+    rows = problem.rows()
+    law = _record(["x0/(1 + 0.2*x1)"], rows, wider_rows.THE_LAW)
+    wrong = _record(["x0", "x0*x1"], rows, wider_rows.WRONG)
+    step = {"reported": True, "law": wrong}
+    row = {"key": "k0", "problem_key": problem.key, "inputs": 2, "noise": problem.noise,
+           "readings": [{"in_force": step, "no_switch": step, "candidates": [law, wrong]}]}
+    return {"problem": problem, "row": row, "law": law, "wrong": wrong}
+
+
+@pytest.fixture()
+def known(e: Any, table: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    monkeypatch.setattr(e, "_PROBLEMS", {table["problem"].key: table["problem"]})
+    return table
+
+
+def test_the_table_is_drawn_again_from_its_key_and_the_source_adds_the_tables_own_noise(e: Any, table: dict[str, Any]) -> None:
+    problem = table["problem"]
+    drawn = e.the_table(problem)
+    assert np.array_equal(drawn["X"], problem.rows()["X"]) and np.array_equal(drawn["y"], problem.rows()["y"])
+    assert drawn["ranges"] == [(curriculum.LOW, curriculum.HIGH)] * 2
+    at = np.array([7.0, 7.0])
+    first, second = e.source(problem, drawn), e.source(problem, drawn)
+    a, b = first(at), first(at)
+    assert a != b and a == second(at)                                  # a fresh draw each time, the same for every variant
+    elsewhere = e.source(problem, drawn)
+    assert elsewhere(np.array([0.5, 0.5])) - 0.5 / 1.1 == pytest.approx(a - 7.0 / 2.4)       # the n-th noise, wherever asked
+    readings = np.array([first(at) for _ in range(400)])
+    assert np.std(readings) == pytest.approx(problem.noise * drawn["size"], rel=0.15)
+    assert np.mean(readings) == pytest.approx(7.0 / 2.4, abs=4 * problem.noise * drawn["size"] / 20)
+
+
+def test_where_the_law_has_no_value_the_source_gives_no_reading(e: Any) -> None:
+    problem = curriculum.Problem("test|contrast-beyond|1", "log(x0 - 0.6)", 1, 2, 0.01)
+    measure = e.source(problem, e.the_table(problem))
+    assert measure(np.array([0.55])) is None and isinstance(measure(np.array([0.7])), float)
+
+
+def test_every_variant_reports_for_one_table(e: Any, known: dict[str, Any]) -> None:
+    result = e.judged((known["row"], None))
+    assert result["pinned"] is True                                   # the wrong formula is rigid: its error bars do not show it
+    assert set(result["variants"]) == {e.name_of(mode, n, False) for mode, n in e.MODES}
+    verify = result["variants"][e.name_of("verify", 2, False)]
+    assert verify["report"] is None and verify["verdict"] == "refuted"
+    choose = result["variants"][e.name_of("choose", 2, False)]
+    assert choose["report"]["counted"] == wider_rows.THE_LAW and choose["verdict"] == "confirmed"
+    assert 1 <= len(choose["asked"]) <= 2 and choose["asked"][0]["why"] == "split"
+    pooled = e.judged((known["row"], [dict(known["law"], source="rival"), {"law": None}]))
+    assert set(pooled["variants"]) == {e.name_of(mode, n, rivals) for mode, n in e.MODES for rivals in (False, True)}
+    assert pooled["variants"][e.name_of("choose", 2, True)]["report"]["counted"] == wider_rows.THE_LAW
+
+
+def test_the_three_kinds_sum_to_the_reports_and_the_wrong_share_carries_its_bound(e: Any) -> None:
+    def law(counted: str) -> dict[str, Any]:
+        return {"law": "x0", "counted": counted}
+
+    reference = [law(wider_rows.THE_LAW), law(wider_rows.WRONG), law(wider_rows.WRONG), law(wider_rows.ACCURATE_BEYOND), None]
+    reports = [law(wider_rows.THE_LAW), None, law(wider_rows.WRONG), law(wider_rows.NOT_TESTABLE_BEYOND), law(wider_rows.THE_LAW)]
+    asked = [[{"reading": 1.0, "why": "split"}, {"reading": None, "why": "check"}], [], [{"reading": 2.0, "why": "check"}], [], []]
+    t = e.tally(reports, reference, asked)
+    assert t["reports"] == 4 == sum(t[kind] for kind in e.KINDS)
+    assert (t[wider_rows.THE_LAW], t["accurate, not the law"], t[wider_rows.WRONG]) == (2, 1, 1)
+    assert t["laws_kept"] == [1, 1] and t["wrong_left"] == [1, 2] and t["laws_gained"] == 1
+    assert t["wrong_share"] == 0.25 and 0.25 < t["wrong_share_upper_bound"] < 1.0
+    assert (t["measurements"], t["measurements_per_table"], t["no_reading"], t["why"]) == (3, 0.6, 1, {"split": 1, "check": 2})
+    nothing = e.tally([None, None], [None, law(wider_rows.WRONG)])
+    assert nothing["reports"] == 0 and nothing["wrong_share"] is None and "measurements" not in nothing
+    with pytest.raises(ValueError, match="not scored"):
+        e.kind_of({"law": "x0", "counted": "unscored"})
+
+
+def test_the_run_writes_every_variant_by_noise_level(e: Any, known: dict[str, Any], tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    record = tmp_path / "record.json"
+    failed = dict(known["row"], key="k1", readings=[{"seed": 0, "error": "TimeoutError"}])
+    record.write_text(json.dumps({"rows": [known["row"], failed]}), encoding="utf-8")
+    rivals = tmp_path / "rivals.json"
+    rivals.write_text(json.dumps({"rows": [{"problem_key": known["problem"].key,
+                                            "arms": {"in force's functions": {"candidates": [known["law"]]}}}]}), encoding="utf-8")
+    out = tmp_path / "out.json"
+    assert e.main([str(record), "--rivals", str(rivals), "--out", str(out), "--jobs", "1"]) == 0
+    written = json.loads(out.read_text(encoding="utf-8"))
+    assert written["tables"] == 1 and written["development_not_a_result"] is True          # a reading that failed is not scored
+    tallies = written["by_noise"]["0.05"]
+    assert tallies[e.IN_FORCE]["wrong"] == 1 and tallies[e.PINNED]["wrong"] == 1
+    assert tallies[e.name_of("verify", 2, False)]["reports"] == 0
+    assert tallies[e.name_of("choose", 2, True)][wider_rows.THE_LAW] == 1 and tallies[e.name_of("choose", 2, True)]["laws_gained"] == 1
+    for name, t in tallies.items():
+        assert t["reports"] == sum(t[kind] for kind in e.KINDS), name
+    assert e.IDENTIFIABLE + e.RIVALS in tallies and e.PINNED_IDENTIFIABLE in tallies
+    assert written["rows"][0]["variants"][e.name_of("choose", 2, False)]["kind"] == wider_rows.THE_LAW
+    assert "reports = law + accurate + wrong" in capsys.readouterr().out
