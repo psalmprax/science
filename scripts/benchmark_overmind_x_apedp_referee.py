@@ -140,6 +140,7 @@ def forward_audit(laws: list[str | None], clean_paths: np.ndarray) -> dict[str, 
 
     time_grid = np.linspace(0.0, DT * (SAMPLES - 1), SAMPLES)
     state_scores = [[], [], []]
+    all_scores = []
     for clean in clean_paths:
         def field(_time: float, state: np.ndarray) -> np.ndarray:
             return np.asarray([fn(*state) for fn in functions], dtype=float)
@@ -159,11 +160,13 @@ def forward_audit(laws: list[str | None], clean_paths: np.ndarray) -> dict[str, 
                     "worst_r2": None, "stable": False}
         predicted = solution.y.T
         for component in range(3):
-            state_scores[component].append(r2_score(clean[:, component], predicted[:, component]))
+            score = r2_score(clean[:, component], predicted[:, component])
+            state_scores[component].append(score)
+            all_scores.append(score)
 
     per_state = [float(np.mean(values)) for values in state_scores]
-    mean_r2 = float(np.mean(per_state))
-    worst_r2 = float(np.min(per_state))
+    mean_r2 = float(np.mean(all_scores))
+    worst_r2 = float(np.min(all_scores))
     passed = mean_r2 >= MIN_MEAN_FORWARD_R2 and worst_r2 >= MIN_WORST_FORWARD_R2
     return {
         "verdict": "FORWARD_PASS" if passed else "FORWARD_REJECT",
