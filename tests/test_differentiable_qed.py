@@ -298,6 +298,140 @@ def test_dqc_standard_apepd_candidate_adapter_requires_measured_derivatives_and_
     assert np.all(np.isfinite(predictions))
 
 
+
+
+def test_physics_informed_dqc_joint_fit_uses_three_channels_and_reports_resources():
+    time = np.linspace(0.0, 2.0, 24)
+    inputs = np.column_stack((time, np.full_like(time, 0.4), np.full_like(time, -0.2)))
+    position = np.sin(time) + 0.3
+    velocity = np.cos(time)
+    acceleration = -np.sin(time)
+
+    model = DifferentiableQuantumFunction(3, n_qubits=3, depth=1, seed=29)
+    model.fit_physics_informed(
+        inputs,
+        position,
+        velocity,
+        acceleration,
+        steps=1,
+        batch_size=8,
+        seed=31,
+    )
+
+    assert model.fit_report["training_mode"] == "physics_informed_position_velocity_acceleration"
+    assert model.fit_report["statevector_evaluations"] > 0
+    assert model.fit_report["position_rmse"] >= 0.0
+    assert model.fit_report["velocity_rmse"] >= 0.0
+    assert model.fit_report["acceleration_rmse"] >= 0.0
+    assert model.fit_report["holdout_accessed"] is False
+    assert model.fit_report["last_circuit_sha256"]
+    assert model.fit_report["last_circuit_resources"]["qubits"] == 3
+
+
+def test_physics_informed_dqc_triplet_matches_existing_exact_prediction_derivatives():
+    time = np.linspace(-1.0, 1.0, 32)
+    inputs = np.column_stack((time, np.full_like(time, 0.2), np.full_like(time, 0.4)))
+    position = np.cos(1.7 * time) + 0.2
+
+    model = DifferentiableQuantumFunction(3, n_qubits=3, depth=2, seed=43)
+    model.fit(inputs, position, steps=2, learning_rate=0.03, batch_size=16, seed=43)
+    probes = np.asarray([[0.13, 0.2, 0.4], [0.61, 0.2, 0.4]])
+    scaled = (probes - model.input_mean) / model.input_scale
+
+    for row_index, row in enumerate(scaled):
+        raw, first, second = model._trajectory_feature_triplet(row, coordinate=0)
+        np.testing.assert_allclose(
+            model.output_scale * raw + model.output_bias,
+            model.predict(probes[row_index:row_index + 1])[0],
+            rtol=1e-10,
+            atol=1e-10,
+        )
+        np.testing.assert_allclose(
+            model.output_scale * first / model.input_scale[0],
+            model.predict_derivative(probes[row_index:row_index + 1], 0)[0],
+            rtol=1e-10,
+            atol=1e-10,
+        )
+        np.testing.assert_allclose(
+            model.output_scale * second / (model.input_scale[0] ** 2),
+            model.predict_second_derivative(probes[row_index:row_index + 1], 0)[0],
+            rtol=1e-10,
+            atol=1e-10,
+        )
+
+
+def test_physics_informed_dqc_validates_observation_channels():
+    model = DifferentiableQuantumFunction(3, n_qubits=3, depth=1)
+    inputs = np.zeros((4, 3), dtype=float)
+    values = np.ones(4, dtype=float)
+    with pytest.raises(ValueError, match="position, velocity and acceleration"):
+        model.fit_physics_informed(inputs, values, values[:-1], values, steps=1)
+    with pytest.raises(ValueError, match="channel_weights"):
+        model.fit_physics_informed(
+            inputs, values, values, values, steps=1, channel_weights=(1.0, 0.0, 1.0)
+        )
+
+
+def test_physics_informed_trajectory_proposer_is_separate_from_position_only_default(monkeypatch):
+    import apedp_mmlm.differentiable_qed as dqc_module
+    from apedp_dyn.qed.tasks import DiscoveryTask
+    from apedp_mmlm.differentiable_qed import (
+        DifferentiableQuantumPhysicsInformedTrajectoryEquationProposer,
+    )
+
+    base = damped_oscillator_task(seed=101, budget=8)
+    rows = 24
+    task = DiscoveryTask(
+        name="dqc-physics-informed-test",
+        library=base.library,
+        dev_states=base.dev_states[:rows],
+        dev_target=base.dev_target[:rows],
+        holdout_states=base.holdout_states,
+        holdout_target=base.holdout_target,
+        dt=base.dt,
+        discovered=base.discovered,
+        kinematic_pairs=base.kinematic_pairs,
+        truth_support=base.truth_support,
+        truth_coefficients=base.truth_coefficients,
+        penalty=base.penalty,
+        budget=8,
+        noise_level=base.noise_level,
+        seed=base.seed,
+    )
+    monkeypatch.setattr(
+        dqc_module,
+        "boolean_gp",
+        lambda objective, rng: (
+            objective.evaluate(task.truth_support) and {"method": "test_support_selector"}
+        ),
+    )
+    baseline = DifferentiableQuantumTrajectoryEquationProposer(
+        trajectory_count=1,
+        trajectory_length=rows,
+        n_qubits=3,
+        depth=1,
+        fit_steps=1,
+        batch_size=8,
+    )
+    physics = DifferentiableQuantumPhysicsInformedTrajectoryEquationProposer(
+        trajectory_count=1,
+        trajectory_length=rows,
+        n_qubits=3,
+        depth=1,
+        fit_steps=1,
+        batch_size=8,
+    )
+    assert baseline.physics_informed is False
+    assert physics.physics_informed is True
+    result = physics.run_task(task, seed=7, budget=8)
+    assert result.status == "searched"
+    assert result.detail["training_mode"] == "physics_informed_position_velocity_acceleration"
+    assert result.detail["holdout_accessed"] is False
+    assert result.detail["dqc_fit"]["position_rmse"] >= 0.0
+    assert result.detail["dqc_fit"]["velocity_rmse"] >= 0.0
+    assert result.detail["dqc_fit"]["acceleration_rmse"] >= 0.0
+
+
 def test_dqc_rejects_empty_training_data():
     model = DifferentiableQuantumFunction(1, n_qubits=1, depth=1)
     with pytest.raises(ValueError, match="at least two"):

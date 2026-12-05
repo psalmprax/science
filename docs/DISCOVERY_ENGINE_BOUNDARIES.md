@@ -34,3 +34,8 @@ A module test demonstrates executable behavior. It does not establish the benchm
 ## Differentiable-circuit evidence boundary
 
 The trajectory DQC proposer is a **classically simulated statevector** model. Its parameter-shift derivatives are exact for the declared rotation gates and circuit, but this does not imply quantum hardware execution, quantum advantage, or global equation-discovery capability. It requires explicitly segmented trajectories; the adapter refuses to infer boundaries or synthesize missing derivative inputs. Its circuit-fitting work (statevector evaluations, circuit resources and wall time) is reported separately from the symbolic objective-fit budget. A matched classical function-approximation and symbolic-distillation control is required before attributing gains to the circuit representation.
+
+
+## Physics-informed DQC alternative
+
+DifferentiableQuantumPhysicsInformedTrajectoryEquationProposer is experimental and additive. It trains one circuit trajectory function against observed position, velocity and acceleration, using a weighted least-squares affine readout and exact parameter-shift gradients. The established position-only proposer remains the default. Both are classically simulated through the canonical statevector backend; no quantum hardware or BQP advantage is implied. Their statevector evaluation count and wall time are separate from symbolic objective-fit budgets.
