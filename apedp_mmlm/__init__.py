@@ -94,6 +94,11 @@ from apedp_mmlm.differentiable_qed import (
     DifferentiableQuantumTrajectoryEquationProposer,
 )
 
+from apedp_mmlm.classical_qed import (
+    RandomFourierTrajectoryEquationProposer,
+    RandomFourierTrajectoryModel,
+)
+
 __all__ = [
     "AblationComparisonReport",
     "AttentionFreeMMLM_C0",
@@ -131,6 +136,8 @@ __all__ = [
     "Milestone1SummaryReport",
     "NonNeuralMMLM_A0",
     "ProbabilisticCircuitEngine",
+    "RandomFourierTrajectoryEquationProposer",
+    "RandomFourierTrajectoryModel",
     "RecurrentBaseline",
     "SSMBaseline",
     "SpeculativeEnergyDecoder",

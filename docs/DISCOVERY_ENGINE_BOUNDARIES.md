@@ -12,6 +12,7 @@ APEDP contains several discovery surfaces. They are complementary, not interchan
 | `hybrid_discover` | Orchestrates probes, priors, bounded GP, and assurance reporting | A complete bounded discovery workflow is needed |
 | `run_adaptive_discovery` | Stateful controller-managed `MultiVariableSRE` search | Search policy should react to telemetry during evolution |
 | `DifferentiableQuantumTrajectoryCandidateProposer` | Circuit-parameterized trajectory model; exact parameter-shift derivatives; Boolean-GP law distillation | Complete ordered two-state position/velocity trajectories, explicit trajectory count/length, and measured derivative pairs are available |
+| RandomFourierTrajectoryEquationProposer | Matched-capacity classical trajectory function model with analytic derivatives and shared symbolic distillation | Classical control for DQC trajectory proposals on complete, explicitly segmented two-state trajectories |
 
 ## Authority rules
 
@@ -30,3 +31,7 @@ A module test demonstrates executable behavior. It does not establish the benchm
 ## Differentiable-circuit evidence boundary
 
 The trajectory DQC proposer is a **classically simulated statevector** model. Its parameter-shift derivatives are exact for the declared rotation gates and circuit, but this does not imply quantum hardware execution, quantum advantage, or global equation-discovery capability. It requires explicitly segmented trajectories; the adapter refuses to infer boundaries or synthesize missing derivative inputs. Its circuit-fitting work (statevector evaluations, circuit resources and wall time) is reported separately from the symbolic objective-fit budget. A matched classical function-approximation and symbolic-distillation control is required before attributing gains to the circuit representation.
+
+## Matched-capacity trajectory model comparison
+
+The random-Fourier trajectory model in apedp_mmlm.classical_qed is an explicit classical control for the small DQC trajectory ansatz. With seven Fourier features it fits seven output weights plus one intercept, matching the DQC model's six trainable circuit angles plus output scale and bias. The frequencies and phases are fixed from a recorded seed. Both models derive velocity and acceleration analytically, share the same symbolic support distiller, and refit final coefficients against the original observed development acceleration. Parameter count is matched, but execution work is not: statevector evaluations, feature evaluations and wall time remain separate. A single RFF model is a transparent comparator, not an exhaustive classical baseline.
