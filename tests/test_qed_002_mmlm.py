@@ -9,7 +9,11 @@ from apedp_dyn.qed.arms import ABSTAINED
 from apedp_dyn.qed.library import TermLibrary
 from apedp_dyn.qed.objective import BudgetExhausted, SupportObjective
 from apedp_dyn.qed.qaoa import QuboRefusal
-from apedp_mmlm.quantum_discovery import MMLMQEDProposer, build_sparse_hubo_surrogate
+from apedp_mmlm.quantum_discovery import (
+    MMLMQEDProposer,
+    _pair_exchange_candidate_order,
+    build_sparse_hubo_surrogate,
+)
 from scripts.benchmark_qed_002_mmlm import (
     FAMILIES,
     OBJECTIVE_BUDGET,
@@ -219,3 +223,43 @@ def test_sparse_hubo_rejects_malformed_public_arguments_and_bit_assignments():
             quadratic=(),
             cubic=(),
         )
+
+
+def test_qed_v2_shortlist_reserves_a_slot_for_a_qaoa_only_candidate():
+    """The four-slot exchange shortlist must score a measured candidate beyond HUBO's top eight."""
+    sources = {
+        10: {"hubo_surrogate_argmin", "top_hubo_energy"},
+        11: {"top_hubo_energy"},
+        12: {"top_hubo_energy"},
+        13: {"top_hubo_energy"},
+        14: {"top_hubo_energy"},
+        15: {"top_hubo_energy"},
+        16: {"top_hubo_energy"},
+        17: {"top_hubo_energy"},
+        18: {"qaoa_measurement"},
+        19: {"qaoa_measurement"},
+    }
+    ordered = _pair_exchange_candidate_order(
+        surrogate_mask=10,
+        top_hubo_masks=[10, 11, 12, 13, 14, 15, 16, 17],
+        qaoa_ordered_masks=[18, 19, 10, 11],
+        candidate_sources=sources,
+    )
+    assert ordered[:4] == [10, 18, 11, 12]
+    assert sources[18] == {"qaoa_measurement"}
+
+
+def test_qed_v2_shortlist_is_stable_when_qaoa_has_no_exclusive_candidate():
+    """If QAOA samples are already among HUBO candidates, do not invent novelty."""
+    sources = {
+        10: {"hubo_surrogate_argmin", "top_hubo_energy", "qaoa_measurement"},
+        11: {"top_hubo_energy", "qaoa_measurement"},
+        12: {"top_hubo_energy"},
+    }
+    ordered = _pair_exchange_candidate_order(
+        surrogate_mask=10,
+        top_hubo_masks=[10, 11, 12],
+        qaoa_ordered_masks=[10, 11],
+        candidate_sources=sources,
+    )
+    assert ordered[:3] == [10, 11, 12]

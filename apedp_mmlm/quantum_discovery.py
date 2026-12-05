@@ -1396,6 +1396,34 @@ def build_sparse_hubo_surrogate(
     )
 
 
+def _pair_exchange_candidate_order(
+    surrogate_mask: int,
+    top_hubo_masks: Sequence[int],
+    qaoa_ordered_masks: Sequence[int],
+    candidate_sources: dict[int, set[str]],
+) -> list[int]:
+    """Prioritise a QAOA-only sample before the V2 four-candidate shortlist.
+
+    The V2 exchange arm spends only four objective fits on initial candidates.
+    Appending QAOA samples after the eight HUBO-ranked masks meant those samples
+    could never be scored. Keep the surrogate optimum first, reserve the second
+    slot for the highest-frequency QAOA-only sample when one exists, then fill
+    from the HUBO ranking and remaining measured outcomes. V1 retains its
+    historical ordering and is not changed by this helper.
+    """
+    ranked = [int(surrogate_mask)]
+    qaoa_only = [
+        int(mask)
+        for mask in qaoa_ordered_masks
+        if candidate_sources.get(int(mask), set()) == {"qaoa_measurement"}
+    ]
+    if qaoa_only:
+        ranked.append(qaoa_only[0])
+    ranked.extend(int(mask) for mask in top_hubo_masks)
+    ranked.extend(int(mask) for mask in qaoa_ordered_masks)
+    return list(dict.fromkeys(ranked))
+
+
 def one_for_one_exchange_refinement(
     objective: SupportObjective,
     incumbent: Fit,
@@ -1545,7 +1573,16 @@ class MMLMQEDProposer:
         add_candidates("hubo_surrogate_argmin", [surrogate_mask])
         add_candidates("top_hubo_energy", top_hubo_masks)
         add_candidates("qaoa_measurement", ordered)
-        candidate_masks = list(candidate_sources)
+        if self.pair_exchange:
+            candidate_masks = _pair_exchange_candidate_order(
+                surrogate_mask,
+                top_hubo_masks,
+                ordered,
+                candidate_sources,
+            )
+        else:
+            # Preserve the frozen V1 candidate order for QED-002 reproducibility.
+            candidate_masks = list(candidate_sources)
 
         answer: Fit | None = None
         answer_mask: int | None = None
@@ -1631,6 +1668,15 @@ class MMLMQEDProposer:
             "angles": [float(a) for a in best_angles],
             "candidates_offered": offered,
             "candidate_source_counts": source_counts,
+            "candidate_shortlist_sources": [
+                {"mask": int(mask), "sources": sorted(candidate_sources[mask])}
+                for mask in candidate_masks[:candidate_limit]
+            ],
+            "qaoa_exclusive_candidates_available": sum(
+                1
+                for mask in ordered
+                if candidate_sources.get(int(mask), set()) == {"qaoa_measurement"}
+            ),
             "qaoa_unique_candidates_scored": len(qaoa_scored),
             "qaoa_exclusive_candidates_scored": len(qaoa_only_scored),
             "qaoa_candidates_sampled": len(ordered),
