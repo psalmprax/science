@@ -1,0 +1,49 @@
+name: QED-003 DQC versus classical trajectory discovery
+
+on:
+  push:
+    branches: [qed-003-dqc-classical-control]
+  pull_request:
+    branches: [overmind-x-discovery-experiment]
+  workflow_dispatch:
+
+concurrency:
+  group: qed-003-dqc-classical-trajectory
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  trajectory-discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install focused equation-discovery dependencies
+        run: python -m pip install numpy scipy pandas sympy pint networkx pytest
+      - name: Test matched-capacity classical control
+        run: |
+          python -m pytest \
+            tests/test_classical_qed.py \
+            tests/test_qed_003_dqc_classical.py \
+            tests/test_differentiable_qed.py \
+            tests/test_qed_recovery.py -q
+      - name: Run frozen QED-003 benchmark
+        run: |
+          python scripts/benchmark_qed_003_dqc_classical.py \
+            --output out/qed_003_dqc_classical_control.json \
+            --systems-per-family 3 \
+            --seeds 101 202 \
+            --budget 64
+      - name: Retain raw QED-003 result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qed-003-dqc-classical-trajectory-control
+          path: out/qed_003_dqc_classical_control.json
+          if-no-files-found: warn
+          retention-days: 90

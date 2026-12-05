@@ -1,5 +1,7 @@
 """Classical control models for equation-discovery experiments.
 
+Status: experimental
+
 The random-Fourier trajectory model is deliberately capacity-matched to the
 small DQC trajectory ansatz: seven fitted feature weights plus one intercept
 versus six circuit rotation angles plus an affine scale and bias. Its random
