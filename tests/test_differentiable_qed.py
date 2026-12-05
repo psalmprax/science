@@ -30,7 +30,7 @@ def test_parameter_shift_input_derivative_matches_a_tight_central_difference():
 
     np.testing.assert_allclose(analytic, numeric, rtol=2e-5, atol=2e-5)
     assert model.fit_report["statevector_evaluations"] > 0
-    assert model.fit_report["execution"] == "exact classical statevector simulation"
+    assert model.fit_report["execution"] == "StatevectorBackend over canonical VQC Circuit IR"
 
 
 def test_small_dqc_ansatz_can_fit_a_shifted_bandlimited_function():
@@ -59,7 +59,7 @@ def test_dqc_proposer_distils_from_development_data_with_a_hard_fit_budget():
     assert result.evaluations <= 48
     assert result.budget == 48
     assert result.detail["holdout_accessed"] is False
-    assert result.detail["dqc_fit"]["execution"] == "exact classical statevector simulation"
+    assert result.detail["dqc_fit"]["execution"] == "StatevectorBackend over canonical VQC Circuit IR"
     assert result.status in {"searched", "abstained"}
 
 
@@ -72,6 +72,6 @@ def test_dqc_builds_hashable_canonical_vqc_circuit_ir():
     circuit = model.build_circuit(x[:1])
     assert circuit.sha256()
     assert circuit.resources()["qubits"] == 2
-    assert circuit.resources()["gates"]["ry"] == 4
+    assert circuit.resources()["gates"]["ry"] == 6
     assert circuit.resources()["gates"]["cx"] == 2
     assert model.fit_report["execution"] == "StatevectorBackend over canonical VQC Circuit IR"
