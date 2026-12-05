@@ -1,0 +1,47 @@
+name: QED-004 unified blind equation-discovery comparison
+
+on:
+  pull_request:
+    branches: [overmind-x-discovery-experiment]
+  workflow_dispatch:
+
+concurrency:
+  group: qed-004-unified-blind-comparison
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  unified-blind-comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install project runtime and test dependencies
+        run: python -m pip install -e . pytest
+      - name: Run QED-004 boundary, RFF, DQC and benchmark tests
+        run: |
+          python -m pytest \
+            tests/test_qed_004_blind.py \
+            tests/test_differentiable_qed.py \
+            tests/test_qed_recovery.py \
+            -q
+      - name: Run frozen QED-004 unified benchmark
+        run: |
+          python scripts/benchmark_qed_004_unified.py \
+            --output out/qed_004_unified_blind.json \
+            --systems-per-family 3 \
+            --seeds 101 202 \
+            --budget 64
+      - name: Retain raw QED-004 record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qed-004-unified-blind-comparison
+          path: out/qed_004_unified_blind.json
+          if-no-files-found: warn
+          retention-days: 90
