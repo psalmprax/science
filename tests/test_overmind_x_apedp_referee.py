@@ -24,7 +24,7 @@ def test_apedp_heldout_seed_is_separate_from_v3_evaluation():
     assert APEDP_HELDOUT_SEED != 20270203
 
 
-def test_candidate_formula_uses_apedp_state_names():
+def test_candidate_formula_uses_apedp_state_names_and_interaction_terms():
     states = np.array([[0.1, 0.2, 0.3], [0.2, 0.1, 0.4]])
     _, names = library(states, expanded=True)
     coefficients = np.zeros((len(names), 3))
@@ -34,6 +34,21 @@ def test_candidate_formula_uses_apedp_state_names():
     assert "x0" in formula and "sin(x2)" in formula
     values = evaluate_law(formula, states)
     assert values.shape == (2,)
+
+    interactions = np.zeros((len(names), 3))
+    interactions[names.index("xy"), 0] = 0.2
+    interactions[names.index("xz"), 0] = 0.3
+    interactions[names.index("yz"), 0] = 0.4
+    interaction_formula = candidate_formula(interactions, names, 0)
+    assert "x0*x1" in interaction_formula
+    assert "x0*x2" in interaction_formula
+    assert "x1*x2" in interaction_formula
+    expected = (
+        0.2 * states[:, 0] * states[:, 1]
+        + 0.3 * states[:, 0] * states[:, 2]
+        + 0.4 * states[:, 1] * states[:, 2]
+    )
+    assert np.allclose(evaluate_law(interaction_formula, states), expected)
 
 
 def test_window_rows_combine_multiple_independent_paths():

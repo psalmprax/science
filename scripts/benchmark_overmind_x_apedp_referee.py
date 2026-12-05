@@ -57,9 +57,14 @@ def candidate_formula(coefficients: np.ndarray, names: tuple[str, ...],
         coefficient = float(coefficients[index, component])
         if abs(coefficient) <= 1e-12:
             continue
-        expression = name
-        for pattern, replacement in replacements:
-            expression = re.sub(pattern, replacement, expression)
+        # The feature library names interaction monomials without separators.
+        # Word-boundary substitution alone leaves xy, xz and yz as undeclared
+        # symbols in APEDP's x0/x1/x2 namespace.
+        interaction_names = {"xy": "x0*x1", "xz": "x0*x2", "yz": "x1*x2"}
+        expression = interaction_names.get(name, name)
+        if name not in interaction_names:
+            for pattern, replacement in replacements:
+                expression = re.sub(pattern, replacement, expression)
         terms.append(f"({coefficient:.12g})*({expression})")
     return " + ".join(terms) if terms else "0"
 
