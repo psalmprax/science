@@ -78,6 +78,7 @@ class DifferentiableQuantumFunction:
         self.last_circuit_sha256: str | None = None
         self.last_circuit_resources: dict[str, Any] = {}
         self.fit_report: dict[str, Any] = {}
+        self._backend = StatevectorBackend()
 
     def _matrix(self, X: Any) -> np.ndarray:
         values = np.asarray(X, dtype=float)
@@ -171,7 +172,7 @@ class DifferentiableQuantumFunction:
             input_shifts=input_shifts,
             weight_shift=weight_shift,
         )
-        result = StatevectorBackend().run(circuit, shots=1, keep_states=True)
+        result = self._backend.run(circuit, shots=1, keep_states=True)
         if result.final_states is None or not result.final_states:
             raise RuntimeError("statevector backend did not return the final state")
         state = result.final_states[0]
@@ -179,8 +180,6 @@ class DifferentiableQuantumFunction:
         one = (indices & 1).astype(bool)
         p1 = float(np.sum(np.abs(state[one]) ** 2))
         self.statevector_evaluations += 1
-        self.last_circuit_sha256 = circuit.sha256()
-        self.last_circuit_resources = circuit.resources()
         return float(1.0 - 2.0 * p1)
 
     def _raw_batch(self, scaled: np.ndarray) -> np.ndarray:
@@ -299,8 +298,10 @@ class DifferentiableQuantumFunction:
         )[0]
         self.output_scale, self.output_bias = float(final_readout[0]), float(final_readout[1])
         final_prediction = self.output_scale * final_raw + self.output_bias
+        self._record_circuit_metadata(self.build_circuit(values[-1:]))
         self._fitted = True
         self.fit_report = {
+            "training_mode": "position_only",
             "steps": steps,
             "learning_rate": float(learning_rate),
             "batch_size": batch_n,
@@ -315,6 +316,101 @@ class DifferentiableQuantumFunction:
             "last_circuit_resources": dict(self.last_circuit_resources),
         }
         return self
+
+
+
+    def _record_circuit_metadata(self, circuit: Circuit) -> None:
+        """Hash and count one representative unshifted circuit, not every shift."""
+        self.last_circuit_sha256 = circuit.sha256()
+        self.last_circuit_resources = circuit.resources()
+
+    def _trajectory_feature_triplet(
+        self,
+        scaled_row: np.ndarray,
+        *,
+        weights: np.ndarray | None = None,
+        weight_shift: tuple[int, int, float] | None = None,
+        coordinate: int = 0,
+    ) -> tuple[float, float, float]:
+        """Return the raw expectation and exact first/second input derivatives."""
+        if not 0 <= coordinate < self.n_inputs:
+            raise ValueError(f"coordinate {coordinate} is out of range")
+        base = self._raw_expectation(
+            scaled_row, weights=weights, weight_shift=weight_shift
+        )
+        first = 0.0
+        second = 0.0
+        for layer in range(self.depth):
+            plus_first = self._raw_expectation(
+                scaled_row,
+                weights=weights,
+                input_shift=(layer, coordinate, np.pi / 2.0),
+                weight_shift=weight_shift,
+            )
+            minus_first = self._raw_expectation(
+                scaled_row,
+                weights=weights,
+                input_shift=(layer, coordinate, -np.pi / 2.0),
+                weight_shift=weight_shift,
+            )
+            first += plus_first - minus_first
+
+            plus_second = self._raw_expectation(
+                scaled_row,
+                weights=weights,
+                input_shift=(layer, coordinate, np.pi),
+                weight_shift=weight_shift,
+            )
+            minus_second = self._raw_expectation(
+                scaled_row,
+                weights=weights,
+                input_shift=(layer, coordinate, -np.pi),
+                weight_shift=weight_shift,
+            )
+            second += plus_second - 2.0 * base + minus_second
+
+        for left in range(self.depth):
+            for right in range(left + 1, self.depth):
+                plus_plus = self._raw_expectation(
+                    scaled_row,
+                    weights=weights,
+                    input_shifts=(
+                        (left, coordinate, np.pi / 2.0),
+                        (right, coordinate, np.pi / 2.0),
+                    ),
+                    weight_shift=weight_shift,
+                )
+                plus_minus = self._raw_expectation(
+                    scaled_row,
+                    weights=weights,
+                    input_shifts=(
+                        (left, coordinate, np.pi / 2.0),
+                        (right, coordinate, -np.pi / 2.0),
+                    ),
+                    weight_shift=weight_shift,
+                )
+                minus_plus = self._raw_expectation(
+                    scaled_row,
+                    weights=weights,
+                    input_shifts=(
+                        (left, coordinate, -np.pi / 2.0),
+                        (right, coordinate, np.pi / 2.0),
+                    ),
+                    weight_shift=weight_shift,
+                )
+                minus_minus = self._raw_expectation(
+                    scaled_row,
+                    weights=weights,
+                    input_shifts=(
+                        (left, coordinate, -np.pi / 2.0),
+                        (right, coordinate, -np.pi / 2.0),
+                    ),
+                    weight_shift=weight_shift,
+                )
+                second += 2.0 * (
+                    plus_plus - plus_minus - minus_plus + minus_minus
+                )
+        return float(base), float(first), float(second)
 
     def predict(self, X: Any) -> np.ndarray:
         if not self._fitted:
