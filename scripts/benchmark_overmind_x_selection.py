@@ -67,23 +67,17 @@ def support_of(coefficients: np.ndarray, names: tuple[str, ...],
     return support
 
 
-def system_data(seed: int, system_id: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    states, rates, clean = trajectories(seed, system_id, noisy=True)
+def system_data(seed: int, system_id: int) -> tuple[np.ndarray, ...]:
+    states, rates, _ = trajectories(seed, system_id, noisy=True)
     # Three independent trajectories are concatenated in fixed-sized blocks.
     states = states.reshape(TRAJECTORIES, SAMPLES, 3)
     rates = rates.reshape(TRAJECTORIES, SAMPLES, 3)
-    clean = clean.reshape(TRAJECTORIES, SAMPLES, 3)
-    return states[0], rates[0], states[1], rates[1], states[2]
-
-
-def validation_rate(seed: int, system_id: int) -> np.ndarray:
-    _, rates, _, _, _ = system_data(seed, system_id)
-    return rates
+    return states[0], rates[0], states[1], rates[1], states[2], rates[2]
 
 
 def evaluate_system(seed: int, system_id: int, threshold: float,
                     frequency: float, *, blind: bool) -> dict[str, Any]:
-    x1, dx1, x2, dx2, x3 = system_data(seed, system_id)
+    x1, dx1, x2, dx2, x3, dx3 = system_data(seed, system_id)
     train_x = np.concatenate([x1, x2])
     train_dx = np.concatenate([dx1, dx2])
     design, names = library(train_x, expanded=True)
@@ -109,9 +103,7 @@ def evaluate_system(seed: int, system_id: int, threshold: float,
         )
     else:
         held_x = x3
-        held_dx = validation_rate(seed, system_id).reshape(
-            TRAJECTORIES, SAMPLES, 3
-        )[2]
+        held_dx = dx3
     held_design, _ = library(held_x, expanded=True)
     predicted = held_design @ coefficients
     rhs_error = float(np.linalg.norm(predicted - held_dx) /
@@ -126,9 +118,6 @@ def evaluate_system(seed: int, system_id: int, threshold: float,
 
 
 def aggregate(rows: list[dict[str, Any]]) -> dict[str, float]:
-    tp = sum(int(round(r["precision"] * (r["true_terms"] if "true_terms" in r else 10))) for r in rows)
-    # Aggregate structural metrics from explicit counts, retained per-system below.
-    del tp
     return {
         "mean_precision": float(np.mean([r["precision"] for r in rows])),
         "mean_recall": float(np.mean([r["recall"] for r in rows])),
@@ -171,7 +160,7 @@ def run() -> dict[str, Any]:
     ]
     baseline_rows = []
     for sid in range(BLIND_SYSTEMS):
-        x1, dx1, x2, dx2, _ = system_data(BLIND_SEED, sid)
+        x1, dx1, x2, dx2, _, _ = system_data(BLIND_SEED, sid)
         train_x = np.concatenate([x1, x2])
         train_dx = np.concatenate([dx1, dx2])
         design, names = library(train_x, expanded=True)
