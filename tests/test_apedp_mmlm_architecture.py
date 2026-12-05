@@ -625,6 +625,18 @@ def test_zx_graph_lowering_refuses_unsupported_source_operations():
         graph.to_circuit()
 
 
+    from apedp_dyn.vqc.circuit import Measure
+
+    conditional_source = Circuit(
+        (Measure(1, 0), Gate("t", (0,), condition=((0, True),))),
+        num_qubits=2,
+        num_bits=1,
+    )
+    conditional_graph = ZXDiagram.from_circuit(conditional_source)
+    with pytest.raises(NotImplementedError, match="not represented"):
+        conditional_graph.to_circuit()
+
+
 
 def test_zx_rewrite_does_not_cancel_gates_with_different_classical_conditions():
     """Two X gates controlled by different measured bits are not an inverse pair."""

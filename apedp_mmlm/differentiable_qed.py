@@ -665,6 +665,26 @@ class DifferentiableQuantumTrajectoryEquationProposer:
         model.fit_report["last_circuit_sha256"] = model.last_circuit_sha256
         model.fit_report["last_circuit_resources"] = dict(model.last_circuit_resources)
         predicted_states = np.column_stack((x_predicted, v_predicted))
+        position_error = x_predicted - task.dev_states[:, 0]
+        velocity_error = v_predicted - task.dev_states[:, 1]
+        acceleration_error = acceleration_predicted - task.dev_target
+        prediction_diagnostics = {
+            "position_rmse": float(np.sqrt(np.mean(position_error**2))),
+            "velocity_rmse": float(np.sqrt(np.mean(velocity_error**2))),
+            "acceleration_rmse": float(np.sqrt(np.mean(acceleration_error**2))),
+            "position_relative_rmse": float(
+                np.sqrt(np.mean(position_error**2))
+                / max(float(np.std(task.dev_states[:, 0])), 1e-12)
+            ),
+            "velocity_relative_rmse": float(
+                np.sqrt(np.mean(velocity_error**2))
+                / max(float(np.std(task.dev_states[:, 1])), 1e-12)
+            ),
+            "acceleration_relative_rmse": float(
+                np.sqrt(np.mean(acceleration_error**2))
+                / max(float(np.std(task.dev_target)), 1e-12)
+            ),
+        }
         if not (
             np.all(np.isfinite(predicted_states))
             and np.all(np.isfinite(acceleration_predicted))
@@ -679,6 +699,7 @@ class DifferentiableQuantumTrajectoryEquationProposer:
                 seconds=time.perf_counter() - started,
                 detail={
                     "dqc_fit": dict(model.fit_report),
+                    "trajectory_prediction_diagnostics": prediction_diagnostics,
                     "holdout_accessed": False,
                     "derivative_method": "parameter shift",
                 },
@@ -715,6 +736,7 @@ class DifferentiableQuantumTrajectoryEquationProposer:
                 seconds=time.perf_counter() - started,
                 detail={
                     "dqc_fit": dict(model.fit_report),
+                    "trajectory_prediction_diagnostics": prediction_diagnostics,
                     "symbolic_distillation": distillation_detail,
                     "holdout_accessed": False,
                     "derivative_method": "parameter shift",
@@ -738,6 +760,7 @@ class DifferentiableQuantumTrajectoryEquationProposer:
             detail={
                 "proposer": "DQC trajectory fit + parameter-shift derivatives + Boolean-GP distillation",
                 "dqc_fit": dict(model.fit_report),
+                "trajectory_prediction_diagnostics": prediction_diagnostics,
                 "symbolic_distillation": distillation_detail,
                 "trajectory_count": self.trajectory_count,
                 "trajectory_length": self.trajectory_length,

@@ -433,3 +433,19 @@ The optimizer now validates its input, validates the optimized output, refuses
 negative or non-integer iteration limits, and preserves circuit ancillas,
 metadata and schema version. Regression tests cover distinct conditions,
 same-condition fusion, metadata retention and validation.
+
+
+## 18. Trajectory-model data-consistency diagnostics
+
+The DQC trajectory proposer now reports development-only position, velocity
+and acceleration RMSE, together with scale-normalised versions. The support
+search still uses the circuit-derived acceleration, while the final equation
+coefficients are refitted to the original measured development acceleration.
+These diagnostics expose whether the trajectory model itself is accurate
+enough to act as a useful proposer; they are not acceptance thresholds and
+do not inspect the holdout trajectory.
+
+The ZX source projection also marks conditioned gates as unsupported because
+the graph representation does not yet encode classical control predicates.
+The source-preserving lowering path consequently refuses such inputs rather
+than claiming that their control structure was preserved.

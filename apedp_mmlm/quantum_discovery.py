@@ -1703,6 +1703,9 @@ class ZXDiagram:
             if not isinstance(op, Gate):
                 supported = False
                 continue
+            if op.condition:
+                # The graph projection does not encode classical predicates.
+                supported = False
             name = op.name.lower()
             if name in _GATE_TO_PHASE_EIGHTHS:
                 qubit = op.targets[0]

@@ -249,6 +249,16 @@ def test_trajectory_dqc_run_report_includes_derivative_and_execution_costs(monke
     assert report["statevector_evaluations_total"] > report["statevector_evaluations_fit"]
     assert report["last_circuit_sha256"]
     assert result.detail["derivative_method"] == "analytic first- and second-order parameter shift"
+    diagnostics = result.detail["trajectory_prediction_diagnostics"]
+    assert set(diagnostics) == {
+        "position_rmse",
+        "velocity_rmse",
+        "acceleration_rmse",
+        "position_relative_rmse",
+        "velocity_relative_rmse",
+        "acceleration_relative_rmse",
+    }
+    assert all(np.isfinite(value) for value in diagnostics.values())
 
 
 def test_dqc_standard_apepd_candidate_adapter_requires_measured_derivatives_and_scores():
