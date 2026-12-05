@@ -690,6 +690,40 @@ def test_zx_optimizer_refuses_invalid_iteration_parameters():
         optimize_clifford_plus_t_zx(source, max_iterations=True)
 
 
+def test_clifford_t_rewrite_matches_exact_unitaries_on_seeded_random_circuits():
+    """Random small unitary circuits exercise rewrite ordering beyond hand-picked examples."""
+    from apedp_dyn.vqc.equivalence import unitary
+
+    rng = np.random.default_rng(20261205)
+    one_qubit = ("h", "x", "z", "t", "tdg", "s", "sdg")
+    two_qubit = ("cx", "cz", "swap")
+
+    for num_qubits in (2, 3):
+        for _case in range(12):
+            operations = []
+            for _step in range(18):
+                if rng.random() < 0.28:
+                    name = two_qubit[int(rng.integers(len(two_qubit)))]
+                    targets = tuple(
+                        int(x)
+                        for x in rng.choice(num_qubits, size=2, replace=False)
+                    )
+                else:
+                    name = one_qubit[int(rng.integers(len(one_qubit)))]
+                    targets = (int(rng.integers(num_qubits)),)
+                operations.append(Gate(name, targets))
+            source = Circuit(tuple(operations), num_qubits)
+            optimized = optimize_clifford_plus_t_zx(source)
+            source_unitary = unitary(source)
+            optimized_unitary = unitary(optimized)
+            assert np.allclose(
+                source_unitary,
+                optimized_unitary,
+                atol=1e-8,
+                rtol=1e-8,
+            ), f"rewrite changed unitary for {num_qubits}q case {_case}"
+
+
 def test_direction_2_dmrg_two_site_sweep_and_entanglement_entropy():
     """Verify two-site empirical-amplitude fitting and its measured Schmidt diagnostics."""
     engine = TensorTrainMemoryEngine(vocab_size=16, bond_dim=6, seed=42)
