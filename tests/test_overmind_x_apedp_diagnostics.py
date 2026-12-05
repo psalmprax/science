@@ -3,13 +3,13 @@ from __future__ import annotations
 
 import numpy as np
 
-from scripts.diagnose_overmind_x_apedp_referee import (
-    relative_rhs_error,
-    state_domain_summary,
-)
 from scripts.benchmark_overmind_x_model_selection_v3 import (
     SYSTEM_TERM_NAMES,
     rhs,
+)
+from scripts.diagnose_overmind_x_apedp_referee import (
+    relative_rhs_error,
+    state_domain_summary,
 )
 
 
