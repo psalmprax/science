@@ -378,6 +378,10 @@ def _evaluate(
         "model_diagnostics": detail.get("trajectory_prediction_diagnostics")
         or detail.get("trajectory_diagnostics"),
         "wall_seconds": float(result.seconds),
+        "conditional_residual_screen": detail.get("conditional_residual_screen"),
+        "conditional_screen_candidates_scored": int(
+            detail.get("conditional_screen_candidates_scored", 0)
+        ),
         "proposer_reported_holdout_accessed": detail.get("holdout_accessed"),
         "proposer_input_fields": (
             "problem_id, library, dev_states, dev_target, dt, penalty, budget"
@@ -414,6 +418,10 @@ def _summary(rows: list[dict[str, Any]], arm: str) -> dict[str, Any]:
         "mean_rff_feature_rows_evaluated": float(np.mean(rff_rows)) if rff_rows else None,
         "mean_wall_seconds": (
             float(np.mean([row["wall_seconds"] for row in selected])) if selected else None
+        ),
+        "mean_conditional_candidates_scored": (
+            float(np.mean([row["conditional_screen_candidates_scored"] for row in selected]))
+            if selected else None
         ),
     }
 
