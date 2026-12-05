@@ -122,8 +122,7 @@ class RandomFourierTrajectoryModel:
 
         position_features, velocity_features, acceleration_features = self._feature_triplet(values)
         zero = np.zeros(len(values), dtype=float)
-        position_design = np.column_stack((position_features, np.ones(len(values)))
-        )
+        position_design = np.column_stack((position_features, np.ones(len(values))))
         if physics_informed:
             assert velocity_values is not None and acceleration_values is not None
             target_scales = np.asarray(
