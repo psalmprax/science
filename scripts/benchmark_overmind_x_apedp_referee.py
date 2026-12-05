@@ -14,8 +14,8 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from scipy.integrate import solve_ivp
 import sympy as sp
+from scipy.integrate import solve_ivp
 
 from apedp_dyn.ode import route_in_force
 from apedp_dyn.ode.window_rows import WindowRows, window_rows
@@ -139,7 +139,7 @@ def forward_audit(laws: list[str | None], clean_paths: np.ndarray) -> dict[str, 
         for law in laws:
             expression = sp.sympify(str(law), locals=local)
             functions.append(sp.lambdify(symbols, expression, modules="numpy"))
-    except Exception as exc:
+    except (AttributeError, TypeError, ValueError, SyntaxError, sp.SympifyError) as exc:
         return {"verdict": "INVALID_REPORTED_EXPRESSION", "mean_r2": None,
                 "worst_r2": None, "stable": False, "error": f"{type(exc).__name__}: {exc}"}
 
@@ -155,7 +155,7 @@ def forward_audit(laws: list[str | None], clean_paths: np.ndarray) -> dict[str, 
                 field, (time_grid[0], time_grid[-1]), clean[0], t_eval=time_grid,
                 rtol=1e-7, atol=1e-9,
             )
-        except Exception as exc:
+        except (FloatingPointError, OverflowError, TypeError, ValueError) as exc:
             return {"verdict": "UNSTABLE_FORWARD_SIMULATION", "mean_r2": None,
                     "worst_r2": None, "stable": False,
                     "error": f"{type(exc).__name__}: {exc}"}
@@ -206,7 +206,7 @@ def evaluate_method(method: str, seed: int, n_systems: int,
             seed, system_id, noisy=True, n_trajectories=CONFIRMATION_TRAJECTORIES,
             initial_seed_offset=CONFIRMATION_SEED_OFFSET,
         )
-        forward_states, _, forward_clean = simulate(
+        _, _, forward_clean = simulate(
             seed, system_id, noisy=False, n_trajectories=FORWARD_TEST_TRAJECTORIES,
             initial_seed_offset=FORWARD_TEST_SEED_OFFSET,
         )

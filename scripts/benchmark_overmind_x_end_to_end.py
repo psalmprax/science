@@ -135,7 +135,7 @@ def run(seed: int = SEED, n_systems: int = SYSTEMS) -> dict[str, Any]:
     }
     per_system = []
     for system_id in range(n_systems):
-        states, rates, clean = trajectories(seed, system_id, noisy=True)
+        states, rates, _ = trajectories(seed, system_id, noisy=True)
         train_design, poly_names = library(states, False)
         expanded_design, _ = library(states, True)
         models = {
