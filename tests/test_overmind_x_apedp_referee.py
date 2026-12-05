@@ -4,6 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from scripts.benchmark_overmind_x_apedp_referee import (
+    APEDP_HELDOUT_SEED,
     candidate_formula,
     combine_window_rows,
     evaluate_law,
@@ -15,6 +16,12 @@ from scripts.benchmark_overmind_x_model_selection_v3 import (
     library,
     simulate,
 )
+
+
+def test_apedp_heldout_seed_is_separate_from_v3_evaluation():
+    assert APEDP_HELDOUT_SEED == 20270317
+    assert APEDP_HELDOUT_SEED != 20261206
+    assert APEDP_HELDOUT_SEED != 20270203
 
 
 def test_candidate_formula_uses_apedp_state_names():

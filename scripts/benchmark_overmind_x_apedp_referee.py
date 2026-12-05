@@ -23,7 +23,6 @@ from apedp_dyn.proposers.portfolio import FixedFormulasProposer
 from scripts.benchmark_overmind_x_model_selection_v3 import (
     DEV_SEED,
     DT,
-    HELDOUT_SEED,
     SAMPLES,
     SYSTEMS,
     TRAIN_TRAJECTORIES,
@@ -38,6 +37,7 @@ from scripts.benchmark_overmind_x_model_selection_v3 import (
     tune_threshold,
 )
 
+APEDP_HELDOUT_SEED = 20270317
 FORWARD_TEST_SEED_OFFSET = 1_800_002
 CONFIRMATION_SEED_OFFSET = 900_001
 CONFIRMATION_TRAJECTORIES = 4
@@ -307,8 +307,8 @@ def run(dev_systems: int = SYSTEMS, heldout_systems: int = 12) -> dict[str, Any]
     expanded_tuning = tune_threshold(DEV_SEED, dev_systems, expanded=True)
     threshold = float(expanded_tuning["selected_threshold"])
     methods = [
-        evaluate_method("expanded_cv", HELDOUT_SEED, heldout_systems, threshold),
-        evaluate_method("expanded_stability", HELDOUT_SEED, heldout_systems, threshold),
+        evaluate_method("expanded_cv", APEDP_HELDOUT_SEED, heldout_systems, threshold),
+        evaluate_method("expanded_stability", APEDP_HELDOUT_SEED, heldout_systems, threshold),
     ]
     return {
         "benchmark": "OVERMIND-X-APEDP-REFEREE-INTEGRATION-004",
@@ -317,7 +317,7 @@ def run(dev_systems: int = SYSTEMS, heldout_systems: int = 12) -> dict[str, Any]
             "expanded_threshold_tuning": expanded_tuning,
         },
         "heldout": {
-            "seed": HELDOUT_SEED, "systems": heldout_systems,
+            "seed": APEDP_HELDOUT_SEED, "systems": heldout_systems,
             "training_trajectories": TRAIN_TRAJECTORIES,
             "confirmation_trajectories": CONFIRMATION_TRAJECTORIES,
             "forward_test_trajectories": FORWARD_TEST_TRAJECTORIES,
