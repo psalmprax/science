@@ -523,3 +523,24 @@ def test_the_recycled_substitution_status_is_recorded():
     assert record["recycled_flag_peak_qubits"] == record["reference_peak_qubits"]
     assert record["read_sites_substituted"] == 1
     assert record["accounting_peak_qubits"] == 1885
+
+
+def test_ode_active_design_is_indexed_with_its_experimental_status():
+    """The active measurement proposer must stay visible and accurately classified."""
+    module = REPO_ROOT / "apedp_dyn" / "ode" / "active_design.py"
+    documentation = REPO_ROOT / "docs" / "DOCUMENTATION.md"
+    module_text = module.read_text(encoding="utf-8")
+    documentation_text = documentation.read_text(encoding="utf-8")
+
+    assert "Status: experimental" in module_text[:1000]
+    row = next(
+        (
+            line for line in documentation_text.splitlines()
+            if line.startswith("| [`apedp_dyn/ode/active_design.py`]")
+        ),
+        None,
+    )
+    assert row is not None, "active_design.py is missing from the module registry"
+    assert row.endswith("| `experimental` |")
+    assert "supplied set of rival ODE laws" in row
+    assert "cannot generate a rival set" in row
