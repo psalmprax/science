@@ -3,13 +3,7 @@ name: DQC-QED-001 fresh multisystem equation discovery
 on:
   push:
     branches: [overmind-x-discovery-experiment]
-  pull_request:
-    branches: [stage]
   workflow_dispatch:
-
-concurrency:
-  group: dqc-qed-001-\${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
 
 permissions:
   contents: read
