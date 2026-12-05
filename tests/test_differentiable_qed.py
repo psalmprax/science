@@ -61,3 +61,17 @@ def test_dqc_proposer_distils_from_development_data_with_a_hard_fit_budget():
     assert result.detail["holdout_accessed"] is False
     assert result.detail["dqc_fit"]["execution"] == "exact classical statevector simulation"
     assert result.status in {"searched", "abstained"}
+
+
+def test_dqc_builds_hashable_canonical_vqc_circuit_ir():
+    x = np.asarray([[-0.4], [0.2], [0.7]])
+    y = np.cos(2.0 * (x[:, 0] - float(np.mean(x))) / float(np.std(x)) + 0.2)
+    model = DifferentiableQuantumFunction(1, n_qubits=2, depth=2, seed=3)
+    model.fit(x, y, steps=2, batch_size=len(x), seed=3)
+
+    circuit = model.build_circuit(x[:1])
+    assert circuit.sha256()
+    assert circuit.resources()["qubits"] == 2
+    assert circuit.resources()["gates"]["ry"] == 4
+    assert circuit.resources()["gates"]["cx"] == 2
+    assert model.fit_report["execution"] == "StatevectorBackend over canonical VQC Circuit IR"

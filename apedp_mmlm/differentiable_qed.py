@@ -14,8 +14,8 @@ import numpy as np
 
 from apedp_dyn.qed.arms import ABSTAINED, SEARCHED, ArmAbstained, ArmResult, boolean_gp
 from apedp_dyn.qed.objective import BudgetExhausted, Fit, SupportObjective
-from apedp_dyn.quantum_compilation.statevector_sim import StatevectorSimulator
-from apedp_dyn.vqc.gates import matrix_for
+from apedp_dyn.vqc.backends import StatevectorBackend
+from apedp_dyn.vqc.circuit import Circuit, Gate
 
 
 class DifferentiableQuantumFunction:
@@ -68,6 +68,8 @@ class DifferentiableQuantumFunction:
         self.output_bias = 0.0
         self._fitted = False
         self.statevector_evaluations = 0
+        self.last_circuit_sha256: str | None = None
+        self.last_circuit_resources: dict[str, Any] = {}
         self.fit_report: dict[str, Any] = {}
 
     def _matrix(self, X: Any) -> np.ndarray:
@@ -85,6 +87,64 @@ class DifferentiableQuantumFunction:
             raise ValueError("inputs must be finite")
         return values
 
+    def _build_circuit_from_scaled(
+        self,
+        scaled_row: np.ndarray,
+        *,
+        weights: np.ndarray | None = None,
+        input_shift: tuple[int, int, float] | None = None,
+        weight_shift: tuple[int, int, float] | None = None,
+    ) -> Circuit:
+        parameters = self.weights if weights is None else weights
+        ops: list[Gate] = []
+        for layer in range(self.depth):
+            for coordinate in range(self.n_inputs):
+                angle = 2.0 * float(scaled_row[coordinate])
+                if input_shift is not None:
+                    shift_layer, shift_coordinate, delta = input_shift
+                    if layer == shift_layer and coordinate == shift_coordinate:
+                        angle += delta
+                ops.append(Gate("ry", (coordinate,), (angle,)))
+
+            for qubit in range(self.n_qubits):
+                angle = float(parameters[layer, qubit])
+                if weight_shift is not None:
+                    shift_layer, shift_qubit, delta = weight_shift
+                    if layer == shift_layer and qubit == shift_qubit:
+                        angle += delta
+                ops.append(Gate("ry", (qubit,), (angle,)))
+
+            if self.n_qubits > 1:
+                if layer % 2 == 0:
+                    ops.extend(
+                        Gate("cx", (qubit, qubit + 1))
+                        for qubit in range(self.n_qubits - 1)
+                    )
+                else:
+                    ops.extend(
+                        Gate("cx", (qubit + 1, qubit))
+                        for qubit in range(self.n_qubits - 2, -1, -1)
+                    )
+
+        circuit = Circuit(
+            ops=tuple(ops),
+            num_qubits=self.n_qubits,
+            metadata={
+                "model": "DQC_QED",
+                "ansatz": "data_reuploading_ry_cnot",
+            },
+        )
+        circuit.validate()
+        return circuit
+
+    def build_circuit(self, X: Any) -> Circuit:
+        """Build the canonical VQC circuit for one original-coordinate input row."""
+        values = self._matrix(X)
+        if values.shape[0] != 1:
+            raise ValueError("build_circuit expects exactly one input row")
+        scaled = (values[0] - self.input_mean) / self.input_scale
+        return self._build_circuit_from_scaled(scaled)
+
     def _raw_expectation(
         self,
         scaled_row: np.ndarray,
@@ -93,36 +153,23 @@ class DifferentiableQuantumFunction:
         input_shift: tuple[int, int, float] | None = None,
         weight_shift: tuple[int, int, float] | None = None,
     ) -> float:
-        parameters = self.weights if weights is None else weights
-        sim = StatevectorSimulator(self.n_qubits)
-        for layer in range(self.depth):
-            for coordinate in range(self.n_inputs):
-                angle = 2.0 * float(scaled_row[coordinate])
-                if input_shift is not None:
-                    shift_layer, shift_coordinate, delta = input_shift
-                    if layer == shift_layer and coordinate == shift_coordinate:
-                        angle += delta
-                sim.apply_matrix(coordinate, matrix_for("ry", (angle,)))
-
-            for qubit in range(self.n_qubits):
-                angle = float(parameters[layer, qubit])
-                if weight_shift is not None:
-                    shift_layer, shift_qubit, delta = weight_shift
-                    if layer == shift_layer and qubit == shift_qubit:
-                        angle += delta
-                sim.apply_matrix(qubit, matrix_for("ry", (angle,)))
-
-            if self.n_qubits > 1:
-                if layer % 2 == 0:
-                    for qubit in range(self.n_qubits - 1):
-                        sim.cx(qubit, qubit + 1)
-                else:
-                    for qubit in range(self.n_qubits - 2, -1, -1):
-                        sim.cx(qubit + 1, qubit)
-
-        p0, p1 = sim.probabilities(0)
+        circuit = self._build_circuit_from_scaled(
+            scaled_row,
+            weights=weights,
+            input_shift=input_shift,
+            weight_shift=weight_shift,
+        )
+        result = StatevectorBackend().run(circuit, shots=1, keep_states=True)
+        if result.final_states is None or not result.final_states:
+            raise RuntimeError("statevector backend did not return the final state")
+        state = result.final_states[0]
+        indices = np.arange(state.size)
+        one = (indices & 1).astype(bool)
+        p1 = float(np.sum(np.abs(state[one]) ** 2))
         self.statevector_evaluations += 1
-        return float(p0 - p1)
+        self.last_circuit_sha256 = circuit.sha256()
+        self.last_circuit_resources = circuit.resources()
+        return float(1.0 - 2.0 * p1)
 
     def _raw_batch(self, scaled: np.ndarray) -> np.ndarray:
         return np.asarray([self._raw_expectation(row) for row in scaled], dtype=float)
@@ -248,7 +295,9 @@ class DifferentiableQuantumFunction:
             "parameter_count": int(self.weights.size),
             "statevector_evaluations": int(self.statevector_evaluations),
             "wall_seconds": float(time.perf_counter() - started),
-            "execution": "exact classical statevector simulation",
+            "execution": "StatevectorBackend over canonical VQC Circuit IR",
+            "last_circuit_sha256": self.last_circuit_sha256,
+            "last_circuit_resources": dict(self.last_circuit_resources),
         }
         return self
 

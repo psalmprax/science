@@ -325,11 +325,12 @@ input rotation. The function is fitted on development observations; Boolean-GP
 support selection distils the fitted function. APEDP remains the independent
 authority for holdout forward validation and structural verdicts.
 
-Execution boundary: the current implementation uses APEDP's exact classical
-statevector simulator for small circuits. It demonstrates exact circuit
-differentiation and a QMoD-style proposer interface; it does not execute on
-quantum hardware or demonstrate quantum advantage. The ansatz is capped at
-12 qubits in this dense simulator. The new unit tests verify parameter-shift
+Execution boundary: the current implementation emits the canonical VQC Circuit
+IR and executes it through APEDP's StatevectorBackend. This demonstrates exact
+circuit differentiation and a QMoD-style proposer interface; it does not execute
+on quantum hardware or demonstrate quantum advantage. The ansatz is capped at
+12 qubits in this dense simulator. Circuit hashes and resource summaries are
+retained in the model's fit report. The new unit tests verify parameter-shift
 input derivatives against an external central-difference check and a
 band-limited regression case. No multi-system discovery result is claimed
 until a separate frozen comparison has run.
