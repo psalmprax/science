@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install only the benchmark dependencies
-        run: python -m pip install numpy scipy sympy pytest
+        run: python -m pip install numpy scipy sympy pandas pytest
       - name: Run active-design unit and regression tests
         run: python -m pytest tests/test_ode_active_design.py tests/test_ode_active_design_blind.py -q
       - name: Run the fixed exploratory benchmark
