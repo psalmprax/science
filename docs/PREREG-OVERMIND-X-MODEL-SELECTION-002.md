@@ -71,5 +71,5 @@ cannot establish superiority over frontier models or general STEM discovery.
 ```bash
 python -m pip install numpy scipy
 python -m pytest tests/test_overmind_x_model_selection.py -q
-python scripts/benchmark_overmind_x_model_selection.py --output overmind_x_model_selection_002.json
+PYTHONPATH=. python scripts/benchmark_overmind_x_model_selection.py --output overmind_x_model_selection_002.json
 ```

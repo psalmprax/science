@@ -24,7 +24,7 @@ jobs:
       - name: Run focused tests
         run: python -m pytest tests/test_overmind_x_model_selection.py -q
       - name: Run frozen development and held-out evaluation
-        run: python scripts/benchmark_overmind_x_model_selection.py --output overmind_x_model_selection_002.json
+        run: PYTHONPATH=. python scripts/benchmark_overmind_x_model_selection.py --output overmind_x_model_selection_002.json
       - name: Retain raw benchmark result
         uses: actions/upload-artifact@v4
         with:
