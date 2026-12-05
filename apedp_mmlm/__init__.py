@@ -91,6 +91,7 @@ from apedp_mmlm.differentiable_qed import (
     DifferentiableQuantumCandidateProposer,
     DifferentiableQuantumEquationProposer,
     DifferentiableQuantumFunction,
+    DifferentiableQuantumPhysicsInformedTrajectoryEquationProposer,
     DifferentiableQuantumTrajectoryCandidateProposer,
     DifferentiableQuantumTrajectoryEquationProposer,
 )
@@ -105,6 +106,7 @@ __all__ = [
     "DifferentiableQuantumCandidateProposer",
     "DifferentiableQuantumEquationProposer",
     "DifferentiableQuantumFunction",
+    "DifferentiableQuantumPhysicsInformedTrajectoryEquationProposer",
     "DifferentiableQuantumTrajectoryCandidateProposer",
     "DifferentiableQuantumTrajectoryEquationProposer",
     "DfthcsosBankingProposal",

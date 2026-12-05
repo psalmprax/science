@@ -948,7 +948,10 @@ class DifferentiableQuantumTrajectoryEquationProposer:
         fit_steps: int = 40,
         batch_size: int = 64,
         learning_rate: float = 0.04,
+        physics_informed: bool = False,
     ) -> None:
+        if not isinstance(physics_informed, bool):
+            raise ValueError("physics_informed must be boolean")
         for name, value in (
             ("trajectory_count", trajectory_count),
             ("trajectory_length", trajectory_length),
@@ -974,6 +977,7 @@ class DifferentiableQuantumTrajectoryEquationProposer:
         self.fit_steps = fit_steps
         self.batch_size = batch_size
         self.learning_rate = float(learning_rate)
+        self.physics_informed = physics_informed
 
     def run_task(self, task: Any, *, seed: int = 0, budget: int | None = None) -> ArmResult:
         """Fit trajectory slices from development data only, then distil an ODE law."""
@@ -1007,14 +1011,27 @@ class DifferentiableQuantumTrajectoryEquationProposer:
             depth=self.depth,
             seed=seed,
         )
-        model.fit(
-            inputs,
-            task.dev_states[:, 0],
-            steps=self.fit_steps,
-            learning_rate=self.learning_rate,
-            batch_size=self.batch_size,
-            seed=seed,
-        )
+        if self.physics_informed:
+            model.fit_physics_informed(
+                inputs,
+                task.dev_states[:, 0],
+                task.dev_states[:, 1],
+                task.dev_target,
+                steps=self.fit_steps,
+                learning_rate=self.learning_rate,
+                batch_size=self.batch_size,
+                seed=seed,
+                time_coordinate=0,
+            )
+        else:
+            model.fit(
+                inputs,
+                task.dev_states[:, 0],
+                steps=self.fit_steps,
+                learning_rate=self.learning_rate,
+                batch_size=self.batch_size,
+                seed=seed,
+            )
 
         fit_statevector_evaluations = int(model.fit_report["statevector_evaluations"])
         x_predicted = model.predict(inputs)
@@ -1073,6 +1090,7 @@ class DifferentiableQuantumTrajectoryEquationProposer:
                     "trajectory_prediction_diagnostics": prediction_diagnostics,
                     "holdout_accessed": False,
                     "derivative_method": "parameter shift",
+                    "training_mode": model.fit_report.get("training_mode", "position_only"),
                 },
             )
 
@@ -1136,6 +1154,7 @@ class DifferentiableQuantumTrajectoryEquationProposer:
                 "trajectory_count": self.trajectory_count,
                 "trajectory_length": self.trajectory_length,
                 "derivative_method": "analytic first- and second-order parameter shift",
+                "training_mode": model.fit_report.get("training_mode", "position_only"),
                 "support_target": "circuit-derived acceleration",
                 "coefficient_target": "original observed development acceleration",
                 "selected_support": [task.library.names[index] for index in selected.support],
@@ -1146,6 +1165,40 @@ class DifferentiableQuantumTrajectoryEquationProposer:
             },
         )
 
+
+
+
+
+class DifferentiableQuantumPhysicsInformedTrajectoryEquationProposer(
+    DifferentiableQuantumTrajectoryEquationProposer
+):
+    """Trajectory DQC trained jointly on observed position, velocity and acceleration.
+
+    This is an experimental alternative to the position-only trajectory proposer.
+    The existing class default and its benchmark arm remain unchanged.
+    """
+
+    def __init__(
+        self,
+        *,
+        trajectory_count: int = 4,
+        trajectory_length: int = 240,
+        n_qubits: int = 3,
+        depth: int = 2,
+        fit_steps: int = 20,
+        batch_size: int = 24,
+        learning_rate: float = 0.04,
+    ) -> None:
+        super().__init__(
+            trajectory_count=trajectory_count,
+            trajectory_length=trajectory_length,
+            n_qubits=n_qubits,
+            depth=depth,
+            fit_steps=fit_steps,
+            batch_size=batch_size,
+            learning_rate=learning_rate,
+            physics_informed=True,
+        )
 
 
 class DifferentiableQuantumCandidateProposer(ProposerBase):
@@ -1499,6 +1552,7 @@ __all__ = [
     "DifferentiableQuantumCandidateProposer",
     "DifferentiableQuantumEquationProposer",
     "DifferentiableQuantumTrajectoryCandidateProposer",
+    "DifferentiableQuantumPhysicsInformedTrajectoryEquationProposer",
     "DifferentiableQuantumFunction",
     "DifferentiableQuantumTrajectoryEquationProposer",
 ]
