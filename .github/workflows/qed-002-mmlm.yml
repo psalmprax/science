@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install focused benchmark dependencies
-        run: python -m pip install numpy scipy pandas sympy pint pytest
+        run: python -m pip install numpy scipy pandas sympy pint networkx pytest
       - name: Run QED-002 and differentiable-circuit tests
         run: python -m pytest tests/test_qed_002_mmlm.py tests/test_differentiable_qed.py tests/test_qed_recovery.py tests/test_qed_recovery_record.py -q
       - name: Run ZX graph, rewrite and exact-unitary regressions
@@ -43,8 +43,8 @@ jobs:
             --bootstrap-samples 200
       - name: Run post-hoc V2 diagnostic on the QED-002 system family
         run: |
-          python scripts/diagnose_qed_002_mmlm_v2.py \\
-            --output out/qed_002_mmlm_v2_diagnostic.json \\
+          python scripts/diagnose_qed_002_mmlm_v2.py \
+            --output out/qed_002_mmlm_v2_diagnostic.json \
             --seeds 101 202 --budget 64
       - name: Retain post-hoc V2 diagnostic
         if: always()
