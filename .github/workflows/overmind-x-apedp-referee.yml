@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install APEDP ODE route dependencies
-        run: python -m pip install numpy scipy pandas sympy pint pytest
+        run: python -m pip install numpy scipy pandas sympy pint scikit-learn pytest
       - name: Run focused integration tests
         run: PYTHONPATH=. python -m pytest tests/test_overmind_x_apedp_referee.py -q
       - name: Run frozen APEDP adjudication and forward evaluation
