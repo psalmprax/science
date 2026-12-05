@@ -4,7 +4,11 @@ from __future__ import annotations
 import numpy as np
 
 from scripts.benchmark_overmind_x_end_to_end import (
-    library, rhs, run, system_coefficients, trajectories,
+    library,
+    rhs,
+    run,
+    system_coefficients,
+    trajectories,
 )
 
 
