@@ -122,6 +122,7 @@ PRIMARY_COMPARISONS = {
         "dqc_physics_informed",
         "rff_physics_informed",
     ),
+    "mmlm_v3_vs_mmlm_v2": ("mmlm_v3", "mmlm_v2"),
     "mmlm_v3_vs_genetic_algorithm": ("mmlm_v3", "genetic_algorithm"),
 }
 SECONDARY_COMPARISONS = {
@@ -602,11 +603,16 @@ def run_benchmark(
         else 1.0
     )
     dqc_vs_rff = primary["dqc_physics_informed_vs_rff_physics_informed"]
+    v3_vs_v2 = primary["mmlm_v3_vs_mmlm_v2"]
     v3_vs_ga = primary["mmlm_v3_vs_genetic_algorithm"]
     dqc_superiority = bool(
         dqc_vs_rff["candidate_family_wins"] > dqc_vs_rff["candidate_family_losses"]
         and dqc_vs_rff["holm_adjusted_p_across_primary_hypotheses"] < 0.05
         and dqc_bad_rate <= rff_bad_rate
+    )
+    v3_incremental_gain = bool(
+        v3_vs_v2["candidate_family_wins"] > v3_vs_v2["candidate_family_losses"]
+        and v3_vs_v2["holm_adjusted_p_across_primary_hypotheses"] < 0.05
     )
     v3_superiority = bool(
         v3_vs_ga["candidate_family_wins"] > v3_vs_ga["candidate_family_losses"]
@@ -713,6 +719,7 @@ def run_benchmark(
         "claims": {
             "dqc_physics_informed_superiority_over_rff_physics_informed": dqc_superiority,
             "mmlm_v3_superiority_over_genetic_algorithm": v3_superiority,
+            "mmlm_v3_incremental_gain_over_v2": v3_incremental_gain,
             "quantum_advantage_claimed": False,
             "out_of_grammar_discovery_claimed": False,
         },
