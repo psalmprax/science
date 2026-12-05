@@ -413,3 +413,35 @@ def test_trajectory_dqc_candidate_adapter_rejects_non_acceleration_target():
             variable_names=["x", "v"],
             target_column=0,
         )
+
+
+def test_dqc_candidate_adapter_rejects_out_of_range_target_column():
+    from apedp_dyn.qed.tasks import damped_oscillator_task
+    from apedp_mmlm.differentiable_qed import DifferentiableQuantumCandidateProposer
+
+    task = damped_oscillator_task(seed=89, budget=8)
+    proposer = DifferentiableQuantumCandidateProposer(
+        library=task.library,
+        fit_budget=8,
+        depth=1,
+        n_qubits=2,
+        fit_steps=1,
+        batch_size=16,
+    )
+    derivatives = np.column_stack((task.dev_states[:, 1], task.dev_target))
+    with pytest.raises(ValueError, match="out of range for X"):
+        proposer.fit_and_propose(
+            task.dev_states,
+            derivatives,
+            variable_names=["x", "v"],
+            target_column=2,
+        )
+
+
+def test_trajectory_dqc_requires_at_least_two_rows_per_segment():
+    from apedp_mmlm.differentiable_qed import DifferentiableQuantumTrajectoryEquationProposer
+
+    with pytest.raises(ValueError, match="trajectory_length must be at least 2"):
+        DifferentiableQuantumTrajectoryEquationProposer(
+            trajectory_count=1, trajectory_length=1, n_qubits=3
+        )

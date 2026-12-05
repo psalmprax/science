@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
+from numbers import Integral
 
 import numpy as np
 
@@ -82,23 +83,51 @@ class TermLibrary:
         raise LibraryRefusal(f"no term named {name!r} in this library")
 
     def support_of(self, names: Sequence[str]) -> tuple[int, ...]:
-        return tuple(sorted(self.index_of(name) for name in names))
+        indices = tuple(self.index_of(name) for name in names)
+        if len(set(indices)) != len(indices):
+            raise LibraryRefusal("support repeats a term name")
+        return tuple(sorted(indices))
 
     def design_matrix(self, states: np.ndarray) -> np.ndarray:
         states = np.asarray(states, dtype=float)
         if states.ndim != 2:
             raise LibraryRefusal(f"states must be 2-D, got shape {states.shape}")
+        if states.shape[0] < 1:
+            raise LibraryRefusal("states must contain at least one observation")
+        if not np.all(np.isfinite(states)):
+            raise LibraryRefusal("states must be finite")
         columns = [term.evaluate(states) for term in self.terms]
         _out: np.ndarray = np.column_stack(columns)
         return _out
 
+    @staticmethod
+    def _normalise_support(support: Sequence[int], *, size: int) -> tuple[int, ...]:
+        try:
+            raw = tuple(support)
+        except TypeError as exc:
+            raise LibraryRefusal("support must be a sequence of integer term indices") from exc
+        if any(
+            isinstance(index, (bool, np.bool_)) or not isinstance(index, (Integral, np.integer))
+            for index in raw
+        ):
+            raise LibraryRefusal("support indices must be integers (booleans and floats are not indices)")
+        normalised = tuple(sorted(int(index) for index in raw))
+        if len(set(normalised)) != len(normalised):
+            raise LibraryRefusal(f"support repeats an index: {normalised}")
+        if any(index < 0 or index >= size for index in normalised):
+            raise LibraryRefusal(f"support {normalised} is out of range for {size} terms")
+        return normalised
+
     def select(self, design: np.ndarray, support: Sequence[int]) -> np.ndarray:
-        support = tuple(sorted(int(index) for index in support))
-        if len(set(support)) != len(support):
-            raise LibraryRefusal(f"support repeats an index: {support}")
-        if any(index < 0 or index >= len(self.terms) for index in support):
-            raise LibraryRefusal(f"support {support} is out of range for {len(self.terms)} terms")
-        return design[:, list(support)] if support else np.empty((design.shape[0], 0))
+        matrix = np.asarray(design, dtype=float)
+        if matrix.ndim != 2 or matrix.shape[1] != len(self.terms):
+            raise LibraryRefusal(
+                f"design must have shape (N, {len(self.terms)}), got {matrix.shape}"
+            )
+        if not np.all(np.isfinite(matrix)):
+            raise LibraryRefusal("design matrix must be finite")
+        indices = self._normalise_support(support, size=len(self.terms))
+        return matrix[:, list(indices)] if indices else np.empty((matrix.shape[0], 0))
 
     def render(
         self,
@@ -108,19 +137,23 @@ class TermLibrary:
         lhs: str = "dy/dt",
     ) -> str:
         """Render ``lhs = c0*term0 + ...`` with explicit signs."""
-        if len(support) != len(coefficients):
+        indices = self._normalise_support(support, size=len(self.terms))
+        values = tuple(float(value) for value in coefficients)
+        if len(indices) != len(values):
             raise LibraryRefusal(
-                f"support {len(support)} and coefficients {len(coefficients)} disagree"
+                f"support {len(indices)} and coefficients {len(values)} disagree"
             )
-        if not support:
+        if not np.all(np.isfinite(np.asarray(values, dtype=float))):
+            raise LibraryRefusal("equation coefficients must be finite")
+        if not indices:
             return f"{lhs} = 0"
         from apedp_dyn.grammar.term_format import atom
 
         parts = []
-        for index, coefficient in zip(support, coefficients, strict=True):
+        for index, coefficient in zip(indices, values, strict=True):
             name = self.terms[index].name
-            body = (f"{float(coefficient):+.6g}" if name == "1"
-                    else f"{float(coefficient):+.6g}*{atom(name)}")
+            body = (f"{coefficient:+.6g}" if name == "1"
+                    else f"{coefficient:+.6g}*{atom(name)}")
             parts.append(body)
         return f"{lhs} = " + " ".join(parts)
 

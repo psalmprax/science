@@ -873,58 +873,136 @@ class DynamicalContextEngine:
 
 
 class KoopmanOperatorEngine:
-    """Extended Dynamic Mode Decomposition (EDMD) Koopman operator $\\mathcal{K}$ over lifted observables."""
+    """Extended Dynamic Mode Decomposition (EDMD) Koopman operator over lifted observables."""
 
     def __init__(self, state_dim: int = 16, regularization: float = 1e-3) -> None:
-        self.state_dim = max(4, state_dim)
-        self.regularization = regularization
+        if isinstance(state_dim, bool) or not isinstance(state_dim, (int, np.integer)) or state_dim < 1:
+            raise ValueError("state_dim must be a positive integer")
+        if (
+            isinstance(regularization, (bool, np.bool_))
+            or not np.isfinite(regularization)
+            or regularization < 0
+        ):
+            raise ValueError("regularization must be finite and non-negative")
+        self.state_dim = max(4, int(state_dim))
+        self.regularization = float(regularization)
         self.koopman_matrix: np.ndarray = np.eye(self.state_dim * 2, dtype=np.float64)
         self._fitted = False
+        self.fit_report: dict[str, Any] = {}
 
     @staticmethod
     def lift_observables(state: np.ndarray) -> np.ndarray:
-        """Lift state $s \\in \\mathbb{R}^d$ to observable dictionary $\\psi(s) = [s, \\tanh(s^2)] \\in \\mathbb{R}^{2d}$."""
-        s = np.asarray(state, dtype=np.float64)
-        return np.concatenate([s, np.tanh(s * s)], axis=-1)
+        """Lift s in R^d to psi(s) = [s, tanh(s^2)] in R^(2d)."""
+        values = np.asarray(state, dtype=np.float64)
+        if values.ndim not in (1, 2):
+            raise ValueError(f"state observables must be 1-D or 2-D, got {values.shape}")
+        if not np.all(np.isfinite(values)):
+            raise ValueError("state observables must be finite")
+        return np.concatenate([values, np.tanh(values * values)], axis=-1)
 
     def fit_trajectories(self, state_trajectories: Sequence[np.ndarray]) -> np.ndarray:
-        """Estimate linear Koopman operator $K = (X^T X + \\lambda I)^{-1} X^T Y$ via ridge regression."""
-        x_list: list[np.ndarray] = []
-        y_list: list[np.ndarray] = []
-        for traj in state_trajectories:
-            if traj.shape[0] < 2:
-                continue
-            for t in range(traj.shape[0] - 1):
-                x_list.append(self.lift_observables(traj[t]))
-                y_list.append(self.lift_observables(traj[t + 1]))
-        if not x_list:
-            return self.koopman_matrix
+        """Fit K by ridge regression over all adjacent pairs in the supplied trajectories.
 
-        x_mat = np.stack(x_list, axis=0)
-        y_mat = np.stack(y_list, axis=0)
-        d_obs = x_mat.shape[1]
-        gram = x_mat.T @ x_mat + self.regularization * np.eye(d_obs)
-        self.koopman_matrix = np.linalg.solve(gram, x_mat.T @ y_mat)
+        Each trajectory must be an (observations, state_dim) finite matrix. A
+        two-dimensional ndarray is accepted as one trajectory. Malformed or
+        empty inputs are refused rather than silently returning the initial
+        identity operator or leaving a prior fit looking like a fresh fit.
+        """
+        if isinstance(state_trajectories, np.ndarray):
+            raw_trajectories = [state_trajectories]
+        else:
+            try:
+                raw_trajectories = list(state_trajectories)
+            except TypeError as exc:
+                raise ValueError("state_trajectories must be an iterable of 2-D arrays") from exc
+        if not raw_trajectories:
+            raise ValueError("at least one trajectory is required")
+
+        previous_next: list[np.ndarray] = []
+        following_next: list[np.ndarray] = []
+        used_trajectories = 0
+        for trajectory_index, trajectory in enumerate(raw_trajectories):
+            values = np.asarray(trajectory, dtype=np.float64)
+            if values.ndim != 2 or values.shape[1] != self.state_dim:
+                raise ValueError(
+                    f"trajectory {trajectory_index} must have shape (N, {self.state_dim}), "
+                    f"got {values.shape}"
+                )
+            if not np.all(np.isfinite(values)):
+                raise ValueError(f"trajectory {trajectory_index} contains non-finite states")
+            if values.shape[0] < 2:
+                continue
+            used_trajectories += 1
+            previous_next.append(values[:-1])
+            following_next.append(values[1:])
+
+        if not previous_next:
+            raise ValueError("at least one trajectory with two or more observations is required")
+
+        x_values = np.concatenate(previous_next, axis=0)
+        y_values = np.concatenate(following_next, axis=0)
+        x_mat = self.lift_observables(x_values)
+        y_mat = self.lift_observables(y_values)
+        gram = x_mat.T @ x_mat + self.regularization * np.eye(x_mat.shape[1])
+        rhs = x_mat.T @ y_mat
+        solver = "solve"
+        try:
+            operator = np.linalg.solve(gram, rhs)
+        except np.linalg.LinAlgError:
+            operator, *_ = np.linalg.lstsq(gram, rhs, rcond=None)
+            solver = "lstsq_fallback"
+        if not np.all(np.isfinite(operator)):
+            raise ValueError("Koopman least-squares fit produced non-finite coefficients")
+
+        self.koopman_matrix = np.asarray(operator, dtype=np.float64)
         self._fitted = True
+        self.fit_report = {
+            "trajectories_used": int(used_trajectories),
+            "transitions": int(x_values.shape[0]),
+            "observables": int(x_mat.shape[1]),
+            "regularization": self.regularization,
+            "solver": solver,
+            "training_rank": int(np.linalg.matrix_rank(x_mat)),
+        }
         return self.koopman_matrix
 
     def predict_next_state(self, state: np.ndarray) -> np.ndarray:
-        psi = self.lift_observables(state)
-        psi_next = psi @ self.koopman_matrix
-        return psi_next[: self.state_dim]
+        if not self._fitted:
+            raise RuntimeError("fit KoopmanOperatorEngine before prediction")
+        values = np.asarray(state, dtype=np.float64)
+        if values.shape != (self.state_dim,) or not np.all(np.isfinite(values)):
+            raise ValueError(
+                f"state must be a finite vector of shape ({self.state_dim},), got {values.shape}"
+            )
+        psi_next = self.lift_observables(values) @ self.koopman_matrix
+        prediction = np.asarray(psi_next[: self.state_dim], dtype=np.float64)
+        if not np.all(np.isfinite(prediction)):
+            raise FloatingPointError("Koopman prediction is non-finite")
+        return prediction
 
     def predict_next_proba(self, context: Sequence[int], dyn_engine: DynamicalContextEngine) -> np.ndarray:
-        """Project Koopman-propagated state $\\hat{s}_{t+1} = (\\mathcal{K}\\psi(s_t))_{1:d}$ onto token probabilities."""
-        s_t = dyn_engine.evolve_sequence(context)
-        s_next = self.predict_next_state(s_t)
-        logits = s_next @ dyn_engine.readout
+        """Project the Koopman-predicted state onto the dynamical engine's token readout."""
+        state = dyn_engine.evolve_sequence(context)
+        next_state = self.predict_next_state(state)
+        logits = next_state @ dyn_engine.readout
         logits -= float(np.max(logits))
-        exp_l = np.exp(logits)
-        return exp_l / float(np.sum(exp_l))
+        weights = np.exp(logits)
+        normalizer = float(np.sum(weights))
+        if not np.isfinite(normalizer) or normalizer <= 0.0:
+            raise FloatingPointError("Koopman token projection could not be normalised")
+        probabilities = weights / normalizer
+        if not np.all(np.isfinite(probabilities)):
+            raise FloatingPointError("Koopman token probabilities are non-finite")
+        return probabilities
 
     def spectral_radius(self) -> float:
-        eigvals = np.linalg.eigvals(self.koopman_matrix)
-        return float(np.max(np.abs(eigvals)))
+        if not self._fitted:
+            raise RuntimeError("fit KoopmanOperatorEngine before requesting its spectrum")
+        eigenvalues = np.linalg.eigvals(self.koopman_matrix)
+        radius = float(np.max(np.abs(eigenvalues)))
+        if not np.isfinite(radius):
+            raise FloatingPointError("Koopman spectral radius is non-finite")
+        return radius
 
 
 # ============================================================================

@@ -836,3 +836,41 @@ def test_qed_mmlm_v2_enables_exchange_without_changing_v1_default():
 
     assert MMLMQEDProposer().pair_exchange is False
     assert MMLMQEDProposerV2().pair_exchange is True
+
+
+@pytest.mark.parametrize("state_dim", [True, 0, -1, 2.5])
+def test_koopman_engine_rejects_invalid_state_dimensions(state_dim):
+    with pytest.raises(ValueError, match="state_dim"):
+        KoopmanOperatorEngine(state_dim=state_dim)
+
+
+def test_koopman_engine_requires_finite_fixed_width_trajectory_data():
+    engine = KoopmanOperatorEngine(state_dim=4)
+    with pytest.raises(ValueError, match="shape"):
+        engine.fit_trajectories([np.ones((8, 3))])
+    bad = np.ones((8, 4))
+    bad[3, 1] = np.nan
+    with pytest.raises(ValueError, match="non-finite"):
+        engine.fit_trajectories([bad])
+    with pytest.raises(ValueError, match="two or more observations"):
+        engine.fit_trajectories([np.ones((1, 4))])
+
+
+def test_koopman_engine_refuses_prediction_before_fit_and_reports_fit_receipt():
+    engine = KoopmanOperatorEngine(state_dim=4)
+    with pytest.raises(RuntimeError, match="before prediction"):
+        engine.predict_next_state(np.zeros(4))
+    with pytest.raises(RuntimeError, match="before requesting its spectrum"):
+        engine.spectral_radius()
+
+    trajectory = np.asarray(
+        [[t, t * 0.5, np.sin(t), np.cos(t)] for t in np.linspace(0.0, 1.0, 20)],
+        dtype=float,
+    )
+    matrix = engine.fit_trajectories([trajectory])
+    prediction = engine.predict_next_state(trajectory[-1])
+    assert matrix.shape == (8, 8)
+    assert prediction.shape == (4,)
+    assert np.all(np.isfinite(prediction))
+    assert engine.fit_report["transitions"] == 19
+    assert engine.spectral_radius() >= 0.0

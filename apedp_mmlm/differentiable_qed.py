@@ -603,6 +603,8 @@ class DifferentiableQuantumTrajectoryEquationProposer:
         ):
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
                 raise ValueError(f"{name} must be a positive integer")
+        if trajectory_length < 2:
+            raise ValueError("trajectory_length must be at least 2")
         if n_qubits < 3:
             raise ValueError("n_qubits must be at least 3 for (time, x0, v0) inputs")
         if n_qubits > 12:
@@ -867,8 +869,8 @@ class DifferentiableQuantumCandidateProposer(ProposerBase):
         )
         if len(names) != states.shape[1] or len(set(names)) != len(names):
             raise ValueError("variable_names must be unique and match the state dimension")
-        if target_column < 0:
-            raise ValueError("target_column must be non-negative")
+        if not 0 <= target_column < states.shape[1]:
+            raise ValueError(f"target_column {target_column} is out of range for X")
 
         class _DevelopmentTask:
             """Only development observations and the budgeted objective are exposed."""
