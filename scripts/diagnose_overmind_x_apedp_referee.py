@@ -62,6 +62,32 @@ def state_domain_summary(states: np.ndarray) -> dict[str, list[float]]:
     }
 
 
+def measurement_noise_summary(law: str, dev: Any, pool: Any,
+                             component: int) -> dict[str, Any]:
+    """Compare fitted-derivative residual and estimated rate noise across partitions."""
+    dev_prediction = evaluate_law(law, dev.states)
+    pool_prediction = evaluate_law(law, pool.states)
+    dev_residual = dev_prediction - dev.rates[:, component]
+    pool_residual = pool_prediction - pool.rates[:, component]
+    dev_rmse = float(np.sqrt(np.mean(dev_residual ** 2)))
+    pool_rmse = float(np.sqrt(np.mean(pool_residual ** 2)))
+    return {
+        "training_residual_rmse": dev_rmse,
+        "confirmation_residual_rmse": pool_rmse,
+        "confirmation_to_training_residual_ratio": (
+            pool_rmse / max(dev_rmse, 1e-15)
+        ),
+        "training_rate_sd": float(dev.rate_sd[component]),
+        "confirmation_rate_sd": float(pool.rate_sd[component]),
+        "training_fit_rms": float(dev.fit_rms[component]),
+        "confirmation_fit_rms": float(pool.fit_rms[component]),
+        "training_window_degree": int(dev.degree[component]),
+        "confirmation_window_degree": int(pool.degree[component]),
+        "training_window_count": int(len(dev.states)),
+        "confirmation_window_count": int(len(pool.states)),
+    }
+
+
 def _contrast_trace(contrast: Any) -> dict[str, Any] | None:
     if contrast is None:
         return None
@@ -167,6 +193,9 @@ def diagnose_system(
                         proposed, forward_states, coefficients, component
                     ),
                 },
+                "measurement_noise": measurement_noise_summary(
+                    proposed, dev_rows, confirmation_rows, component
+                ),
                 "accepted_rhs_relative_error": {
                     "training_domain": relative_rhs_error(
                         accepted, dev_rows.states, coefficients, component
