@@ -87,6 +87,7 @@ from apedp_mmlm.quantum_discovery import (
 from apedp_mmlm.differentiable_qed import (
     DifferentiableQuantumEquationProposer,
     DifferentiableQuantumFunction,
+    DifferentiableQuantumTrajectoryEquationProposer,
 )
 
 __all__ = [
@@ -98,6 +99,7 @@ __all__ = [
     "DQIScheduleProposal",
     "DifferentiableQuantumEquationProposer",
     "DifferentiableQuantumFunction",
+    "DifferentiableQuantumTrajectoryEquationProposer",
     "DfthcsosBankingProposal",
     "DynamicalContextEngine",
     "EnergyBreakdown",

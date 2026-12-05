@@ -93,6 +93,7 @@ class DifferentiableQuantumFunction:
         *,
         weights: np.ndarray | None = None,
         input_shift: tuple[int, int, float] | None = None,
+        input_shifts: tuple[tuple[int, int, float], ...] | None = None,
         weight_shift: tuple[int, int, float] | None = None,
     ) -> Circuit:
         parameters = self.weights if weights is None else weights
@@ -100,8 +101,10 @@ class DifferentiableQuantumFunction:
         for layer in range(self.depth):
             for coordinate in range(self.n_inputs):
                 angle = 2.0 * float(scaled_row[coordinate])
-                if input_shift is not None:
-                    shift_layer, shift_coordinate, delta = input_shift
+                for shift_layer, shift_coordinate, delta in (
+                    (() if input_shift is None else (input_shift,))
+                    + (() if input_shifts is None else input_shifts)
+                ):
                     if layer == shift_layer and coordinate == shift_coordinate:
                         angle += delta
                 ops.append(Gate("ry", (coordinate,), (angle,)))
@@ -151,12 +154,14 @@ class DifferentiableQuantumFunction:
         *,
         weights: np.ndarray | None = None,
         input_shift: tuple[int, int, float] | None = None,
+        input_shifts: tuple[tuple[int, int, float], ...] | None = None,
         weight_shift: tuple[int, int, float] | None = None,
     ) -> float:
         circuit = self._build_circuit_from_scaled(
             scaled_row,
             weights=weights,
             input_shift=input_shift,
+            input_shifts=input_shifts,
             weight_shift=weight_shift,
         )
         result = StatevectorBackend().run(circuit, shots=1, keep_states=True)
@@ -340,6 +345,78 @@ class DifferentiableQuantumFunction:
             )
         return output
 
+    def predict_second_derivative(self, X: Any, coordinate: int) -> np.ndarray:
+        """Return the exact second input derivative via first- and mixed shifts.
+
+        For each re-uploaded RY angle theta_j=2 z, the diagonal second-order
+        contribution is f(theta_j+pi)-2f(theta_j)+f(theta_j-pi). For each pair
+        of distinct re-upload gates, the mixed four-point shift contributes
+        twice the alternating sum. This is the exact chain rule for this
+        gate-separated encoding, not a finite-difference approximation.
+        """
+        if not self._fitted:
+            raise RuntimeError("fit the differentiable quantum function before differentiating")
+        if isinstance(coordinate, bool) or not isinstance(coordinate, int):
+            raise ValueError("coordinate must be an integer")
+        if not 0 <= coordinate < self.n_inputs:
+            raise ValueError(f"coordinate {coordinate} is out of range")
+        values = self._matrix(X)
+        scaled = (values - self.input_mean) / self.input_scale
+        output = np.zeros(len(values), dtype=float)
+
+        for row_index, row in enumerate(scaled):
+            base = self._raw_expectation(row)
+            second = 0.0
+            for layer in range(self.depth):
+                plus = self._raw_expectation(
+                    row,
+                    input_shift=(layer, coordinate, np.pi),
+                )
+                minus = self._raw_expectation(
+                    row,
+                    input_shift=(layer, coordinate, -np.pi),
+                )
+                second += plus - 2.0 * base + minus
+
+            for left in range(self.depth):
+                for right in range(left + 1, self.depth):
+                    plus_plus = self._raw_expectation(
+                        row,
+                        input_shifts=(
+                            (left, coordinate, np.pi / 2.0),
+                            (right, coordinate, np.pi / 2.0),
+                        ),
+                    )
+                    plus_minus = self._raw_expectation(
+                        row,
+                        input_shifts=(
+                            (left, coordinate, np.pi / 2.0),
+                            (right, coordinate, -np.pi / 2.0),
+                        ),
+                    )
+                    minus_plus = self._raw_expectation(
+                        row,
+                        input_shifts=(
+                            (left, coordinate, -np.pi / 2.0),
+                            (right, coordinate, np.pi / 2.0),
+                        ),
+                    )
+                    minus_minus = self._raw_expectation(
+                        row,
+                        input_shifts=(
+                            (left, coordinate, -np.pi / 2.0),
+                            (right, coordinate, -np.pi / 2.0),
+                        ),
+                    )
+                    second += 2.0 * (
+                        plus_plus - plus_minus - minus_plus + minus_minus
+                    )
+
+            output[row_index] = (
+                self.output_scale * second / (self.input_scale[coordinate] ** 2)
+            )
+        return output
+
 
 class DifferentiableQuantumEquationProposer:
     """DQC function regression followed by sparse symbolic distillation.
@@ -479,7 +556,187 @@ class DifferentiableQuantumEquationProposer:
         )
 
 
+
+
+class DifferentiableQuantumTrajectoryEquationProposer:
+    """QMoD-style trajectory model with circuit-derived first and second derivatives.
+
+    The circuit learns x(t; x0, v0) from development trajectories. Its exact
+    parameter-shift derivatives yield v=dx/dt and a=d2x/dt2 without finite
+    differences. A symbolic proposer distils the acceleration law in (x, v);
+    the final coefficients are refitted against the original observed
+    development derivative and sent to APEDP for independent adjudication.
+    """
+
+    def __init__(
+        self,
+        *,
+        trajectory_count: int = 4,
+        trajectory_length: int = 240,
+        n_qubits: int = 3,
+        depth: int = 2,
+        fit_steps: int = 40,
+        batch_size: int = 64,
+        learning_rate: float = 0.04,
+    ) -> None:
+        for name, value in (
+            ("trajectory_count", trajectory_count),
+            ("trajectory_length", trajectory_length),
+            ("n_qubits", n_qubits),
+            ("depth", depth),
+            ("fit_steps", fit_steps),
+            ("batch_size", batch_size),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ValueError(f"{name} must be a positive integer")
+        if n_qubits < 3:
+            raise ValueError("n_qubits must be at least 3 for (time, x0, v0) inputs")
+        if n_qubits > 12:
+            raise ValueError("the dense trajectory circuit tier is capped at 12 qubits")
+        if not np.isfinite(learning_rate) or learning_rate <= 0:
+            raise ValueError("learning_rate must be finite and positive")
+        self.trajectory_count = trajectory_count
+        self.trajectory_length = trajectory_length
+        self.n_qubits = n_qubits
+        self.depth = depth
+        self.fit_steps = fit_steps
+        self.batch_size = batch_size
+        self.learning_rate = float(learning_rate)
+
+    def run_task(self, task: Any, *, seed: int = 0, budget: int | None = None) -> ArmResult:
+        """Fit trajectory slices from development data only, then distil an ODE law."""
+        started = time.perf_counter()
+        fit_budget = task.budget if budget is None else budget
+        if isinstance(fit_budget, bool) or not isinstance(fit_budget, int):
+            raise ValueError("budget must be a positive integer")
+        if fit_budget < 2:
+            raise ValueError("budget must be at least 2 for distillation and observed-data refit")
+        if task.dev_states.ndim != 2 or task.dev_states.shape[1] != 2:
+            raise ValueError("trajectory proposer requires two-state development trajectories")
+        expected_rows = self.trajectory_count * self.trajectory_length
+        if task.dev_states.shape[0] != expected_rows:
+            raise ValueError(
+                f"expected {expected_rows} development rows from "
+                f"{self.trajectory_count} trajectories x {self.trajectory_length}, "
+                f"got {task.dev_states.shape[0]}"
+            )
+        if not np.isfinite(task.dt) or task.dt <= 0:
+            raise ValueError("task.dt must be finite and positive")
+
+        times = np.tile(np.arange(self.trajectory_length, dtype=float) * task.dt, self.trajectory_count)
+        starts = task.dev_states[
+            np.arange(self.trajectory_count, dtype=int) * self.trajectory_length
+        ]
+        initial_conditions = np.repeat(starts, self.trajectory_length, axis=0)
+        inputs = np.column_stack((times, initial_conditions))
+        model = DifferentiableQuantumFunction(
+            n_inputs=3,
+            n_qubits=self.n_qubits,
+            depth=self.depth,
+            seed=seed,
+        )
+        model.fit(
+            inputs,
+            task.dev_states[:, 0],
+            steps=self.fit_steps,
+            learning_rate=self.learning_rate,
+            batch_size=self.batch_size,
+            seed=seed,
+        )
+
+        x_predicted = model.predict(inputs)
+        v_predicted = model.predict_derivative(inputs, 0)
+        acceleration_predicted = model.predict_second_derivative(inputs, 0)
+        predicted_states = np.column_stack((x_predicted, v_predicted))
+        if not (
+            np.all(np.isfinite(predicted_states))
+            and np.all(np.isfinite(acceleration_predicted))
+        ):
+            return ArmResult(
+                arm="dqc_trajectory_symbolic_distill",
+                status=ABSTAINED,
+                reason="circuit-derived trajectory or derivatives were non-finite",
+                best=None,
+                evaluations=0,
+                budget=fit_budget,
+                seconds=time.perf_counter() - started,
+                detail={
+                    "dqc_fit": dict(model.fit_report),
+                    "holdout_accessed": False,
+                    "derivative_method": "parameter shift",
+                },
+            )
+
+        distillation_objective = SupportObjective(
+            task.library,
+            task.library.design_matrix(predicted_states),
+            acceleration_predicted,
+            penalty=task.penalty,
+            budget=fit_budget - 1,
+        )
+        distillation_detail: dict[str, Any] = {}
+        status = SEARCHED
+        reason = ""
+        try:
+            distillation_detail = boolean_gp(
+                distillation_objective,
+                np.random.default_rng(seed + 1),
+            )
+        except (ArmAbstained, BudgetExhausted) as exc:
+            status, reason = ABSTAINED, f"trajectory-law distillation could not complete: {exc}"
+
+        selected = distillation_objective.best if status == SEARCHED else None
+        if selected is None:
+            status, reason = ABSTAINED, reason or "trajectory-law distillation returned no support"
+            return ArmResult(
+                arm="dqc_trajectory_symbolic_distill",
+                status=status,
+                reason=reason,
+                best=None,
+                evaluations=distillation_objective.evaluations,
+                budget=fit_budget,
+                seconds=time.perf_counter() - started,
+                detail={
+                    "dqc_fit": dict(model.fit_report),
+                    "symbolic_distillation": distillation_detail,
+                    "holdout_accessed": False,
+                    "derivative_method": "parameter shift",
+                },
+            )
+
+        observed_objective: SupportObjective = task.objective(budget=1)
+        observed_fit = observed_objective.evaluate(selected.support)
+        total_fits = distillation_objective.evaluations + observed_objective.evaluations
+        if total_fits > fit_budget:
+            raise AssertionError("trajectory proposer exceeded its objective-fit budget")
+
+        return ArmResult(
+            arm="dqc_trajectory_symbolic_distill",
+            status=SEARCHED,
+            reason="",
+            best=observed_fit,
+            evaluations=total_fits,
+            budget=fit_budget,
+            seconds=time.perf_counter() - started,
+            detail={
+                "proposer": "DQC trajectory fit + parameter-shift derivatives + Boolean-GP distillation",
+                "dqc_fit": dict(model.fit_report),
+                "symbolic_distillation": distillation_detail,
+                "trajectory_count": self.trajectory_count,
+                "trajectory_length": self.trajectory_length,
+                "derivative_method": "analytic first- and second-order parameter shift",
+                "support_target": "circuit-derived acceleration",
+                "coefficient_target": "original observed development acceleration",
+                "selected_support": [task.library.names[index] for index in selected.support],
+                "distillation_fits": int(distillation_objective.evaluations),
+                "observed_data_refit_fits": int(observed_objective.evaluations),
+                "objective_fits_accounted": int(total_fits),
+                "holdout_accessed": False,
+            },
+        )
+
 __all__ = [
     "DifferentiableQuantumEquationProposer",
     "DifferentiableQuantumFunction",
+    "DifferentiableQuantumTrajectoryEquationProposer",
 ]

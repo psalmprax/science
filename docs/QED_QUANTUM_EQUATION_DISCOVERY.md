@@ -370,3 +370,25 @@ The workflow failed after generating the record because of a stale console
 summary field name. The raw measurement is retained; the print-path defect is
 covered by a regression test in the corrected runner. This result is neither a
 quantum-hardware experiment nor a quantum-advantage claim.
+
+
+## 14. Trajectory-to-equation DQC proposer — experimental
+
+The trajectory proposer is a more direct QMoD-style route. It fits the state
+trajectory x(t; x0, v0) from multiple development initial conditions, computes
+v=dx/dt and a=d2x/dt2 using first- and second-order parameter-shift identities,
+and distils the acceleration relation in the predicted (x, v) state space.
+The final equation coefficients are refitted against the original measured
+development acceleration, using a reserved objective-fit budget. The holdout
+trajectory is never accessed by the proposer.
+
+The second derivative includes both same-gate second shifts and mixed
+parameter-shift terms between distinct data-reupload rotations. This matters:
+simply summing single-gate second differences would omit cross terms and yield
+an incorrect derivative for a re-uploading circuit.
+
+Execution remains through the canonical VQC Circuit IR and the exact classical
+StatevectorBackend. This is an experimental differentiable proposer, not a
+quantum-hardware or quantum-advantage result. The trajectory layout must be
+declared through trajectory_count and trajectory_length; it is not guessed
+from hidden target metadata.

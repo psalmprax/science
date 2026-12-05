@@ -105,3 +105,86 @@ def test_dqc_final_coefficients_are_refit_to_observed_development_derivatives(mo
     columns = task.library.select(design, result.best.support)
     expected, *_ = np.linalg.lstsq(columns, task.dev_target, rcond=None)
     np.testing.assert_allclose(result.best.coefficients, expected, rtol=1e-12, atol=1e-12)
+
+
+def test_second_parameter_shift_derivative_matches_external_central_difference():
+    x = np.linspace(-1.0, 1.0, 61).reshape(-1, 1)
+    z = (x[:, 0] - float(np.mean(x))) / float(np.std(x))
+    y = np.cos(1.7 * z + 0.31) + 0.15 * np.sin(2.4 * z)
+
+    model = DifferentiableQuantumFunction(1, n_qubits=2, depth=2, seed=23)
+    model.fit(x, y, steps=20, learning_rate=0.03, batch_size=len(x), seed=23)
+
+    probes = np.asarray([[-0.65], [-0.1], [0.55]])
+    analytic = model.predict_second_derivative(probes, 0)
+    epsilon = 1e-3
+    numeric = (
+        model.predict(probes + epsilon)
+        - 2.0 * model.predict(probes)
+        + model.predict(probes - epsilon)
+    ) / (epsilon**2)
+    np.testing.assert_allclose(analytic, numeric, rtol=5e-3, atol=5e-3)
+
+
+def test_dqc_trajectory_proposer_uses_parameter_shift_and_refits_observed_law(monkeypatch):
+    import apedp_mmlm.differentiable_qed as dqc_module
+
+    full_task = damped_oscillator_task(seed=41, budget=8)
+    trajectory_length = 80
+    short_states = full_task.dev_states[:trajectory_length]
+    short_target = full_task.dev_target[:trajectory_length]
+    from apedp_dyn.qed.tasks import DiscoveryTask
+
+    task = DiscoveryTask(
+        name="dqc-trajectory-test",
+        library=full_task.library,
+        dev_states=short_states,
+        dev_target=short_target,
+        holdout_states=full_task.holdout_states,
+        holdout_target=full_task.holdout_target,
+        dt=full_task.dt,
+        discovered=full_task.discovered,
+        kinematic_pairs=full_task.kinematic_pairs,
+        truth_support=full_task.truth_support,
+        truth_coefficients=full_task.truth_coefficients,
+        penalty=full_task.penalty,
+        budget=8,
+        noise_level=full_task.noise_level,
+        seed=full_task.seed,
+    )
+
+    def choose_known_support(objective, rng):
+        objective.evaluate(task.truth_support)
+        return {"method": "test_support_selector"}
+
+    monkeypatch.setattr(dqc_module, "boolean_gp", choose_known_support)
+    proposer = DifferentiableQuantumTrajectoryEquationProposer(
+        trajectory_count=1,
+        trajectory_length=trajectory_length,
+        n_qubits=3,
+        depth=1,
+        fit_steps=2,
+        batch_size=32,
+    )
+    result = proposer.run_task(task, seed=17, budget=8)
+
+    assert result.status == "searched"
+    assert result.arm == "dqc_trajectory_symbolic_distill"
+    assert result.evaluations == 2
+    assert result.detail["derivative_method"] == "analytic first- and second-order parameter shift"
+    assert result.detail["holdout_accessed"] is False
+    design = task.library.design_matrix(task.dev_states)
+    columns = task.library.select(design, result.best.support)
+    expected, *_ = np.linalg.lstsq(columns, task.dev_target, rcond=None)
+    np.testing.assert_allclose(result.best.coefficients, expected, rtol=1e-12, atol=1e-12)
+
+
+def test_trajectory_proposer_rejects_mismatched_development_trajectory_shape():
+    task = damped_oscillator_task(seed=43, budget=8)
+    proposer = DifferentiableQuantumTrajectoryEquationProposer(
+        trajectory_count=4,
+        trajectory_length=240,
+        fit_steps=1,
+    )
+    with pytest.raises(ValueError, match="expected 960 development rows"):
+        proposer.run_task(task, seed=1)
