@@ -12,7 +12,7 @@ Simon’s hidden-period problem is a standard oracle/query model with:
 - quantum algorithm using O(n) oracle queries;
 - classical randomized algorithms requiring Omega(2^(n/2)) oracle queries for bounded-error success.
 
-This gives a rigorous query-complexity separation under the black-box promise. It is not an unrelativized P versus BQP proof. The project implements the circuit using its canonical Circuit IR and StatevectorBackend, independently verifies the recovered period, and compares it with a classical birthday-search baseline that sees only point queries.
+This gives a rigorous query-complexity separation under the black-box promise. It is not an unrelativized P versus BQP proof. The project implements the circuit using its canonical Circuit IR and StatevectorBackend, independently checks the reversible QROM truth table on every small input/output basis pair, verifies the recovered period and clean work ancillas, and compares it with a classical birthday-search baseline that sees only point queries.
 
 ## Oracle family and the correction from the first prototype
 

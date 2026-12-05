@@ -112,18 +112,15 @@ def _append_mcx(
     ops.append(Gate("ccx", (controls[0], controls[1], work_ancillas[0])))
 
 
-def build_simon_oracle_circuit(
+def build_simon_oracle_unitary(
     n: int,
     secret: int,
     output_table: tuple[int, ...],
 ) -> Circuit:
-    """Build U_f for a random two-to-one Simon function f(x)=F(q_s(x)).
+    """Build the reversible black-box oracle U_f without Simon preparation/readout.
 
     Register layout: n input qubits, n-1 output qubits and n-3 clean work
-    ancillas. The input is mapped to quotient coordinates by an invertible
-    CNOT network, a reversible truth-table QROM XORs F(q) into the output
-    register, then the input transform is undone. This implements the full
-    reversible oracle |x,y> -> |x,y XOR f(x)>.
+    ancillas. The unitary maps |x,y,0> to |x,y XOR f(x),0>.
     """
     if isinstance(n, bool) or not isinstance(n, int) or not 3 <= n <= 6:
         raise ValueError("n must be an integer in [3, 6]")
@@ -140,15 +137,12 @@ def build_simon_oracle_circuit(
     output_qubits = tuple(range(n, n + output_width))
     work_ancillas = tuple(range(n + output_width, n + output_width + output_width - 2))
     num_qubits = n + output_width + len(work_ancillas)
-    ops: list[Gate | Measure] = []
-
-    # Prepare a uniform superposition over x.
-    ops.extend(Gate("h", (qubit,)) for qubit in range(n))
+    oracle_ops: list[Gate] = []
 
     # Compute q_s(x) in-place. The same CNOTs undo this linear transform.
-    for source_bit, target_bit in enumerate(quotient_inputs):
+    for target_bit in quotient_inputs:
         if (secret >> target_bit) & 1:
-            ops.append(Gate("cx", (pivot, target_bit)))
+            oracle_ops.append(Gate("cx", (pivot, target_bit)))
 
     # Reversible QROM: for each quotient input, XOR its unique random label.
     for quotient in range(1 << output_width):
@@ -157,27 +151,53 @@ def build_simon_oracle_circuit(
             continue
         for bit, qubit in enumerate(quotient_inputs):
             if ((quotient >> bit) & 1) == 0:
-                ops.append(Gate("x", (qubit,)))
-        controls = quotient_inputs
+                oracle_ops.append(Gate("x", (qubit,)))
         for output_bit, target in enumerate(output_qubits):
             if (label >> output_bit) & 1:
-                _append_mcx(ops, controls, target, work_ancillas)
+                _append_mcx(oracle_ops, quotient_inputs, target, work_ancillas)
         for bit, qubit in enumerate(quotient_inputs):
             if ((quotient >> bit) & 1) == 0:
-                ops.append(Gate("x", (qubit,)))
+                oracle_ops.append(Gate("x", (qubit,)))
 
-    # Uncompute q_s(x), then perform Simon's final Hadamards and measurement.
+    # Uncompute q_s(x); all declared work ancillas are uncomputed within MCX.
     for target_bit in reversed(quotient_inputs):
         if (secret >> target_bit) & 1:
-            ops.append(Gate("cx", (pivot, target_bit)))
-    ops.extend(Gate("h", (qubit,)) for qubit in range(n))
-    ops.extend(Measure(qubit, qubit) for qubit in range(n))
+            oracle_ops.append(Gate("cx", (pivot, target_bit)))
+
+    circuit = Circuit(
+        ops=tuple(oracle_ops),
+        num_qubits=num_qubits,
+        num_bits=0,
+        ancillas=work_ancillas,
+        metadata={
+            "algorithm": "simon_oracle_unitary",
+            "oracle_promise": "random injective labels on XOR-period cosets",
+            "oracle_encoding": "CNOT quotient transform plus reversible QROM/CCX ladder",
+        },
+    )
+    circuit.validate()
+    return circuit
+
+
+def build_simon_oracle_circuit(
+    n: int,
+    secret: int,
+    output_table: tuple[int, ...],
+) -> Circuit:
+    """Build Simon's algorithm circuit around the exact reversible U_f unitary."""
+    oracle = build_simon_oracle_unitary(n, secret, output_table)
+    input_qubits = tuple(range(n))
+    ops: list[Gate | Measure] = []
+    ops.extend(Gate("h", (qubit,)) for qubit in input_qubits)
+    ops.extend(oracle.ops)
+    ops.extend(Gate("h", (qubit,)) for qubit in input_qubits)
+    ops.extend(Measure(qubit, qubit) for qubit in input_qubits)
 
     circuit = Circuit(
         ops=tuple(ops),
-        num_qubits=num_qubits,
+        num_qubits=oracle.num_qubits,
         num_bits=n,
-        ancillas=work_ancillas,
+        ancillas=oracle.ancillas,
         metadata={
             "algorithm": "simon",
             "oracle_access": "one U_f application per circuit shot",

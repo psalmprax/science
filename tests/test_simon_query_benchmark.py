@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from apedp_dyn.vqc.backends import StatevectorBackend
 from scripts.benchmark_simon_query_separation import (
     _quotient_index,
     build_simon_oracle_circuit,
+    build_simon_oracle_unitary,
     classical_birthday_recover,
     gf2_nullspace_basis,
     make_random_simon_instance,
@@ -39,6 +41,42 @@ def test_gf2_nullspace_recovers_a_single_secret_vector():
         if column != pivot
     )
     assert gf2_nullspace_basis(rows, n) == (secret,)
+
+
+
+
+def test_reversible_qrom_unitary_matches_random_simon_function_on_every_basis_pair():
+    from apedp_dyn.vqc.circuit import Circuit, Gate
+
+    n = 4
+    secret, output_table, query = make_random_simon_instance(n, seed=613)
+    oracle = build_simon_oracle_unitary(n, secret, output_table)
+    output_width = n - 1
+    backend = StatevectorBackend()
+
+    for x in range(1 << n):
+        for y in range(1 << output_width):
+            prep_ops = tuple(
+                [Gate("x", (bit,)) for bit in range(n) if (x >> bit) & 1]
+                + [
+                    Gate("x", (n + bit,))
+                    for bit in range(output_width)
+                    if (y >> bit) & 1
+                ]
+            )
+            prepared = Circuit(
+                ops=prep_ops + oracle.ops,
+                num_qubits=oracle.num_qubits,
+                num_bits=0,
+                ancillas=oracle.ancillas,
+            )
+            result = backend.run(prepared, shots=1, seed=x * 17 + y, keep_states=True)
+            assert result.final_states is not None
+            state = result.final_states[0]
+            expected_output = y ^ query(x)
+            expected_basis_index = x | (expected_output << n)
+            assert abs(state[expected_basis_index]) ** 2 == pytest.approx(1.0, abs=1e-10)
+            assert np.sum(np.abs(state) ** 2) == pytest.approx(1.0, abs=1e-10)
 
 
 def test_quantum_simon_circuit_recovers_period_for_random_oracle():
