@@ -392,3 +392,13 @@ StatevectorBackend. This is an experimental differentiable proposer, not a
 quantum-hardware or quantum-advantage result. The trajectory layout must be
 declared through trajectory_count and trajectory_length; it is not guessed
 from hidden target metadata.
+
+
+## 15. Standard APEDP proposer adapter
+
+DifferentiableQuantumCandidateProposer exposes the direct DQC support-distillation
+path through APEDP's regular CandidateProposal contract. It requires the caller
+to provide measured derivatives, refuses to silently substitute finite
+differences, returns a scored candidate with provenance/resource metadata, and
+does not make any acceptance decision. The standard APEDP referee remains
+independent and authoritative.

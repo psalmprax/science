@@ -249,3 +249,39 @@ def test_trajectory_dqc_run_report_includes_derivative_and_execution_costs(monke
     assert report["statevector_evaluations_total"] > report["statevector_evaluations_fit"]
     assert report["last_circuit_sha256"]
     assert result.detail["derivative_method"] == "analytic first- and second-order parameter shift"
+
+
+def test_dqc_standard_apepd_candidate_adapter_requires_measured_derivatives_and_scores():
+    import pandas as pd
+
+    from apedp_dyn.qed.tasks import damped_oscillator_task
+    from apedp_mmlm.differentiable_qed import DifferentiableQuantumCandidateProposer
+
+    task = damped_oscillator_task(seed=67, budget=16)
+    dX = np.column_stack((task.dev_states[:, 1], task.dev_target))
+    proposer = DifferentiableQuantumCandidateProposer(
+        library=task.library,
+        fit_budget=16,
+        depth=1,
+        n_qubits=2,
+        fit_steps=2,
+        batch_size=32,
+    )
+    with pytest.raises(ValueError, match="requires measured derivatives"):
+        proposer.fit_and_propose(task.dev_states, None, variable_names=["x", "v"], target_column=1)
+
+    candidates = proposer.fit_and_propose(
+        task.dev_states,
+        dX,
+        variable_names=["x", "v"],
+        target_column=1,
+    )
+    assert len(candidates) == 1
+    candidate = candidates[0]
+    assert candidate.proposer_id == "differentiable_quantum_equation"
+    assert candidate.metadata["holdout_accessed"] is False
+    predictions = candidate.compute_score(
+        pd.DataFrame(task.dev_states, columns=["x", "v"])
+    )
+    assert predictions.shape == (task.dev_states.shape[0],)
+    assert np.all(np.isfinite(predictions))

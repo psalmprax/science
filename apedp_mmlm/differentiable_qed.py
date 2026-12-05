@@ -8,10 +8,17 @@ evidence of quantum advantage.
 from __future__ import annotations
 
 import time
+import zlib
 from typing import Any
 
 import numpy as np
+import pandas as pd
 
+from apedp_dyn.grammar.proposer_interface import (
+    CandidateProposal,
+    ProposerBase,
+    StrategyArchetype,
+)
 from apedp_dyn.qed.arms import ABSTAINED, SEARCHED, ArmAbstained, ArmResult, boolean_gp
 from apedp_dyn.qed.objective import BudgetExhausted, Fit, SupportObjective
 from apedp_dyn.vqc.backends import StatevectorBackend
@@ -745,7 +752,164 @@ class DifferentiableQuantumTrajectoryEquationProposer:
             },
         )
 
+
+
+class DifferentiableQuantumCandidateProposer(ProposerBase):
+    """Expose the DQC equation proposer through APEDP's standard proposal API.
+
+    Measured derivatives must be supplied explicitly. The adapter does not
+    silently estimate them with finite differences. It proposes one law and
+    never adjudicates it; the receiving APEDP referee remains the authority.
+    """
+
+    def __init__(
+        self,
+        *,
+        library: Any,
+        penalty: float = 0.002,
+        fit_budget: int = 256,
+        seed: int = 0,
+        depth: int = 2,
+        n_qubits: int | None = None,
+        fit_steps: int = 60,
+        batch_size: int = 64,
+        learning_rate: float = 0.04,
+    ) -> None:
+        if isinstance(fit_budget, bool) or not isinstance(fit_budget, int) or fit_budget < 2:
+            raise ValueError("fit_budget must be an integer >= 2")
+        if not np.isfinite(penalty) or penalty < 0:
+            raise ValueError("penalty must be finite and non-negative")
+        self.library = library
+        self.penalty = float(penalty)
+        self.fit_budget = fit_budget
+        self.seed = int(seed)
+        self.depth = depth
+        self.n_qubits = n_qubits
+        self.fit_steps = fit_steps
+        self.batch_size = batch_size
+        self.learning_rate = float(learning_rate)
+
+    @property
+    def proposer_id(self) -> str:
+        return "differentiable_quantum_equation"
+
+    def fit_and_propose(
+        self,
+        X: np.ndarray,
+        dX: np.ndarray | None = None,
+        variable_names: list[str] | None = None,
+        *,
+        target_column: int = 0,
+        **kwargs: Any,
+    ) -> list[CandidateProposal]:
+        states = np.asarray(X, dtype=float)
+        if states.ndim != 2 or not np.all(np.isfinite(states)):
+            raise ValueError("X must be a finite two-dimensional state matrix")
+        if dX is None:
+            raise ValueError(
+                "DQC equation discovery requires measured derivatives in dX; "
+                "finite-difference targets are not inferred implicitly"
+            )
+        derivatives = np.asarray(dX, dtype=float)
+        if derivatives.ndim == 1:
+            if target_column != 0:
+                raise ValueError("a one-dimensional dX only supports target_column=0")
+            target = derivatives
+        elif derivatives.ndim == 2:
+            if not 0 <= target_column < derivatives.shape[1]:
+                raise ValueError(f"target_column {target_column} is out of range for dX")
+            target = derivatives[:, target_column]
+        else:
+            raise ValueError("dX must be a one- or two-dimensional derivative array")
+        if target.shape != (states.shape[0],) or not np.all(np.isfinite(target)):
+            raise ValueError("selected measured derivative must be finite and match X rows")
+
+        names = (
+            [f"x{index}" for index in range(states.shape[1])]
+            if variable_names is None
+            else list(variable_names)
+        )
+        if len(names) != states.shape[1] or len(set(names)) != len(names):
+            raise ValueError("variable_names must be unique and match the state dimension")
+        if target_column < 0:
+            raise ValueError("target_column must be non-negative")
+
+        class _DevelopmentTask:
+            """Only development observations and the budgeted objective are exposed."""
+
+            def __init__(self) -> None:
+                self.library = self_library
+                self.dev_states = states
+                self.dev_target = target
+                self.budget = budget
+
+            def objective(self, *, budget: int | None = None) -> SupportObjective:
+                return SupportObjective(
+                    self.library,
+                    self.library.design_matrix(self.dev_states),
+                    self.dev_target,
+                    penalty=penalty_value,
+                    budget=self.budget if budget is None else budget,
+                )
+
+        self_library = self.library
+        budget = self.fit_budget
+        penalty_value = self.penalty
+        task = _DevelopmentTask()
+        result = DifferentiableQuantumEquationProposer(
+            depth=self.depth,
+            n_qubits=self.n_qubits,
+            fit_steps=self.fit_steps,
+            batch_size=self.batch_size,
+            learning_rate=self.learning_rate,
+        ).run_task(task, seed=self.seed, budget=self.fit_budget)
+        if result.best is None or result.status != SEARCHED:
+            return []
+
+        best = result.best
+        formula = self.library.render(
+            best.support,
+            best.coefficients,
+            lhs=f"d({names[target_column]})/dt",
+        )
+        support = list(best.support)
+        coefficients = [float(value) for value in best.coefficients]
+        library = self.library
+
+        def compute_score(frame: pd.DataFrame) -> np.ndarray:
+            values = np.asarray(frame.to_numpy(dtype=float), dtype=float)
+            if values.ndim != 2:
+                raise ValueError("candidate scoring expects a two-dimensional state frame")
+            design = library.design_matrix(values)
+            return library.select(design, support) @ np.asarray(coefficients, dtype=float)
+
+        return [
+            CandidateProposal(
+                proposer_id=self.proposer_id,
+                candidate_id=f"dqc_{zlib.crc32(formula.encode()) % 10**8}",
+                formula=formula,
+                strategy_archetype=StrategyArchetype.DYNAMICAL_SYSTEM,
+                declared_scale_invariant=False,
+                declared_nominal_dependencies=tuple(names),
+                compute_score=compute_score,
+                parameters={
+                    "support": [self.library.names[index] for index in support],
+                    "coefficients": coefficients,
+                    "objective": float(best.objective),
+                    "residual": float(best.residual),
+                },
+                metadata={
+                    "method": "dqc_symbolic_distillation",
+                    "evaluations": result.evaluations,
+                    "budget": result.budget,
+                    "dqc_fit": dict(result.detail.get("dqc_fit", {})),
+                    "execution": "classical statevector simulation through canonical VQC Circuit IR",
+                    "holdout_accessed": False,
+                },
+            )
+        ]
 __all__ = [
+    "DifferentiableQuantumCandidateProposer",
     "DifferentiableQuantumEquationProposer",
     "DifferentiableQuantumFunction",
     "DifferentiableQuantumTrajectoryEquationProposer",
