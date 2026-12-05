@@ -214,6 +214,28 @@ there is to report nothing, which the wrong-report ledger's identifiability step
 gives the yardstick. S5 is the first build, because it has measured evidence behind it in the owner's other project; S1 and S2 follow. Each is measured on the same tables at the same CPU, then on
 fresh tables, then on the trap tables, and only then planned for a blind test.
 
+### S8, views and splitting (planned 5 December 2026, before its data; not built)
+
+Borrowed from the non-neural project's study 31 (registered before its test tasks were opened). There, offering the
+search other **views** of the same data (a date as year, month and day; a number as its digits) and **splitting** the
+output into pieces solved one by one raised the share of tasks right from 25.1 % to 43.7 %.
+
+The same two moves for formulas:
+* **Views of the target.** Search not only for y but for log y, 1/y, y² and √y as a sum of pieces, then turn the
+  result back and refit every constant on y itself. A law that is a product or a quotient of pieces is a plain sum
+  in the log view. A square root of a sum is a plain sum in the squared view, and one over a sum in the reciprocal
+  view. These are the nested forms S5 cannot build (S5, run 1: "laws nested deeper than it builds").
+* **Splitting.** In the log view the pieces of a product separate by input, so a two-input law becomes two
+  one-input searches.
+
+Ranking stays by description length on y, so a view only proposes; it never decides.
+
+| # | idea | prediction (5 Dec 2026, Claude Fable 5.2) | kill criterion |
+|---|---|---|---|
+| S8 | **S5 with views of the target** (log, reciprocal, square, square root), each searched by the same value-once beam, results refit and ranked on y | on fresh curriculum tables at 1 % noise, the law among the candidates on 10 to 35 more tables of 300 than S5 without views, at no more than twice its CPU; with one reading of the search in force, 5 to 20 more than S7's pair | fewer than 8 more than S5 alone, or fewer trap tables with the law than S5 alone |
+
+S8 is not built. Idea 12 of the wrong-reports ledger is tried first, because it is the nearer answer to the wall.
+
 ## Sources
 
 * G. Kronberger, F. O. de França, H. Desmond, D. J. Bartlett, L. Kammerer, *The Inefficiency of Genetic Programming for

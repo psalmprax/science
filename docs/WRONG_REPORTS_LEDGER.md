@@ -358,6 +358,69 @@ What the reproduction shows that row 11b's result cell does not say:
 tuned on, with its kill criterion restated first. Idea 9 (compaction alone) deserves its own scoring on fresh tables:
 it is the cheapest part and the only one that kept more laws.
 
+### Idea 12: ask for a measurement beyond the table (planned 5 Dec 2026, before its data)
+
+**Where it comes from.** The owner asked on 5 December to borrow from the non-neural program search project
+(`psalmprax/non-neural-program-search`). Its study 31 found the same wall as this ledger: its engine fits the examples
+on 81 % of tasks and is right on 43.7 %, so "choosing among fits is its bottleneck". Its build of 5 December
+(`src/slm_hybrid.py`, `src/bench_hybrid31.py`) answers that wall in three steps:
+1. keep the best several fits, not one;
+2. group them by what they give on rows whose answer is not known;
+3. ask for the answer on the one or two rows that split the groups best.
+
+On its own 64-task set (not preregistered, not rerun here) the share right goes from 26.6 % (lightest fit) to 48.4 %
+(a ranker over 8 fits), to 79.7 % with one asked row and 92.2 % with at most two. This repository has had the same
+mechanism since 19 November (`contrast_confirmation.py`: 63 of 80 true laws confirmed against the referee's 28, no
+wrong law named), and the route in force already uses it on a pool of rows **inside** the table's range. This ledger
+listed "measurement beyond the range" as idea 6 on 30 November and set it aside for lack of a source to ask. What is
+borrowed is the protocol that makes it measurable: a fixed small budget of asked rows, counted, with the benchmark
+itself as the source.
+
+**Why beyond the table.** Rounds 1 and 2 and the traps all say the same: the wrong reports left are accurate on the
+table and smooth beyond it, and no check of the table's own rows sees them (the edge test of 30 November withheld 2).
+A report is counted wrong for what it does on the range twice as wide. One row there carries what 700 rows inside
+do not.
+
+**Protocol, fixed before any scoring** (to be built as `apedp_dyn/discovery_l2/contrast_beyond.py`; not in force):
+* **Contenders:** the route's report, and every candidate on the first reading's list whose error on the table is
+  within 1.5 times the best on the list (this ledger's slack 0.5).
+* **Budget:** at most two measurements, at points of the system's choosing in the range twice as wide. Each comes
+  back with the table's own noise, or as "no reading" where the law has no value.
+* **Where it asks:** at the row where the fewest contenders can survive whatever comes back, counting two contenders
+  as told apart when their predictions differ by more than their joint uncertainty. If the contenders agree
+  everywhere beyond the table, it asks at the row furthest outside the table where the leading contender still
+  predicts sharply, then at the sharp row furthest from the first.
+* **Surviving a measurement:** a contender survives if it is within 3 standard deviations of the reading (the pinned
+  detectability constant `DEFAULT_DETECTABILITY_K`). The deviation counts the table's noise and the uncertainty of the
+  contender's own fitted constants at that row. A reading **confirms** only a sharp prediction: one whose
+  uncertainty, times 3, is within the accuracy line (`DISCOVERY_ACCURACY_R2`) of its own spread.
+* **Two uses.** *Verify*: the route's report is kept only if confirmed, and no formula is ever swapped. *Choose*: the
+  confirmed contender with the shortest description is reported, provided every confirmed contender agrees with it
+  beyond the table; otherwise nothing.
+* **The source** in these runs is the benchmark: the true law plus a fresh draw of the table's noise. The system
+  never sees the truth, only the one or two readings it asked for. Clicks are counted and reported.
+
+**Predictions (5 Dec 2026, Claude Fable 5.2, before any scoring run).** Two measurements each:
+
+| tables | verify: true laws kept of the route's | verify: wrong left | choose, with S5's candidates: tables with the law reported | choose: wrong |
+|---|---|---|---|---|
+| round 2 (295, 1 % noise) | at least 68 of 74 | 0 to 2 of 50 | 100 to 125 (the route: 74; on the list: 135) | 0 to 3, at most 2 % of reports |
+| round 1 (239) | at least 80 of 85 | 0 or 1 of 20 | 95 to 115 (the route: 85) | 0 to 2 |
+| traps (120) | at least 47 of 52 | 0 or 1 of 20 | 52 to 62 (the route: 52) | 0 or 1 |
+
+Fewer "accurate, not the law" reports are expected, because a measurement refutes an approximation that is off by
+more than the noise: from 91 on round 2 to between 10 and 50.
+
+**Kill criteria.** Killed if, on round 2, *choose* reports fewer true laws than the route in force (74). Killed if
+the wrong share is above 2 % on round 2 or on the traps. Killed if *verify* keeps under 90 % of the route's true laws
+on any of the three sets.
+
+**What this is not.** It is not a static-table method, and its numbers are never compared like for like with the
+filters above: it spends up to two new measurements for a table, which a user with a fixed data set cannot give. It
+answers a different question: what a report is worth once the system may ask for the experiment that would refute it.
+Whether that mode exists is the owner's decision (AGENTS.md 1.5). The three recorded sets were all inspected before,
+so even a clean result here is development evidence; it would next need fresh tables, then a preregistered test.
+
 ## Ideas
 
 Each idea has a kill criterion fixed before it is tried. On the recorded readings, an idea is killed if it removes
@@ -382,6 +445,7 @@ round 1's data was read. Each is for round 1's 240 drawn tables (reading 0), aga
 | 8 | calibrated selective reporting (an outside review, 1 Dec) | a score from what a reading has in production (error on the table against the noise estimate, size, whether both readings agree, how many rivals no larger disagree beyond the range, whether the checks switched); the reporting threshold is chosen on one half of the development tables so that the 95 % upper bound on the wrong share is at most 10 %, as in conformal risk control, then judged on the other half and on the trap tables | on the held-out half: wrong share at most 5 %, but only 60 to 80 % of true laws kept (killed by the 90 % criterion); on the trap tables the guarantee breaks, wrong share 8 to 15 %, because they are not exchangeable with the calibration tables | after round 1 and the trap baseline: needs both |
 | 11 | adversarial rival synthesis + identifiability certifier (`apedp_dyn/discovery_l2/adversarial_identifiability.py`, `scripts/eval_adversarial_identifiability.py`, 4 Dec 2026, Gemini) | three-pillar post-route identifiability certifier using only `(X, y)`, the candidate formula, and optional pool (never truth): (1) algebraic compaction of bloated pool rivals (`factor_terms`/`cancel`/`simplify`), (2) vocabulary-free GSVD parameter-perturbation certificate inside the exact `1 - LAST_CHECKS_TEST_LEVEL` (99 %) F-confidence ellipsoid, and (3) active adversarial symbolic rival synthesis strictly inside PySR's fair vocabulary (polynomials, Padé `[1/1]` & `[2/1]`, fractional powers, exp, late peak `x*exp(-c*x)`, logistic `1/(1+exp(-c*(x-d)))`, shifted log/sqrt, slow sin, plus 2D/multi-D AST common-factor and additive-group swaps and multi-D `[1/1]` rational / additive backfit) | written before any recorded-bench scoring (4 Dec 2026): on `round1.json`, wrong reports fall from 20 to 0–2 (1 %-noise share <= 5 %) while keeping >= 88–95 % of the 85 true laws (100 % at noise 0); on `traps1.json`, removes >= 3 of the 4 trap wrong reports left by passive identifiability (0–1 wrong total, <= 2 %) while keeping >= 47/52 laws (>= 90 %); on `round2.json` without S5 rivals, reduces wrong reports from 50 (7 after passive slack 0.5) to 1–4 (<= 3.5 %, 95 % UB <= 8.0 %) while keeping >= 65/74 laws (>= 88 %); with S5 rivals, 1–3 wrong (<= 3.0 %, 95 % UB <= 7.0 %); on unseen OOV blind probes (`erf`, `arctan`, `softplus`), withholds >= 75 % of cubic approximations at 1 % noise. Kill criterion: killed if it keeps < 90 % of route-in-force true laws on round 1 or round 2, or fails to reduce wrong reports below passive identifiability (slack 0.5) on both `traps1` and `round2` | **scored on `round1` & `traps1` (4 Dec 2026; superseded by 11b):** on `round1.json` (s=0.15) **0 wrong of 92 (0.0 %, UB 3.2 %)**, 20/20 wrong removed, 80/85 laws kept (94.1 %; at s=0.05: **0 wrong of 97, UB 3.0 %, 82/85 kept = 96.5 %**); on `traps1.json` (s=0.15) **1 wrong of 50 (2.0 %, UB 9.1 %)**, 19/20 wrong removed, **killed on `traps1` laws kept (42/52 = 80.8 %)** because Pillar 2's GSVD perturbation shifted the asymptote of 6 true rational pole laws (`1/(c - x0)`) inside `X_wide`, and fixed `synthesis_slack=0.15` accepted a 1.14x RMSE (`p < 10^-20`) rival on noisy 2D true laws |
 | 11b | pole-guarded GSVD + paired-residual-tested adversarial synthesis (`adversarial_identifiability.py`, 4 Dec 2026, Gemini) | refines Idea 11 on three findings from `round1`/`traps1` (before touching `round2.json`): (1) Pillar 2 skips formulas approaching a pole or `sqrt`/`log` domain boundary on `X_wide` (asymptote/boundary jitter is not form non-identifiability); (2) Pillar 3 tests rival in-sample indistinguishability via a one-sided paired squared-residual `t`-test at canonical `LAST_CHECKS_TEST_LEVEL` (0.01) instead of a raw 15 % RMSE slack, and adds the size-9 complex-pole Padé `[0/2]` Lorentzian basis `c0 + c1/(a + (x - d)**2)` strictly inside fair vocabulary; (3) fast positive-domain algebraic compaction (`factor_terms`/`cancel`/`powsimp` on positive domains) normalizes `sqrt(x0)*sqrt(x0*x1)` to `x0*sqrt(x1)` without slow `sp.simplify` | written before running `round2.json` (4 Dec 2026): on `traps1.json`, recovers the pole laws (`>= 48/52 >= 92 %` kept) and removes 19–20/20 wrong traps (`0–1` wrong, `<= 2.0 %`); on `round1.json`, stays at `0–1` wrong (`<= 1.0 %`, UB `<= 4.8 %`) with `>= 82/85` (`>= 96 %`) kept; on **unseen `round2.json`** (295 1 %-noise tables, without S5 rivals), cuts wrong reports from 50 (7 after passive slack 0.5) to **1–4 (`<= 3.5 %`, 95 % UB `<= 8.0 %`)** while keeping **`>= 67/74` (`>= 90.5 %`)** true laws; with S5 rivals (`s7_run2.json`), **0–3 wrong (`<= 3.0 %`, UB `<= 7.0 %`)** with `>= 65/74` kept. Kill criterion: killed if `< 90 %` of route-in-force true laws are kept on `round1`, `traps1`, or `round2` (without S5), or if wrong reports are not strictly below passive slack 0.5 on both `traps1` and `round2` | **measured across all 4 benches (4 Dec 2026, Gemini, not in force):** `round1.json` (239 tables): **0 wrong of 98 (0.0 %, UB 3.0 %)**, 83 the law, 15 accurate beyond, **83/85 kept (97.6 %)**, 20/20 wrong removed (at 1 % noise alone: **0/34 wrong, UB 8.4 %, 21/23 = 91.3 % kept**); `traps1.json` (120 red-team traps): **0 wrong of 52 (0.0 %, UB 5.6 %)**, 45 the law, 7 accurate beyond, **20/20 wrong traps removed**, **45/52 kept (86.5 %; 28/28 at noise 0, 17/17 exact laws at 1 % noise — 3.5 pts short of the 90 % `traps1` retention prediction due to 5 pole-law pool/Padé-far rivals)**; **unseen `round2.json`** (295 1 %-noise tables, NO S5): **5 wrong of 113 (4.4 %, UB 9.1 %)**, 67 the law, 41 accurate beyond, **67/74 kept (90.5 %)**, 45/50 wrong removed (clears the `<= 5 %` share, `<= 10 %` UB, and `>= 90 %` retention development bar without S5, though 5 wrong missed the optimistic `1–4` prediction by 1); **`round2.json + s7_run2.json`**: **4 wrong of 103 (3.9 %, UB 8.7 %)**, 65 the law, 34 accurate beyond, **65/74 kept (87.8 %)**, 46/50 wrong removed (misses `0–3` by 1; sets new development low of 4 wrong across all 654 tables vs 6 for passive 0.5 + S5 and 90 for `in_force`). Unseen OOV blind unit traps (`erf`, `arctan`, `softplus`): **3/3 (100 %) caught** inside strictly fair vocabulary. Ready for fresh blind preregistration with cold review only if the owner approves |
+| 12 | **ask for a measurement beyond the table** (idea 6 made measurable; after the non-neural project's build of 5 Dec and this repository's contrast confirmation; to be built as `apedp_dyn/discovery_l2/contrast_beyond.py`, 5 Dec 2026, Claude Fable 5.2) | at most two measurements at points the system chooses in the range twice as wide, where the contenders that fit the table disagree most; a report must be confirmed by them | see the section "Idea 12" above | planned 5 Dec; protocol and predictions fixed before scoring |
 | — | edge test | hold out each input's edges, refit, test | (not predicted before its run) | dropped 30 Nov: three faults; withheld 2 wrong reports and 0 right ones |
 
 Every idea is also reported as a point on a precision and coverage curve: coverage is the share of tables with a

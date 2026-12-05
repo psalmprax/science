@@ -252,6 +252,15 @@ inferred releases.
 
 ### Added
 
+- **Two ideas borrowed from the non-neural program search project, planned before their data (2026-12-05, the
+  owner's word).**
+  - **Idea 12, ask for a measurement beyond the table** (`docs/WRONG_REPORTS_LEDGER.md`). That project's build of
+    5 December keeps several fits, groups them by what they give on rows without an answer, and asks for the one or two
+    rows that split them (26.6 % right to 79.7 % and 92.2 % on its own set). This repository's contrast confirmation
+    does the same inside the table's range. Idea 12 aims it at the range twice as wide, where a report is judged, with
+    at most two measurements. Its protocol, predictions and kill criteria are fixed before any scoring.
+  - **S8, views and splitting** (`docs/SEARCH_RECALL_LEDGER.md`), after that project's study 31: search for log y, 1/y,
+    y² and √y as sums of pieces, so that products, quotients and nested forms become plain sums. Planned, not built.
 - **Idea 11b checked by a second model; a red CI gate repaired (2026-12-05).** Rerun with its own script, every
   number of the adversarial identifiability certifier reproduces (round 1: 0 wrong of 98; traps: 0 of 52; round 2: 5 of
   113; round 2 with S5's rivals: 4 of 103). The check, recorded in `docs/WRONG_REPORTS_LEDGER.md`, adds what the entry
