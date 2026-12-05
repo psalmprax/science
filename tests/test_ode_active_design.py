@@ -29,10 +29,10 @@ def test_active_design_prefers_supported_disagreement_over_random_control():
 
 def test_active_design_is_reproducible_and_returns_diverse_points():
     observed = np.array([[-1.0, 0.0], [-0.5, 0.2], [0.5, -0.2], [1.0, 0.0]])
-    kwargs = dict(
-        rivals=["x + y", "x**3 - y"], names=["x", "y"],
-        observed_states=observed, noise_sd=0.1, count=3, seed=9,
-    )
+    kwargs = {
+        "rivals": ["x + y", "x**3 - y"], "names": ["x", "y"],
+        "observed_states": observed, "noise_sd": 0.1, "count": 3, "seed": 9,
+    }
     first = select_active_points(**kwargs)
     second = select_active_points(**kwargs)
     assert first == second
@@ -51,10 +51,10 @@ def test_active_design_is_reproducible_and_returns_diverse_points():
     ],
 )
 def test_active_design_rejects_invalid_settings(kwargs):
-    settings = dict(
-        rivals=["x", "x**2"], names=["x"],
-        observed_states=np.linspace(-1, 1, 10)[:, None], noise_sd=0.1,
-    )
+    settings = {
+        "rivals": ["x", "x**2"], "names": ["x"],
+        "observed_states": np.linspace(-1, 1, 10)[:, None], "noise_sd": 0.1,
+    }
     settings.update(kwargs)
     with pytest.raises(ValueError):
         select_active_points(**settings)
