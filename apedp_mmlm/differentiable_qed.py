@@ -412,6 +412,266 @@ class DifferentiableQuantumFunction:
                 )
         return float(base), float(first), float(second)
 
+
+
+    def fit_physics_informed(
+        self,
+        X: Any,
+        position: Any,
+        velocity: Any,
+        acceleration: Any,
+        *,
+        steps: int = 20,
+        learning_rate: float = 0.04,
+        batch_size: int = 24,
+        seed: int | None = None,
+        channel_weights: tuple[float, float, float] = (1.0, 0.5, 0.25),
+        time_coordinate: int = 0,
+    ) -> DifferentiableQuantumFunction:
+        """Jointly fit position, velocity and acceleration with exact circuit derivatives.
+
+        The affine readout is solved by weighted least squares over all three
+        channels. Circuit parameters are then updated using parameter-shift
+        gradients of the joint objective. This constrains a single learned
+        trajectory function and both of its time derivatives to agree with the
+        measured development observations. It uses no holdout data and does
+        not impose a planted equation or known physical coefficients.
+        """
+        values = self._matrix(X)
+        position_values = np.asarray(position, dtype=float).reshape(-1)
+        velocity_values = np.asarray(velocity, dtype=float).reshape(-1)
+        acceleration_values = np.asarray(acceleration, dtype=float).reshape(-1)
+        expected_shape = (values.shape[0],)
+        if any(
+            array.shape != expected_shape or not np.all(np.isfinite(array))
+            for array in (position_values, velocity_values, acceleration_values)
+        ):
+            raise ValueError("position, velocity and acceleration must be finite and match X rows")
+        if values.shape[0] < 2:
+            raise ValueError("at least two finite trajectory rows are required")
+        if isinstance(steps, bool) or not isinstance(steps, int) or steps < 1:
+            raise ValueError("steps must be a positive integer")
+        if isinstance(batch_size, bool) or not isinstance(batch_size, int) or batch_size < 1:
+            raise ValueError("batch_size must be a positive integer")
+        if not np.isfinite(learning_rate) or learning_rate <= 0:
+            raise ValueError("learning_rate must be finite and positive")
+        if (
+            len(channel_weights) != 3
+            or any(not np.isfinite(weight) or weight <= 0 for weight in channel_weights)
+        ):
+            raise ValueError("channel_weights must contain three finite positive values")
+        if isinstance(time_coordinate, bool) or not isinstance(time_coordinate, int):
+            raise ValueError("time_coordinate must be an integer")
+        if not 0 <= time_coordinate < self.n_inputs:
+            raise ValueError("time_coordinate is out of range")
+
+        started = time.perf_counter()
+        self.statevector_evaluations = 0
+        self.input_mean = np.mean(values, axis=0)
+        self.input_scale = np.std(values, axis=0)
+        self.input_scale = np.where(self.input_scale > 1e-9, self.input_scale, 1.0)
+        scaled = (values - self.input_mean) / self.input_scale
+        time_scale = float(self.input_scale[time_coordinate])
+        target_scales = np.asarray(
+            [
+                max(float(np.std(position_values)), 1e-8),
+                max(float(np.std(velocity_values)), 1e-8),
+                max(float(np.std(acceleration_values)), 1e-8),
+            ],
+            dtype=float,
+        )
+        channel_factors = np.sqrt(np.asarray(channel_weights, dtype=float)) / target_scales
+
+        rng = np.random.default_rng(self.seed if seed is None else seed)
+        self.weights = rng.normal(0.0, 0.15, size=(self.depth, self.n_qubits))
+        first_moment = np.zeros_like(self.weights)
+        second_moment = np.zeros_like(self.weights)
+        beta1, beta2 = 0.9, 0.999
+        epsilon = 1e-8
+        batch_n = min(batch_size, len(position_values))
+        loss_history: list[float] = []
+
+        def features_for_rows(
+            rows: np.ndarray,
+            *,
+            weight_shift: tuple[int, int, float] | None = None,
+        ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+            triplets = [
+                self._trajectory_feature_triplet(
+                    row,
+                    weights=self.weights,
+                    weight_shift=weight_shift,
+                    coordinate=time_coordinate,
+                )
+                for row in rows
+            ]
+            triplet_matrix = np.asarray(triplets, dtype=float)
+            return triplet_matrix[:, 0], triplet_matrix[:, 1], triplet_matrix[:, 2]
+
+        def solve_readout(
+            raw: np.ndarray,
+            first: np.ndarray,
+            second: np.ndarray,
+        ) -> tuple[float, float]:
+            position_design = np.column_stack((raw, np.ones_like(raw))) * channel_factors[0]
+            velocity_feature = first / time_scale
+            acceleration_feature = second / (time_scale**2)
+            velocity_design = np.column_stack(
+                (velocity_feature, np.zeros_like(velocity_feature))
+            ) * channel_factors[1]
+            acceleration_design = np.column_stack(
+                (acceleration_feature, np.zeros_like(acceleration_feature))
+            ) * channel_factors[2]
+            design = np.vstack((position_design, velocity_design, acceleration_design))
+            target = np.concatenate(
+                (
+                    position_values * channel_factors[0],
+                    velocity_values * channel_factors[1],
+                    acceleration_values * channel_factors[2],
+                )
+            )
+            readout, *_ = np.linalg.lstsq(design, target, rcond=None)
+            return float(readout[0]), float(readout[1])
+
+        for step in range(1, steps + 1):
+            raw_all, first_all, second_all = features_for_rows(scaled)
+            self.output_scale, self.output_bias = solve_readout(
+                raw_all,
+                first_all,
+                second_all,
+            )
+
+            indices = (
+                np.arange(len(position_values))
+                if batch_n == len(position_values)
+                else rng.choice(len(position_values), size=batch_n, replace=False)
+            )
+            selected_raw = raw_all[indices]
+            selected_first = first_all[indices]
+            selected_second = second_all[indices]
+            selected_position = position_values[indices]
+            selected_velocity = velocity_values[indices]
+            selected_acceleration = acceleration_values[indices]
+
+            position_prediction = self.output_scale * selected_raw + self.output_bias
+            velocity_prediction = self.output_scale * selected_first / time_scale
+            acceleration_prediction = (
+                self.output_scale * selected_second / (time_scale**2)
+            )
+            position_residual = (
+                position_prediction - selected_position
+            ) / target_scales[0]
+            velocity_residual = (
+                velocity_prediction - selected_velocity
+            ) / target_scales[1]
+            acceleration_residual = (
+                acceleration_prediction - selected_acceleration
+            ) / target_scales[2]
+
+            batch_scaled = scaled[indices]
+            gradient = np.zeros_like(self.weights)
+            for layer in range(self.depth):
+                for qubit in range(self.n_qubits):
+                    plus_raw, plus_first, plus_second = features_for_rows(
+                        batch_scaled,
+                        weight_shift=(layer, qubit, np.pi / 2.0),
+                    )
+                    minus_raw, minus_first, minus_second = features_for_rows(
+                        batch_scaled,
+                        weight_shift=(layer, qubit, -np.pi / 2.0),
+                    )
+                    derivative_raw = 0.5 * (plus_raw - minus_raw)
+                    derivative_first = 0.5 * (plus_first - minus_first)
+                    derivative_second = 0.5 * (plus_second - minus_second)
+
+                    gradient[layer, qubit] = 2.0 * (
+                        channel_weights[0]
+                        * float(np.mean(
+                            position_residual
+                            * self.output_scale
+                            * derivative_raw
+                            / target_scales[0]
+                        ))
+                        + channel_weights[1]
+                        * float(np.mean(
+                            velocity_residual
+                            * self.output_scale
+                            * derivative_first
+                            / (time_scale * target_scales[1])
+                        ))
+                        + channel_weights[2]
+                        * float(np.mean(
+                            acceleration_residual
+                            * self.output_scale
+                            * derivative_second
+                            / (time_scale**2 * target_scales[2])
+                        ))
+                    )
+
+            gradient = np.clip(gradient, -10.0, 10.0)
+            first_moment = beta1 * first_moment + (1.0 - beta1) * gradient
+            second_moment = beta2 * second_moment + (1.0 - beta2) * (gradient * gradient)
+            corrected_first = first_moment / (1.0 - beta1**step)
+            corrected_second = second_moment / (1.0 - beta2**step)
+            self.weights -= learning_rate * corrected_first / (
+                np.sqrt(corrected_second) + epsilon
+            )
+
+            if step == 1 or step % max(1, steps // 10) == 0 or step == steps:
+                current_raw, current_first, current_second = features_for_rows(scaled)
+                self.output_scale, self.output_bias = solve_readout(
+                    current_raw,
+                    current_first,
+                    current_second,
+                )
+                position_prediction = self.output_scale * current_raw + self.output_bias
+                velocity_prediction = self.output_scale * current_first / time_scale
+                acceleration_prediction = self.output_scale * current_second / (time_scale**2)
+                loss = (
+                    channel_weights[0]
+                    * float(np.mean(((position_prediction - position_values) / target_scales[0]) ** 2))
+                    + channel_weights[1]
+                    * float(np.mean(((velocity_prediction - velocity_values) / target_scales[1]) ** 2))
+                    + channel_weights[2]
+                    * float(np.mean(((acceleration_prediction - acceleration_values) / target_scales[2]) ** 2))
+                )
+                loss_history.append(loss)
+
+        final_raw, final_first, final_second = features_for_rows(scaled)
+        self.output_scale, self.output_bias = solve_readout(
+            final_raw,
+            final_first,
+            final_second,
+        )
+        position_prediction = self.output_scale * final_raw + self.output_bias
+        velocity_prediction = self.output_scale * final_first / time_scale
+        acceleration_prediction = self.output_scale * final_second / (time_scale**2)
+        self._record_circuit_metadata(self.build_circuit(values[-1:]))
+        self._fitted = True
+        self.fit_report = {
+            "training_mode": "physics_informed_position_velocity_acceleration",
+            "steps": steps,
+            "learning_rate": float(learning_rate),
+            "batch_size": batch_n,
+            "channel_weights": list(map(float, channel_weights)),
+            "position_rmse": float(np.sqrt(np.mean((position_prediction - position_values) ** 2))),
+            "velocity_rmse": float(np.sqrt(np.mean((velocity_prediction - velocity_values) ** 2))),
+            "acceleration_rmse": float(np.sqrt(np.mean((acceleration_prediction - acceleration_values) ** 2))),
+            "position_relative_rmse": float(np.sqrt(np.mean((position_prediction - position_values) ** 2)) / target_scales[0]),
+            "velocity_relative_rmse": float(np.sqrt(np.mean((velocity_prediction - velocity_values) ** 2)) / target_scales[1]),
+            "acceleration_relative_rmse": float(np.sqrt(np.mean((acceleration_prediction - acceleration_values) ** 2)) / target_scales[2]),
+            "loss_history": loss_history,
+            "parameter_count": int(self.weights.size),
+            "statevector_evaluations": int(self.statevector_evaluations),
+            "statevector_evaluations_fit": int(self.statevector_evaluations),
+            "wall_seconds": float(time.perf_counter() - started),
+            "execution": "StatevectorBackend over canonical VQC Circuit IR",
+            "last_circuit_sha256": self.last_circuit_sha256,
+            "last_circuit_resources": dict(self.last_circuit_resources),
+            "holdout_accessed": False,
+        }
+        return self
+
     def predict(self, X: Any) -> np.ndarray:
         if not self._fitted:
             raise RuntimeError("fit the differentiable quantum function before prediction")
