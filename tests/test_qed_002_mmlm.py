@@ -76,6 +76,14 @@ def test_mmlm_qed_proposer_respects_the_shared_objective_fit_budget():
     if result.status == "searched":
         assert result.best is not None
         assert np.isfinite(result.best.objective)
+        assert set(result.detail["candidate_source_counts"]) == {
+            "hubo_surrogate_argmin",
+            "top_hubo_energy",
+            "qaoa_measurement",
+        }
+        assert result.detail["qaoa_unique_candidates_scored"] <= result.detail["candidates_offered"]
+        assert result.detail["selected_candidate_sources"]
+        assert result.detail["qaoa_candidates_sampled"] >= result.detail["qaoa_unique_candidates_scored"]
 
 
 def test_sparse_hubo_cubic_screen_uses_quality_rank_not_library_index():

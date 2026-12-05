@@ -188,3 +188,64 @@ def test_trajectory_proposer_rejects_mismatched_development_trajectory_shape():
     )
     with pytest.raises(ValueError, match="expected 960 development rows"):
         proposer.run_task(task, seed=1)
+
+
+def test_dqc_run_report_distinguishes_training_from_total_statevector_evaluations():
+    task = damped_oscillator_task(seed=53, budget=8)
+    proposer = DifferentiableQuantumEquationProposer(
+        depth=1,
+        n_qubits=2,
+        fit_steps=2,
+        batch_size=32,
+    )
+    result = proposer.run_task(task, seed=7, budget=8)
+    report = result.detail["dqc_fit"]
+    assert report["statevector_evaluations_total"] >= report["statevector_evaluations_fit"]
+    assert report["last_circuit_sha256"]
+    assert report["last_circuit_resources"]["qubits"] == 2
+
+
+def test_trajectory_dqc_run_report_includes_derivative_and_execution_costs(monkeypatch):
+    import apedp_mmlm.differentiable_qed as dqc_module
+
+    base = damped_oscillator_task(seed=59, budget=8)
+    trajectory_length = 48
+    from apedp_dyn.qed.tasks import DiscoveryTask
+
+    task = DiscoveryTask(
+        name="dqc-trajectory-cost-test",
+        library=base.library,
+        dev_states=base.dev_states[:trajectory_length],
+        dev_target=base.dev_target[:trajectory_length],
+        holdout_states=base.holdout_states,
+        holdout_target=base.holdout_target,
+        dt=base.dt,
+        discovered=base.discovered,
+        kinematic_pairs=base.kinematic_pairs,
+        truth_support=base.truth_support,
+        truth_coefficients=base.truth_coefficients,
+        penalty=base.penalty,
+        budget=8,
+        noise_level=base.noise_level,
+        seed=base.seed,
+    )
+    monkeypatch.setattr(
+        dqc_module,
+        "boolean_gp",
+        lambda objective, rng: (
+            objective.evaluate(task.truth_support) and {"method": "test_support_selector"}
+        ),
+    )
+    proposer = DifferentiableQuantumTrajectoryEquationProposer(
+        trajectory_count=1,
+        trajectory_length=trajectory_length,
+        n_qubits=3,
+        depth=1,
+        fit_steps=1,
+        batch_size=16,
+    )
+    result = proposer.run_task(task, seed=3, budget=8)
+    report = result.detail["dqc_fit"]
+    assert report["statevector_evaluations_total"] > report["statevector_evaluations_fit"]
+    assert report["last_circuit_sha256"]
+    assert result.detail["derivative_method"] == "analytic first- and second-order parameter shift"

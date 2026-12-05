@@ -23,8 +23,9 @@ and the Quantum-Reach MMLM Circuit Discovery subsystem:
   - Quantum Discovery (`apedp_mmlm.quantum_discovery`): Local Complementation +
     symplectic CX graph-state synthesis, general stabilizer tableau synthesis,
     commutation-aware Clifford rewriting, DAG front-layer lookahead routing,
-    fault-tolerant `invsqrt` / `dqi` / `dfthcsos` proposers, and sparse cubic HUBO
-    + Koopman QAOA equation discovery.
+    fault-tolerant `invsqrt` / `dqi` / `dfthcsos` proposers, sparse cubic HUBO
+    + Koopman QAOA equation discovery, and differentiable-circuit trajectory
+    equation discovery with parameter-shift derivatives.
 """
 from apedp_mmlm.engines import (
     BayesianLanguageEngine,

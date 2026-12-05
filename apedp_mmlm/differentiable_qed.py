@@ -299,6 +299,7 @@ class DifferentiableQuantumFunction:
             "loss_history": loss_history,
             "parameter_count": int(self.weights.size),
             "statevector_evaluations": int(self.statevector_evaluations),
+            "statevector_evaluations_fit": int(self.statevector_evaluations),
             "wall_seconds": float(time.perf_counter() - started),
             "execution": "StatevectorBackend over canonical VQC Circuit IR",
             "last_circuit_sha256": self.last_circuit_sha256,
@@ -480,7 +481,11 @@ class DifferentiableQuantumEquationProposer:
             batch_size=self.batch_size,
             seed=seed,
         )
+        fit_statevector_evaluations = int(model.fit_report["statevector_evaluations"])
         smoothed_target = model.predict(task.dev_states)
+        model.fit_report["statevector_evaluations_total"] = int(model.statevector_evaluations)
+        model.fit_report["last_circuit_sha256"] = model.last_circuit_sha256
+        model.fit_report["last_circuit_resources"] = dict(model.last_circuit_resources)
 
         distillation_objective = SupportObjective(
             task.library,
@@ -644,9 +649,14 @@ class DifferentiableQuantumTrajectoryEquationProposer:
             seed=seed,
         )
 
+        fit_statevector_evaluations = int(model.fit_report["statevector_evaluations"])
         x_predicted = model.predict(inputs)
         v_predicted = model.predict_derivative(inputs, 0)
         acceleration_predicted = model.predict_second_derivative(inputs, 0)
+        model.fit_report["statevector_evaluations_total"] = int(model.statevector_evaluations)
+        model.fit_report["statevector_evaluations_fit"] = fit_statevector_evaluations
+        model.fit_report["last_circuit_sha256"] = model.last_circuit_sha256
+        model.fit_report["last_circuit_resources"] = dict(model.last_circuit_resources)
         predicted_states = np.column_stack((x_predicted, v_predicted))
         if not (
             np.all(np.isfinite(predicted_states))
