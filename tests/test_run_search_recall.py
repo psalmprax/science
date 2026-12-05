@@ -57,3 +57,31 @@ def test_round_two_tables_are_a_set_of_their_own_and_compared_with_round_two() -
     r = _runner()
     assert "drawn2" in r.SETS and "drawn2" not in r.DEFAULT_SETS
     assert r.RECORDS["drawn2"].name == "round2.json" and r.RECORDS["drawn2"].exists()
+
+
+def test_the_views_arm_says_which_part_each_candidate_came_from(monkeypatch: pytest.MonkeyPatch) -> None:
+    r = _runner()
+    from apedp_dyn.recursion import curriculum, view_search
+
+    problem = curriculum.Problem("recall|views", "0.7*x0**2*x1", 2, 2, 0.01)
+    candidates = [{"law": "x0 + x1", "bits": -10.0, "view": "plain"}, {"law": "0.7*x0**2*x1", "bits": -4000.0, "view": "log"}]
+    monkeypatch.setattr(view_search, "search", lambda X, y, names, functions: {
+        "candidates": candidates, "seconds": 20.0, "view_seconds": 2.0, "leaves": 700, "bank": 60000, "views": {"log": 5}})
+    arm = r.read("drawn3", problem, (r.VIEWS_ARM,))["arms"][r.VIEWS_ARM]
+    assert [c["view"] for c in arm["candidates"]] == ["plain", "log"]
+    assert arm["found"] is True and arm["found_without_views"] is False       # only the log view has the law
+    assert (arm["view_seconds"], arm["views"]) == (2.0, {"log": 5})
+
+
+def test_round_three_is_summarised_before_the_readings_in_force_are_recorded(monkeypatch: pytest.MonkeyPatch) -> None:
+    r = _runner()
+    assert {"drawn3", "traps3"} <= set(r.SETS) and not {"drawn3", "traps3"} & set(r.DEFAULT_SETS)
+    assert (r.RECORDS["drawn3"].name, r.RECORDS["traps3"].name) == ("round3.json", "traps3.json")
+    monkeypatch.setattr(r, "tables", lambda sets=(): [])
+    monkeypatch.setattr(r, "_in_force", lambda which: None)
+    views = {"seconds": 20.0, "view_seconds": 2.0, "found": True, "found_without_views": False, "shortest": "wrong", "candidates": []}
+    rows = [{"set": "traps3", "problem_key": "k", "noise": 0.01, "inputs": 1, "arms": {r.VIEWS_ARM: views}}]
+    out = r.summarise(rows)["traps3 at noise 0.01"]
+    assert out["tables"] == 1 and out["the search in force"] == "not recorded yet"
+    assert out[r.VIEWS_ARM] == {"law among the candidates": 1, "CPU seconds, median": 20.0,
+                                "law among S5's candidates alone": 0, "CPU seconds of the views, median": 2.0}

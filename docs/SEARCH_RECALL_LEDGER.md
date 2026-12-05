@@ -242,6 +242,32 @@ formula is reported on any of them. Every wrong report left is on one of the 311
 So when a measurement can be asked, choosing is no longer the wall and the search is. On round 2 the law is on a
 list for 135 of 295 tables; each table S8 adds to that is a table the measurements can then settle.
 
+### S8 built, and a development check on round 2 (5 December 2026, the owner's word: "do all the 3")
+
+Built as `apedp_dyn/recursion/view_search.py`. S5 runs on `y` unchanged. Then, on the rows where the target keeps its
+usual sign and is not close to zero, a beam over S5's leaves alone looks for log y, 1/y, y² and √y as a sum of at
+most four leaves. Each model is turned back into a formula for `y`; in the log view a coefficient of `log(u)` becomes
+an exponent of `u` and is set to the nearest half or whole number when it is within 0.1 of one. Every other constant
+is fitted again on `y`, and the candidate is ranked by its description length on `y`. The views add at most 10
+candidates to S5's 20 and cost 2 to 3 CPU seconds a table beside S5's 27, so the prediction's "no more than twice
+its CPU" holds with room.
+
+**Development check, on tables already inspected.** Round 2 has 160 tables where the law was on no list (43 of them
+use tanh). The views put the law on the list for 5 of them: three by the log view (`2.3·√(x0 + 0.3)·exp(−0.45·x0)`,
+`0.7·x0·exp(−0.45·x0)`, `2.9·exp(−0.7·x0)/(x1 + 0.7)`) and two by the root view, whose square happens to expand into
+the law's own terms. That would take round 2's pair from 135 to 140 of 295, the low end of the prediction. On 26 of
+the 160 no view applies, because the target changes sign or most of it is close to zero.
+
+**Tried and dropped before round 3.** Logarithms of shifted leaves in the log view, so that a factor such as
+`1/(0.7 + exp(−0.7·x))` would be one piece. On made-up laws it found none of the five it was meant for and lost two
+plain products it had found before. With thousands more pieces the plain model is crowded out of the few models kept
+for each size, and on a table with 1 % noise the look-alikes fit the view as well as the law does. The search's
+remaining misses are mostly of that kind: the table does not prefer the law.
+
+**Round 3.** The search-recall runner reads round 3's 300 tables and 120 traps with the arm `with views` (branch
+`search-recall-run-3`). Its candidates say which part each came from, so the one run gives S5 alone and S5 with the
+views. S8's prediction and kill criterion above are scored on the 300 curriculum tables.
+
 ## Sources
 
 * G. Kronberger, F. O. de França, H. Desmond, D. J. Bartlett, L. Kammerer, *The Inefficiency of Genetic Programming for

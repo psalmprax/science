@@ -31,17 +31,22 @@ import analyse_wrong_reports as analysis  # noqa: E402 - after the path is set
 import run_wrong_report_diagnosis as diagnosis  # noqa: E402
 
 from apedp_dyn.discovery_l2 import wider_rows  # noqa: E402
-from apedp_dyn.recursion import curriculum, value_once_search  # noqa: E402
+from apedp_dyn.recursion import curriculum, value_once_search, view_search  # noqa: E402
 
 TAG = "SEARCH-RECALL-S5-2026-12"
-SETS = ("drawn", "traps", "drawn2")
+SETS = ("drawn", "traps", "drawn2", "drawn3", "traps3")
 #: Run 1 (S5 itself) read round 1's tables and the traps; run 2 (S7) reads round 2's 300 fresh tables, never seen by S5.
 DEFAULT_SETS = ("drawn", "traps")
 #: The main arm uses only the search in force's functions (it has no tanh); the second is reported beside it.
 ARMS = {"in force's functions": value_once_search.IN_FORCE_FUNCTIONS, "with tanh": value_once_search.FUNCTIONS}
+#: Idea S8: S5's fair arm, then what the views of the target add (``apedp_dyn/recursion/view_search.py``). Its
+#: candidates say which part each came from, so one run gives S5 alone and S5 with views.
+VIEWS_ARM = "with views"
 RECORDS = {"drawn": ROOT / "benchmarks" / "wrong_reports" / "round1.json",
            "traps": ROOT / "benchmarks" / "wrong_reports" / "traps1.json",
-           "drawn2": ROOT / "benchmarks" / "wrong_reports" / "round2.json"}
+           "drawn2": ROOT / "benchmarks" / "wrong_reports" / "round2.json",
+           "drawn3": ROOT / "benchmarks" / "wrong_reports" / "round3.json",
+           "traps3": ROOT / "benchmarks" / "wrong_reports" / "traps3.json"}
 
 
 def tables(sets: Sequence[str] = DEFAULT_SETS) -> list[tuple[str, curriculum.Problem]]:
@@ -53,20 +58,31 @@ def read(which: str, problem: curriculum.Problem, arms: Sequence[str] = tuple(AR
     out: dict[str, Any] = {"set": which, "problem_key": problem.key, "noise": problem.noise, "inputs": problem.inputs,
                            "arms": {}}
     for arm in arms:
-        functions = ARMS[arm]
-        found = value_once_search.search(rows["X"], rows["y"], problem.names, functions)
+        if arm == VIEWS_ARM:
+            found = view_search.search(rows["X"], rows["y"], problem.names, value_once_search.IN_FORCE_FUNCTIONS)
+        else:
+            found = value_once_search.search(rows["X"], rows["y"], problem.names, ARMS[arm])
         candidates = []
         for candidate in found["candidates"]:
             entry = diagnosis.scored(candidate["law"], problem, rows, rows["X"], True) or {}
             entry["bits"] = candidate["bits"]
+            if "view" in candidate:
+                entry["view"] = candidate["view"]
             candidates.append(entry)
         out["arms"][arm] = {"seconds": found["seconds"], "leaves": found["leaves"], "bank": found["bank"],
                             "found": any(c.get("counted") == wider_rows.THE_LAW for c in candidates),
                             "shortest": candidates[0].get("counted") if candidates else "nothing", "candidates": candidates}
+        if arm == VIEWS_ARM:
+            out["arms"][arm].update({
+                "view_seconds": found["view_seconds"], "views": found["views"],
+                "found_without_views": any(c.get("counted") == wider_rows.THE_LAW for c in candidates if c.get("view") == "plain")})
     return out
 
 
-def _in_force(which: str) -> dict[str, dict[str, Any]]:
+def _in_force(which: str) -> dict[str, dict[str, Any]] | None:
+    """The search in force's recorded readings of a set; ``None`` while that record is not in the repository."""
+    if not RECORDS[which].exists():
+        return None
     record = json.loads(RECORDS[which].read_text(encoding="utf-8"))
     return {row["problem_key"]: row for row in record["rows"] if not any("error" in r for r in row["readings"])}
 
@@ -82,6 +98,19 @@ def summarise(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
     for which in present:
         before = _in_force(which)
         for noise in sorted({r["noise"] for r in rows if r["set"] == which}):
+            if before is None:        # the readings in force are not recorded yet: S5 and the views by themselves
+                got = [r for r in rows if r["set"] == which and r["noise"] == noise]
+                entry = {"tables": len(got), "the search in force": "not recorded yet"}
+                for arm in (*ARMS, VIEWS_ARM):
+                    there = [r["arms"][arm] for r in got if arm in r["arms"]]
+                    if there:
+                        entry[arm] = {"law among the candidates": sum(a["found"] for a in there),
+                                      "CPU seconds, median": statistics.median(a["seconds"] for a in there)}
+                        if arm == VIEWS_ARM:
+                            entry[arm]["law among S5's candidates alone"] = sum(a["found_without_views"] for a in there)
+                            entry[arm]["CPU seconds of the views, median"] = statistics.median(a["view_seconds"] for a in there)
+                out[f"{which} at noise {noise}"] = entry
+                continue
             mine = [r for r in rows if r["set"] == which and r["noise"] == noise and r["problem_key"] in before]
             learnable = []
             for r in mine:
@@ -119,13 +148,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--shards", type=int, default=1)
     parser.add_argument("--limit", type=int)
     parser.add_argument("--sets", default=",".join(DEFAULT_SETS), help="comma-separated, from " + ", ".join(SETS))
-    parser.add_argument("--arms", default="all", help="'all', or 'main' for the search in force's functions only")
+    parser.add_argument("--arms", default="all", help="'all', 'main' for the search in force's functions only, or 'views' for idea S8")
     args = parser.parse_args(argv)
     sets = tuple(s for s in args.sets.split(",") if s)
     unknown = sorted(set(sets) - set(SETS))
     if unknown:
         parser.error(f"no such set: {unknown}")
-    arms = tuple(ARMS) if args.arms == "all" else ("in force's functions",)
+    arms = tuple(ARMS) if args.arms == "all" else (VIEWS_ARM,) if args.arms == "views" else ("in force's functions",)
     args.out.mkdir(parents=True, exist_ok=True)
     if args.command == "run":
         mine = tables(sets)[args.shard::args.shards][: args.limit]

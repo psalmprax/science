@@ -252,6 +252,12 @@ inferred releases.
 
 ### Added
 
+- **S8 built: views of the target (2026-12-05, the owner's word).** `apedp_dyn/recursion/view_search.py` searches
+  log y, 1/y, y² and √y as sums of the value-once search's leaves, turns each model back into a formula for `y` and
+  judges it there. On made-up products, quotients, roots and squares of sums the law comes first. A development check
+  on round 2's 160 tables where the law was on no list adds the law on 5. An extension with logarithms of shifted
+  leaves was tried on made-up laws and dropped. The search-recall runner has an arm `with views` and reads round 3's
+  tables on branch `search-recall-run-3`. Nothing in force calls it.
 - **Round 3 of the wrong-report loop started (2026-12-05, the owner's word: "do all the 3").** A fresh screening run
   for idea 12 and its hybrids: 300 curriculum tables at 1 % noise whose structures are in neither earlier round, and
   120 tables of a second trap generator aimed at the mode (`apedp_dyn/recursion/trap_laws_2.py`). One reading each

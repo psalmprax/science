@@ -3,6 +3,7 @@
 # tables; every candidate refitted by the route and counted by the owner's counting, as round 1's candidates were.
 #   push to search-recall-run-* -> one table end to end, then sixteen shards, then one record printed to the log.
 #   push to search-recall-run-2 -> idea S7: round 2's 300 fresh tables (all at 1 % noise), the fair arm only.
+#   push to search-recall-run-3 -> idea S8 on round 3's 300 tables and 120 traps: the fair arm, then the views.
 # Branch pushes start it because workflow_dispatch only reaches the default branch.
 name: Search recall S5 (development)
 
@@ -14,8 +15,8 @@ permissions:
   contents: read
 
 env:
-  SETS: ${{ github.ref_name == 'search-recall-run-2' && 'drawn2' || 'drawn,traps' }}
-  ARMS: ${{ github.ref_name == 'search-recall-run-2' && 'main' || 'all' }}
+  SETS: ${{ github.ref_name == 'search-recall-run-3' && 'drawn3,traps3' || (github.ref_name == 'search-recall-run-2' && 'drawn2' || 'drawn,traps') }}
+  ARMS: ${{ github.ref_name == 'search-recall-run-3' && 'views' || (github.ref_name == 'search-recall-run-2' && 'main' || 'all') }}
 
 jobs:
   smoke:
@@ -33,7 +34,7 @@ jobs:
           python -m pip install -e ".[dev,test]" pysr==2.7.2
           python -c "import pysr; print('pysr', pysr.__version__)"
       - name: The runner's own tests
-        run: python -m pytest tests/test_value_once_search.py tests/test_run_search_recall.py -v -p no:cacheprovider -o addopts=""
+        run: python -m pytest tests/test_value_once_search.py tests/test_view_search.py tests/test_run_search_recall.py -v -p no:cacheprovider -o addopts=""
       - name: One table, end to end
         timeout-minutes: 60
         run: |
