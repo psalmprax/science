@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import cast
 
 import numpy as np
 import sympy as sp
@@ -70,12 +71,12 @@ def _cloud(
     perturbation = rng.normal(size=anchors.shape) * scale * jitter_scale
     low = states.min(axis=0) - 2.0 * scale * jitter_scale
     high = states.max(axis=0) + 2.0 * scale * jitter_scale
-    return np.clip(anchors + perturbation, low, high)
+    return cast(np.ndarray, np.clip(anchors + perturbation, low, high))
 
 
 def _support_distance(points: np.ndarray, states: np.ndarray, scale: np.ndarray) -> np.ndarray:
     delta = (points[:, None, :] - states[None, :, :]) / scale
-    return np.sqrt(np.min(np.sum(delta * delta, axis=2), axis=1))
+    return cast(np.ndarray, np.sqrt(np.min(np.sum(delta * delta, axis=2), axis=1)))
 
 
 def _greedy_separated(
@@ -120,7 +121,7 @@ def select_active_points(
     high = np.max(np.where(finite, predictions, -np.inf), axis=0)
     low = np.min(np.where(finite, predictions, np.inf), axis=0)
     disagreement = np.where(usable, (high - low) / noise_sd, 0.0)
-    pairs = np.zeros((len(points), 2), dtype=int)
+    pairs: np.ndarray = np.zeros((len(points), 2), dtype=int)
     for j in range(len(points)):
         indices = np.flatnonzero(finite[:, j])
         if len(indices) >= 2:
@@ -162,5 +163,7 @@ def select_random_points(
     distance = _support_distance(points, states, scale)
     eligible = np.flatnonzero(distance <= trust_radius)
     rng = np.random.default_rng(seed + 1)
-    selected = _greedy_separated(points, rng.permutation(eligible), scale, count, min_separation)
+    selected = _greedy_separated(
+        points, [int(i) for i in rng.permutation(eligible)], scale, count, min_separation
+    )
     return [tuple(float(v) for v in points[i]) for i in selected]
