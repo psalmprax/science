@@ -89,7 +89,7 @@ def test_rff_analytic_time_derivatives_match_independent_central_differences():
     model = RandomFourierTrajectoryModel(n_features=7, gamma=0.75, seed=29)
     model.fit(X, y)
     probes = X[[12, 31, 57]].copy()
-    epsilon = 1e-5
+    epsilon = 1e-4
 
     first = model.predict_time_derivative(probes, order=1)
     first_numeric = (
