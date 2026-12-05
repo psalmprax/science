@@ -7,6 +7,7 @@ existing development family; no held-out labels are used for tuning.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -76,14 +77,28 @@ def summarize_method(raw: dict[str, Any], heldout_systems: int) -> dict[str, Any
     if system_ids != list(range(heldout_systems)):
         raise ValueError("per-system records are missing, duplicated, or out of order")
 
-    invalid_hashes = [
-        row.get("system")
-        for row in per_system
-        if not isinstance(row.get("candidate_formula_sha256"), str)
-        or re.fullmatch(r"[0-9a-f]{64}", row["candidate_formula_sha256"]) is None
-    ]
+    invalid_hashes = []
+    for row in per_system:
+        formulas = row.get("candidate_formulas")
+        digest = row.get("candidate_formula_sha256")
+        valid_shape = (
+            isinstance(formulas, list)
+            and len(formulas) == 3
+            and all(isinstance(formula, str) for formula in formulas)
+            and isinstance(digest, str)
+            and re.fullmatch(r"[0-9a-f]{64}", digest) is not None
+        )
+        expected_digest = (
+            hashlib.sha256("\n".join(formulas).encode("utf-8")).hexdigest()
+            if valid_shape
+            else None
+        )
+        if not valid_shape or digest != expected_digest:
+            invalid_hashes.append(row.get("system"))
     if invalid_hashes:
-        raise ValueError(f"invalid candidate formula digest for systems: {invalid_hashes}")
+        raise ValueError(
+            f"invalid or mismatched candidate formula digest for systems: {invalid_hashes}"
+        )
 
     false_components = 0
     systems_with_false_components = 0
@@ -95,6 +110,11 @@ def summarize_method(raw: dict[str, Any], heldout_systems: int) -> dict[str, Any
         )
         false_components += row_false
         systems_with_false_components += int(row_false > 0)
+
+    reported_from_rows = sum(int(row.get("reported_components", 0)) for row in per_system)
+    errors_from_rows = sum(len(row.get("component_rhs_errors", [])) for row in per_system)
+    if reported_from_rows != int(raw["component_reported"]) or errors_from_rows != reported_from_rows:
+        raise ValueError("per-system reported-component accounting is inconsistent")
 
     declared_false_components = int(
         raw["component_false_promotions_over_5pct_rhs_error"]

@@ -14,17 +14,21 @@ def _fake_method_result(method: str, heldout_systems: int) -> dict:
         rows.append(
             {
                 "system": system,
+                "candidate_formulas": [f"{method}_{system}_x", f"{method}_{system}_y", f"{method}_{system}_z"],
                 "candidate_formula_sha256": hashlib.sha256(
-                    f"{method}-{system}".encode("utf-8")
+                    "\n".join(
+                        [f"{method}_{system}_x", f"{method}_{system}_y", f"{method}_{system}_z"]
+                    ).encode("utf-8")
                 ).hexdigest(),
-                "component_rhs_errors": [],
+                "reported_components": 2,
+                "component_rhs_errors": [0.001, 0.002],
             }
         )
     return {
         "method": method,
         "threshold": 0.02,
-        "component_reported": 60,
-        "component_abstained": 12,
+        "component_reported": 48,
+        "component_abstained": 24,
         "component_false_promotions_over_5pct_rhs_error": 0,
         "complete_systems": 12,
         "system_forward_pass": 12,
@@ -96,3 +100,10 @@ def test_gate_rejects_zero_coverage_abstainer():
     gate = benchmark.method_gate(method, 24)
     assert gate["checks"]["minimum_complete_field_coverage"] is False
     assert gate["pass"] is False
+
+
+def test_summarize_method_rejects_formula_digest_mismatch():
+    raw = _fake_method_result("expanded_cv", 24)
+    raw["per_system"][0]["candidate_formulas"][0] = "altered_formula"
+    with pytest.raises(ValueError, match="mismatched candidate formula digest"):
+        benchmark.summarize_method(raw, 24)
