@@ -22,7 +22,6 @@ from apedp_dyn.ode.window_rows import WindowRows, window_rows
 from apedp_dyn.proposers.portfolio import FixedFormulasProposer
 from scripts.benchmark_overmind_x_model_selection_v3 import (
     DEV_SEED,
-    HELDOUT_SEED,
     DT,
     HELDOUT_SEED,
     SAMPLES,
