@@ -22,7 +22,9 @@ Idea 12's numbers are not comparable with a static filter's: it spends measureme
 again (the first run of 5 December 2026 is the default of both). Every tally is also given for the tables whose law
 uses tanh and for the rest, and for the tables where the law is on a list and where it is on none.
 ``--true-forms 120`` is the design check of 5 December: fresh curriculum laws in their true form with least-squares
-constants, with no search and no recorded reading.
+constants, with no search and no recorded reading. ``--hybrid 4`` adds the hybrid (learn, verify the report first,
+then choose with fresh checks) with at most that many readings; a report it fitted again to a reading is counted
+anew by the owner's counting, because its constants are no longer the recorded ones.
 """
 from __future__ import annotations
 
@@ -110,11 +112,19 @@ def source(problem: curriculum.Problem, table: dict[str, Any], draw: str = FIRST
     return measure
 
 
+def recounted(law: str, problem: curriculum.Problem) -> str:
+    """What the owner's counting makes of a formula no record has counted (one fitted again to a reading)."""
+    import run_wrong_report_diagnosis as diagnosis
+
+    return str(diagnosis.nsb.counted(law, problem, problem.rows()))
+
+
 def judged(payload: tuple[Any, ...]) -> dict[str, Any]:
-    """Every variant's report for one table: ``(row, the other search's candidates or None[, measurements[, draw]])``."""
+    """Every variant's report for one table: ``(row, the other search's candidates or None[, measurements[, draw[, hybrid]]])``."""
     row, rivals = payload[0], payload[1]
     measurements = payload[2] if len(payload) > 2 else MEASUREMENTS
     draw = payload[3] if len(payload) > 3 else FIRST_DRAW
+    hybrid = payload[4] if len(payload) > 4 else ()
     problem = problems()[row["problem_key"]]
     table = the_table(problem, draw)
     incumbent = analysis.in_force(row)
@@ -131,7 +141,21 @@ def judged(payload: tuple[Any, ...]) -> dict[str, Any]:
                                              measurements=count, seed=table["seed"])
             out["variants"][name_of(mode, count, with_rivals)] = {
                 "report": None if outcome.report is None else dict(outcome.report), **outcome.as_dict()}
+        for count in hybrid:
+            outcome = contrast_beyond.hybrid(candidates, table["names"], table["X"], table["y"], table["ranges"],
+                                             source(problem, table, draw), incumbent=incumbent, measurements=count,
+                                             seed=table["seed"])
+            report = None if outcome.report is None else dict(outcome.report)
+            if report is not None and "counted" not in report:
+                report["counted"] = recounted(report["law"], problem)
+            out["variants"][name_of("hybrid", count, with_rivals)] = {"report": report, **outcome.as_dict()}
     return out
+
+
+def refitted(variants: Sequence[dict[str, Any]]) -> dict[str, int]:
+    """Of the reports fitted again to a reading (the hybrid's learning step), how many of each kind."""
+    kinds = Counter(kind_of(v["report"]) for v in variants if v["report"] is not None and "refitted_from" in v["report"])
+    return {str(kind): n for kind, n in kinds.items()}
 
 
 def on_a_list(row: dict[str, Any], rivals: Sequence[dict[str, Any]] | None) -> bool:
@@ -242,6 +266,8 @@ def summary(rows: Sequence[dict[str, Any]], pooled: Sequence[dict[str, Any]] | N
         variants = [result["variants"][name] for result in results]
         out[name] = tally([v["report"] for v in variants], reference, [v["asked"] for v in variants])
         out[name]["verdicts"] = dict(Counter(v["verdict"] for v in variants))
+        if name.startswith("12: hybrid"):
+            out[name]["fitted_again_to_a_reading"] = refitted(variants)
     return out
 
 
@@ -250,11 +276,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("record", type=Path, nargs="?")
     parser.add_argument("--rivals", type=Path, help="a search-recall record whose candidates join the first reading's")
     parser.add_argument("--rival-arm", default="in force's functions")
+    parser.add_argument("--rival-views", choices=("all", "plain"), default="all",
+                        help="of a record with the views arm (idea S8): 'plain' keeps S5's own candidates only")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--limit", type=int, help="only the first tables (to try the script)")
     parser.add_argument("--measurements", type=int, nargs="+", default=list(MEASUREMENTS), help="the most readings a table may ask for")
     parser.add_argument("--draw", default=FIRST_DRAW, help="a label: another draw of the rows to choose from and of the readings' noise")
+    parser.add_argument("--hybrid", type=int, nargs="*", default=[], help="also the hybrid, with at most this many readings")
     parser.add_argument("--true-forms", type=int, help="the design check on this many fresh curriculum laws; reads no record")
     parser.add_argument("--noise", type=float, default=0.01, help="the noise of the design check's tables")
     args = parser.parse_args(argv)
@@ -269,9 +298,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     pooled = None
     if args.rivals:
         rivals = json.loads(args.rivals.read_text(encoding="utf-8"))
+        if args.rival_views == "plain":      # S5's own candidates, without what the views of the target added
+            for r in rivals["rows"]:
+                arm = r.get("arms", {}).get(args.rival_arm)
+                if arm is not None:
+                    arm["candidates"] = [c for c in arm["candidates"] if c.get("view", "plain") == "plain"]
         extra = {r["problem_key"]: r["arms"][args.rival_arm]["candidates"] for r in rivals["rows"] if args.rival_arm in r.get("arms", {})}
         pooled = analysis.with_rivals(rows, rivals, args.rival_arm)
-    payloads = [(row, None if extra is None else extra.get(row["problem_key"], []), tuple(args.measurements), args.draw) for row in rows]
+    payloads = [(row, None if extra is None else extra.get(row["problem_key"], []), tuple(args.measurements), args.draw,
+                 tuple(args.hybrid)) for row in rows]
     if args.jobs > 1:
         with concurrent.futures.ProcessPoolExecutor(max_workers=args.jobs) as workers:
             results = list(workers.map(judged, payloads, chunksize=4))
@@ -279,7 +314,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         results = [judged(payload) for payload in payloads]
     out: dict[str, Any] = {"record": args.record.name, "rivals": args.rivals.name if args.rivals else None,
                            "development_not_a_result": True, "tables": len(rows), "measurements": list(args.measurements),
-                           "draw": args.draw, "by_noise": {}, "by_group": {}}
+                           "hybrid": list(args.hybrid), "draw": args.draw, "rival_arm": args.rival_arm if args.rivals else None,
+                           "rival_views": args.rival_views if args.rivals else None, "by_noise": {}, "by_group": {}}
     grouped = groups(rows, [payload[1] for payload in payloads])
     for noise in sorted({row["noise"] for row in rows}):
         part = [i for i, row in enumerate(rows) if row["noise"] == noise]

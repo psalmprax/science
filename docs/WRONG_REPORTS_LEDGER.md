@@ -644,6 +644,70 @@ kill an arm, and it cannot promote one.
 3 is fetched before the arms, their predictions and their pass marks are committed below this section.** The run
 itself knows nothing of idea 12: it records what the search and the route in force do.
 
+### The owner's question of 5 Dec: is a hybrid possible? (development on the recorded sets, then round 3's arms)
+
+Yes, in four ways. Each is named here with what was done about it.
+
+1. **More lists, one judge.** Every extra proposer used to cost wrong reports, because the static referee had more
+   rivals to mistake for the law. A measurement turns that round: when the law is on any list it is picked, and a
+   wrong candidate is refuted. So the second search (S5), the views of the target (S8) and the proposers kept on the
+   owner's word of 27 November can all feed one measuring stage. Done for S5 and S8; round 3 scores both.
+2. **Learn, then test.** A report its table does not pin down was thrown away by *verify* (8 of 24 trap laws). A
+   reading where the report is least sure can pin it instead; a later reading tests it. Built: `contrast_beyond.hybrid`.
+3. **Selected is not tested.** A contender left standing by the readings that split ten apart has been selected by
+   them. The hybrid confirms a contender only by readings asked to test it while it led, and reports nothing while
+   contenders still standing disagree over the range. Built, in the same function.
+4. **A fixed table: its own outer rows as the measurement.** Search on the inner part of the table, and use the rows
+   near its edges as the readings. It needs no new experiment, and it reaches only as far as the table's own edge.
+   Not built: it needs the search run again on part of each table.
+
+**Development, on the recorded sets** (1 % noise, rounds 1 and 2 and the traps, 475 tables; one draw; the hybrid's
+choices were made on these tables, so its row is in-sample twice over):
+
+| arm, contenders with S5's candidates | reports = the law + accurate, not the law + wrong | wrong share | the route's 121 true laws kept |
+|---|---|---|---|
+| the route in force | 333 = 121 + 125 + 87 | 26.1 % | 121 |
+| verify, two measurements (no S5) | 182 = 110 + 70 + 2 | 1.1 % | 110 |
+| choose, two measurements | 306 = 154 + 139 + 13 | 4.2 % | 108 |
+| choose, four measurements | 295 = 157 + 135 + 3 | 1.0 % | 108 |
+| hybrid: learn, choose, fresh checks; four measurements | 314 = 164 + 141 + 9 | 2.9 % | 117 |
+| the same with the route's report verified first | 322 = 156 + 157 + 9 | 2.8 % | 120 |
+
+* Learning brings back all 8 trap laws that *verify* withheld (24 of 24 kept on the traps at 1 % noise). It also
+  brings back wrong reports that were loose: 6 more wrong over the three sets.
+* Verifying the route's report first finds fewer true laws at the same number of wrong ones. A report that is
+  accurate and is not the law is confirmed before the law on the list is looked at. It is kept as an option only.
+* On made-up laws, one or two readings rarely pin a loose law whose two ends are both loose: a single reading
+  carries the table's noise, which is about the size of the error bar the accuracy line allows.
+
+**Round 3's arms** (fixed 5 Dec, before any record of round 3 was fetched). Each is scored on the 300 curriculum
+tables and on the 120 traps, with the benchmark answering each asked measurement; the first draw is the scored one
+and four more draws are reported beside it.
+
+1. **V2**: *verify*, two measurements. The mode the product now offers, opt-in.
+2. **C4**: *choose*, four measurements; contenders are the first reading's candidates and S5's.
+3. **H4**: the hybrid, four measurements; the same contenders.
+4. **C4 and H4 with the views' candidates as well** (S8), to see what the search idea is worth at the end of the line.
+
+**Predictions** (Claude Fable 5.2, before the data).
+
+| | the 300 curriculum tables | the 120 traps |
+|---|---|---|
+| the route in force | 190 to 235 reports; 60 to 85 the law; 40 to 60 wrong | 60 to 95 reports; 20 to 45 the law; 20 to 45 wrong |
+| V2 | keeps at least 90 % of the route's true laws; leaves 0 to 4 wrong; wrong share at most 3 % | keeps 55 to 85 % of the route's true laws; leaves 2 to 10 wrong, most on the *difference* family, where both its checks fall on the diagonal. **I expect it to fail here.** |
+| C4 | 1.3 to 1.6 times the route's true laws; 1 to 6 wrong | 0 to 4 wrong; true laws 0.9 to 1.3 times the route's |
+| H4 | true laws within 4 of C4's; 0 to 5 more wrong than C4 | keeps at least 85 % of the route's true laws; 1 to 6 wrong |
+| with the views | 1 to 6 more true laws than without | no more than 2 either way |
+
+**Pass marks.** The owner's named limits of 25 November: a wrong share of at most 5 %, with a 95 % upper bound of at
+most 10 %. They are looser than the 2 % line I set for the first run, which was my own; both are reported.
+
+* Wrong share at most 5 % on the curriculum tables and on the traps, each by itself, and an upper bound of at most
+  10 % on the two together.
+* True laws: V2 keeps at least 90 % of the route's on each set. C4 and H4 report at least as many as the route on
+  each set.
+* An arm that misses a mark is killed. An arm that meets them all is not promoted: 420 tables screen.
+
 ## Ideas
 
 Each idea has a kill criterion fixed before it is tried. On the recorded readings, an idea is killed if it removes

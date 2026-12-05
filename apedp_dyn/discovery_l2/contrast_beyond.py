@@ -40,6 +40,22 @@ twice as wide instead of a pool inside the table's range.
 
 ``pinned_beyond`` is rule 4 alone, for one formula: it needs no measurement.
 
+``hybrid`` is what the owner's question of 5 December 2026 led to ("is a hybrid possible?"): with at most
+``HYBRID_MEASUREMENTS`` readings it learns, then chooses, and confirms only by fresh checks.
+
+* **Learn.** A report the table does not pin down is not thrown away at once. A reading is asked where the report
+  is least sure and its constants are fitted again with it, at most ``LEARN`` times; it goes on only if it is pinned
+  then. A reading it was fitted to does not count as a test of it.
+* **Choose.** The report, once pinned, is one contender among the others; readings are asked where the contenders
+  disagree, as ``choose`` asks them.
+* **Fresh checks.** A contender that is the last of ten standing has been selected by those readings, not tested
+  by them. So a reading confirms a contender only if it was asked to test that contender while it led, and nothing
+  is reported unless every contender still standing agrees with it over the range.
+
+``verify_first=True`` puts ``verify`` of the route's report between learning and choosing. In development it found
+fewer true laws for the same number of wrong reports, because a report that is accurate and is not the law gets
+confirmed before the law on the list is looked at; it is kept as an option, not as the default.
+
 The measurement comes from a callable the caller supplies (an experiment, a simulator, or a benchmark's true law with
 noise). This module never reads a target it did not ask for, and it decides nothing about what is in force.
 
@@ -58,6 +74,7 @@ from typing import Any
 
 import numpy as np
 import sympy as sp
+from scipy.optimize import least_squares
 
 from apedp_dyn.conf.discovery_checks import DISCOVERY_ACCURACY_R2
 from apedp_dyn.conf.discovery_checks_additions import WIDER_ROWS_CAP
@@ -65,13 +82,19 @@ from apedp_dyn.discovery_l2 import wider_rows
 from apedp_dyn.epistemic.active_disambiguation.policy import DEFAULT_DETECTABILITY_K
 from apedp_dyn.recursion.value_once_search import description_bits
 
-__all__ = ["MEASUREMENTS", "MODES", "POOL_ROWS", "SLACK", "Asked", "K", "Outcome", "decide", "outside", "pinned_beyond",
-           "pool_rows"]
+__all__ = ["HYBRID_MEASUREMENTS", "MEASUREMENTS", "MODES", "POOL_ROWS", "SLACK", "Asked", "K", "Outcome", "decide",
+           "hybrid", "outside", "pinned_beyond", "pool_rows"]
 
 #: A contender's error on the table is within ``1 + SLACK`` of the best (the wrong-reports ledger's slack).
 SLACK = 0.5
 #: The most measurements one table may ask for.
 MEASUREMENTS = 2
+#: The most the hybrid may ask for: up to two to learn, and what is left to choose and to check.
+HYBRID_MEASUREMENTS = 4
+#: The most readings the hybrid spends on pinning a report down before it tests it.
+LEARN = 2
+#: Evaluations a fit with a new reading may spend.
+REFIT_STEPS = 200
 #: Detectability, in standard deviations: the pinned constant of the active-disambiguation policy.
 K = DEFAULT_DETECTABILITY_K
 #: Rows drawn from the wider range to choose from (its corners are added).
@@ -97,7 +120,8 @@ class Asked:
 
     row: tuple[float, ...]
     reading: float | None          #: ``None``: nothing could be measured there
-    why: str                       #: "split" (to tell contenders apart), "no value" or "check" (to test the leader)
+    #: "split" (to tell contenders apart), "no value" or "check" (to test the leader), "learn" (to pin a report down)
+    why: str
     alive_before: int
     alive_after: int
 
@@ -322,6 +346,74 @@ def _agree(best: _Contender, other: _Contender) -> bool:
     return r2 is not None and r2 >= DISCOVERY_ACCURACY_R2
 
 
+class _Run:
+    """The readings asked for one table, and what they left standing."""
+
+    def __init__(self, contenders: Sequence[_Contender], pool: np.ndarray, ranges: Sequence[tuple[float, float]],
+                 noise: float, measure: Callable[[np.ndarray], float | None], allowed: int) -> None:
+        self.alive = list(contenders)
+        self.pool, self.ranges, self.noise, self.measure = pool, ranges, noise, measure
+        self.left = max(0, int(allowed))
+        self.barred: np.ndarray = np.zeros(len(pool), dtype=bool)      # rows not to ask at again
+        self.rows: list[int] = []
+        self.asked: list[Asked] = []
+        self.met: dict[int, list[int]] = {}        # rows at which each contender met a reading
+        self.checked: dict[int, list[int]] = {}    # rows asked to test a contender while it led
+        self.borne_out: set[int] = set()           # contenders whose "no value" a "no reading" bore out
+
+    def next_row(self, head: _Contender | None) -> tuple[int | None, str]:
+        """A row that tells contenders apart, or failing that a test of ``head``."""
+        row = _splitting_row(self.alive, self.noise, self.barred)
+        if row is not None:
+            return row, "split"
+        if head is None:
+            return None, "check"
+        return _checking_row(head, self.pool, self.ranges, self.barred, self.rows, id(head) in self.borne_out,
+                             any(bool(head.sharp[r]) for r in self.met.get(id(head), [])))
+
+    def ask(self, row: int, why: str, head: _Contender | None = None) -> float | None:
+        """One reading at ``row``; contenders it refutes are dropped. ``head`` is the contender it was asked to test."""
+        reading = self.measure(self.pool[row].copy())
+        value = None if reading is None or not math.isfinite(float(reading)) else float(reading)
+        before = len(self.alive)
+        self.barred[row] = True
+        if value is None:
+            for contender in self.alive:
+                if not contender.valued[row]:
+                    self.borne_out.add(id(contender))
+                    self.barred |= ~contender.valued      # where it has no value, a reading is not expected either
+        else:
+            kept = []
+            for contender in self.alive:
+                if contender.valued[row] and abs(float(contender.prediction[row]) - value) <= float(contender.tolerance(self.noise)[row]):
+                    kept.append(contender)
+                    self.met.setdefault(id(contender), []).append(row)
+            self.alive = kept
+            if head is not None and head in kept:
+                self.checked.setdefault(id(head), []).append(row)
+        self.rows.append(row)
+        self.left -= 1
+        self.asked.append(Asked(tuple(float(v) for v in self.pool[row]), value, why, before, len(self.alive)))
+        return value
+
+    def confirmed(self, contender: _Contender, fresh: bool = False) -> bool:
+        """Survived, met a reading where it predicts sharply, and was borne out where it says there is no value.
+
+        ``fresh``: only readings asked to test it while it led count, not readings that selected it.
+        """
+        rows = self.checked.get(id(contender), []) if fresh else self.met.get(id(contender), [])
+        return (contender in self.alive and any(bool(contender.sharp[row]) for row in rows)
+                and (bool(contender.valued.all()) or id(contender) in self.borne_out))
+
+
+def _table(names: Sequence[str], X: np.ndarray, y: np.ndarray, ranges: Sequence[tuple[float, float]]) -> tuple[np.ndarray, np.ndarray, float]:
+    X = np.asarray(X, dtype=float)
+    y = np.asarray(y, dtype=float)
+    if X.ndim != 2 or X.shape[1] != len(names) or len(ranges) != len(names):
+        raise ValueError("one column of X and one range for each name")
+    return X, y, max(float(np.sqrt(np.mean(y ** 2))), 1e-300)
+
+
 def decide(candidates: Sequence[Mapping[str, Any]], names: Sequence[str], X: np.ndarray, y: np.ndarray,
            ranges: Sequence[tuple[float, float]], measure: Callable[[np.ndarray], float | None], *,
            incumbent: Mapping[str, Any] | None = None, mode: str = "choose", measurements: int = MEASUREMENTS,
@@ -333,68 +425,145 @@ def decide(candidates: Sequence[Mapping[str, Any]], names: Sequence[str], X: np.
     """
     if mode not in MODES:
         raise ValueError(f"mode is one of {MODES}, not {mode!r}")
-    X = np.asarray(X, dtype=float)
-    y = np.asarray(y, dtype=float)
-    if X.ndim != 2 or X.shape[1] != len(names) or len(ranges) != len(names):
-        raise ValueError("one column of X and one range for each name")
-    size_of_table = max(float(np.sqrt(np.mean(y ** 2))), 1e-300)
+    X, y, size_of_table = _table(names, X, y, ranges)
     pool = pool_rows(ranges, seed)
     built, leader = _contenders(candidates, incumbent, names, X, pool, size_of_table)
     if not built or (mode == "verify" and leader is None):
         return Outcome(None, "no contender", (), len(built), 0, 0)
     noise = min(c.error for c in built) * size_of_table
-    alive = [c for c in built if c.pinned]
-    pinned = len(alive)
-    if not alive or (mode == "verify" and leader not in alive):
+    run = _Run([c for c in built if c.pinned], pool, ranges, noise, measure, measurements)
+    pinned = len(run.alive)
+    if not run.alive or (mode == "verify" and leader not in run.alive):
         return Outcome(None, "not pinned", (), len(built), pinned, 0)
-    barred: np.ndarray = np.zeros(len(pool), dtype=bool)      # rows not to ask at again
-    asked_rows: list[int] = []
-    asked: list[Asked] = []
-    met: dict[int, list[int]] = {id(c): [] for c in built}    # rows at which each contender met a reading
-    borne_out: set[int] = set()                               # contenders whose "no value" a "no reading" bore out
-    for _ in range(max(0, int(measurements))):
-        if not alive or (mode == "verify" and leader not in alive):
+    while run.left > 0:
+        if not run.alive or (mode == "verify" and leader not in run.alive):
             break
-        row = _splitting_row(alive, noise, barred)
-        why = "split"
-        if row is None:
-            head = leader if mode == "verify" and leader is not None else min(alive, key=lambda c: c.bits)
-            row, why = _checking_row(head, pool, ranges, barred, asked_rows, id(head) in borne_out,
-                                     any(bool(head.sharp[r]) for r in met[id(head)]))
+        head = leader if mode == "verify" and leader is not None else min(run.alive, key=lambda c: c.bits)
+        row, why = run.next_row(head)
         if row is None:
             break
-        reading = measure(pool[row].copy())
-        value = None if reading is None or not math.isfinite(float(reading)) else float(reading)
-        before = len(alive)
-        barred[row] = True
-        if value is None:
-            for contender in alive:
-                if not contender.valued[row]:
-                    borne_out.add(id(contender))
-                    barred |= ~contender.valued           # where it has no value, a reading is not expected either
-        else:
-            kept = []
-            for contender in alive:
-                if contender.valued[row] and abs(float(contender.prediction[row]) - value) <= float(contender.tolerance(noise)[row]):
-                    kept.append(contender)
-                    met[id(contender)].append(row)
-            alive = kept
-        asked_rows.append(row)
-        asked.append(Asked(tuple(float(v) for v in pool[row]), value, why, before, len(alive)))
-    confirmed = [c for c in alive if any(bool(c.sharp[row]) for row in met[id(c)])
-                 and (bool(c.valued.all()) or id(c) in borne_out)]
-    done = tuple(asked)
+        run.ask(row, why, None if why == "split" else head)
+    confirmed = [c for c in run.alive if run.confirmed(c)]
+    done = tuple(run.asked)
     if mode == "verify":
         if leader is not None and leader in confirmed:
             return Outcome(leader.record, "confirmed", done, len(built), pinned, len(confirmed))
-        refuted = leader is not None and leader not in alive
+        refuted = leader is not None and leader not in run.alive
         return Outcome(None, "refuted" if refuted else "not confirmed", done, len(built), pinned, len(confirmed))
     if not confirmed:
-        return Outcome(None, "refuted" if not alive else "not confirmed", done, len(built), pinned, 0)
+        return Outcome(None, "refuted" if not run.alive else "not confirmed", done, len(built), pinned, 0)
     best = min(confirmed, key=lambda c: c.bits)
     if not all(_agree(best, other) for other in confirmed if other is not best):
         return Outcome(None, "still ambiguous", done, len(built), pinned, len(confirmed))
     return Outcome(best.record, "confirmed", done, len(built), pinned, len(confirmed))
+
+
+def _least_sure_row(contender: _Contender, pool: np.ndarray, ranges: Sequence[tuple[float, float]], barred: np.ndarray) -> int | None:
+    """The row outside the table where the contender's own error bar is widest: where a reading teaches it most."""
+    rows = np.flatnonzero(contender.usable & (outside(pool, ranges).max(axis=1) > 0) & ~barred & np.isfinite(contender.sd))
+    return int(rows[int(np.argmax(contender.sd[rows]))]) if len(rows) else None
+
+
+def _refitted(contender: _Contender, names: Sequence[str], X: np.ndarray, y: np.ndarray, read: np.ndarray,
+              values: Sequence[float], pool: np.ndarray, size_of_table: float) -> _Contender | None:
+    """The same formula with its constants fitted to the table and the readings beyond it; ``None`` if that fails."""
+    function, start = _parsed(contender.text, tuple(names))
+    if not start:
+        return None
+    rows: np.ndarray = np.vstack([X, read])
+    target: np.ndarray = np.append(y, values)
+
+    def residual(theta: np.ndarray) -> np.ndarray:
+        values = wider_rows.real_values(lambda R: function(*theta, *R.T), rows)
+        out: np.ndarray = np.where(np.isfinite(values), values - target, 1e6 * size_of_table) / size_of_table
+        return out
+
+    try:
+        fit = least_squares(residual, np.array(start, dtype=float), method="lm" if len(start) < len(target) else "trf",
+                            max_nfev=REFIT_STEPS)
+    except Exception:  # noqa: BLE001 - a fit that fails teaches nothing; the report stays as it was, not pinned
+        return None
+    if not np.all(np.isfinite(fit.x)):
+        return None
+    symbols = [sp.Symbol(n) for n in names]
+    expr = sp.sympify(contender.text, locals=dict(zip(names, symbols, strict=True)))
+    floats = sorted(expr.atoms(sp.Float), key=str)
+    law = str(expr.xreplace({old: sp.Float(float(new), 17) for old, new in zip(floats, fit.x, strict=True)}))
+    on_table = wider_rows.real_values(lambda R: function(*fit.x, *R.T), X)
+    if not np.all(np.isfinite(on_table)):
+        return None
+    record = {"law": law, "size": contender.record.get("size"),
+              "refitted_from": contender.record.get("refitted_from", contender.text),
+              "table_error": float(np.sqrt(np.mean((on_table - y) ** 2))) / size_of_table}
+    return _read(record, names, rows, pool, size_of_table)
+
+
+def hybrid(candidates: Sequence[Mapping[str, Any]], names: Sequence[str], X: np.ndarray, y: np.ndarray,
+           ranges: Sequence[tuple[float, float]], measure: Callable[[np.ndarray], float | None], *,
+           incumbent: Mapping[str, Any] | None = None, measurements: int = HYBRID_MEASUREMENTS, learn: int = LEARN,
+           verify_first: bool = False, seed: int = 0) -> Outcome:
+    """Learn, then choose, and confirm only by fresh checks; at most ``measurements`` readings.
+
+    ``verify_first=True`` checks the route's report as ``verify`` does before the others are looked at.
+
+    A report that was fitted again to a reading comes back as a new record with ``refitted_from``; every other report
+    is the caller's own record, untouched.
+    """
+    X, y, size_of_table = _table(names, X, y, ranges)
+    pool = pool_rows(ranges, seed)
+    built, leader = _contenders(candidates, incumbent, names, X, pool, size_of_table)
+    if not built:
+        return Outcome(None, "no contender", (), 0, 0, 0)
+    noise = min(c.error for c in built) * size_of_table
+    run = _Run([c for c in built if c.pinned], pool, ranges, noise, measure, measurements)
+    pinned = len(run.alive)
+
+    def outcome(report: Mapping[str, Any] | None, verdict: str, confirmed: int) -> Outcome:
+        return Outcome(report, verdict, tuple(run.asked), len(built), pinned, confirmed)
+
+    # learn: a reading where the report is least sure, and its constants fitted again with it
+    read: list[np.ndarray] = []
+    values: list[float] = []
+    while leader is not None and not leader.pinned and len(read) < learn and run.left >= 2:
+        row = _least_sure_row(leader, pool, ranges, run.barred)
+        value = None if row is None else run.ask(row, "learn")
+        if row is None or value is None:
+            break
+        read.append(pool[row])
+        values.append(value)
+        again = _refitted(leader, names, X, y, np.array(read), values, pool, size_of_table)
+        if again is None:
+            break
+        leader = again
+    if leader is not None and read and leader.pinned:
+        run.alive.append(leader)
+    # verify the report first: it was chosen before any reading, so each one is a fair test of it
+    if verify_first and leader is not None and leader in run.alive:
+        spent = 0
+        while run.left > 0 and spent < MEASUREMENTS and leader in run.alive:
+            row, why = run.next_row(leader)
+            if row is None:
+                break
+            run.ask(row, why, None if why == "split" else leader)
+            spent += 1
+        if run.confirmed(leader):
+            return outcome(leader.record, "confirmed", 1)
+    # then choose among what is left; a contender is confirmed only by readings asked to test it while it led
+    while run.left > 0 and run.alive:
+        head = min(run.alive, key=lambda c: c.bits)
+        row, why = run.next_row(head)
+        if row is None:
+            break
+        run.ask(row, why, None if why == "split" else head)
+    confirmed = [c for c in run.alive if run.confirmed(c, fresh=True)]
+    if not confirmed:
+        if not run.alive:
+            return outcome(None, "refuted" if any(a.alive_before > a.alive_after for a in run.asked) else "not pinned", 0)
+        return outcome(None, "not confirmed", 0)
+    best = min(confirmed, key=lambda c: c.bits)
+    if not all(_agree(best, other) for other in run.alive if other is not best):
+        return outcome(None, "still ambiguous", len(confirmed))
+    return outcome(best.record, "confirmed", len(confirmed))
 
 
 def pinned_beyond(record: Mapping[str, Any], names: Sequence[str], X: np.ndarray, y: np.ndarray,
@@ -404,10 +573,6 @@ def pinned_beyond(record: Mapping[str, Any], names: Sequence[str], X: np.ndarray
     No measurement is asked for. The formula's own error bars, from the table's rows and its own error on them, are
     compared with the accuracy line over rows of the range twice as wide (rule 4 of this module).
     """
-    X = np.asarray(X, dtype=float)
-    y = np.asarray(y, dtype=float)
-    if X.ndim != 2 or X.shape[1] != len(names) or len(ranges) != len(names):
-        raise ValueError("one column of X and one range for each name")
-    size_of_table = max(float(np.sqrt(np.mean(y ** 2))), 1e-300)
+    X, y, size_of_table = _table(names, X, y, ranges)
     contender = _read(record, names, X, pool_rows(ranges, seed), size_of_table) if record.get("table_error") is not None else None
     return None if contender is None else contender.pinned

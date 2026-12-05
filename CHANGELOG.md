@@ -252,6 +252,18 @@ inferred releases.
 
 ### Added
 
+- **A hybrid of the measuring mode, and round 3's arms fixed before its data (2026-12-05, the owner's question: "is
+  a hybrid possible?").** `contrast_beyond.hybrid` spends at most four measurements. It learns a report its table
+  does not pin down (a reading where the report is least sure, and its constants fitted again), then chooses among
+  the contenders, and confirms one only by readings asked to test it while it led.
+  - Development, on the recorded sets at 1 % noise (475 tables, one draw, in-sample): the route in force reports
+    333 = 121 the law + 125 accurate + 87 wrong; the hybrid 314 = 164 + 141 + 9, keeping 117 of the route's 121 true
+    laws, all 24 trap laws among them; plain choosing with four measurements 295 = 157 + 135 + 3.
+  - Learning brings back the trap laws and, with them, 6 wrong reports that were loose. Verifying the route's report
+    first found fewer true laws for the same number of wrong ones and is kept as an option only.
+  - `docs/WRONG_REPORTS_LEDGER.md` names four kinds of hybrid, and fixes round 3's arms (verify with two
+    measurements, choose with four, the hybrid with four, each with and without the views' candidates), their
+    predictions and their pass marks. No record of round 3 had been fetched.
 - **S8 built: views of the target (2026-12-05, the owner's word).** `apedp_dyn/recursion/view_search.py` searches
   log y, 1/y, y² and √y as sums of the value-once search's leaves, turns each model back into a formula for `y` and
   judges it there. On made-up products, quotients, roots and squares of sums the law comes first. A development check

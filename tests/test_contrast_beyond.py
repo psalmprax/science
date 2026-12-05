@@ -10,6 +10,7 @@ from typing import Any
 import numpy as np
 import pytest
 import sympy as sp
+from scipy.optimize import least_squares
 
 from apedp_dyn.discovery_l2 import contrast_beyond as cb
 
@@ -224,8 +225,72 @@ def test_what_is_asked_for_must_make_sense() -> None:
         cb.pinned_beyond(true, ["x0"], X, y, RANGES)
 
 
+def _own_form(text: str, X: np.ndarray, y: np.ndarray, names: Sequence[str]) -> dict[str, Any]:
+    """The law's own form with least-squares constants, as a search that found the form would hand it over."""
+    expr = sp.sympify(text)
+    floats = sorted(expr.atoms(sp.Float), key=str)
+    params = [sp.Symbol(f"_c{i}") for i in range(len(floats))]
+    f = sp.lambdify([*params, *[sp.Symbol(n) for n in names]], expr.xreplace(dict(zip(floats, params, strict=True))), "numpy")
+    fit = least_squares(lambda th: np.asarray(f(*th, *X.T), dtype=float) - y, np.array([float(v) for v in floats]), method="lm")
+    return _record(str(expr.xreplace({old: sp.Float(float(new), 17) for old, new in zip(floats, fit.x, strict=True)})), X, y, names)
+
+
+def test_the_hybrid_learns_a_report_its_table_does_not_pin_down_and_then_tests_it() -> None:
+    law = _function("2.8/(6.5 - x0)", ["x0"])                 # its pole lies past the table: the table leaves it loose
+    X, y = _table(law, 0.01, seed=22, inputs=1)
+    report = dict(_own_form("2.8/(6.5 - x0)", X, y, ["x0"]), counted="a label of the caller's")
+    one = [(1.0, 5.0)]
+    assert cb.pinned_beyond(report, ["x0"], X, y, one) is False
+    assert cb.decide([report], ["x0"], X, y, one, _exactly(law), incumbent=report, mode="verify").verdict == "not pinned"
+    assert cb.hybrid([report], ["x0"], X, y, one, _exactly(law), incumbent=report, learn=0).verdict == "not pinned"
+    out = cb.hybrid([report], ["x0"], X, y, one, _exactly(law), incumbent=report)
+    assert out.verdict == "confirmed" and out.report is not None and out.report is not report
+    assert out.report["refitted_from"] == report["law"] and out.report["law"] != report["law"]
+    assert set(out.report) == {"law", "size", "table_error", "refitted_from"}       # nothing of the caller's is carried over
+    whys = [a.why for a in out.asked]
+    assert whys[0] == "learn" and set(whys[1:]) == {"check"} and len(whys) <= cb.HYBRID_MEASUREMENTS
+    assert out.asked[0].alive_before == 0 and out.asked[1].alive_before == 1         # it joins only once it is pinned
+
+
+def test_the_hybrid_confirms_only_by_readings_asked_to_test_the_contender_that_leads() -> None:
+    def law(X: np.ndarray) -> np.ndarray:
+        return X[:, 0] ** 2
+
+    X = np.column_stack([np.tile(np.arange(1.0, 6.0), 140)])
+    y = law(X)
+    true, alike = _record("x0**2", X, y, ["x0"]), _record("x0**2 + sin(pi*x0)/2", X, y, ["x0"])
+    one = [(1.0, 5.0)]
+    chosen = cb.decide([true, alike], ["x0"], X, y, one, _exactly(law), mode="choose", measurements=1)
+    assert chosen.verdict == "confirmed" and [a.why for a in chosen.asked] == ["split"]     # choose trusts the reading that selected
+    selected = cb.hybrid([true, alike], ["x0"], X, y, one, _exactly(law), measurements=1)
+    assert selected.verdict == "not confirmed" and selected.report is None                 # the hybrid does not
+    tested = cb.hybrid([true, alike], ["x0"], X, y, one, _exactly(law), measurements=2)
+    assert tested.verdict == "confirmed" and tested.report is true and [a.why for a in tested.asked] == ["split", "check"]
+
+
+def test_the_hybrid_picks_the_law_whatever_the_route_reported_and_says_nothing_while_contenders_disagree() -> None:
+    law, X, y, true, wrong = _saturating()
+    for report in (wrong, true, None):
+        out = cb.hybrid([true, wrong], TWO, X, y, RANGES, _exactly(law), incumbent=report)
+        assert out.verdict == "confirmed" and out.report is true and out.asked[0].why == "split"
+        assert len(out.asked) <= cb.HYBRID_MEASUREMENTS
+    assert cb.hybrid([], TWO, X, y, RANGES, _exactly(law)).verdict == "no contender"
+
+    def line(X: np.ndarray) -> np.ndarray:
+        return X[:, 0]
+
+    X, y = _table(line, 0.05, seed=2)
+    plain, tilted = _record("x0", X, y, TWO), _record("x0 + (x1 - 3)/16", X, y, TWO)
+    for report in (None, plain):
+        out = cb.hybrid([plain, tilted], TWO, X, y, RANGES, _exactly(line), incumbent=report)
+        assert out.verdict == "still ambiguous" and out.report is None and len(out.asked) == cb.HYBRID_MEASUREMENTS
+    first = cb.hybrid([plain, tilted], TWO, X, y, RANGES, _exactly(line), incumbent=plain, verify_first=True)
+    assert first.verdict == "confirmed" and first.report is plain and len(first.asked) == cb.MEASUREMENTS
+
+
 def test_the_thresholds_are_the_named_ones() -> None:
     from apedp_dyn.epistemic.active_disambiguation.policy import DEFAULT_DETECTABILITY_K
 
     assert cb.K == DEFAULT_DETECTABILITY_K and cb.MEASUREMENTS == 2 and cb.SLACK == 0.5
+    assert (cb.HYBRID_MEASUREMENTS, cb.LEARN) == (4, 2)
     assert cb.MODES == ("verify", "choose")

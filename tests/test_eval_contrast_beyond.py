@@ -107,6 +107,26 @@ def test_more_measurements_and_another_draw_can_be_asked_for(e: Any, known: dict
     assert e.source(problem, first)(at) == e.source(problem, first, e.FIRST_DRAW)(at)
 
 
+def test_the_hybrid_arm_counts_anew_a_report_it_fitted_again_to_a_reading(e: Any, known: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    plain = e.judged((known["row"], None, (2,), e.FIRST_DRAW, (4,)))
+    hybrid = plain["variants"][e.name_of("hybrid", 4, False)]
+    assert hybrid["report"]["counted"] == wider_rows.THE_LAW and hybrid["verdict"] == "confirmed"
+    assert len(hybrid["asked"]) <= 4 and e.name_of("hybrid", 4, False) == "12: hybrid, 4 measurements"
+
+    class Learned:
+        def __init__(self) -> None:
+            self.report = {"law": known["law"]["law"], "size": 5, "table_error": 0.05, "refitted_from": "the route's formula"}
+
+        def as_dict(self) -> dict[str, Any]:
+            return {"verdict": "confirmed", "contenders": 1, "pinned": 1, "confirmed": 1, "asked": []}
+
+    monkeypatch.setattr(e.contrast_beyond, "hybrid", lambda *args, **kwargs: Learned())
+    monkeypatch.setattr(e, "recounted", lambda law, problem: wider_rows.ACCURATE_BEYOND)
+    again = e.judged((known["row"], None, (2,), e.FIRST_DRAW, (4,)))["variants"][e.name_of("hybrid", 4, False)]
+    assert again["report"]["counted"] == wider_rows.ACCURATE_BEYOND      # counted by the truth, not copied from a record
+    assert e.refitted([again, hybrid]) == {"accurate, not the law": 1}
+
+
 def test_tables_are_grouped_by_what_the_benchmark_knows_and_no_step_sees(e: Any, known: dict[str, Any]) -> None:
     row = known["row"]
     off_list = dict(row, key="k2", truth="tanh(x0)", readings=[dict(row["readings"][0], candidates=[known["wrong"]])])
@@ -171,6 +191,19 @@ def test_the_run_writes_every_variant_by_noise_level(e: Any, known: dict[str, An
     assert listed[e.IN_FORCE]["tables"] == 1 and listed[e.name_of("choose", 2, True)][wider_rows.THE_LAW] == 1
     assert written["by_group"]["the law is on no list"]["0.05"][e.IN_FORCE]["tables"] == 0
     assert e.main(["--true-forms", "2", "--noise", "0.0"]) == 0
+    # a record of the views arm: 'plain' leaves out what the views added, so the law it holds is not a contender
+    viewed = tmp_path / "viewed.json"
+    viewed.write_text(json.dumps({"rows": [{"problem_key": known["problem"].key, "arms": {"with views": {
+        "candidates": [dict(known["wrong"], view="plain"), dict(known["law"], view="log")]}}}]}), encoding="utf-8")
+    lone = dict(known["row"], readings=[dict(known["row"]["readings"][0], candidates=[known["wrong"]])])
+    record.write_text(json.dumps({"rows": [lone]}), encoding="utf-8")
+    name = e.name_of("choose", 2, True)
+    for views, laws in (("all", 1), ("plain", 0)):
+        assert e.main([str(record), "--rivals", str(viewed), "--rival-arm", "with views", "--rival-views", views,
+                       "--out", str(out), "--jobs", "1", "--hybrid", "4"]) == 0
+        written = json.loads(out.read_text(encoding="utf-8"))
+        assert written["by_noise"]["0.05"][name][wider_rows.THE_LAW] == laws and written["rival_views"] == views
+        assert e.name_of("hybrid", 4, True) in written["by_noise"]["0.05"] and written["hybrid"] == [4]
     with pytest.raises(SystemExit):
         e.main([])
     assert "reports = law + accurate + wrong" in capsys.readouterr().out
