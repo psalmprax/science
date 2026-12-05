@@ -121,8 +121,7 @@ def r2_score(observed: np.ndarray, predicted: np.ndarray) -> float:
     return 1.0 - residual / total
 
 
-def forward_audit(laws: list[str | None], clean_paths: np.ndarray,
-                  coefficients: np.ndarray) -> dict[str, Any]:
+def forward_audit(laws: list[str | None], clean_paths: np.ndarray) -> dict[str, Any]:
     """Integrate the complete APEDP-reported field on fresh initial conditions."""
     if any(law is None for law in laws):
         return {"verdict": "ABSTAINED_INCOMPLETE_FIELD", "mean_r2": None,

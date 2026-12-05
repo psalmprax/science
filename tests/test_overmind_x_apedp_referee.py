@@ -40,7 +40,7 @@ def test_window_rows_combine_multiple_independent_paths():
 
 def test_forward_audit_abstains_if_any_component_is_missing():
     clean = np.zeros((2, SAMPLES, 3))
-    result = forward_audit(["x1", None, "-x2"], clean, np.zeros((3, 9)))
+    result = forward_audit(["x1", None, "-x2"], clean)
     assert result["verdict"] == "ABSTAINED_INCOMPLETE_FIELD"
 
 
@@ -50,6 +50,6 @@ def test_forward_audit_rejects_an_incorrect_complete_field():
     clean[0, :, 0] = np.sin(t)
     clean[0, :, 1] = np.cos(t)
     clean[0, :, 2] = 0.25
-    result = forward_audit(["0", "0", "0"], clean, np.zeros((3, 9)))
+    result = forward_audit(["0", "0", "0"], clean)
     assert result["verdict"] == "FORWARD_REJECT"
     assert result["mean_r2"] < 0.95
