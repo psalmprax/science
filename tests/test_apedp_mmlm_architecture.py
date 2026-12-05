@@ -541,6 +541,53 @@ def test_quantum_discovery_qed_sparse_hubo_and_koopman_qaoa_recovery():
         assert set(adj.support) == {"x", "v"}
 
 
+
+
+def test_qed_conditional_residual_screen_finds_cubic_term_masked_by_linear_terms():
+    from apedp_dyn.qed.objective import SupportObjective
+    from apedp_dyn.qed.library import oscillator_library
+    from apedp_mmlm.quantum_discovery import conditional_residual_candidates
+
+    rng = np.random.default_rng(20261205)
+    states = rng.normal(0.0, 1.0, size=(2400, 2))
+    x, v = states[:, 0], states[:, 1]
+    target = -1.2 * x - 0.15 * v - 0.09 * (x ** 3)
+    target += rng.normal(0.0, 0.002, size=target.shape)
+    library = oscillator_library()
+    support = tuple(sorted((library.index_of("x"), library.index_of("v"))))
+    objective = SupportObjective(
+        library,
+        library.design_matrix(states),
+        target,
+        penalty=0.0001,
+        budget=64,
+    )
+    incumbent = objective.evaluate(support)
+    before = objective.evaluations
+
+    candidates, detail = conditional_residual_candidates(objective, incumbent, limit=8)
+
+    assert objective.evaluations == before, "screening matrix work must not silently charge objective fits"
+    assert detail["objective_fit_calls"] == 0
+    assert detail["uses_development_rows_only"] is True
+    assert any("x^3" in [library.names[index] for index in candidate] for candidate in candidates)
+    top_names = [library.names[index] for index in candidates[0]]
+    assert "x^3" in top_names
+
+
+def test_qed_mmlm_v3_adds_conditional_screen_without_changing_v1_or_v2():
+    from apedp_mmlm.quantum_discovery import MMLMQEDProposer, MMLMQEDProposerV2, MMLMQEDProposerV3
+
+    assert MMLMQEDProposer().pair_exchange is False
+    assert MMLMQEDProposer().conditional_residual_screen is False
+    assert MMLMQEDProposerV2().pair_exchange is True
+    assert MMLMQEDProposerV2().conditional_residual_screen is False
+    proposer = MMLMQEDProposerV3()
+    assert proposer.pair_exchange is True
+    assert proposer.conditional_residual_screen is True
+    assert proposer.conditional_candidate_limit == 12
+
+
 def test_direction_1_zx_calculus_clifford_plus_t_synthesis_and_equivalence():
     """Verify Direction 1: ZX spider fusion, commutation, T-count minimization, and exact fidelity."""
     # Test 1: T - CX - T - CX - Tdg on control qubit -> T (T-count: 3 -> 1, 2Q gates: 2 -> 0)

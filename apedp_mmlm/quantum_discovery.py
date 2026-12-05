@@ -92,6 +92,8 @@ __all__ = [
     "MMLMInvSqrtProposer",
     "MMLMQEDProposer",
     "MMLMQEDProposerV2",
+    "MMLMQEDProposerV3",
+    "conditional_residual_candidates",
     "one_for_one_exchange_refinement",
     "build_sparse_hubo_surrogate",
     "mmlm_clifford_search",
@@ -1453,6 +1455,121 @@ def one_for_one_exchange_refinement(
     return best, evaluated, neighborhood_size
 
 
+
+
+def conditional_residual_candidates(
+    objective: SupportObjective,
+    incumbent: Fit,
+    *,
+    limit: int = 12,
+) -> tuple[list[tuple[int, ...]], dict[str, Any]]:
+    """Rank add/swap supports by exact partial residual reduction.
+
+    For each incumbent term set (and each one-term deletion), residualise every
+    omitted feature against the remaining incumbent columns. The Frisch-Waugh-
+    Lovell identity gives the exact least-squares reduction from adding that
+    feature without fitting every expanded support. The final shortlisted
+    supports are still evaluated by the real objective before they can replace
+    the incumbent.
+
+    This screening is development-only: SupportObjective contains no holdout or
+    planted-truth fields. Its matrix work is measured separately from distinct
+    objective-fit calls, so it is not misrepresented as free compute.
+    """
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+        raise ValueError("limit must be a positive integer")
+    base_support = tuple(sorted(int(index) for index in incumbent.support))
+    if len(set(base_support)) != len(base_support):
+        raise ValueError("incumbent support contains duplicate indices")
+    if any(index < 0 or index >= objective.m for index in base_support):
+        raise ValueError("incumbent support contains an out-of-range term")
+
+    design = np.asarray(objective.design, dtype=float)
+    target = np.asarray(objective.target, dtype=float).reshape(-1)
+    n_rows = int(target.size)
+    ranked: dict[tuple[int, ...], tuple[float, dict[str, Any]]] = {}
+    residualisations = 0
+    candidate_probes = 0
+    degenerate_columns = 0
+
+    # None gives add-one moves; each integer gives a one-for-one replacement.
+    deletion_choices: tuple[int | None, ...] = (None, *base_support)
+    for removed in deletion_choices:
+        working = (
+            base_support
+            if removed is None
+            else tuple(index for index in base_support if index != removed)
+        )
+        if working:
+            base_matrix = objective.library.select(design, working)
+            base_coefficients, *_ = np.linalg.lstsq(base_matrix, target, rcond=None)
+            residual = target - base_matrix @ base_coefficients
+            base_sse = float(residual @ residual)
+        else:
+            base_matrix = np.empty((n_rows, 0), dtype=float)
+            residual = target.copy()
+            base_sse = float(residual @ residual)
+
+        omitted = [index for index in range(objective.m) if index not in working]
+        for feature_index in omitted:
+            candidate_probes += 1
+            feature = design[:, feature_index]
+            if working:
+                projection, *_ = np.linalg.lstsq(base_matrix, feature, rcond=None)
+                orthogonal_feature = feature - base_matrix @ projection
+                residualisations += 1
+            else:
+                orthogonal_feature = feature
+
+            denominator = float(orthogonal_feature @ orthogonal_feature)
+            scale = max(float(feature @ feature), 1.0)
+            if not np.isfinite(denominator) or denominator <= np.finfo(float).eps * scale:
+                degenerate_columns += 1
+                continue
+            covariance = float(orthogonal_feature @ residual)
+            reduction = covariance * covariance / denominator
+            candidate_sse = max(0.0, base_sse - reduction)
+            support = tuple(sorted((*working, feature_index)))
+            predicted_objective = (
+                candidate_sse / n_rows + objective.penalty * len(support)
+            )
+            improvement = float(incumbent.objective - predicted_objective)
+            if not np.isfinite(predicted_objective) or improvement <= 1e-12:
+                continue
+
+            detail = {
+                "support": list(support),
+                "added_term": objective.library.names[feature_index],
+                "removed_term": None if removed is None else objective.library.names[removed],
+                "predicted_objective": float(predicted_objective),
+                "predicted_improvement": improvement,
+                "partial_rss_reduction": float(reduction),
+                "conditional_column_norm_squared": denominator,
+            }
+            previous = ranked.get(support)
+            if previous is None or predicted_objective < previous[0]:
+                ranked[support] = (float(predicted_objective), detail)
+
+    ordered = sorted(
+        ranked.items(),
+        key=lambda item: (item[1][0], len(item[0]), item[0]),
+    )[:limit]
+    return (
+        [support for support, _value in ordered],
+        {
+            "base_support": [objective.library.names[index] for index in base_support],
+            "candidate_probes": int(candidate_probes),
+            "residualisation_solves": int(residualisations),
+            "degenerate_columns": int(degenerate_columns),
+            "candidate_supports_ranked": int(len(ranked)),
+            "objective_fit_calls": 0,
+            "shortlist": [value[1] for _support, value in ordered],
+            "method": "Frisch-Waugh-Lovell conditional partial residual screening",
+            "uses_development_rows_only": True,
+        },
+    )
+
+
 class MMLMQEDProposer:
     """Quantum-assisted equation discovery proposer using Sparse HUBO + Koopman QAOA + 1-bit refinement."""
 
@@ -1463,6 +1580,8 @@ class MMLMQEDProposer:
         shots: int = 512,
         *,
         pair_exchange: bool = False,
+        conditional_residual_screen: bool = False,
+        conditional_candidate_limit: int = 12,
     ) -> None:
         for name, value in (
             ("screened_top_k", screened_top_k),
@@ -1481,8 +1600,18 @@ class MMLMQEDProposer:
         self.depth = depth
         if not isinstance(pair_exchange, bool):
             raise ValueError("pair_exchange must be boolean")
+        if not isinstance(conditional_residual_screen, bool):
+            raise ValueError("conditional_residual_screen must be boolean")
+        if (
+            isinstance(conditional_candidate_limit, bool)
+            or not isinstance(conditional_candidate_limit, int)
+            or conditional_candidate_limit < 1
+        ):
+            raise ValueError("conditional_candidate_limit must be a positive integer")
         self.shots = shots
         self.pair_exchange = pair_exchange
+        self.conditional_residual_screen = conditional_residual_screen
+        self.conditional_candidate_limit = conditional_candidate_limit
         self.koopman = KoopmanOperatorEngine(state_dim=max(4, 2 * depth))
 
     def run_on_objective(
@@ -1616,7 +1745,47 @@ class MMLMQEDProposer:
                 answer_candidate_sources = ["one_for_one_exchange_refinement"]
                 answer_mask = sum(1 << int(index) for index in answer.support)
 
-        # Single-bit local refinement runs after V2 exchange refinement.
+        conditional_screen_detail: dict[str, Any] = {
+            "enabled": self.conditional_residual_screen,
+            "objective_fit_calls": 0,
+            "objective_fits_scored": 0,
+        }
+        conditional_screen_candidates_scored = 0
+        if (
+            self.conditional_residual_screen
+            and answer is not None
+            and objective.remaining > 8
+        ):
+            # Reserve at least eight real-objective fits for the existing
+            # one-bit neighbourhood search. Conditional matrix work is accounted
+            # separately and every candidate still pays an objective fit.
+            screen_limit = min(
+                self.conditional_candidate_limit,
+                max(0, objective.remaining - 8),
+            )
+            candidate_supports, conditional_screen_detail = conditional_residual_candidates(
+                objective,
+                answer,
+                limit=screen_limit,
+            )
+            conditional_screen_detail["enabled"] = True
+            conditional_screen_detail["objective_fit_calls"] = 0
+            conditional_screen_detail["objective_fits_scored"] = 0
+            conditional_screen_detail["candidate_objective_fit_limit"] = int(screen_limit)
+            for support in candidate_supports:
+                if objective.remaining <= 8:
+                    break
+                candidate = objective.evaluate(support)
+                conditional_screen_candidates_scored += 1
+                offered += 1
+                conditional_screen_detail["objective_fits_scored"] += 1
+                if candidate.objective < answer.objective - 1e-12:
+                    answer_parent_sources = list(answer_candidate_sources)
+                    answer_candidate_sources = ["conditional_residual_screen"]
+                    answer = candidate
+                    answer_mask = sum(1 << int(index) for index in candidate.support)
+
+        # Single-bit local refinement runs after V2 exchange and V3 conditional screening.
         if answer is not None and objective.remaining > 0:
             improved_local = True
             while improved_local and objective.remaining > 0:
@@ -1684,6 +1853,8 @@ class MMLMQEDProposer:
             "selected_candidate_sources": answer_candidate_sources,
             "selected_candidate_parent_sources": answer_parent_sources,
             "local_refinement_steps": local_refinement_steps,
+            "conditional_residual_screen": conditional_screen_detail,
+            "conditional_screen_candidates_scored": conditional_screen_candidates_scored,
             "pair_exchange_enabled": self.pair_exchange,
             "exchange_neighbors_evaluated": exchange_neighbors_evaluated,
             "exchange_neighborhood_size": exchange_neighborhood_size,
@@ -1745,6 +1916,31 @@ class MMLMQEDProposerV2(MMLMQEDProposer):
             depth=depth,
             shots=shots,
             pair_exchange=True,
+        )
+
+
+class MMLMQEDProposerV3(MMLMQEDProposer):
+    """QED proposer V3: QAOA/HUBO, exchange moves and conditional residual screening.
+
+    The new residual screen evaluates features conditional on the incumbent law,
+    so terms with weak singleton scores but strong partial residual contribution
+    can enter the shortlist. V1 and V2 retain their original configurations.
+    """
+
+    def __init__(
+        self,
+        screened_top_k: int = 5,
+        depth: int = 2,
+        shots: int = 512,
+        conditional_candidate_limit: int = 12,
+    ) -> None:
+        super().__init__(
+            screened_top_k=screened_top_k,
+            depth=depth,
+            shots=shots,
+            pair_exchange=True,
+            conditional_residual_screen=True,
+            conditional_candidate_limit=conditional_candidate_limit,
         )
 
 
