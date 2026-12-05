@@ -15,10 +15,7 @@ from typing import Any
 import numpy as np
 
 from scripts.benchmark_overmind_x_end_to_end import (
-    EXTRA_NAMES,
     NOISE,
-    POLY_NAMES,
-    SEED,
     SYSTEMS,
     library,
     rhs,
