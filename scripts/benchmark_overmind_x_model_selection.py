@@ -142,8 +142,6 @@ def evaluate_method(method: str, seed: int, n_systems: int,
         held_states, _, held_clean = trajectories(
             seed, system_id, noisy=False, initial_seed_offset=900_001
         )
-        held_coefficients, held_term_names = system_coefficients(seed, system_id)
-        exact_held_rates = rhs(held_clean, held_coefficients)
         state_blocks = trajectory_blocks(states)
         rate_blocks = trajectory_blocks(rates)
         expanded = method != "polynomial_cv"
@@ -170,6 +168,9 @@ def evaluate_method(method: str, seed: int, n_systems: int,
             coefficients = stlsq(all_design, rates, fit_threshold)
             fit_count += 1
 
+        # Evaluator-only ground truth is fetched after the learner has produced its model.
+        held_coefficients, _ = system_coefficients(seed, system_id)
+        exact_held_rates = rhs(held_clean, held_coefficients)
         mapped = map_coefficients(coefficients, names, expanded_names)
         support = np.abs(mapped) > 1e-12
         tp = int(np.sum(support & truth))
