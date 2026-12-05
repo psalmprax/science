@@ -14,6 +14,8 @@ jobs:
   active-design-benchmark:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      PYTHONPATH: .
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

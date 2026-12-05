@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import numpy as np
-import pytest
 
 from scripts.benchmark_overmind_x_model_selection_v3 import (
     DEV_SEED,
@@ -13,7 +12,6 @@ from scripts.benchmark_overmind_x_model_selection_v3 import (
     run,
     simulate,
     stlsq,
-    trajectory_blocks,
     tune_threshold,
 )
 
