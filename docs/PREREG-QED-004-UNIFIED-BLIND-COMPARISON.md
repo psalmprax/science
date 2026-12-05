@@ -82,11 +82,12 @@ The primary outcome is APEDP status VALID and exact planted-support recovery. Fu
 
 The inferential unit is the equation family (six units), not the individual trajectory, search seed or coefficient setting. Within each generated system, success is averaged over the two search seeds; within each family, system-level rates are averaged over its eligible coefficient settings.
 
-Two prespecified primary comparisons are tested using one-sided exact paired sign/binomial tests over non-tied family differences:
+Three prespecified primary comparisons are tested using one-sided exact paired sign/binomial tests over non-tied family differences:
 1. DQC physics-informed versus RFF physics-informed.
-2. MMLM QED V3 versus genetic algorithm.
+2. MMLM QED V3 versus MMLM QED V2 (the incremental effect of conditional-residual screening).
+3. MMLM QED V3 versus genetic algorithm (the competitive classical search control).
 
-Holm correction is applied across these two primary hypotheses. Secondary comparisons (physics-informed versus position-only within DQC and RFF, DQC physics-informed versus MMLM V3, and MMLM V3 versus Boolean GP) are reported with a separate Holm correction. A superiority claim additionally requires more family wins than losses; for DQC, the invalid/alternative rate must not exceed the RFF control's rate. If the identifiability gate fails or the paired analysis is incomplete, no superiority claim is made.
+Holm correction is applied across these three primary hypotheses. Secondary comparisons (physics-informed versus position-only within DQC and RFF, DQC physics-informed versus MMLM V3, and MMLM V3 versus Boolean GP) are reported with a separate Holm correction. Each superiority claim additionally requires more family wins than losses; for DQC, the invalid/alternative rate must not exceed the RFF control's rate. If the identifiability gate fails or the paired analysis is incomplete, no superiority claim is made.
 
 Six independent family units provide limited statistical power. The exact family-level paired results and effect sizes must be reported; coefficient variants must not be presented as 18 independent equation families.
 
