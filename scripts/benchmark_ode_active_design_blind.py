@@ -122,7 +122,7 @@ def run_benchmark(
             if len(active) != FOLLOW_UPS or len(random) != FOLLOW_UPS:
                 raise RuntimeError(f"system {case['id']}: incomplete matched measurement batches")
             active_x = np.asarray([point.point[0] for point in active])
-            random_x = np.asarray(random)
+            random_x = np.asarray(random, dtype=float).reshape(-1)
             support = [point.support_distance for point in active]
             if max(support) > TRUST_RADIUS + 1e-12:
                 raise RuntimeError(f"system {case['id']}: active point outside support region")
