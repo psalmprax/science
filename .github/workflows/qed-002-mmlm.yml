@@ -1,14 +1,16 @@
 name: QED-002 MMLM multisystem equation discovery
 
 on:
+  push:
+    branches: [overmind-x-discovery-experiment]
   pull_request:
     branches: [stage]
   workflow_dispatch:
 
-# One current benchmark per PR. A newer PR revision supersedes a queued or
-# running evaluation of an older revision; raw completed artifacts are retained.
+# The PR and branch-push events share the head branch name. Only the newest
+# queued/running revision is evaluated; completed artifacts remain retained.
 concurrency:
-  group: qed-002-mmlm-${{ github.event.pull_request.number || github.ref }}
+  group: qed-002-mmlm-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
@@ -27,6 +29,10 @@ jobs:
         run: python -m pip install numpy scipy pandas sympy pint pytest
       - name: Run QED-002 and differentiable-circuit tests
         run: python -m pytest tests/test_qed_002_mmlm.py tests/test_differentiable_qed.py tests/test_qed_recovery.py tests/test_qed_recovery_record.py -q
+      - name: Run ZX graph, rewrite and exact-unitary regressions
+        run: |
+          python -m pytest tests/test_apedp_mmlm_architecture.py -q -k \
+            "direction_1_zx or zx_graph_lowering or zx_rewrite or zx_phase or zx_commuting or zx_optimizer or clifford_t_rewrite_matches_exact_unitaries"
       - name: Run preregistered multisystem benchmark
         run: |
           python scripts/benchmark_qed_002_mmlm.py \
