@@ -41,6 +41,19 @@ jobs:
             --seeds 101 202 \
             --budget 64 \
             --bootstrap-samples 200
+      - name: Run post-hoc V2 diagnostic on the QED-002 system family
+        run: |
+          python scripts/diagnose_qed_002_mmlm_v2.py \\
+            --output out/qed_002_mmlm_v2_diagnostic.json \\
+            --seeds 101 202 --budget 64
+      - name: Retain post-hoc V2 diagnostic
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qed-002-mmlm-v2-posthoc-diagnostic
+          path: out/qed_002_mmlm_v2_diagnostic.json
+          if-no-files-found: warn
+          retention-days: 90
       - name: Retain raw benchmark record
         if: always()
         uses: actions/upload-artifact@v4
