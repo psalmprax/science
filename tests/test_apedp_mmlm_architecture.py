@@ -626,6 +626,70 @@ def test_zx_graph_lowering_refuses_unsupported_source_operations():
 
 
 
+def test_zx_rewrite_does_not_cancel_gates_with_different_classical_conditions():
+    """Two X gates controlled by different measured bits are not an inverse pair."""
+    from apedp_dyn.vqc.circuit import Measure
+
+    source = Circuit(
+        (
+            Measure(1, 0),
+            Measure(1, 1),
+            Gate("x", (0,), condition=((0, True),)),
+            Gate("x", (0,), condition=((1, True),)),
+        ),
+        num_qubits=2,
+        num_bits=2,
+    )
+    optimized = optimize_clifford_plus_t_zx(source)
+    conditional_x = [op for op in optimized.ops if isinstance(op, Gate) and op.name == "x"]
+    assert len(conditional_x) == 2
+    assert conditional_x[0].condition == ((0, True),)
+    assert conditional_x[1].condition == ((1, True),)
+
+
+def test_zx_phase_fusion_preserves_identical_classical_condition():
+    from apedp_dyn.vqc.circuit import Measure
+
+    source = Circuit(
+        (
+            Measure(1, 0),
+            Gate("t", (0,), condition=((0, True),)),
+            Gate("tdg", (0,), condition=((0, True),)),
+        ),
+        num_qubits=2,
+        num_bits=1,
+        ancillas=(1,),
+        metadata={"provenance": "conditional-phase-test"},
+    )
+    optimized = optimize_clifford_plus_t_zx(source)
+    assert optimized.ops == (Measure(1, 0),)
+    assert optimized.ancillas == source.ancillas
+    assert dict(optimized.metadata) == dict(source.metadata)
+    assert optimized.schema_version == source.schema_version
+
+
+def test_zx_commuting_rewrite_preserves_circuit_metadata_and_ancillas():
+    source = Circuit(
+        (Gate("t", (0,)), Gate("cx", (0, 1)), Gate("t", (0,)), Gate("cx", (0, 1))),
+        num_qubits=3,
+        ancillas=(2,),
+        metadata={"task": "rewrite-provenance"},
+    )
+    optimized = optimize_clifford_plus_t_zx(source)
+    assert optimized.ancillas == source.ancillas
+    assert dict(optimized.metadata) == dict(source.metadata)
+    assert optimized.schema_version == source.schema_version
+    assert optimized.validate() is None
+
+
+def test_zx_optimizer_refuses_invalid_iteration_parameters():
+    source = Circuit((Gate("h", (0,)), Gate("h", (0,))), 1)
+    with pytest.raises(ValueError, match="max_iterations"):
+        optimize_clifford_plus_t_zx(source, max_iterations=-1)
+    with pytest.raises(ValueError, match="max_iterations"):
+        optimize_clifford_plus_t_zx(source, max_iterations=True)
+
+
 def test_direction_2_dmrg_two_site_sweep_and_entanglement_entropy():
     """Verify two-site empirical-amplitude fitting and its measured Schmidt diagnostics."""
     engine = TensorTrainMemoryEngine(vocab_size=16, bond_dim=6, seed=42)

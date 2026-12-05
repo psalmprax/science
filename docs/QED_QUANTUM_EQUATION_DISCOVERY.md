@@ -419,3 +419,17 @@ supported. It raises NotImplementedError for graph-created, modified, or
 incomplete projections. This is a safe source-preserving round-trip, not a
 general ZX graph-to-circuit extractor or a claim that arbitrary graph rewrites
 can yet be synthesized.
+
+
+## 17. Conditional-gate rewrite and circuit metadata correction
+
+The Clifford+T rewrite pass previously ignored classical gate conditions. It
+could therefore fuse or cancel two gates that execute under different
+measurement-bit predicates. Rewrites over overlapping quantum supports now
+require identical conditions; phase fusion carries the condition to the
+replacement gate. Disjoint-support gates remain freely reorderable.
+
+The optimizer now validates its input, validates the optimized output, refuses
+negative or non-integer iteration limits, and preserves circuit ancillas,
+metadata and schema version. Regression tests cover distinct conditions,
+same-condition fusion, metadata retention and validation.

@@ -1776,6 +1776,10 @@ def _zx_can_commute_past(gate_a: Gate, gate_b: Gate) -> bool:
     targets_b = set(gate_b.targets)
     if not targets_a.intersection(targets_b):
         return True
+    # Conditional operations on overlapping quantum supports are only
+    # reordered when their classical predicates are identical.
+    if gate_a.condition != gate_b.condition:
+        return False
 
     name_a, name_b = gate_a.name.lower(), gate_b.name.lower()
     z_phase_names = {"t", "tdg", "s", "sdg", "z"}
@@ -1824,6 +1828,9 @@ def optimize_clifford_plus_t_zx(circuit: Circuit, max_iterations: int = 12) -> C
 
     Strictly preserves exact unitary equivalence.
     """
+    circuit.validate()
+    if isinstance(max_iterations, bool) or not isinstance(max_iterations, int) or max_iterations < 0:
+        raise ValueError("max_iterations must be a non-negative integer")
     current_ops = list(circuit.ops)
     z_phase_names = {"t", "tdg", "s", "sdg", "z"}
 
@@ -1843,58 +1850,59 @@ def optimize_clifford_plus_t_zx(circuit: Circuit, max_iterations: int = 12) -> C
                 op_b = current_ops[k]
                 if not isinstance(op_b, Gate):
                     break
-
-                can_commute_b = True
-                for m in range(k - 1, j, -1):
-                    if not _zx_can_commute_past(current_ops[m], op_b):
-                        can_commute_b = False
-                        break
-
-                if not can_commute_b:
-                    can_commute_a = True
-                    for m in range(j + 1, k):
-                        if not _zx_can_commute_past(op_a, current_ops[m]):
-                            can_commute_a = False
-                            break
-                    if not can_commute_a:
-                        continue
-
-                # Case A: Two Z-phase gates on the same target qubit
-                if (
+                same_condition = op_a.condition == op_b.condition
+                phase_pair = (
                     op_a.name.lower() in z_phase_names
                     and op_b.name.lower() in z_phase_names
                     and op_a.targets == op_b.targets
-                ):
-                    commuted = current_ops[k]
-                    del current_ops[k]
-                    current_ops.insert(j + 1, commuted)
-                    changed = True
-                    break
-
-                # Case B: Identical 2-qubit gates (CX, CZ, SWAP)
-                if (
+                    and same_condition
+                )
+                two_qubit_pair = (
                     op_a.name.lower() in {"cx", "cz", "swap"}
                     and op_b.name.lower() == op_a.name.lower()
                     and (
                         op_a.targets == op_b.targets
-                        or (op_a.name.lower() in {"cz", "swap"} and set(op_a.targets) == set(op_b.targets))
+                        or (
+                            op_a.name.lower() in {"cz", "swap"}
+                            and set(op_a.targets) == set(op_b.targets)
+                        )
                     )
-                ):
+                    and same_condition
+                )
+                self_inverse_pair = (
+                    op_a.name.lower() in {"h", "x", "z"}
+                    and op_b.name.lower() == op_a.name.lower()
+                    and op_a.targets == op_b.targets
+                    and same_condition
+                )
+                if not (phase_pair or two_qubit_pair or self_inverse_pair):
+                    continue
+
+                # Move B left only if B commutes with every gate it crosses.
+                can_move_b = all(
+                    _zx_can_commute_past(current_ops[m], op_b)
+                    for m in range(k - 1, j, -1)
+                )
+                if can_move_b:
+                    if k == j + 1:
+                        continue
                     commuted = current_ops[k]
                     del current_ops[k]
                     current_ops.insert(j + 1, commuted)
                     changed = True
                     break
 
-                # Case C: Adjacent self-inverses (H, X, Z)
-                if (
-                    op_a.name.lower() in {"h", "x", "z"}
-                    and op_b.name.lower() == op_a.name.lower()
-                    and op_a.targets == op_b.targets
-                ):
-                    commuted = current_ops[k]
-                    del current_ops[k]
-                    current_ops.insert(j + 1, commuted)
+                # Otherwise move A right only if A commutes with every
+                # intermediate operation. Never use A's commutation as proof
+                # that B can cross those operations.
+                can_move_a = all(
+                    _zx_can_commute_past(op_a, current_ops[m])
+                    for m in range(j + 1, k)
+                )
+                if can_move_a:
+                    commuted = current_ops[j]
+                    del current_ops[j]
+                    current_ops.insert(k - 1, commuted)
                     changed = True
                     break
 
@@ -1922,13 +1930,16 @@ def optimize_clifford_plus_t_zx(circuit: Circuit, max_iterations: int = 12) -> C
                     name in z_phase_names
                     and next_name in z_phase_names
                     and op.targets == next_op.targets
+                    and op.condition == next_op.condition
                 ):
                     phase_1 = _GATE_TO_PHASE_EIGHTHS[name]
                     phase_2 = _GATE_TO_PHASE_EIGHTHS[next_name]
                     fused_phase = (phase_1 + phase_2) % 8
                     replacement_names = _PHASE_EIGHTHS_TO_GATES[fused_phase]
                     for r_name in replacement_names:
-                        new_ops.append(Gate(r_name, op.targets))
+                        new_ops.append(
+                            Gate(r_name, op.targets, condition=op.condition)
+                        )
                     i += 2
                     changed = True
                     continue
@@ -1941,6 +1952,7 @@ def optimize_clifford_plus_t_zx(circuit: Circuit, max_iterations: int = 12) -> C
                         op.targets == next_op.targets
                         or (name in {"cz", "swap"} and set(op.targets) == set(next_op.targets))
                     )
+                    and op.condition == next_op.condition
                 ):
                     i += 2
                     changed = True
@@ -1951,6 +1963,7 @@ def optimize_clifford_plus_t_zx(circuit: Circuit, max_iterations: int = 12) -> C
                     name in {"h", "x", "z"}
                     and next_name == name
                     and op.targets == next_op.targets
+                    and op.condition == next_op.condition
                 ):
                     i += 2
                     changed = True
@@ -1963,4 +1976,13 @@ def optimize_clifford_plus_t_zx(circuit: Circuit, max_iterations: int = 12) -> C
         if not changed:
             break
 
-    return Circuit(tuple(current_ops), circuit.num_qubits, circuit.num_bits)
+    optimized = Circuit(
+        tuple(current_ops),
+        circuit.num_qubits,
+        circuit.num_bits,
+        circuit.ancillas,
+        circuit.metadata,
+        circuit.schema_version,
+    )
+    optimized.validate()
+    return optimized
