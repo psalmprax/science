@@ -252,6 +252,17 @@ inferred releases.
 
 ### Added
 
+- **The product has an opt-in mode that asks for measurements (2026-12-05, the owner's decision: "do all the 3").**
+  `"ask": true` on `POST /api/discover/route` adds a `confirmation` that names a row beyond the table to measure;
+  `POST /api/discover/confirm` takes the readings one at a time and says whether the route's report stands
+  (`apedp_dyn/discovery_l2/ask_mode.py`, `apedp_dyn/ui/route_endpoint.py`). The check is idea 12's *verify*: at most
+  two readings, no formula swapped in, and a confirmed formula is still called a screened predictive equation.
+  - **The default reading is unchanged**, field for field. The dashboard and the server file are frozen and do not
+    show the mode.
+  - **Experimental.** Its record is development evidence, it failed its own pass marks on trap tables, and its
+    constants are a prototype's: the pinned thresholds file could not be edited from this session.
+  - Open checks live in the server's memory under a random name, so no formula comes back from a caller to be parsed.
+  - `docs/OWNER_DECISIONS_2026-12-05.md` records the three decisions and what undoes each; decision memory D-14.
 - **A hybrid of the measuring mode, and round 3's arms fixed before its data (2026-12-05, the owner's question: "is
   a hybrid possible?").** `contrast_beyond.hybrid` spends at most four measurements. It learns a report its table
   does not pin down (a reading where the report is least sure, and its constants fitted again), then chooses among

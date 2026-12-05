@@ -218,6 +218,28 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **How to change it:** the owner's word. The track record changes only with its record and with the test that ties
   the two.
 
+## D-14 An opt-in mode that asks for measurements beyond the table
+
+* **Where:** `apedp_dyn/discovery_l2/ask_mode.py`; `"ask": true` on `POST /api/discover/route` and the endpoint
+  `POST /api/discover/confirm` in `apedp_dyn/ui/route_endpoint.py`. The check itself is
+  `apedp_dyn/discovery_l2/contrast_beyond.py` (idea 12 of `docs/WRONG_REPORTS_LEDGER.md`).
+* **Root cause:** every wrong report the static filters leave is accurate on its table and smooth beyond it, so no
+  check of the table's own rows sees it. One row beyond the table does. The idea is the non-neural program search
+  project's: keep several fits and ask for the one or two answers that split them.
+* **What was done:** the route's report is kept only if at most two measurements beyond the table confirm it. A
+  formula takes part only if the table pins it down there by its own error bars. No formula is swapped in.
+* **Expected and observed (development, 654 tables that had been inspected):** the route reports 435 = 211 the law +
+  134 accurate + 90 wrong; after the measurements 272 = 200 + 70 + 2, with 1 to 4 wrong over five draws. By its own
+  pass marks it failed on the trap tables: 8 of 24 trap laws at 1 % noise are withheld as not pinned.
+* **Why it is opt-in and experimental:** it needs a caller who can measure again; its evidence is development
+  evidence; its constants are a prototype's and are not pinned thresholds.
+* **Do not "repair":** the rule that an unpinned formula is withheld without a measurement (two made-up tables showed
+  that confirming at one sharp row lets look-alikes through); the rule that "no reading" refutes nobody; the store
+  that keeps open checks in memory so that no formula comes back from a caller to be parsed.
+* **Who:** the owner's decision of 5 December 2026 ("do all the 3"); built by Claude Fable 5.2.
+* **How to change it:** the owner's word. Making it more than experimental needs round 3's result, its thresholds
+  named and pinned, and a cold review.
+
 ---
 
 ## Proposed, not built

@@ -1045,7 +1045,9 @@ def test_every_census_module_in_apedp_dyn_is_named_in_the_inventory():
     # report; recomputed from benchmarks/no_switch/rehearsal.json by tests/test_dyn_ui_route_endpoint.py).
     # 24 since 2026-12-05: `market/law_audit_v2.py` (the corrected finance audit's draft engine: its zero-fee window
     # and its momentum look-backs).
-    assert len(recorded) == 24
+    # 25 since 2026-12-05: `discovery_l2/ask_mode.py` (the opt-in mode that asks for measurements: the sentence for
+    # each verdict, and its development record, recomputed from its committed file by tests/test_ask_mode.py).
+    assert len(recorded) == 25
 
     for module_path in recorded:
         # The census table writes paths relative to the package root.

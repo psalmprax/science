@@ -241,3 +241,55 @@ def test_a_report_is_labelled_a_screened_predictive_equation_with_its_track_reco
     assert out["reported"] is False and out["label"] is None
     assert out["track_record"]["noise 1 %"]["wrong"] == 24 and out["track_record"]["source"] == ep.TRACK_RECORD_SOURCE
     assert ep.LABEL == "screened predictive equation" and "law" not in ep.LABEL
+
+
+def test_asked_for_the_reading_names_a_row_to_measure_and_the_readings_decide(monkeypatch) -> None:
+    """The owner's decision of 2026-12-05: an opt-in mode that asks for measurements beyond the table
+    (``discovery_l2/ask_mode.py``). The reading itself is unchanged; a check is added and settled reading by reading."""
+    from apedp_dyn.discovery_l2 import ask_mode, vouched_route_v2
+
+    def as_if_reported(*args, **kwargs):
+        out = real(*args, **kwargs)
+        out.update({"law": out["law_as_confirmed"], "reported": True, "tentative_law": None, "tentative_reason": None})
+        return out
+
+    columns, target = _kinetic()
+    plain = route_endpoint.route_reading(columns, target)
+    assert "confirmation" not in plain                                    # not asked for: the reading is what it was
+    quiet = route_endpoint.route_reading(columns, target, ask=True)       # no search stage: nothing is reported
+    assert quiet["reported"] is False and quiet["confirmation"]["status"] == "no report" and quiet["confirmation"]["id"] is None
+    assert {k: v for k, v in quiet.items() if k not in ("confirmation", "seconds")} == {k: v for k, v in plain.items() if k != "seconds"}
+
+    real = default_route.discover_law
+    monkeypatch.setattr(default_route, "discover_law", as_if_reported)
+    monkeypatch.setenv(vouched_route_v2.ENVIRONMENT_VARIABLE, "off")
+    r = client.post("/api/discover/route", json={"columns": columns, "target": target, "ask": True})
+    assert r.status_code == 200, r.text[:200]
+    reading = r.json()
+    assert reading["reported"] is True and reading["label"] == route_endpoint.LABEL
+    check = reading["confirmation"]
+    assert check["status"] == "ask" and check["id"] and set(check["ask"]["row"]) == {"m", "v"}
+    assert not (0.5 <= check["ask"]["row"]["m"] <= 5.0 and 1.0 <= check["ask"]["row"]["v"] <= 10.0)      # beyond the table
+    readings = []
+    for _ in range(ask_mode.MEASUREMENTS + 1):
+        if check["status"] != "ask":
+            break
+        row = check["ask"]["row"]
+        readings.append({"row": row, "value": 0.5 * row["m"] * row["v"] ** 2})          # the caller runs the experiment
+        answer = client.post("/api/discover/confirm", json={"id": check["id"], "measurements": readings})
+        assert answer.status_code == 200, answer.text[:200]
+        check = answer.json()
+    assert check["status"] == "confirmed" and check["label"] == ask_mode.LABEL and "m*v**2" in check["law"]
+    assert len(readings) == ask_mode.MEASUREMENTS and check["track_record"]["source"] == ask_mode.RECORD
+    # a reading that contradicts the report refutes it, and nothing takes its place
+    off = [{"row": readings[0]["row"], "value": 2.0 * readings[0]["value"]}]
+    refuted = route_endpoint.confirm_request({"id": check["id"], "measurements": off})
+    assert refuted["status"] == "refuted" and refuted["law"] is None and refuted["label"] is None
+    # what cannot be answered says why and raises nothing
+    for body in ({"id": "no such check", "measurements": []}, {"measurements": []}, {"id": check["id"], "measurements": "x"},
+                 {"id": check["id"], "measurements": [{}] * 3}, {"id": check["id"], "measurements": [{"row": {"m": 1.0, "v": 1.0}, "value": 1.0}]},
+                 {"id": check["id"], "measurements": [{"row": readings[0]["row"], "value": "many"}]}):
+        answer = client.post("/api/discover/confirm", json=body)
+        assert answer.status_code == 200 and answer.json()["status"] == "not available" and answer.json()["error"], body
+    # only the plain value true asks: anything else leaves the reading as it was
+    assert "confirmation" not in client.post("/api/discover/route", json={"columns": columns, "target": target, "ask": "yes"}).json()

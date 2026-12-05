@@ -45,6 +45,10 @@
     "apedp_dyn/cuda/batch_physics_steppers.py": [
       "_TRITON_KERNELS"
     ],
+    "apedp_dyn/discovery_l2/ask_mode.py": [
+      "EXPLAINED",
+      "TRACK_RECORD"
+    ],
     "apedp_dyn/discovery_l2/contrast_resolution.py": [
       "ACTIONS"
     ],
