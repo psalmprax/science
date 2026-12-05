@@ -38,3 +38,29 @@ jobs:
           path: out/dqc_qed_001_multisystem.json
           if-no-files-found: warn
           retention-days: 90
+
+  simon-query:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install project runtime and test dependencies
+        run: python -m pip install -e . pytest
+      - name: Test Simon query algorithm and oracle boundary
+        run: python -m pytest tests/test_simon_query_benchmark.py -q
+      - name: Run Simon query-model benchmark
+        run: |
+          python scripts/benchmark_simon_query_separation.py \
+            --n-values 4 6 8 10 --repeats 8 \
+            --output out/simon_query_benchmark.json
+      - name: Retain Simon query record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simon-query-model-benchmark
+          path: out/simon_query_benchmark.json
+          if-no-files-found: warn
+          retention-days: 90
