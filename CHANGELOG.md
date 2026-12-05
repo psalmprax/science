@@ -252,6 +252,12 @@ inferred releases.
 
 ### Added
 
+- **Round 3 of the wrong-report loop started (2026-12-05, the owner's word: "do all the 3").** A fresh screening run
+  for idea 12 and its hybrids: 300 curriculum tables at 1 % noise whose structures are in neither earlier round, and
+  120 tables of a second trap generator aimed at the mode (`apedp_dyn/recursion/trap_laws_2.py`). One reading each
+  by the search and route in force (`scripts/run_wrong_report_diagnosis.py --set drawn3` and `traps3`; branches
+  `wrong-report-run-3` and `wrong-report-traps-3`). No record of it is fetched before the arms, predictions and pass
+  marks are in the ledger. Nothing in force changed.
 - **Two ideas borrowed from the non-neural program search project, planned before their data (2026-12-05, the
   owner's word).**
   - **Idea 12, ask for a measurement beyond the table** (`docs/WRONG_REPORTS_LEDGER.md`). That project's build of

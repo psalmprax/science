@@ -618,6 +618,32 @@ table for table. More measurements: add `--measurements 3 4`. Another draw: add 
    that formula was the last one standing: a survivor of a ten-way split has been selected by that reading, not
    tested by it.
 
+### Round 3: a fresh screening run (planned 5 Dec 2026, on the owner's word; before its data)
+
+On 5 December the owner answered the three questions the first run of idea 12 ended with: "do all the 3", and asked
+whether hybrids are possible (`docs/OWNER_DECISIONS_2026-12-05.md`). This round is the second of the three: the
+confirmation on tables nobody has inspected.
+
+**Data** (`scripts/run_wrong_report_diagnosis.py`, sets `drawn3` and `traps3`; one reading each by the search and
+route in force, seed 0):
+
+* **300 curriculum tables at 1 % noise** (seed 20261206). No law shares its structure with a law of round 1 or
+  round 2. 63 use tanh and are outside the search's vocabulary; 237 are inside it.
+* **120 tables of a second trap generator at 1 % noise** (`apedp_dyn/recursion/trap_laws_2.py`). Its six families are
+  none of the first generator's, and each is aimed at something the mode does: a law of `x0 − x1` that says nothing
+  at the two corners checked first; a law with no value on part of the range; a pole inside the range; a knee past
+  the table; a chirp; a fast decay plus a slow one, whose constants a table leaves loose. The author of idea 12
+  wrote them, knowing the mode: they are aimed at it and are not independent of it. They use neither tanh nor the
+  functions the report rule keeps uninspected for a promotion run's blind arm.
+* The second search's candidates for the same tables (S5, and S8 once built), from the search-recall runner.
+
+**What it can show.** With 300 tables and about 120 reports it is a screening round under the report rule: it can
+kill an arm, and it cannot promote one.
+
+**Order.** The readings take about two hours of GitHub's machines, so the run was started first. **No record of round
+3 is fetched before the arms, their predictions and their pass marks are committed below this section.** The run
+itself knows nothing of idea 12: it records what the search and the route in force do.
+
 ## Ideas
 
 Each idea has a kill criterion fixed before it is tried. On the recorded readings, an idea is killed if it removes

@@ -7,7 +7,8 @@ idea needs, for tables drawn fresh from the development curriculum (never the he
 tables, or the frozen blind test's arms):
 
 * the true law, its inputs and its noise, so the rows can be drawn again offline (the curriculum is deterministic);
-* for each of two **independent readings** (the search stage and the route with seeds 0 and 1): every candidate the
+* for each of two **independent readings** (the search stage and the route with seeds 0 and 1; from round 3 on one
+  reading, seed 0, because the ideas it serves use the first reading only): every candidate the
   search handed in, each refitted as the route refits its law and counted by the owner's counting, with its size and
   its error on the table's rows; the route's law and tentative law; what the last checks in force did (reported,
   switched, withheld, why); and what the step without the switch reported.
@@ -46,28 +47,53 @@ from apedp_dyn.discovery_l2 import (  # noqa: E402
     refined_search,
     vouched_route_v2,
 )
-from apedp_dyn.recursion import curriculum, trap_laws  # noqa: E402
+from apedp_dyn.recursion import curriculum, trap_laws, trap_laws_2  # noqa: E402
 
 TAG = "WRONG-REPORT-DIAGNOSIS-2026-12"
 SEED = 20261201                   #: not the rehearsal's (20261130) and not the frozen plan's (its digest)
 DRAWN = 240
 TRAPS = 120                       #: the red-team arm: laws from ``trap_laws``, not the curriculum
 SEED_2, DRAWN_2, NOISE_2 = 20261202, 300, 0.01   #: round 2: a fresh draw, every table at 1 % noise (the ledger's plan)
-SETS = ("drawn", "traps", "drawn2")
+#: Round 3 (5 December 2026, the owner's word): 300 curriculum tables at 1 % noise whose structures are in neither
+#: earlier round, and 120 tables of the second trap generator, also at 1 % noise. One reading each: the ideas it is
+#: for (12 and its hybrids) use the first reading only.
+SEED_3, DRAWN_3, NOISE_3, TRAPS_3 = 20261206, 300, 0.01, 120
+SETS = ("drawn", "traps", "drawn2", "drawn3", "traps3")
 READINGS = (0, 1)                 #: the seeds of the two independent readings
+ONE_READING = ("drawn3", "traps3")
 SECONDS = nsb.SECONDS
 NOISE = nsb.NOISE
 
 
 def problems(which: str = "drawn") -> list[curriculum.Problem]:
     """The run's tables: fresh curriculum tables (``drawn``), or the red-team generator's (``traps``)."""
+    import dataclasses
+
     if which == "traps":
         return trap_laws.batch(TRAPS, f"{TAG}|traps")
+    if which == "traps3":
+        return trap_laws_2.batch(TRAPS_3, f"{TAG}|traps3", (NOISE_3,))
     if which == "drawn2":
-        import dataclasses
-
         return [dataclasses.replace(p, noise=NOISE_2) for p in curriculum.Curriculum(SEED_2).batch(DRAWN_2, f"{TAG}|drawn2")]
+    if which == "drawn3":
+        # no structure of rounds 1 and 2 again: a law of round 3 differs from every earlier one in more than its constants
+        seen = {curriculum.structure(p.truth) for earlier in ("drawn", "drawn2") for p in problems(earlier)}
+        fresh = curriculum.Curriculum(SEED_3, seen=seen).batch(DRAWN_3, f"{TAG}|drawn3")
+        return [dataclasses.replace(p, noise=NOISE_3) for p in fresh]
     return list(curriculum.Curriculum(SEED).batch(DRAWN, f"{TAG}|drawn"))
+
+
+def readings_of(which: str) -> tuple[int, ...]:
+    """The seeds a set's tables are read with: two independent readings for rounds 1 and 2, one from round 3 on."""
+    return READINGS[:1] if which in ONE_READING else READINGS
+
+
+def set_of(problem: curriculum.Problem) -> str:
+    """The set a table belongs to, from its key."""
+    for mark, which in (("|trap2|", "traps3"), ("|trap|", "traps"), ("|drawn3", "drawn3"), ("|drawn2", "drawn2")):
+        if mark in problem.key:
+            return which
+    return "drawn"
 
 
 def _size(expr: sp.Expr) -> int:
@@ -145,20 +171,21 @@ def read(problem: curriculum.Problem, stub: bool) -> dict[str, Any]:
     rows = problem.rows()
     return {"key": hashlib.sha256(problem.key.encode()).hexdigest()[:16], "problem_key": problem.key, "truth": problem.text,
             "inputs": problem.inputs, "noise": problem.noise, "level": problem.level,
-            "set": "traps" if "|trap|" in problem.key else "drawn2" if "|drawn2" in problem.key else "drawn",
-            "readings": [reading(problem, rows, seed, stub) for seed in READINGS]}
+            "set": set_of(problem), "readings": [reading(problem, rows, seed, stub) for seed in readings_of(set_of(problem))]}
 
 
 def summarise(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
     """Counts per step and reading, and how often the two readings agree on what they report."""
     out: dict[str, Any] = {"tables": len(rows), "errors": sum(any("error" in r for r in row["readings"]) for row in rows)}
     for step in ("in_force", "no_switch"):
-        for index in range(len(READINGS)):
+        for index in range(max((len(row["readings"]) for row in rows), default=0)):
             got = Counter(((row["readings"][index].get(step) or {}).get("law") or {}).get("counted", nsb.NOTHING)
                           for row in rows if index < len(row["readings"]))
             out[f"{step}_reading_{index}"] = dict(got)
         same = Counter()
         for row in rows:
+            if len(row["readings"]) < 2:
+                continue                                   # a set read once has no agreement to count
             laws = [((r.get(step) or {}).get("law") or {}) for r in row["readings"]]
             if all(laws) and len(laws) == len(READINGS):
                 first = laws[0].get("law")
@@ -194,11 +221,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                     for r in row["readings"]), flush=True)
         return 0
     rows = [json.loads(line) for path in sorted(args.out.glob("rows_*.jsonl")) for line in path.read_text(encoding="utf-8").splitlines() if line]
-    record = {"tag": TAG, "set": args.which, "development_not_a_result": True, "seed": SEED, "readings": list(READINGS),
+    record = {"tag": TAG, "set": args.which, "development_not_a_result": True, "seed": SEED,
+              "readings": list(readings_of(args.which)),
               "settings": {"seconds": SECONDS, "noise_model": NOISE, "drawn": DRAWN},
-              "what": ("fresh development tables from the curriculum generator, each read twice by the stage and route in "
-                       "force (seeds 0 and 1); every candidate refitted and counted by the owner's counting; laws are "
-                       "written here because these are development laws"),
+              "what": ("fresh development tables from the curriculum generator, each read by the stage and route in "
+                       "force (seeds 0 and 1; seed 0 alone from round 3 on); every candidate refitted and counted by the "
+                       "owner's counting; laws are written here because these are development laws"),
               "summary": summarise(rows), "rows": rows}
     (args.out / "wrong_report_diagnosis.json").write_text(json.dumps(record, indent=1, default=str) + "\n", encoding="utf-8")
     print(json.dumps(record["summary"], indent=1))

@@ -68,3 +68,29 @@ def test_round_two_is_a_fresh_draw_all_at_one_percent_noise() -> None:
     assert len(second) == run.DRAWN_2 and {p.noise for p in second} == {0.01}
     assert not {p.text for p in second} & {p.text for p in run.problems("drawn")} or run.SEED_2 != run.SEED
     assert all("|drawn2" in p.key for p in second)
+
+
+def test_round_three_is_read_once_on_structures_no_earlier_round_had_and_on_the_second_trap_generator(tmp_path: Path) -> None:
+    run = _runner()
+    from apedp_dyn.recursion import curriculum, trap_laws_2
+
+    fresh = run.problems("drawn3")
+    assert len(fresh) == run.DRAWN_3 and {p.noise for p in fresh} == {run.NOISE_3}
+    earlier = {curriculum.structure(p.truth) for which in ("drawn", "drawn2") for p in run.problems(which)}
+    assert not earlier & {curriculum.structure(p.truth) for p in fresh}
+    assert run.SEED_3 not in (run.SEED, run.SEED_2, run.nsb.REHEARSAL_SEED)
+    traps = run.problems("traps3")
+    assert len(traps) == run.TRAPS_3 and all("|trap2|" in p.key for p in traps) and {p.noise for p in traps} == {run.NOISE_3}
+    assert not {p.text for p in traps} & {p.text for p in run.problems("traps")}
+    assert {trap_laws_2.draw(p.key)[2] for p in traps} == set(trap_laws_2.FAMILIES)
+    assert [run.set_of(p) for p in (fresh[0], traps[0], run.problems("traps")[0], run.problems("drawn2")[0], run.problems()[0])] == [
+        "drawn3", "traps3", "traps", "drawn2", "drawn"]
+    assert run.readings_of("drawn3") == run.readings_of("traps3") == (0,) and run.readings_of("drawn2") == (0, 1)
+    assert run.main(["run", "--set", "traps3", "--out", str(tmp_path), "--stub", "--limit", "1"]) == 0
+    assert run.main(["collect", "--set", "traps3", "--out", str(tmp_path)]) == 0
+    import json
+
+    record = json.loads((tmp_path / "wrong_report_diagnosis.json").read_text(encoding="utf-8"))
+    row = record["rows"][0]
+    assert (row["set"], len(row["readings"]), record["readings"]) == ("traps3", 1, [0])
+    assert "in_force_agreement" in record["summary"] and record["summary"]["in_force_agreement"] == {}

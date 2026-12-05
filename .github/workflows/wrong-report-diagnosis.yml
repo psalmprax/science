@@ -4,6 +4,9 @@
 #   push to wrong-report-run-*  -> one table end to end, then sixteen shards, then one record printed to the log.
 #   push to wrong-report-traps-* -> the same on the red-team generator's 120 tables (apedp_dyn/recursion/trap_laws.py).
 #   push to wrong-report-run-2   -> round 2: 300 fresh curriculum tables, all at 1 % noise.
+#   push to wrong-report-run-3   -> round 3: 300 curriculum tables of structures in neither earlier round, 1 % noise,
+#                                   one reading each.
+#   push to wrong-report-traps-3 -> round 3's traps: 120 tables of the second generator (trap_laws_2.py), 1 % noise.
 # Branch pushes start it because workflow_dispatch only reaches the default branch.
 name: Wrong-report diagnosis (development)
 
@@ -15,7 +18,7 @@ permissions:
   contents: read
 
 env:
-  SET: ${{ github.ref_name == 'wrong-report-run-2' && 'drawn2' || (startsWith(github.ref_name, 'wrong-report-traps-') && 'traps' || 'drawn') }}
+  SET: ${{ github.ref_name == 'wrong-report-run-3' && 'drawn3' || (github.ref_name == 'wrong-report-traps-3' && 'traps3' || (github.ref_name == 'wrong-report-run-2' && 'drawn2' || (startsWith(github.ref_name, 'wrong-report-traps-') && 'traps' || 'drawn'))) }}
 
 jobs:
   smoke:
@@ -60,7 +63,7 @@ jobs:
         run: |
           python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -e ".[dev,test]" pysr==2.7.2
-      - name: 30 seconds a search, two readings a table, shard ${{ matrix.shard }} of 16
+      - name: 30 seconds a search, the set's readings of each table, shard ${{ matrix.shard }} of 16
         timeout-minutes: 300
         env:
           SHARD: ${{ matrix.shard }}
