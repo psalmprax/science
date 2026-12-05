@@ -545,8 +545,9 @@ def run_benchmark(
             }
             if eligible:
                 eligible_by_family[family] += 1
-                case_index = family_index * systems_per_family + variant
-                problem_id = f"blind-case-{case_index:02d}"
+                # No family, variant, seed or run-order information is encoded
+                # in the identifier given to the proposer.
+                problem_id = "blind-problem"
                 for seed in search_seeds:
                     for arm in ARMS:
                         row = _evaluate(arm, task, seed, problem_id=problem_id)
