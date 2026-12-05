@@ -84,10 +84,10 @@ def measurement_noise_summary(law: str, dev: Any, pool: Any,
         "confirmation_rate_sd": float(pool.rate_sd[component]),
         "training_fit_rms": float(dev.fit_rms[component]),
         "confirmation_fit_rms": float(pool.fit_rms[component]),
-        "training_window_degree": int(dev.degree[component]),
-        "confirmation_window_degree": int(pool.degree[component]),
-        "training_window_count": int(len(dev.states)),
-        "confirmation_window_count": int(len(pool.states)),
+        "training_window_degree": dev.degree[component],
+        "confirmation_window_degree": pool.degree[component],
+        "training_window_count": len(dev.states),
+        "confirmation_window_count": len(pool.states),
     }
 
 

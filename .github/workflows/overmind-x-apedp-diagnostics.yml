@@ -35,6 +35,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: overmind-x-apedp-referee-diagnostic-006
-          path: overmind_x_apedp_referee_diagnostic_005.json
+          path: overmind_x_apedp_referee_diagnostic_006.json
           if-no-files-found: error
           retention-days: 90
