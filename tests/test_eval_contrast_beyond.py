@@ -83,15 +83,48 @@ def test_where_the_law_has_no_value_the_source_gives_no_reading(e: Any) -> None:
 def test_every_variant_reports_for_one_table(e: Any, known: dict[str, Any]) -> None:
     result = e.judged((known["row"], None))
     assert result["pinned"] is True                                   # the wrong formula is rigid: its error bars do not show it
-    assert set(result["variants"]) == {e.name_of(mode, n, False) for mode, n in e.MODES}
+    assert set(result["variants"]) == {e.name_of(mode, n, False) for mode, n in e.modes()}
+    assert e.modes() == [("verify", 1), ("verify", 2), ("choose", 1), ("choose", 2)]
     verify = result["variants"][e.name_of("verify", 2, False)]
     assert verify["report"] is None and verify["verdict"] == "refuted"
     choose = result["variants"][e.name_of("choose", 2, False)]
     assert choose["report"]["counted"] == wider_rows.THE_LAW and choose["verdict"] == "confirmed"
     assert 1 <= len(choose["asked"]) <= 2 and choose["asked"][0]["why"] == "split"
     pooled = e.judged((known["row"], [dict(known["law"], source="rival"), {"law": None}]))
-    assert set(pooled["variants"]) == {e.name_of(mode, n, rivals) for mode, n in e.MODES for rivals in (False, True)}
+    assert set(pooled["variants"]) == {e.name_of(mode, n, rivals) for mode, n in e.modes() for rivals in (False, True)}
     assert pooled["variants"][e.name_of("choose", 2, True)]["report"]["counted"] == wider_rows.THE_LAW
+
+
+def test_more_measurements_and_another_draw_can_be_asked_for(e: Any, known: dict[str, Any]) -> None:
+    more = e.judged((known["row"], None, (3,), "a"))
+    assert set(more["variants"]) == {e.name_of("verify", 3, False), e.name_of("choose", 3, False)}
+    assert len(more["variants"][e.name_of("choose", 3, False)]["asked"]) <= 3
+    problem = known["problem"]
+    first, other = e.the_table(problem), e.the_table(problem, "a")
+    assert first["seed"] != other["seed"] and np.array_equal(first["X"], other["X"])        # the table itself never changes
+    at = np.array([7.0, 7.0])
+    assert e.source(problem, first)(at) != e.source(problem, other, "a")(at)
+    assert e.source(problem, first)(at) == e.source(problem, first, e.FIRST_DRAW)(at)
+
+
+def test_tables_are_grouped_by_what_the_benchmark_knows_and_no_step_sees(e: Any, known: dict[str, Any]) -> None:
+    row = known["row"]
+    off_list = dict(row, key="k2", truth="tanh(x0)", readings=[dict(row["readings"][0], candidates=[known["wrong"]])])
+    assert e.on_a_list(row, None) is True and e.on_a_list(off_list, None) is False
+    assert e.on_a_list(off_list, [known["law"]]) is True              # the other search found it
+    reported = dict(off_list, readings=[{"in_force": {"reported": True, "law": known["law"]}, "candidates": []}])
+    assert e.on_a_list(reported, None) is True                        # the route's own report counts
+    grouped = e.groups([dict(row, truth="x0/(1 + 0.2*x1)"), off_list], [None, None])
+    assert grouped == {"all tables": [0, 1], "the law uses tanh": [1], "the law does not use tanh": [0],
+                       "the law is on a list": [0], "the law is on no list": [1]}
+
+
+def test_the_design_check_hands_over_true_forms_and_reads_no_record(e: Any) -> None:
+    check = e.true_forms(6, 0.01)
+    assert check["laws"] == 6 == sum(check["verdicts"].values()) and check["seed"] == e.DESIGN_SEED
+    assert set(check["verdicts"]) <= {"confirmed", "not pinned", "refuted", "not confirmed"}
+    assert check["verdicts"].get("confirmed", 0) >= 4                 # a true law in its own form is mostly kept
+    assert e.true_forms(6, 0.0)["verdicts"] == {"confirmed": 6}
 
 
 def test_the_three_kinds_sum_to_the_reports_and_the_wrong_share_carries_its_bound(e: Any) -> None:
@@ -132,4 +165,12 @@ def test_the_run_writes_every_variant_by_noise_level(e: Any, known: dict[str, An
         assert t["reports"] == sum(t[kind] for kind in e.KINDS), name
     assert e.IDENTIFIABLE + e.RIVALS in tallies and e.PINNED_IDENTIFIABLE in tallies
     assert written["rows"][0]["variants"][e.name_of("choose", 2, False)]["kind"] == wider_rows.THE_LAW
+    assert (written["measurements"], written["draw"]) == ([1, 2], e.FIRST_DRAW)
+    assert set(written["by_group"]) == set(e.GROUPS[1:])
+    listed = written["by_group"]["the law is on a list"]["0.05"]
+    assert listed[e.IN_FORCE]["tables"] == 1 and listed[e.name_of("choose", 2, True)][wider_rows.THE_LAW] == 1
+    assert written["by_group"]["the law is on no list"]["0.05"][e.IN_FORCE]["tables"] == 0
+    assert e.main(["--true-forms", "2", "--noise", "0.0"]) == 0
+    with pytest.raises(SystemExit):
+        e.main([])
     assert "reports = law + accurate + wrong" in capsys.readouterr().out

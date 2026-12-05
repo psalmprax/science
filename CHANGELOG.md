@@ -271,6 +271,20 @@ inferred releases.
     none refuted; all 120 at noise 0.
   - **Idea 13, a by-product that needs no measurement:** withhold a report its own table does not pin down beyond
     itself (`contrast_beyond.pinned_beyond`). Prediction and kill criterion are in the ledger, before its data.
+  - **First run (development; `benchmarks/wrong_reports/idea12_run1.json`).** Over rounds 1 and 2 and the traps (654
+    tables already inspected) the route in force reports 435 = 211 the law + 134 accurate + 90 wrong.
+    - *Verify*, two measurements: 272 = 200 + 70 + 2, asking about one measurement for a table. Over five draws of
+      the rows and the readings' noise it leaves 1 to 4 wrong reports, each wrong by a hair (R² beyond the table
+      0.997 to 0.999).
+    - *Choose*, with the other search's candidates: 278 true laws against 211, with 15 wrong. When the law is on a
+      list it is picked on 81 % of tables (the route: 61.5 %) and no wrong formula is reported; every wrong report
+      is on a table where the law is on no list.
+    - **Both are killed by their own criteria on the traps.** Verify withholds 8 of 24 trap laws at 1 % noise
+      because their tables do not pin them down, and choose reports 6 wrong there. Idea 13 passes on rounds 1 and 2
+      and fails on the traps the same way.
+    - Nothing in force changed. The mode spends measurements a fixed table does not have, so its numbers are not
+      comparable with the static filters'. Fresh tables, traps from another generator and the owner's decision come
+      before any claim.
 - **Idea 11b checked by a second model; a red CI gate repaired (2026-12-05).** Rerun with its own script, every
   number of the adversarial identifiability certifier reproduces (round 1: 0 wrong of 98; traps: 0 of 52; round 2: 5 of
   113; round 2 with S5's rivals: 4 of 103). The check, recorded in `docs/WRONG_REPORTS_LEDGER.md`, adds what the entry

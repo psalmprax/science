@@ -42,6 +42,9 @@ twice as wide instead of a pool inside the table's range.
 
 The measurement comes from a callable the caller supplies (an experiment, a simulator, or a benchmark's true law with
 noise). This module never reads a target it did not ask for, and it decides nothing about what is in force.
+
+``K`` and the accuracy line are imported by what they mean. The other constants below are a prototype's own; a mode in
+force would need each one named and pinned first, with the owner's word (AGENTS.md 1.3 and 1.5).
 """
 
 from __future__ import annotations

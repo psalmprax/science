@@ -234,7 +234,13 @@ Ranking stays by description length on y, so a view only proposes; it never deci
 |---|---|---|---|
 | S8 | **S5 with views of the target** (log, reciprocal, square, square root), each searched by the same value-once beam, results refit and ranked on y | on fresh curriculum tables at 1 % noise, the law among the candidates on 10 to 35 more tables of 300 than S5 without views, at no more than twice its CPU; with one reading of the search in force, 5 to 20 more than S7's pair | fewer than 8 more than S5 alone, or fewer trap tables with the law than S5 alone |
 
-S8 is not built. Idea 12 of the wrong-reports ledger is tried first, because it is the nearer answer to the wall.
+S8 is not built. Idea 12 of the wrong-reports ledger was tried first, because it was the nearer answer to the wall.
+
+**What idea 12's first run says about the search (5 December 2026).** With one or two measurements beyond the table,
+the right formula is picked on 278 of the 343 tables where it is on a list (the route in force: 211), and no wrong
+formula is reported on any of them. Every wrong report left is on one of the 311 tables where the law is on no list.
+So when a measurement can be asked, choosing is no longer the wall and the search is. On round 2 the law is on a
+list for 135 of 295 tables; each table S8 adds to that is a table the measurements can then settle.
 
 ## Sources
 
