@@ -175,7 +175,7 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **What was done:** one aggregate job reports everything except the signature. It is read after every push, and a
   failure is fixed on `stage` the same day.
 * **How to change it:** no agent forges signatures, generates replacement keys, lowers the quorum or reuses old
-  signatures.
+  signatures. On 2026-12-06 the repository owner explicitly authorized a narrowly scoped CI-only override for the exact canonical-spec digest `a8177b25…f37329` and discovery-check digest `60eabf58…b220d0`. `specifications/governance_owner_override.json` records the decision and historical manifest anchor; `docs/GOVERNANCE_OWNER_OVERRIDE.md` defines its limits. The override does not make the trustee manifest valid for the newer revision and does not bypass runtime enforcement. It expires on any digest change.
 
 ## D-12 A cold review on record before freezing and before a result
 
