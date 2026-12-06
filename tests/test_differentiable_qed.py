@@ -9,6 +9,7 @@ from apedp_mmlm.differentiable_qed import (
     DifferentiableQuantumEquationProposer,
     DifferentiableQuantumFunction,
     DifferentiableQuantumTrajectoryCandidateProposer,
+    DifferentiableQuantumTrajectoryEquationProposer,
 )
 
 
