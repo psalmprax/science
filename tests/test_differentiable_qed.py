@@ -9,6 +9,7 @@ from apedp_mmlm.differentiable_qed import (
     DifferentiableQuantumEquationProposer,
     DifferentiableQuantumFunction,
     DifferentiableQuantumTrajectoryCandidateProposer,
+    DifferentiableQuantumTrajectoryEquationProposer,
 )
 
 
@@ -563,7 +564,7 @@ def test_dqc_candidate_adapter_rejects_out_of_range_target_column():
         batch_size=16,
     )
     derivatives = np.column_stack((task.dev_states[:, 1], task.dev_target))
-    with pytest.raises(ValueError, match="out of range for X"):
+    with pytest.raises(ValueError, match="out of range for dX"):
         proposer.fit_and_propose(
             task.dev_states,
             derivatives,

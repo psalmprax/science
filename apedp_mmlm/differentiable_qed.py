@@ -1288,6 +1288,7 @@ class DifferentiableQuantumCandidateProposer(ProposerBase):
                 self.library = self_library
                 self.dev_states = states
                 self.dev_target = target
+                self.penalty = penalty_value
                 self.budget = budget
 
             def objective(self, *, budget: int | None = None) -> SupportObjective:
@@ -1469,6 +1470,7 @@ class DifferentiableQuantumTrajectoryCandidateProposer(ProposerBase):
                 self.dev_states = states
                 self.dev_target = derivatives[:, 1]
                 self.dt = dt_value
+                self.penalty = penalty_value
                 self.budget = budget_value
 
             def objective(self, *, budget: int | None = None) -> SupportObjective:

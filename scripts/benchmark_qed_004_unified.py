@@ -326,13 +326,15 @@ def _evaluate(
     if result.evaluations > view.budget:
         raise AssertionError(f"{name} exceeded the {view.budget}-fit objective budget")
 
-    decision = adjudicate(
+    adjudication = adjudicate(
         task,
         result,
         seed=task.seed * 1_000_003 + seed,
         bootstrap_samples=BOOTSTRAP_SAMPLES,
         stability_replicates=STABILITY_REPLICATES,
-    ).as_dict()
+    )
+    as_dict = getattr(adjudication, "as_dict", None)
+    decision = as_dict() if callable(as_dict) else dict(adjudication)
     checks = decision.get("checks", [])
     detail = dict(result.detail)
     formula = (
