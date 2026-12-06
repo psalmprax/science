@@ -1916,8 +1916,8 @@ class ZXDiagram:
         return circuit
 
     def to_circuit(self) -> Circuit:
-        """Extract and locally simplify this circuit-like graph; never substitutes identity."""
-        return optimize_clifford_plus_t_zx(self.extract_circuit())
+        """Extract the exact wire-traversal circuit; never optimises or substitutes identity."""
+        return self.extract_circuit()
 
 def mmlm_zx_t_count(circuit: Circuit) -> int:
     """Count non-Clifford T and T^dagger operations in a quantum circuit."""
