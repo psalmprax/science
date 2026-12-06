@@ -117,6 +117,8 @@ inferred releases.
 
 ### Changed
 
+- **MMLM circuit-like ZX extraction and NNPS proposer adapter (experimental).** Replaced the identity-returning ZXDiagram.to_circuit() stub with explicit input/output boundaries, structural validation and topological extraction of the supported H/X/Z/S/Sdg/T/Tdg/CX/CZ graph form. Non-unitary, conditional, parameterised and unsupported operations now refuse explicitly. Added a separate APEDP VQC adapter for full-proof NNPS CNOT-dihedral results; the adapter independently checks candidates with adjudicate_equivalence and does not promote them.
+
 - **Six Dependabot updates applied on `stage`; three closed because `pyproject.toml` is frozen (2026-12-05, the
   owner's word: "resolve all the PR").** Dependabot opens its pull requests against `master`, which takes nothing
   directly, so each update was applied here and its pull request closed.

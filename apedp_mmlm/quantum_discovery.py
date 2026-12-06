@@ -99,6 +99,9 @@ __all__ = [
     "synthesize_any_target_mmlm",
     "synthesize_graph_state_mmlm",
     "synthesize_stabilizer_target_mmlm",
+    "ZXDiagram",
+    "ZXSpider",
+    "UnsupportedZXOperation",
 ]
 
 
@@ -1540,38 +1543,74 @@ _GATE_TO_PHASE_EIGHTHS: dict[str, int] = {
 }
 
 
+class UnsupportedZXOperation(ValueError):
+    """The circuit or diagram is outside the exact circuit-like ZX tier implemented here."""
+
+
 @dataclass
 class ZXSpider:
-    """A node in a ZX diagram: Z spider (green), X spider (red), or boundary."""
+    """A Z/X spider or a circuit boundary in the restricted Clifford+T graph tier."""
 
     spider_id: int
-    kind: str  # "Z", "X", "boundary"
+    kind: str  # "Z", "X", or "boundary"
     phase_eighths: int = 0
     qubit: int = 0
 
 
 class ZXDiagram:
-    """ZX-Calculus Graph & Phase Polynomial Representation of Clifford+T Circuits.
+    """Circuit-like ZX graph for an explicitly supported unitary Clifford+T subset.
 
-    Supports spider fusion, phase addition modulo 8, T-count minimization (T + T^dagger -> I,
-    T + T -> S, T^4 -> Z, T^8 -> I), and commuting Z-phases through CX controls and CZ gates.
+    This is not a general ZX simplifier or a complete ZX synthesis engine. The
+    representation retains one ordered wire per qubit, explicit input/output
+    boundaries, and at most one two-qubit interaction edge per gate spider.
+    Extraction accepts only graphs that satisfy that circuit-like structure.
+
+    Supported gates are H, X, Z, S, Sdg, T, Tdg, CX and CZ. Unsupported
+    operations, scalar-bearing/general diagrams, measurements, reset, noise,
+    parameterised rotations and conditional gates are refused.
     """
 
+    _EDGE_KINDS = frozenset({"plain", "hadamard"})
+    _SINGLE_QUBIT_GATES = frozenset(_GATE_TO_PHASE_EIGHTHS) | {"h", "x"}
+
     def __init__(self, num_qubits: int) -> None:
+        if not isinstance(num_qubits, int) or num_qubits < 1:
+            raise UnsupportedZXOperation(f"num_qubits must be a positive integer, got {num_qubits!r}")
         self.num_qubits = num_qubits
         self.nodes: dict[int, ZXSpider] = {}
         self.adj: dict[int, dict[int, str]] = defaultdict(dict)
+        self.inputs: dict[int, int] = {}
+        self.outputs: dict[int, int] = {}
         self._next_id = 0
 
     def add_spider(self, kind: str, phase_eighths: int = 0, qubit: int = 0) -> int:
+        if kind not in {"Z", "X", "boundary"}:
+            raise UnsupportedZXOperation(f"unsupported spider kind {kind!r}")
+        if not isinstance(qubit, int) or not 0 <= qubit < self.num_qubits:
+            raise UnsupportedZXOperation(f"spider qubit {qubit!r} is out of range")
+        if kind == "boundary" and phase_eighths:
+            raise UnsupportedZXOperation("boundary spiders cannot carry a phase")
         sid = self._next_id
         self._next_id += 1
-        self.nodes[sid] = ZXSpider(spider_id=sid, kind=kind, phase_eighths=phase_eighths % 8, qubit=qubit)
-        if sid not in self.adj:
-            self.adj[sid] = {}
+        self.nodes[sid] = ZXSpider(
+            spider_id=sid,
+            kind=kind,
+            phase_eighths=int(phase_eighths) % 8,
+            qubit=qubit,
+        )
+        self.adj.setdefault(sid, {})
         return sid
 
     def add_edge(self, u: int, v: int, edge_kind: str = "plain") -> None:
+        if u not in self.nodes or v not in self.nodes:
+            raise UnsupportedZXOperation(f"edge references unknown spider: {u}, {v}")
+        if u == v:
+            raise UnsupportedZXOperation("self-loop edges are outside the circuit-like ZX tier")
+        if edge_kind not in self._EDGE_KINDS:
+            raise UnsupportedZXOperation(f"unsupported edge kind {edge_kind!r}")
+        old = self.adj[u].get(v)
+        if old is not None and old != edge_kind:
+            raise UnsupportedZXOperation(f"edge ({u}, {v}) already exists as {old!r}")
         self.adj[u][v] = edge_kind
         self.adj[v][u] = edge_kind
 
@@ -1581,54 +1620,304 @@ class ZXDiagram:
 
     @classmethod
     def from_circuit(cls, circuit: Circuit) -> ZXDiagram:
-        """Construct a ZXDiagram from a Clifford+T VQC circuit."""
+        """Translate the supported unconditional unitary gate subset into a ZX graph.
+
+        Unsupported operations are rejected. Nothing is silently dropped.
+        """
+        if circuit.num_qubits < 1:
+            raise UnsupportedZXOperation("a ZX circuit must have at least one qubit")
+
+        supported = cls._SINGLE_QUBIT_GATES | {"cx", "cz"}
+        for index, op in enumerate(circuit.ops):
+            if not isinstance(op, Gate):
+                raise UnsupportedZXOperation(
+                    f"operation {index} is {type(op).__name__}; measurements, reset and noise "
+                    "are not unitary ZX gates"
+                )
+            name = op.name.lower()
+            if op.condition:
+                raise UnsupportedZXOperation(f"conditional gate {name!r} at operation {index}")
+            if op.params:
+                raise UnsupportedZXOperation(
+                    f"parameterised gate {name!r} at operation {index} is not in the eighth-turn tier"
+                )
+            if name not in supported:
+                raise UnsupportedZXOperation(f"gate {name!r} at operation {index} is unsupported")
+            expected_arity = 2 if name in {"cx", "cz"} else 1
+            if len(op.targets) != expected_arity:
+                raise UnsupportedZXOperation(
+                    f"gate {name!r} at operation {index} requires {expected_arity} targets"
+                )
+            if any(not 0 <= q < circuit.num_qubits for q in op.targets):
+                raise UnsupportedZXOperation(f"gate {name!r} at operation {index} has an invalid target")
+            if expected_arity == 2 and op.targets[0] == op.targets[1]:
+                raise UnsupportedZXOperation(f"gate {name!r} cannot target the same qubit twice")
+
+        circuit.validate()
         diag = cls(circuit.num_qubits)
-        qubit_wires: list[int] = [diag.add_spider("boundary", 0, q) for q in range(circuit.num_qubits)]
+        qubit_wires = []
+        for qubit in range(circuit.num_qubits):
+            boundary = diag.add_spider("boundary", 0, qubit)
+            diag.inputs[qubit] = boundary
+            qubit_wires.append(boundary)
 
         for op in circuit.ops:
-            if not isinstance(op, Gate):
-                continue
+            assert isinstance(op, Gate)
             name = op.name.lower()
             if name in _GATE_TO_PHASE_EIGHTHS:
-                q = op.targets[0]
-                sp = diag.add_spider("Z", _GATE_TO_PHASE_EIGHTHS[name], q)
-                diag.add_edge(qubit_wires[q], sp, "plain")
-                qubit_wires[q] = sp
+                qubit = op.targets[0]
+                spider = diag.add_spider("Z", _GATE_TO_PHASE_EIGHTHS[name], qubit)
+                diag.add_edge(qubit_wires[qubit], spider, "plain")
+                qubit_wires[qubit] = spider
             elif name == "x":
-                q = op.targets[0]
-                sp = diag.add_spider("X", 4, q)
-                diag.add_edge(qubit_wires[q], sp, "plain")
-                qubit_wires[q] = sp
+                qubit = op.targets[0]
+                spider = diag.add_spider("X", 4, qubit)
+                diag.add_edge(qubit_wires[qubit], spider, "plain")
+                qubit_wires[qubit] = spider
             elif name == "h":
-                q = op.targets[0]
-                sp = diag.add_spider("Z", 0, q)
-                diag.add_edge(qubit_wires[q], sp, "hadamard")
-                qubit_wires[q] = sp
+                qubit = op.targets[0]
+                spider = diag.add_spider("Z", 0, qubit)
+                diag.add_edge(qubit_wires[qubit], spider, "hadamard")
+                qubit_wires[qubit] = spider
             elif name == "cx":
-                c, t = op.targets[0], op.targets[1]
-                sp_c = diag.add_spider("Z", 0, c)
-                sp_t = diag.add_spider("X", 0, t)
-                diag.add_edge(qubit_wires[c], sp_c, "plain")
-                diag.add_edge(qubit_wires[t], sp_t, "plain")
-                diag.add_edge(sp_c, sp_t, "plain")
-                qubit_wires[c] = sp_c
-                qubit_wires[t] = sp_t
+                control, target = op.targets
+                control_spider = diag.add_spider("Z", 0, control)
+                target_spider = diag.add_spider("X", 0, target)
+                diag.add_edge(qubit_wires[control], control_spider, "plain")
+                diag.add_edge(qubit_wires[target], target_spider, "plain")
+                # Standard CNOT encoding: green control joined to red target by a plain edge.
+                diag.add_edge(control_spider, target_spider, "plain")
+                qubit_wires[control] = control_spider
+                qubit_wires[target] = target_spider
             elif name == "cz":
-                u, v = op.targets[0], op.targets[1]
-                sp_u = diag.add_spider("Z", 0, u)
-                sp_v = diag.add_spider("Z", 0, v)
-                diag.add_edge(qubit_wires[u], sp_u, "plain")
-                diag.add_edge(qubit_wires[v], sp_v, "plain")
-                diag.add_edge(sp_u, sp_v, "hadamard")
-                qubit_wires[u] = sp_u
-                qubit_wires[v] = sp_v
+                first, second = op.targets
+                first_spider = diag.add_spider("Z", 0, first)
+                second_spider = diag.add_spider("Z", 0, second)
+                diag.add_edge(qubit_wires[first], first_spider, "plain")
+                diag.add_edge(qubit_wires[second], second_spider, "plain")
+                diag.add_edge(first_spider, second_spider, "hadamard")
+                qubit_wires[first] = first_spider
+                qubit_wires[second] = second_spider
 
+        for qubit, wire_end in enumerate(qubit_wires):
+            output = diag.add_spider("boundary", 0, qubit)
+            diag.outputs[qubit] = output
+            diag.add_edge(wire_end, output, "plain")
+
+        diag.validate()
         return diag
 
-    def to_circuit(self) -> Circuit:
-        """Convert diagram back to an optimized Circuit representation."""
-        return optimize_clifford_plus_t_zx(Circuit((), self.num_qubits))
+    def validate(self) -> None:
+        """Check graph symmetry, boundary completeness and circuit-like wire structure."""
+        expected_qubits = set(range(self.num_qubits))
+        if set(self.inputs) != expected_qubits or set(self.outputs) != expected_qubits:
+            raise UnsupportedZXOperation("diagram must have exactly one input and output boundary per qubit")
+        boundary_ids = set(self.inputs.values()) | set(self.outputs.values())
+        if len(boundary_ids) != 2 * self.num_qubits:
+            raise UnsupportedZXOperation("input and output boundaries must be distinct")
+        for sid, spider in self.nodes.items():
+            if spider.spider_id != sid or spider.kind not in {"Z", "X", "boundary"}:
+                raise UnsupportedZXOperation(f"invalid spider record at id {sid}")
+            if not 0 <= spider.qubit < self.num_qubits or not 0 <= spider.phase_eighths < 8:
+                raise UnsupportedZXOperation(f"invalid phase or qubit on spider {sid}")
+            for neighbour, edge_kind in self.adj.get(sid, {}).items():
+                if neighbour not in self.nodes or edge_kind not in self._EDGE_KINDS:
+                    raise UnsupportedZXOperation(f"invalid edge from spider {sid} to {neighbour}")
+                if self.adj.get(neighbour, {}).get(sid) != edge_kind:
+                    raise UnsupportedZXOperation(f"edge ({sid}, {neighbour}) is not symmetric")
+        for qubit in range(self.num_qubits):
+            for boundary_id in (self.inputs[qubit], self.outputs[qubit]):
+                boundary = self.nodes.get(boundary_id)
+                if boundary is None or boundary.kind != "boundary" or boundary.qubit != qubit:
+                    raise UnsupportedZXOperation(f"invalid boundary for qubit {qubit}")
+                if boundary.phase_eighths != 0:
+                    raise UnsupportedZXOperation("boundary spiders cannot carry a phase")
 
+        seen: set[int] = set()
+        for qubit in range(self.num_qubits):
+            input_id, output_id = self.inputs[qubit], self.outputs[qubit]
+            path = [input_id]
+            while path[-1] != output_id:
+                current = path[-1]
+                same_wire = [
+                    neighbour for neighbour in self.adj[current]
+                    if self.nodes[neighbour].qubit == qubit and neighbour != (path[-2] if len(path) > 1 else None)
+                ]
+                if len(same_wire) != 1:
+                    raise UnsupportedZXOperation(
+                        f"qubit {qubit} wire at spider {current} has {len(same_wire)} forward neighbours"
+                    )
+                following = same_wire[0]
+                if following in path:
+                    raise UnsupportedZXOperation(f"cycle detected on qubit {qubit} wire")
+                path.append(following)
+                if len(path) > len(self.nodes) + 1:
+                    raise UnsupportedZXOperation(f"wire traversal exceeded graph size on qubit {qubit}")
+
+            if len(self.adj[input_id]) != 1 or len(self.adj[output_id]) != 1:
+                raise UnsupportedZXOperation(f"qubit {qubit} boundary must have exactly one wire edge")
+            if path[0] in seen:
+                raise UnsupportedZXOperation("a boundary or spider is shared by multiple wire paths")
+            seen.update(path)
+            for position in range(1, len(path) - 1):
+                sid = path[position]
+                spider = self.nodes[sid]
+                same_wire_neighbours = [
+                    neighbour for neighbour in self.adj[sid]
+                    if self.nodes[neighbour].qubit == qubit
+                ]
+                expected = {path[position - 1], path[position + 1]}
+                if spider.kind == "boundary" or set(same_wire_neighbours) != expected:
+                    raise UnsupportedZXOperation(
+                        f"spider {sid} does not have exactly two neighbours on qubit {qubit}"
+                    )
+                cross = [
+                    neighbour for neighbour in self.adj[sid]
+                    if self.nodes[neighbour].qubit != qubit
+                ]
+                if len(cross) > 1:
+                    raise UnsupportedZXOperation(f"spider {sid} has more than one cross-wire edge")
+
+        if seen != set(self.nodes):
+            extras = sorted(set(self.nodes) - seen)
+            raise UnsupportedZXOperation(f"diagram contains spiders outside all input-output wires: {extras}")
+
+    def extract_circuit(self) -> Circuit:
+        """Extract a circuit by traversing each input-to-output wire and its cross edges.
+
+        The extractor is intentionally limited to circuit-like diagrams. It refuses
+        graph states, arbitrary ZX rewrites, loops, unsupported spider degrees,
+        scalar-bearing graphs and ambiguous two-qubit patterns.
+        """
+        self.validate()
+        event_gates: dict[tuple[int, ...], tuple[Gate, ...]] = {}
+        event_rank: dict[tuple[int, ...], int] = {}
+        wire_events: dict[int, list[tuple[int, ...]]] = {
+            qubit: [] for qubit in range(self.num_qubits)
+        }
+        cross_edges: dict[int, tuple[int, str]] = {}
+
+        def add_event(event: tuple[int, ...], gates: tuple[Gate, ...], qubit: int) -> None:
+            if event not in event_rank:
+                event_rank[event] = len(event_rank)
+                event_gates[event] = gates
+            elif event_gates[event] != gates and gates:
+                raise UnsupportedZXOperation(f"inconsistent extraction event {event}")
+            wire_events[qubit].append(event)
+
+        for qubit in range(self.num_qubits):
+            path = [self.inputs[qubit]]
+            while path[-1] != self.outputs[qubit]:
+                current = path[-1]
+                previous = path[-2] if len(path) > 1 else None
+                following = [
+                    neighbour for neighbour in self.adj[current]
+                    if self.nodes[neighbour].qubit == qubit and neighbour != previous
+                ]
+                if len(following) != 1:
+                    raise UnsupportedZXOperation(f"cannot extract a unique next spider on qubit {qubit}")
+                path.append(following[0])
+
+            for position in range(1, len(path) - 1):
+                sid = path[position]
+                spider = self.nodes[sid]
+                incoming_edge = self.adj[path[position - 1]][sid]
+                cross = [
+                    neighbour for neighbour in self.adj[sid]
+                    if self.nodes[neighbour].qubit != qubit
+                ]
+                if cross:
+                    partner = cross[0]
+                    cross_edges[sid] = (partner, self.adj[sid][partner])
+                    add_event(tuple(sorted((sid, partner))), (), qubit)
+                    continue
+
+                gates: tuple[Gate, ...] = ()
+                if spider.kind == "Z":
+                    if spider.phase_eighths == 0:
+                        if incoming_edge == "hadamard":
+                            gates = (Gate("h", (qubit,)),)
+                    elif incoming_edge == "plain":
+                        phase_names = _PHASE_EIGHTHS_TO_GATES[spider.phase_eighths]
+                        gates = tuple(Gate(name, (qubit,)) for name in phase_names)
+                    else:
+                        raise UnsupportedZXOperation(
+                            f"Z spider {sid} combines a non-zero phase with a Hadamard wire edge"
+                        )
+                elif spider.kind == "X":
+                    if spider.phase_eighths != 4 or incoming_edge != "plain":
+                        raise UnsupportedZXOperation(
+                            f"X spider {sid} is not the supported Pauli-X generator"
+                        )
+                    gates = (Gate("x", (qubit,)),)
+                else:
+                    raise UnsupportedZXOperation(f"unexpected boundary spider {sid} inside a wire")
+                if gates:
+                    add_event((sid,), gates, qubit)
+
+        for sid, (partner, edge_kind) in cross_edges.items():
+            if partner not in cross_edges or cross_edges[partner] != (sid, edge_kind):
+                raise UnsupportedZXOperation(f"cross edge from spider {sid} is not a reciprocal gate pair")
+            if sid > partner:
+                continue
+            left, right = self.nodes[sid], self.nodes[partner]
+            if left.phase_eighths or right.phase_eighths:
+                raise UnsupportedZXOperation("two-qubit interaction spiders must have zero phase")
+            if edge_kind == "plain" and {left.kind, right.kind} == {"Z", "X"}:
+                control = left if left.kind == "Z" else right
+                target = left if left.kind == "X" else right
+                gates = (Gate("cx", (control.qubit, target.qubit)),)
+            elif edge_kind == "hadamard" and left.kind == right.kind == "Z":
+                gates = (Gate("cz", (left.qubit, right.qubit)),)
+            else:
+                raise UnsupportedZXOperation(
+                    f"unsupported two-qubit spider pair ({left.kind}, {right.kind}) "
+                    f"joined by {edge_kind!r}"
+                )
+            event_gates[tuple(sorted((sid, partner)))] = gates
+
+        dependencies: dict[tuple[int, ...], set[tuple[int, ...]]] = {
+            event: set() for event in event_gates
+        }
+        indegree = {event: 0 for event in event_gates}
+        for sequence in wire_events.values():
+            for before, after in zip(sequence, sequence[1:]):
+                if before == after or after in dependencies[before]:
+                    continue
+                dependencies[before].add(after)
+                indegree[after] += 1
+
+        import heapq
+
+        ready = [
+            (event_rank[event], event)
+            for event, degree in indegree.items()
+            if degree == 0
+        ]
+        heapq.heapify(ready)
+        ordered_events: list[tuple[int, ...]] = []
+        while ready:
+            _rank, event = heapq.heappop(ready)
+            ordered_events.append(event)
+            for successor in dependencies[event]:
+                indegree[successor] -= 1
+                if indegree[successor] == 0:
+                    heapq.heappush(ready, (event_rank[successor], successor))
+        if len(ordered_events) != len(event_gates):
+            raise UnsupportedZXOperation("wire ordering is cyclic; the graph is not a circuit-like DAG")
+
+        operations = tuple(
+            gate
+            for event in ordered_events
+            for gate in event_gates[event]
+        )
+        circuit = Circuit(operations, self.num_qubits)
+        circuit.validate()
+        return circuit
+
+    def to_circuit(self) -> Circuit:
+        """Extract and locally simplify this circuit-like graph; never substitutes identity."""
+        return optimize_clifford_plus_t_zx(self.extract_circuit())
 
 def mmlm_zx_t_count(circuit: Circuit) -> int:
     """Count non-Clifford T and T^dagger operations in a quantum circuit."""
@@ -1636,7 +1925,9 @@ def mmlm_zx_t_count(circuit: Circuit) -> int:
 
 
 def _zx_can_commute_past(gate_a: Gate, gate_b: Gate) -> bool:
-    """Check if gate_a and gate_b commute under Clifford+T and ZX rules."""
+    """Check a small set of unconditional gate-sequence commutations."""
+    if gate_a.condition or gate_b.condition:
+        return False
     targets_a = set(gate_a.targets)
     targets_b = set(gate_b.targets)
     if not targets_a.intersection(targets_b):
@@ -1677,18 +1968,15 @@ def _zx_can_commute_past(gate_a: Gate, gate_b: Gate) -> bool:
 
 
 def optimize_clifford_plus_t_zx(circuit: Circuit, max_iterations: int = 12) -> Circuit:
-    """Optimize a Clifford+T quantum circuit using ZX spider fusion and commutation normal forms.
+    """Apply the legacy local gate-sequence rules (not graph-based ZX reduction).
 
-    Performs:
-    1. Z-phase spider fusion and phase addition modulo 8 ($T + T^\\dagger \\to I$, $T + T \\to S$,
-       $T^4 \\to Z$, $T^8 \\to I$).
-    2. Commuting Z-phase gates past $CX$ controls and $CZ$ ports to bring phase spiders into contact.
-    3. Commuting $X$ gates past $CX$ targets and fusing $X \\cdot X \\to I$.
-    4. Two-qubit gate adjacent cancellations ($CX \\cdot CX \\to I$, $CZ \\cdot CZ \\to I$, $SWAP \\cdot SWAP \\to I$).
-    5. Single-qubit self-inverse cancellations ($H \\cdot H \\to I$, $Z \\cdot Z \\to I$).
-
-    Strictly preserves exact unitary equivalence.
+    The rules fuse eighth-turn Z phases, cancel selected adjacent involutions and
+    bubble only across a small hand-written set of unconditional commutations.
+    Conditional gates are refused because their predicates are not part of these
+    rewrite rules. This remains a local baseline, not a general ZX rewrite system.
     """
+    if any(isinstance(op, Gate) and op.condition for op in circuit.ops):
+        raise UnsupportedZXOperation("the local Clifford+T optimiser does not support conditional gates")
     current_ops = list(circuit.ops)
     z_phase_names = {"t", "tdg", "s", "sdg", "z"}
 
@@ -1828,4 +2116,11 @@ def optimize_clifford_plus_t_zx(circuit: Circuit, max_iterations: int = 12) -> C
         if not changed:
             break
 
-    return Circuit(tuple(current_ops), circuit.num_qubits, circuit.num_bits)
+    return Circuit(tuple(current_ops), circuit.num_qubits, circuit.num_bits,
+                   circuit.ancillas, circuit.metadata, circuit.schema_version)
+
+
+
+def optimize_cliffordt_local(circuit: Circuit, max_iterations: int = 12) -> Circuit:
+    """Named entry point for the legacy local gate-sequence optimizer."""
+    return optimize_clifford_plus_t_zx(circuit, max_iterations=max_iterations)

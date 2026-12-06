@@ -271,6 +271,17 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
   the build tools), exempt that job by name in the test with the reason beside it, as the two jobs of `test.yml`
   already are. Do not widen the pattern to "anything that installs pytest".
 
+
+## D-16 Quantum circuit proposals must not become identity on refusal
+
+* **Where:** apedp_mmlm/quantum_discovery.py (ZXDiagram.from_circuit, validate, extract_circuit, to_circuit) and apedp_dyn/vqc/nnps_proposer.py.
+* **Root cause:** the former diagram-to-circuit method returned an optimised empty circuit without reading the graph, while the input translator skipped non-gate and unsupported operations. That can turn an unhandled operation into an apparently valid identity candidate. A proposer proof is also not a substitute for the independent circuit referee.
+* **What was built:** explicit input/output boundaries, wire traversal, paired cross-edge recognition, topological event ordering and structural refusal for graphs outside the supported circuit-like H/X/Z/S/Sdg/T/Tdg/CX/CZ subset. Conditional, parameterised, non-unitary and unsupported inputs refuse. The NNPS adapter requires a 64-bit Z3-UNSAT proof envelope and then independently runs APEDP VQC unitary equivalence.
+* **Expected:** a malformed or out-of-scope graph/proposal can never silently become identity or enter the referee as a trusted result. A failed/unknown external proof never yields a proved proposal. The feature remains experimental; no default route or promotion policy is changed.
+* **Not claimed:** this is not general ZX synthesis, scalar calculus, graph-like reduction, ancilla-based extraction, a completeness theorem, or resource optimality. NNPS proof metadata does not override APEDP's own VALID / INVALID / UNRESOLVED verdict.
+* **Who:** GPT-6, 6 December 2026, implementing the owner's request to work on the two stage branches. Test and CI results must be recorded with the implementation commit; this entry does not certify them before they run.
+* **How to change it:** expanding the supported graph or gate language requires new exact translation/extraction rules and independent equivalence tests. Do not restore an identity fallback, silent operation skipping, or automatic promotion. Any default-route change still needs the owner's explicit decision.
+
 ---
 
 ## Proposed, not built
