@@ -1,0 +1,43 @@
+name: NNPS QPhase adapter checks
+
+on:
+  push:
+    branches: [stage]
+    paths:
+      - "apedp_dyn/vqc/nnps_proposer.py"
+      - "apedp_dyn/vqc/circuit.py"
+      - "apedp_dyn/vqc/equivalence.py"
+      - "apedp_dyn/vqc/gates.py"
+      - "tests/test_vqc_nnps_proposer.py"
+      - ".github/workflows/nnps-qphase-adapter.yml"
+  pull_request:
+    branches: [stage]
+    paths:
+      - "apedp_dyn/vqc/nnps_proposer.py"
+      - "apedp_dyn/vqc/circuit.py"
+      - "apedp_dyn/vqc/equivalence.py"
+      - "apedp_dyn/vqc/gates.py"
+      - "tests/test_vqc_nnps_proposer.py"
+      - ".github/workflows/nnps-qphase-adapter.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nnps-qphase-adapter-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  adapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install isolated referee dependencies
+        run: python -m pip install numpy pytest
+      - name: Independently adjudicate NNPS QPhase proposal envelopes
+        run: python -m pytest tests/test_vqc_nnps_proposer.py -q
