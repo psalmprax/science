@@ -48,7 +48,7 @@ import time
 from collections import defaultdict
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from itertools import combinations
+from itertools import combinations, pairwise
 
 import numpy as np
 
@@ -91,6 +91,9 @@ __all__ = [
     "MMLMDfthcsosOptimizer",
     "MMLMInvSqrtProposer",
     "MMLMQEDProposer",
+    "UnsupportedZXOperation",
+    "ZXDiagram",
+    "ZXSpider",
     "build_sparse_hubo_surrogate",
     "mmlm_clifford_search",
     "mmlm_resource_score",
@@ -99,9 +102,6 @@ __all__ = [
     "synthesize_any_target_mmlm",
     "synthesize_graph_state_mmlm",
     "synthesize_stabilizer_target_mmlm",
-    "ZXDiagram",
-    "ZXSpider",
-    "UnsupportedZXOperation",
 ]
 
 
@@ -1879,9 +1879,9 @@ class ZXDiagram:
         dependencies: dict[tuple[int, ...], set[tuple[int, ...]]] = {
             event: set() for event in event_gates
         }
-        indegree = {event: 0 for event in event_gates}
+        indegree = dict.fromkeys(event_gates, 0)
         for sequence in wire_events.values():
-            for before, after in zip(sequence, sequence[1:]):
+            for before, after in pairwise(sequence):
                 if before == after or after in dependencies[before]:
                     continue
                 dependencies[before].add(after)
