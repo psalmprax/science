@@ -49,6 +49,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import combinations
+from typing import Any
 
 import numpy as np
 
@@ -83,21 +84,21 @@ from apedp_dyn.vqc.synthesis import (
 from apedp_mmlm.engines import KoopmanOperatorEngine
 
 __all__ = [
-    "DQIScheduleProposal",
+    "build_sparse_hubo_surrogate",
+    "conditional_residual_candidates",
     "DfthcsosBankingProposal",
+    "DQIScheduleProposal",
     "HigherOrderSurrogate",
     "InvSqrtPrecisionProposal",
-    "MMLMDQIScheduleOptimizer",
+    "mmlm_clifford_search",
+    "mmlm_resource_score",
     "MMLMDfthcsosOptimizer",
+    "MMLMDQIScheduleOptimizer",
     "MMLMInvSqrtProposer",
     "MMLMQEDProposer",
     "MMLMQEDProposerV2",
     "MMLMQEDProposerV3",
-    "conditional_residual_candidates",
     "one_for_one_exchange_refinement",
-    "build_sparse_hubo_surrogate",
-    "mmlm_clifford_search",
-    "mmlm_resource_score",
     "place_with_dag_lookahead",
     "propose_mmlm_clifford_rewrites",
     "synthesize_any_target_mmlm",
@@ -582,7 +583,7 @@ def synthesize_any_target_mmlm(
 def mmlm_resource_score(circuit: Circuit) -> tuple[int, int, int]:
     """3-axis hardware-prioritized ordering: `(two_qubit_gates, operations, depth)`."""
     res = circuit.resources()
-    return (int(res["two_qubit_gates"]), int(res["operations"]), int(res["depth"]))
+    return (res["two_qubit_gates"], res["operations"], res["depth"])
 
 
 def _gates_commute(g1: Gate, g2: Gate) -> bool:
