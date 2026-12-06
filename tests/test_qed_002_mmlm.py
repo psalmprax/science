@@ -4,7 +4,6 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from scripts import benchmark_qed_002_mmlm as benchmark
 from apedp_dyn.qed.arms import ABSTAINED
 from apedp_dyn.qed.library import TermLibrary
 from apedp_dyn.qed.objective import BudgetExhausted, SupportObjective
@@ -14,6 +13,7 @@ from apedp_mmlm.quantum_discovery import (
     _pair_exchange_candidate_order,
     build_sparse_hubo_surrogate,
 )
+from scripts import benchmark_qed_002_mmlm as benchmark
 from scripts.benchmark_qed_002_mmlm import (
     FAMILIES,
     OBJECTIVE_BUDGET,
