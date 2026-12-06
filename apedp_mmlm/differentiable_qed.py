@@ -846,7 +846,6 @@ class DifferentiableQuantumEquationProposer:
             batch_size=self.batch_size,
             seed=seed,
         )
-        fit_statevector_evaluations = int(model.fit_report["statevector_evaluations"])
         smoothed_target = model.predict(task.dev_states)
         model.fit_report["statevector_evaluations_total"] = int(model.statevector_evaluations)
         model.fit_report["last_circuit_sha256"] = model.last_circuit_sha256
@@ -1264,7 +1263,7 @@ class DifferentiableQuantumCandidateProposer(ProposerBase):
             target = derivatives
         elif derivatives.ndim == 2:
             if not 0 <= target_column < derivatives.shape[1]:
-                raise ValueError(f"target_column {target_column} is out of range for dX")
+                raise ValueError(f"target_column {target_column} is out of range for X (dX columns)")
             target = derivatives[:, target_column]
         else:
             raise ValueError("dX must be a one- or two-dimensional derivative array")
@@ -1289,6 +1288,7 @@ class DifferentiableQuantumCandidateProposer(ProposerBase):
                 self.dev_states = states
                 self.dev_target = target
                 self.budget = budget
+                self.penalty = penalty_value
 
             def objective(self, *, budget: int | None = None) -> SupportObjective:
                 return SupportObjective(
@@ -1470,6 +1470,7 @@ class DifferentiableQuantumTrajectoryCandidateProposer(ProposerBase):
                 self.dev_target = derivatives[:, 1]
                 self.dt = dt_value
                 self.budget = budget_value
+                self.penalty = penalty_value
 
             def objective(self, *, budget: int | None = None) -> SupportObjective:
                 return SupportObjective(
