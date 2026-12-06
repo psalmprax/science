@@ -49,8 +49,8 @@ def test_fourier_trajectory_first_and_second_derivatives_are_analytic():
     first, second = model.predict_time_derivatives(probes)
     epsilon = 1e-4
     numeric_first = (
-        model.predict(probes + [epsilon, 0.0, 0.0])
-        - model.predict(probes - [epsilon, 0.0, 0.0])
+        model.predict(probes + np.asarray([epsilon, 0.0, 0.0]))
+        - model.predict(probes - np.asarray([epsilon, 0.0, 0.0]))
     ) / (2 * epsilon)
     numeric_second = (
         model.predict(probes + [epsilon, 0.0, 0.0])
