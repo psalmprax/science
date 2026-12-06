@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "decision": "OWNER_OVERRIDE",
+  "authorized_by": "repository_owner",
+  "authorization_basis": "explicit_owner_instruction",
+  "spec_id": "canonical_preregistered_spec_v1",
+  "spec_sha256": "a8177b252d81bf5a60fb58916dc850f323810c11434536dd2c5ab0f2a8f37329",
+  "discovery_checks_sha256": "60eabf58a23c9f2d366d45875e427999bb34c4086cb74107caf9dabd7bb220d0",
+  "prior_manifest_spec_sha256": "a6d026f303a77cbb2f1dd5f8a74c394dd09f8139d811a9bfe4142c82063f6d47",
+  "trustee_signatures_forged_or_reused": false,
+  "runtime_governance_verification_bypassed": false,
+  "scope": "CI_drift_gate_only_for_the_exact_digests_above",
+  "rationale": "The repository owner explicitly authorizes this exact pinned revision to proceed through CI without waiting for a trustee re-signing ceremony. The existing trustee manifest and its historical signatures remain unchanged and are not represented as certifying the newer specification. Runtime preregistration enforcement remains fail-closed."
+}
