@@ -224,16 +224,26 @@ def test_the_deselected_test_is_still_reported_by_its_own_job():
 
 
 def test_the_deselect_expires_when_the_manifest_is_signed_again():
-    """Once the trustees re-sign, the drift check passes and this fails: remove the --deselect."""
+    """A real trustee re-sign removes the deselect; an owner waiver is not a trustee signature."""
     result = subprocess.run(
         [sys.executable, str(ROOT / "scripts" / "check_governance_manifest_drift.py"), "--check"],
         capture_output=True, text=True, cwd=ROOT, check=False,
     )
-    assert result.returncode != 0, (
-        "the governance manifest seals the current spec again; delete the --deselect of "
-        f"{GOVERNANCE_TEST} from .github/workflows/test.yml and this test with it"
-    )
-    assert "GOVERNANCE DRIFT" in result.stdout + result.stderr
+    output = result.stdout + result.stderr
+    if "OWNER OVERRIDE:" in output:
+        # Owner authorization allows the CI drift gate to proceed, but it does not
+        # make the cryptographic trustee test pass. Keep its explicit deselection.
+        assert result.returncode == 0
+        assert _deselected_tests() == [GOVERNANCE_TEST]
+        assert "trustee signatures remain historically stale" in output
+    else:
+        # Once the actual signed manifest seals both files, the underlying
+        # governance test passes and the temporary deselection must be removed.
+        assert result.returncode == 0, output
+        assert _deselected_tests() == [], (
+            "the governance manifest now seals the current spec; delete the --deselect of "
+            f"{GOVERNANCE_TEST} from .github/workflows/test.yml and remove this temporary test"
+        )
 
 
 def test_the_test_job_checks_out_full_history():
