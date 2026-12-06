@@ -20,7 +20,7 @@ from apedp_dyn.grammar.proposer_interface import (
     StrategyArchetype,
 )
 from apedp_dyn.qed.arms import ABSTAINED, SEARCHED, ArmAbstained, ArmResult, boolean_gp
-from apedp_dyn.qed.objective import BudgetExhausted, Fit, SupportObjective
+from apedp_dyn.qed.objective import BudgetExhausted, SupportObjective
 from apedp_dyn.vqc.backends import StatevectorBackend
 from apedp_dyn.vqc.circuit import Circuit, Gate
 
@@ -1552,8 +1552,8 @@ class DifferentiableQuantumTrajectoryCandidateProposer(ProposerBase):
 __all__ = [
     "DifferentiableQuantumCandidateProposer",
     "DifferentiableQuantumEquationProposer",
-    "DifferentiableQuantumTrajectoryCandidateProposer",
-    "DifferentiableQuantumPhysicsInformedTrajectoryEquationProposer",
     "DifferentiableQuantumFunction",
+    "DifferentiableQuantumPhysicsInformedTrajectoryEquationProposer",
+    "DifferentiableQuantumTrajectoryCandidateProposer",
     "DifferentiableQuantumTrajectoryEquationProposer",
 ]
