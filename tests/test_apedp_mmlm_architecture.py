@@ -544,8 +544,8 @@ def test_quantum_discovery_qed_sparse_hubo_and_koopman_qaoa_recovery():
 
 
 def test_qed_conditional_residual_screen_finds_cubic_term_masked_by_linear_terms():
-    from apedp_dyn.qed.objective import SupportObjective
     from apedp_dyn.qed.library import oscillator_library
+    from apedp_dyn.qed.objective import SupportObjective
     from apedp_mmlm.quantum_discovery import conditional_residual_candidates
 
     rng = np.random.default_rng(20261205)
