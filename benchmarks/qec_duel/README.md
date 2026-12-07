@@ -1,8 +1,11 @@
-# QEC dual-engine experiment — first milestone
+# QEC proposer-method duel — first milestone
 
-This experiment compares two independent candidate-search methods on the
-same small CSS-code construction family and the same site-dependent noise
-profiles.
+This experiment compares two proposer methods on the same small CSS-code
+construction family and the same site-dependent noise profiles. The APEDP
+side is a narrow APEDP-native template/random-placement baseline; it is **not**
+a full-system evaluation of APEDP. The independent side is a standalone
+constructive search package. Results must not be generalised to overall
+architecture superiority.
 
 - **APEDP arm:** APEDP's existing CSS representation plus seeded random
   placement search over two asymmetric repetition-product orientations.
@@ -38,12 +41,18 @@ Then run:
     python scripts/run_qec_duel.py --profile development
     python scripts/run_qec_duel.py --profile heldout
 
-The held-out run scores the candidates selected using paired development
-profiles. It does not search the held-out profiles. The task manifest,
+Every candidate selected on each development profile is rescored against
+every held-out profile (a full candidate-by-holdout cross-product). Neither
+search engine sees held-out profiles. Equal exact-ML score calls are the
+primary budget; proxy calls and wall time are reported separately, so this is
+not an equal-total-compute comparison. The task manifest,
 candidate budget, profile seeds and generation procedure are pinned in
 task_v1.json.
 
 The initial benchmark is an exploratory development corpus, not an
-externally sealed competition. Its purpose is to verify the two build paths,
+externally sealed competition. It compares proposer methods within a fixed
+repetition-product CSS family; it does not establish that the independent
+architecture is better than APEDP as a whole, nor does it establish a new
+abstract code family. Its purpose is to verify the two build paths,
 their shared task contract and the independent scoring path before expanding
 to circuit-level QEC.
