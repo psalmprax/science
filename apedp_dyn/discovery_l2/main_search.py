@@ -55,6 +55,9 @@ preregistered result yet.
 from __future__ import annotations
 
 import hashlib
+import inspect
+import os
+import platform
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -200,6 +203,67 @@ def _safe_proposer_metadata(metadata: Mapping[str, Any]) -> dict[str, Any]:
     return safe
 
 
+
+def _source_sha256(*objects: Any) -> str:
+    """Hash the source of the implementation components that determine a search."""
+    digest = hashlib.sha256()
+    for obj in objects:
+        try:
+            source = inspect.getsource(obj)
+        except (OSError, TypeError):
+            source = f"unavailable:{getattr(obj, '__module__', '')}:{getattr(obj, '__qualname__', type(obj).__name__)}"
+        digest.update(source.encode("utf-8"))
+        digest.update(b"\\0")
+    return digest.hexdigest()
+
+
+def _development_data_sha256(names: list[str], X: np.ndarray, y: np.ndarray) -> str:
+    """Fingerprint development rows without persisting any input or target values."""
+    digest = hashlib.sha256()
+    for name in names:
+        encoded = name.encode("utf-8")
+        digest.update(len(encoded).to_bytes(4, "big"))
+        digest.update(encoded)
+    for values in (X, y):
+        canonical = np.asarray(values, dtype="<f8", order="C")
+        digest.update(repr(canonical.shape).encode("ascii"))
+        digest.update(b"\\0")
+        digest.update(canonical.tobytes(order="C"))
+    return digest.hexdigest()
+
+
+def _safe_proposer_configuration(proposer: ProposerBase | None) -> dict[str, Any]:
+    """Record bounded configuration values from known proposer attributes."""
+    if proposer is None:
+        return {}
+    fields = {
+        "_budget": "wall_budget_seconds",
+        "budget_seconds": "wall_budget_seconds",
+        "_max_proposals": "max_proposals",
+        "max_proposals": "max_proposals",
+        "_max_coordinates": "max_coordinates",
+        "_max_context_variables": "max_context_variables",
+        "_seed": "seed",
+        "seed": "seed",
+        "_functions": "function_vocabulary",
+        "_binary": "binary_operators",
+        "_unary": "unary_operators",
+    }
+    configuration: dict[str, Any] = {}
+    for attribute, output_name in fields.items():
+        try:
+            value = getattr(proposer, attribute)
+        except Exception:  # noqa: BLE001 - diagnostics must never change the search result
+            continue
+        if isinstance(value, (str, bool, int, float)) or value is None:
+            configuration[output_name] = value
+        elif isinstance(value, (list, tuple)) and len(value) <= 64 and all(
+            isinstance(item, (str, bool, int, float)) or item is None for item in value
+        ):
+            configuration[output_name] = list(value)
+    return configuration
+
+
 _TRACE_COORDINATE_REPORT_KEYS = {
     "pair", "weights", "coordinate_type", "profile_score", "context", "candidates", "seconds", "view_seconds",
 }
@@ -274,17 +338,32 @@ def discover(
     values. Omitting it preserves the ordinary execution path.
     """
     run_started = time.perf_counter() if trace is not None else None
+    run_cpu_started = time.process_time() if trace is not None else None
     names = list(X)
     dev_X = np.column_stack([np.asarray(X[n], dtype=float) for n in names])
     dev_y = np.asarray(y, dtype=float)
     first_pass_max_nodes = 6 if len(names) <= 5 else 5
+    if trace is not None:
+        grammar_sha256 = _source_sha256(es, GuidedSearch)
+        implementation_sha256 = _source_sha256(discover, polish, adequacy, cc.contrast_confirm, cr.fitted_candidate)
+        data_sha256 = _development_data_sha256(names, dev_X, dev_y)
+    else:
+        grammar_sha256 = implementation_sha256 = data_sha256 = None
     _emit_trace(
         trace, "run_started", search_id=search_id, domain=domain, row_count=int(len(dev_y)),
         input_names=names, input_count=len(names), noise_model=noise, seed=int(seed),
-        always_search=bool(always_search), confirmation_budget=int(budget), candidate_limit=int(limit),
+        always_search=bool(always_search), confirmation_budget_rows=int(budget), candidate_limit=int(limit),
         first_pass_max_nodes=first_pass_max_nodes,
         proposer_id=proposer.proposer_id if proposer is not None else None,
         proposer_type=type(proposer).__name__ if proposer is not None else None,
+        proposer_configuration=_safe_proposer_configuration(proposer) if trace is not None else {},
+        development_data_sha256=data_sha256,
+        first_pass_grammar_sha256=grammar_sha256,
+        search_implementation_sha256=implementation_sha256,
+        cpu_count=os.cpu_count(),
+        runtime_python=platform.python_version(),
+        runtime_numpy=np.__version__,
+        runtime_sympy=sp.__version__,
     )
 
     guided = guided or GuidedSearch(structure_bits or size_prior)
@@ -303,7 +382,9 @@ def discover(
     )
 
     sources: list[tuple[str, sp.Expr, dict[str, Any]]] = [
-        ("first_pass", first_expr, {"source_candidate_id": "first_pass", "proposal_index": None})
+        ("first_pass", first_expr, {
+            "source_candidate_id": "first_pass", "proposal_index": None, "proposal_proposer_id": "first_pass"
+        })
     ]
     report: dict[str, Any] = {"ran": False, "proposals": 0}
     # On noise-free data the residual check sees rounding error and may never stop early; a first-pass
@@ -341,6 +422,12 @@ def discover(
             proposals = proposer.fit_and_propose(frame, target_col="__target__", guesses=[str(first_expr)])
         except Exception as exc:
             _emit_trace(
+                trace, "proposer_failed", proposer_id=proposer.proposer_id,
+                error_type=type(exc).__name__,
+                proposer_report=_safe_proposer_report(proposer) if trace is not None else {},
+                duration_seconds=round(time.perf_counter() - proposer_started, 6) if proposer_started is not None else None,
+            )
+            _emit_trace(
                 trace, "stage_failed", stage="proposer", proposer_id=proposer.proposer_id,
                 error_type=type(exc).__name__,
             )
@@ -364,8 +451,9 @@ def discover(
             if trace is not None:
                 _emit_trace(
                     trace, "candidate_received", proposer_id=str(proposal.proposer_id),
-                    candidate_id=str(proposal.candidate_id), proposal_index=int(proposal_index),
-                    formula=raw_formula, declared_dependencies=list(proposal.declared_nominal_dependencies),
+                    candidate_id=str(proposal.candidate_id), source_candidate_id=str(proposal.candidate_id),
+                    proposal_index=int(proposal_index), formula=raw_formula,
+                    declared_dependencies=list(proposal.declared_nominal_dependencies),
                     proposer_metadata=_safe_proposer_metadata(proposal.metadata),
                 )
             try:
@@ -373,7 +461,8 @@ def discover(
             except (sp.SympifyError, TypeError, SyntaxError) as exc:
                 report["unparseable"] = report.get("unparseable", 0) + 1
                 _emit_trace(
-                    trace, "candidate_parse_failed", candidate_id=str(proposal.candidate_id),
+                    trace, "candidate_parse_failed", proposer_id=str(proposal.proposer_id),
+                    source_candidate_id=str(proposal.candidate_id), candidate_id=str(proposal.candidate_id),
                     proposal_index=int(proposal_index), error_type=type(exc).__name__,
                 )
                 continue
@@ -390,7 +479,8 @@ def discover(
                     )
                     raise
                 _emit_trace(
-                    trace, "candidate_mapped_and_polished", candidate_id=str(proposal.candidate_id),
+                    trace, "candidate_mapped_and_polished", proposer_id=str(proposal.proposer_id),
+                    source_candidate_id=str(proposal.candidate_id), candidate_id=str(proposal.candidate_id),
                     proposal_index=int(proposal_index), input_symbols=sorted(str(s) for s in parsed.free_symbols),
                     formula=str(parsed), pre_polish_formula=before_polish,
                     polish_changed=(str(parsed) != before_polish),
@@ -398,7 +488,8 @@ def discover(
                 )
             else:
                 _emit_trace(
-                    trace, "candidate_parse_succeeded_but_unmapped", candidate_id=str(proposal.candidate_id),
+                    trace, "candidate_parse_succeeded_but_unmapped", proposer_id=str(proposal.proposer_id),
+                    source_candidate_id=str(proposal.candidate_id), candidate_id=str(proposal.candidate_id),
                     proposal_index=int(proposal_index), unknown_symbols=unknown_symbols,
                     formula=str(parsed),
                 )
@@ -420,31 +511,41 @@ def discover(
         proposal_index = source_meta.get("proposal_index")
         if len(usable) >= limit:
             _emit_trace(
-                trace, "candidate_excluded", source=source, source_candidate_id=source_candidate_id,
-                proposal_index=proposal_index, formula=formula, reason="candidate_pool_limit",
+                trace, "candidate_excluded", source=source, proposer_id=str(source_meta.get("proposal_proposer_id") or ""),
+                source_candidate_id=source_candidate_id, proposal_index=proposal_index,
+                formula=formula, reason="candidate_pool_limit",
             )
             continue
         if not expr.free_symbols:
             _emit_trace(
-                trace, "candidate_excluded", source=source, source_candidate_id=source_candidate_id,
-                proposal_index=proposal_index, formula=formula, reason="constant_only",
+                trace, "candidate_excluded", source=source, proposer_id=str(source_meta.get("proposal_proposer_id") or ""),
+                source_candidate_id=source_candidate_id, proposal_index=proposal_index,
+                formula=formula, reason="constant_only",
             )
             continue
         unknown_symbols = sorted(str(symbol) for symbol in expr.free_symbols - known)
         if unknown_symbols:
             _emit_trace(
-                trace, "candidate_excluded", source=source, source_candidate_id=source_candidate_id,
-                proposal_index=proposal_index, formula=formula, reason="unknown_input_symbols",
+                trace, "candidate_excluded", source=source, proposer_id=str(source_meta.get("proposal_proposer_id") or ""),
+                source_candidate_id=source_candidate_id, proposal_index=proposal_index,
+                formula=formula, reason="unknown_input_symbols",
                 unknown_symbols=unknown_symbols,
             )
             continue
         fit_started = time.perf_counter() if trace is not None else None
+        _emit_trace(
+            trace, "candidate_fit_started",
+            proposer_id=str(source_meta.get("proposal_proposer_id") or ""),
+            source_candidate_id=source_candidate_id, source=source, formula=formula,
+        )
         try:
             cand = cr.fitted_candidate(expr, names, dev_X, dev_y, noise)
         except Exception as exc:
             _emit_trace(
-                trace, "candidate_fit_failed", source=source, source_candidate_id=source_candidate_id,
-                proposal_index=proposal_index, formula=formula, error_type=type(exc).__name__,
+                trace, "candidate_fit_failed", source=source,
+                proposer_id=str(source_meta.get("proposal_proposer_id") or ""),
+                source_candidate_id=source_candidate_id, proposal_index=proposal_index,
+                formula=formula, error_type=type(exc).__name__,
             )
             raise
         candidate_id = str(cand.candidate_id)
@@ -454,15 +555,19 @@ def discover(
         fit_duration = round(time.perf_counter() - fit_started, 6) if fit_started is not None else None
         if not finite:
             _emit_trace(
-                trace, "candidate_excluded", source=source, source_candidate_id=source_candidate_id,
-                proposal_index=proposal_index, candidate_id=candidate_id, formula=formula,
+                trace, "candidate_excluded", source=source,
+                proposer_id=str(source_meta.get("proposal_proposer_id") or ""),
+                source_candidate_id=source_candidate_id, proposal_index=proposal_index,
+                candidate_id=candidate_id, formula=formula,
                 reason="non_finite_fit", duration_seconds=fit_duration,
             )
             continue
         if cand.candidate_id in origin:
             _emit_trace(
-                trace, "candidate_deduplicated", source=source, source_candidate_id=source_candidate_id,
-                proposal_index=proposal_index, candidate_id=candidate_id, formula=formula,
+                trace, "candidate_deduplicated", source=source,
+                proposer_id=str(source_meta.get("proposal_proposer_id") or ""),
+                source_candidate_id=source_candidate_id, proposal_index=proposal_index,
+                candidate_id=candidate_id, formula=formula,
                 retained_source=origin[cand.candidate_id], duration_seconds=fit_duration,
             )
             continue
@@ -470,8 +575,10 @@ def discover(
         size[cand.candidate_id] = candidate_size
         usable.append(cand)
         _emit_trace(
-            trace, "candidate_selected_for_pool", source=source, source_candidate_id=source_candidate_id,
-            proposal_index=proposal_index, candidate_id=candidate_id, formula=formula,
+            trace, "candidate_selected_for_pool", source=source,
+            proposer_id=str(source_meta.get("proposal_proposer_id") or ""),
+            source_candidate_id=source_candidate_id, proposal_index=proposal_index,
+            candidate_id=candidate_id, formula=formula,
             pool_rank=len(usable) - 1, pool_limit=int(limit), formula_size=candidate_size,
             parameter_count=int(cand.n_params), development_relative_error=relative_error,
             duration_seconds=fit_duration,
@@ -484,7 +591,12 @@ def discover(
     listed = [{"source": origin[c.candidate_id], "formula": c.candidate_id} for c in usable]
     pool = np.asarray(pool_X, dtype=float)
     result = MainSearchResult("widen_search", None, None, listed, first_report, report, None)
-    _emit_trace(trace, "candidate_pool_finalized", candidate_count=len(usable), candidate_limit=int(limit))
+    pool_candidate_ids = [str(candidate.candidate_id) for candidate in usable]
+    confirmation_outcomes: dict[str, dict[str, Any]] = {}
+    _emit_trace(
+        trace, "candidate_pool_finalized", candidate_count=len(usable),
+        candidate_limit=int(limit), candidate_ids=pool_candidate_ids,
+    )
 
     exact = [c for c in usable if _relative(c.dev_resid, dev_y) < NUMERIC_FLOOR]
     _emit_trace(trace, "exact_fit_check", exact_candidate_count=len(exact), numeric_floor=NUMERIC_FLOOR)
@@ -512,12 +624,30 @@ def discover(
             candidate_relative_errors={str(key): float(value) for key, value in errors.items()},
             rows_read=result.rows_read, design_sha256=design_sha256,
         )
+        for candidate in exact:
+            candidate_id = str(candidate.candidate_id)
+            confirmation_outcomes[candidate_id] = {
+                "outcome": "exact_refuted" if candidate_id not in held else "exact_survivor",
+                "method": "exact_pool_check",
+                "relative_error": float(errors[candidate.candidate_id]),
+            }
         if held:
             law = min(held, key=lambda m: (size[m], held.index(m)))
             result.action = "confirmed" if len(held) == 1 else "equivalent_class"
             result.law, result.found_by = law, origin[law]
             result.adequacy = {"exact_fit": True, "pool_relative_error": errors[law], "passed": True}
-        else:  # exact on the development rows and not on fresh ones: not a law; the others may still be
+            for candidate_id in held:
+                confirmation_outcomes[candidate_id]["outcome"] = (
+                    "selected_exact" if candidate_id == law else "equivalent_exact"
+                )
+            for candidate in usable:
+                candidate_id = str(candidate.candidate_id)
+                if candidate_id not in confirmation_outcomes:
+                    confirmation_outcomes[candidate_id] = {
+                        "outcome": "not_compared_exact_candidate_passed",
+                        "method": "exact_pool_check",
+                    }
+        else:  # exact on development rows but not on fresh ones; remaining candidates may still survive
             _emit_trace(trace, "exact_candidates_refuted", candidate_count=len(exact))
             usable = [c for c in usable if c not in exact]
 
@@ -531,16 +661,50 @@ def discover(
         except ValueError as exc:  # no candidate with finite pool predictions and a positive development error
             _emit_trace(trace, "contrast_unavailable", error_type=type(exc).__name__)
             outcome = None
+            for candidate in usable:
+                confirmation_outcomes[str(candidate.candidate_id)] = {
+                    "outcome": "confirmation_unavailable",
+                    "method": "contrast",
+                    "reason_type": type(exc).__name__,
+                }
         except Exception as exc:
             _emit_trace(trace, "stage_failed", stage="contrast_confirmation", error_type=type(exc).__name__)
             raise
         if outcome is not None:
+            for eliminated in outcome.eliminated:
+                confirmation_outcomes[str(eliminated["candidate"])] = {
+                    "outcome": "eliminated_by_contrast",
+                    "method": "contrast",
+                    "eliminated_by": str(eliminated["by"]),
+                    "disagreement_sigma": float(eliminated["disagreement_sigma"]),
+                    "log_likelihood_ratio": float(eliminated["log_likelihood_ratio"]),
+                    "rows": int(eliminated["rows"]),
+                }
+            for candidate_id in outcome.equivalent:
+                confirmation_outcomes[str(candidate_id)] = {
+                    "outcome": "equivalent_after_contrast",
+                    "method": "contrast",
+                }
             law = outcome.survivor
             if law is not None and outcome.verdict == cc.EQUIVALENT_CLASS:
                 members = [m for m in dict.fromkeys([law, *outcome.equivalent]) if m in size]
                 law = min(members, key=lambda m: (size[m], members.index(m)))
             result.action, result.law, result.found_by = cr.ACTIONS[outcome.verdict], law, origin.get(law) if law else None
             result.contrast, result.rows_read = outcome, result.rows_read + outcome.rows_read
+            if law is not None:
+                confirmation_outcomes[str(law)] = {
+                    "outcome": "survivor_after_contrast",
+                    "method": "contrast",
+                    "verdict": str(outcome.verdict),
+                }
+            else:
+                for candidate in usable:
+                    candidate_id = str(candidate.candidate_id)
+                    if candidate_id not in confirmation_outcomes:
+                        confirmation_outcomes[candidate_id] = {
+                            "outcome": "not_surviving_global_fit_check",
+                            "method": "contrast",
+                        }
             _emit_trace(
                 trace, "contrast_completed", verdict=outcome.verdict,
                 survivor_candidate_id=str(law) if law is not None else None,
@@ -556,11 +720,27 @@ def discover(
                 _emit_trace(trace, "adequacy_checked", candidate_id=str(law), **result.adequacy)
                 if not result.adequacy["passed"]:
                     _emit_trace(trace, "candidate_refused_by_adequacy", candidate_id=str(law))
+                    confirmation_outcomes[str(law)] = {
+                        "outcome": "rejected_by_adequacy",
+                        "method": "development_residual_adequacy",
+                    }
                     result.action, result.rejected_law, result.law, result.found_by = "widen_search", result.law, None, None
     elif result.law is not None:
         _emit_trace(trace, "contrast_skipped", reason="exact_candidate_confirmed")
     else:
         _emit_trace(trace, "contrast_skipped", reason="no_usable_candidates")
+
+    for candidate_id in pool_candidate_ids:
+        outcome = confirmation_outcomes.get(candidate_id, {
+            "outcome": "not_tested",
+            "method": "none",
+        })
+        _emit_trace(
+            trace, "candidate_final_outcome", candidate_id=candidate_id,
+            outcome=outcome["outcome"], method=outcome.get("method"),
+            details={key: value for key, value in outcome.items() if key not in {"outcome", "method"}},
+            selected=(candidate_id == str(result.law)) if result.law is not None else False,
+        )
 
     if ledger is not None:
         contrast = result.contrast
@@ -590,5 +770,6 @@ def discover(
         rejected_candidate_id=str(result.rejected_law) if result.rejected_law is not None else None,
         candidate_count=len(usable), rows_read=int(result.rows_read),
         duration_seconds=round(time.perf_counter() - run_started, 6) if run_started is not None else None,
+        cpu_duration_seconds=round(time.process_time() - run_cpu_started, 6) if run_cpu_started is not None else None,
     )
     return result
