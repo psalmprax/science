@@ -3779,3 +3779,14 @@ four refusals, the absence of a verified state, and one worked case built from a
 **References:** `docs/SCAFFOLD_INVENTORY.md` ("Discovery envelopes: admitted, never
 verified"); `apedp_dyn/epistemic/experiment_ledger.py` for the lifecycle states this sits
 above.
+
+
+### 5.26 QEC dual-engine discovery experiment (experimental)
+
+**APEDP arm:** `apedp_dyn/vqc/qec_duel/arm.py` constructs the two asymmetric repetition-product CSS orientations with APEDP's existing `CssCode` representation and runs a seeded template-conditioned placement search. It is an opt-in experimental proposer and does not change any VQC default.
+
+**Independent challenger:** `constructive_qec/` is a separately installable package. Its source does not import APEDP, the APEDP dynamic package, the APEDP referee, or APEDP-VQC. It constructs finite CSS-code worlds and uses a row/column fault-witness proxy to guide a beam search over code-to-site permutations; selected candidates are scored by exact code-capacity maximum-likelihood decoding.
+
+**Independent evaluator and protocol:** `benchmarks/qec_duel/evaluator.py` independently checks CSS commutation, rank, logical dimension, both distances, and exact X/Z logical failure by enumerating every error pattern. The task contract and profile seeds are in `benchmarks/qec_duel/task_v1.json`; `scripts/run_qec_duel.py` runs equal 128-candidate evaluation budgets on the development profiles, then scores the frozen candidates on paired held-out profiles without searching those profiles. Tests are in `tests/test_qec_duel.py`.
+
+**Scientific boundary:** This first experiment uses the established asymmetric repetition-product family and site-dependent independent X/Z Pauli errors with perfect syndrome information. A better placement is a noise-tailored realization, not a new abstract code family. It does not establish circuit-level fault tolerance, noisy syndrome extraction, a threshold, leakage tolerance, hardware advantage, or global superiority of either discovery architecture. See [the experiment README](../benchmarks/qec_duel/README.md).
