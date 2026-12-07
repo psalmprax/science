@@ -39,6 +39,23 @@ def test_all_five_verdicts_are_used_and_kept_distinct_from_mapping_status() -> N
     )
 
 
+def test_bibliographic_catalog_is_not_mislabeled_as_primary_source() -> None:
+    registry = load_registry()
+    qian = next(item for item in registry["source_records"] if item["source_id"] == "SRC-11")
+    assert qian["citation_status"] == "verified_bibliographic_catalog"
+    assert "not a publisher-hosted full text" in qian["citation_verification_note"]
+
+
+def test_turing_and_process_supervision_publication_dates_are_not_collapsed() -> None:
+    registry = load_registry()
+    turing = next(item for item in registry["source_records"] if item["source_id"] == "SRC-07")
+    verify = next(item for item in registry["source_records"] if item["source_id"] == "SRC-18")
+    assert turing["year"] == 1937
+    assert turing["initial_submission_year"] == 1936
+    assert verify["year"] == 2024
+    assert verify["preprint_year"] == 2023
+
+
 def test_challenge_fixture_is_not_mislabeled_as_replication() -> None:
     registry = load_registry()
     alpha_tensor = next(
