@@ -73,7 +73,7 @@ from apedp_dyn.discovery_l2 import contrast_resolution as cr
 from apedp_dyn.discovery_l2 import exhaustive_search as es
 from apedp_dyn.discovery_l2.confirmed_stop import search_confirmed
 from apedp_dyn.discovery_l2.guided_search import GuidedSearch, neighbours, residual_structure
-from apedp_dyn.discovery_l2.search_trace import SearchTrace
+from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace
 from apedp_dyn.grammar.proposer_interface import ProposerBase
 
 PROPOSER_ID = "main_search"
@@ -367,18 +367,32 @@ def discover(
     first_pass_max_nodes = 6 if len(names) <= 5 else 5
     if trace is not None:
         grammar_sha256 = _source_sha256(es, GuidedSearch)
-        implementation_sha256 = _source_sha256(discover, polish, adequacy, cc.contrast_confirm, cr.fitted_candidate)
-        proposer_sha256 = _source_sha256(proposer.fit_and_propose) if proposer is not None else None
+        implementation_sha256 = _source_sha256(
+            discover, _confirmation_pool_sha256, polish, adequacy,
+            cc.contrast_confirm, cr.fitted_candidate,
+        )
+        proposer_module = inspect.getmodule(proposer.fit_and_propose) if proposer is not None else None
+        proposer_sha256 = (
+            _source_sha256(proposer_module, proposer.fit_and_propose)
+            if proposer is not None else None
+        )
+        trace_implementation_sha256 = _source_sha256(SearchTrace, audit_search_trace)
         data_sha256 = _development_data_sha256(names, dev_X, dev_y)
-        pool_sha256 = _confirmation_pool_sha256(names, np.asarray(pool_X, dtype=float))
+        pool_array = np.asarray(pool_X, dtype=float)
+        pool_sha256 = _confirmation_pool_sha256(names, pool_array)
     else:
-        grammar_sha256 = implementation_sha256 = proposer_sha256 = data_sha256 = pool_sha256 = None
+        grammar_sha256 = implementation_sha256 = proposer_sha256 = trace_implementation_sha256 = data_sha256 = pool_sha256 = None
+        pool_array = np.asarray(pool_X, dtype=float)
     _emit_trace(
         trace, "run_started", search_id=search_id, domain=domain,
         dataset_id=dataset_id, split_id=split_id, dataset_version=dataset_version,
         source_revision=source_revision, run_budget_cpu_seconds=run_budget_cpu_seconds,
         run_budget_wall_seconds=run_budget_wall_seconds,
-        confirmation_pool_sha256=pool_sha256, row_count=int(len(dev_y)),
+        confirmation_pool_sha256=pool_sha256,
+        confirmation_pool_row_count=int(pool_array.shape[0]),
+        confirmation_pool_column_count=int(pool_array.shape[1]) if pool_array.ndim == 2 else None,
+        trace_implementation_sha256=trace_implementation_sha256,
+        row_count=int(len(dev_y)),
         input_names=names, input_count=len(names), noise_model=noise, seed=int(seed),
         always_search=bool(always_search), confirmation_budget_rows=int(budget), candidate_limit=int(limit),
         first_pass_max_nodes=first_pass_max_nodes,
@@ -651,7 +665,7 @@ def discover(
     _emit_trace(trace, "exact_fit_check", exact_candidate_count=len(exact), numeric_floor=NUMERIC_FLOOR)
     if exact:
         rows = np.sort(np.random.default_rng(seed).choice(len(pool), size=min(budget, len(pool)), replace=False))
-        design_sha256 = hashlib.sha256(np.ascontiguousarray(rows, dtype=np.int64).tobytes()).hexdigest() if trace is not None else None
+        design_sha256 = hashlib.sha256(np.ascontiguousarray(rows, dtype="<i8").tobytes()).hexdigest() if trace is not None else None
         _emit_trace(
             trace, "exact_confirmation_started", candidate_ids=[str(c.candidate_id) for c in exact],
             rows_read=len(rows), row_indices=[int(row) for row in rows], design_sha256=design_sha256,
