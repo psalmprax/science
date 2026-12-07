@@ -295,6 +295,8 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     for field_name, field_value in (("confirmation_pool_row_count", pool_rows), ("confirmation_pool_column_count", pool_columns)):
         if isinstance(field_value, bool) or not isinstance(field_value, int) or field_value < 0:
             errors.append(f"run_started {field_name} must be a non-negative integer")
+        elif field_value > (1 << 63) - 1:
+            errors.append(f"run_started {field_name} exceeds signed 64-bit index range")
     dataset_id = run_event.get("dataset_id")
     split_id = run_event.get("split_id")
     dataset_version = run_event.get("dataset_version")
@@ -538,9 +540,14 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         else:
             if len(set(rows)) != len(rows):
                 errors.append("exact confirmation row_indices contain duplicates")
+            if any(row > (1 << 63) - 1 for row in rows):
+                errors.append("exact confirmation row_indices exceed signed 64-bit range")
             if isinstance(pool_rows, int) and any(row >= pool_rows for row in rows):
                 errors.append("exact confirmation row_indices exceed the confirmation pool")
-            packed = b"".join(int(row).to_bytes(8, "little", signed=True) for row in rows)
+            if not any(row > (1 << 63) - 1 for row in rows):
+                packed = b"".join(int(row).to_bytes(8, "little", signed=True) for row in rows)
+            else:
+                packed = b""
             calculated = hashlib.sha256(packed).hexdigest()
             if start_event.get("design_sha256") != calculated:
                 errors.append("exact confirmation design hash does not match row_indices")
@@ -559,12 +566,26 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         errors.append("exact confirmation completion exists without a start event")
 
     batches = [(i, e) for i, e in enumerate(records) if e.get("event") == "contrast_measurement_batch"]
+    contrast_starts = [(i, e) for i, e in enumerate(records) if e.get("event") == "contrast_started"]
     contrast_completions = [(i, e) for i, e in enumerate(records) if e.get("event") == "contrast_completed"]
+    if len(contrast_starts) > 1:
+        errors.append("trace contains multiple contrast_started events")
     if len(contrast_completions) > 1:
         errors.append("trace contains multiple contrast_completed events")
+    if (batches or contrast_completions) and len(contrast_starts) != 1:
+        errors.append("contrast measurement/completion is not paired with exactly one contrast_started event")
+    if contrast_starts and contrast_completions and contrast_completions[0][0] <= contrast_starts[0][0]:
+        errors.append("contrast_completed does not follow contrast_started")
     all_contrast_rows: list[int] = []
     exact_rows = list(confirmation_designs.get("exact", {}).get("row_indices", []))
     unique_measurement_rows = list(exact_rows)
+    batch_indices = [event.get("batch_index") for _index, event in batches]
+    if any(isinstance(batch, bool) or not isinstance(batch, int) for batch in batch_indices):
+        errors.append("contrast batch_index must be an integer")
+    elif batch_indices != list(range(len(batch_indices))):
+        errors.append("contrast batch_index values must be contiguous and ordered from zero")
+    if contrast_completions and any(index >= contrast_completions[0][0] for index, _event in batches):
+        errors.append("contrast measurement batch occurs after contrast_completed")
     for index, event in batches:
         rows = event.get("row_indices")
         if not isinstance(rows, list) or not rows or any(isinstance(row, bool) or not isinstance(row, int) or row < 0 for row in rows):
@@ -572,6 +593,8 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             continue
         if len(set(rows)) != len(rows):
             errors.append(f"event[{index}] contrast_measurement_batch has duplicate row_indices")
+        if any(row > (1 << 63) - 1 for row in rows):
+            errors.append(f"event[{index}] contrast_measurement_batch row index exceeds signed 64-bit range")
         if isinstance(pool_rows, int) and any(row >= pool_rows for row in rows):
             errors.append(f"event[{index}] contrast_measurement_batch row index exceeds the confirmation pool")
         overlap = set(all_contrast_rows).intersection(rows)
