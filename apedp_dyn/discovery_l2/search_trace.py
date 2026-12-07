@@ -31,6 +31,7 @@ _CANDIDATE_TERMINALS = {
     "candidate_excluded",
     "candidate_deduplicated",
     "candidate_fit_failed",
+    "candidate_mapping_failed",
     "candidate_selected_for_pool",
 }
 
@@ -231,10 +232,17 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         warnings.append("proposals without terminal lifecycle event: " + ", ".join(unresolved_receipts))
 
     selected = [event for event in records if event.get("event") == "candidate_selected_for_pool"]
-    selected.sort(key=lambda event: event.get("pool_rank", -1))
+    ranks = [event.get("pool_rank") for event in selected]
+    if any(not isinstance(rank, int) or isinstance(rank, bool) for rank in ranks):
+        errors.append("candidate pool rank is not an integer")
+        selected.sort(key=lambda event: event.get("pool_rank") if isinstance(event.get("pool_rank"), int) else -1)
+    else:
+        selected.sort(key=lambda event: event["pool_rank"])
     ranks = [event.get("pool_rank") for event in selected]
     if ranks != list(range(len(selected))):
         errors.append("candidate pool ranks are not unique contiguous zero-based indices")
+    if len({event.get("candidate_id") for event in selected}) != len(selected):
+        errors.append("candidate pool contains duplicate candidate IDs")
     reconstructed_pool = [
         {
             "pool_rank": event.get("pool_rank"),
