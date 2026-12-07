@@ -126,7 +126,8 @@ def test_robust_scaling_is_invariant_to_small_physical_units() -> None:
 
 
 def test_profile_score_handles_missing_response_values_with_reused_coordinate_order() -> None:
-    coordinate = np.linspace(-2.0, 2.0, 120)
+    rng = np.random.default_rng(20261212)
+    coordinate = rng.permutation(np.linspace(-2.0, 2.0, 120))
     response = coordinate**2
     response[::7] = np.nan
     order = np.argsort(coordinate, kind="stable")
