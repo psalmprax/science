@@ -1,0 +1,49 @@
+# QEC dual-engine experiment — first milestone
+
+This experiment compares two independent candidate-search methods on the
+same small CSS-code construction family and the same site-dependent noise
+profiles.
+
+- **APEDP arm:** APEDP's existing CSS representation plus seeded random
+  placement search over two asymmetric repetition-product orientations.
+- **Constructive Universe arm:** a separately installable package with no
+  APEDP imports. It constructs the same code worlds and uses row/column
+  majority-fault witnesses to guide a beam search over code-to-site mappings.
+- **Referee:** evaluator.py independently reconstructs the CSS conditions,
+  computes k and both distances, and re-enumerates all X/Z errors for exact
+  maximum-likelihood code-capacity failure rates.
+
+## Scientific scope
+
+The task uses 15 physical qubits, one logical qubit, and two code
+orientations: 3 x 5 and 5 x 3. The physical noise profile assigns a different
+X and Z error probability to each site. Syndrome information is perfect.
+This is a code-capacity experiment only: no noisy syndrome extraction,
+faulty gates, measurement errors, idle noise, leakage, temporal correlations,
+or hardware routing are modeled.
+
+The two product-code orientations are established asymmetric repetition
+products. A lower logical failure rate from a particular site assignment is
+a better noise-tailored realization, not a discovery of a new abstract code
+family. Novelty requires a separate prior-art search.
+
+## Reproduction
+
+Install the independent arm with:
+
+    python -m pip install -e constructive_qec
+
+Then run:
+
+    python scripts/run_qec_duel.py --profile development
+    python scripts/run_qec_duel.py --profile heldout
+
+The held-out run scores the candidates selected using paired development
+profiles. It does not search the held-out profiles. The task manifest,
+candidate budget, profile seeds and generation procedure are pinned in
+task_v1.json.
+
+The initial benchmark is an exploratory development corpus, not an
+externally sealed competition. Its purpose is to verify the two build paths,
+their shared task contract and the independent scoring path before expanding
+to circuit-level QEC.
