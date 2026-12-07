@@ -19,3 +19,14 @@ def test_apedp_steane_rejects_invalid_channel_and_block_count():
         steane_code_capacity(-0.1, 0.01)
     with pytest.raises(ValueError):
         steane_code_capacity(0.01, 0.01, logical_blocks=0)
+
+def test_apedp_five_qubit_code_capacity_beats_steane_reference_on_asymmetric_channel():
+    from apedp_dyn.vqc.qec_code_capacity import five_qubit_code_capacity
+
+    result = five_qubit_code_capacity(1e-3, 1e-4, logical_blocks=3)
+    assert (result["n_physical"], result["k_logical"], result["d_x"], result["d_z"]) == (15, 3, 3, 3)
+    assert result["p_logical_per_block"] == pytest.approx(7.5356580959926225e-6, rel=1e-10)
+    assert result["p_logical_total"] == pytest.approx(2.260680392995873e-5, rel=1e-10)
+    steane = steane_code_capacity(1e-3, 1e-4, logical_blocks=3)
+    assert result["p_logical_total"] < steane["p_logical_total"]
+    assert result["n_physical"] < steane["n_physical"]
