@@ -119,6 +119,7 @@ class SearchTrace:
         self._sequence = 0
         self._previous_event_sha256 = "0" * 64
         self._events: list[dict[str, Any]] = []
+        self.recording_error: str | None = None
 
     @property
     def events(self) -> list[dict[str, Any]]:
