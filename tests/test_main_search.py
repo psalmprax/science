@@ -257,7 +257,7 @@ def test_opt_in_trace_preserves_search_result_and_records_candidate_lifecycle(tm
     trace = SearchTrace(path, run_id="trace-parity")
     traced = main_search.discover(
         X2, y2, pool2, measure2, proposer=_Scripted(["a*exp(-0.37*b)", "a/b"]),
-        always_search=True, trace=trace,
+        always_search=True, trace=trace, dataset_id="synthetic-main-search", split_id="dev-confirmation-v1",
     )
 
     assert (traced.action, traced.law, traced.found_by, traced.rows_read) == (
@@ -297,8 +297,14 @@ def test_opt_in_trace_preserves_search_result_and_records_candidate_lifecycle(tm
     assert run_event["confirmation_budget_rows"] == 30
     audit = audit_search_trace(events)
     assert audit["status"] == "VALID_COMPLETE"
+    assert audit["replayable"] is True
+    assert audit["dataset_id"] == "synthetic-main-search"
+    assert audit["split_id"] == "dev-confirmation-v1"
     assert audit["candidate_pool_size"] == len(traced.candidates)
     assert audit["candidate_outcomes_missing"] == []
+    if traced.contrast is not None:
+        assert audit["confirmation_designs"]["contrast"]["row_indices"]
+        assert audit["confirmation_designs"]["contrast"]["design_sha256"] == traced.contrast.design_sha256
     forbidden = {"x", "y", "dev_x", "dev_y", "pool_x", "target_values", "targets", "measurements"}
     for event in events:
         assert forbidden.isdisjoint(event)
@@ -313,6 +319,11 @@ def test_trace_records_exact_confirmation_without_recording_measurement_values()
     names = [event["event"] for event in trace.events]
     assert "exact_confirmation_started" in names
     assert "exact_confirmation_completed" in names
+    started = next(event for event in trace.events if event["event"] == "exact_confirmation_started")
+    assert len(started["row_indices"]) == started["rows_read"]
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_COMPLETE"
+    assert audit["confirmation_designs"]["exact"]["row_indices"] == started["row_indices"]
     assert names[-1] == "search_completed"
 
 
