@@ -209,7 +209,8 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             "event_count": 0, "chain_verified": False,
             "errors": ["trace contains no events"], "warnings": [],
             "reconstructed_pool": [], "candidate_lifecycle": [],
-            "confirmation_designs": {},
+            "confirmation_designs": {}, "stage_lifecycle": [],
+            "stages_unresolved": [], "proposer_failures": [],
         }
 
     for index, event in enumerate(records):
@@ -271,6 +272,114 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     if "search_completed" in names and names[-1] != "search_completed":
         errors.append("search_completed is not the final event")
     run_closed = names[-1] == "search_completed"
+
+    # Stage events are independently auditable. A failed stage is a valid
+    # diagnostic record, but it cannot make an interrupted run complete.
+    stage_contracts = {
+        "first_pass": {"success": "first_pass_completed"},
+        "first_pass_fit": {"success": "first_pass_fit_completed"},
+        "proposer": {"success": "proposer_completed"},
+    }
+    stage_starts: dict[str, list[tuple[int, dict[str, Any]]]] = {}
+    stage_successes: dict[str, list[tuple[int, dict[str, Any]]]] = {}
+    stage_failures: dict[str, list[tuple[int, dict[str, Any]]]] = {}
+    for index, event in enumerate(records):
+        event_name = event.get("event")
+        if event_name == "stage_started":
+            stage_name = event.get("stage")
+            if not isinstance(stage_name, str) or stage_name not in stage_contracts:
+                errors.append(f"event[{index}] stage_started has unknown stage {stage_name!r}")
+                continue
+            stage_starts.setdefault(stage_name, []).append((index, event))
+        elif event_name == "stage_failed":
+            stage_name = event.get("stage")
+            if not isinstance(stage_name, str) or stage_name not in stage_contracts:
+                errors.append(f"event[{index}] stage_failed has unknown stage {stage_name!r}")
+                continue
+            stage_failures.setdefault(stage_name, []).append((index, event))
+        else:
+            for stage_name, contract in stage_contracts.items():
+                if event_name == contract["success"]:
+                    stage_successes.setdefault(stage_name, []).append((index, event))
+
+    stage_lifecycle: list[dict[str, Any]] = []
+    stages_unresolved: list[str] = []
+    for stage_name, contract in stage_contracts.items():
+        starts = stage_starts.get(stage_name, [])
+        successes = stage_successes.get(stage_name, [])
+        failures = stage_failures.get(stage_name, [])
+        if len(starts) > 1:
+            errors.append(f"stage {stage_name!r} has multiple start events")
+        if starts:
+            start_index = starts[0][0]
+            terminals = [*successes, *failures]
+            before_start = [index for index, _event in terminals if index <= start_index]
+            if before_start:
+                errors.append(f"stage {stage_name!r} has a terminal event before its start")
+            after_start = [(index, event) for index, event in terminals if index > start_index]
+            if len(after_start) > 1:
+                errors.append(f"stage {stage_name!r} has multiple terminal events")
+            if not after_start:
+                stages_unresolved.append(stage_name)
+                warnings.append(f"stage {stage_name!r} started without a terminal event")
+                stage_lifecycle.append({
+                    "stage": stage_name, "status": "UNRESOLVED",
+                    "start_sequence": starts[0][1].get("sequence"),
+                    "terminal_sequence": None, "error_type": None,
+                })
+            else:
+                terminal_index, terminal_event = after_start[0]
+                terminal_name = terminal_event.get("event")
+                is_failure = terminal_name == "stage_failed"
+                stage_lifecycle.append({
+                    "stage": stage_name,
+                    "status": "FAILED" if is_failure else "COMPLETED",
+                    "start_sequence": starts[0][1].get("sequence"),
+                    "terminal_sequence": terminal_event.get("sequence"),
+                    "error_type": terminal_event.get("error_type") if is_failure else None,
+                })
+        elif successes or failures:
+            errors.append(f"stage {stage_name!r} has a terminal event without a start event")
+
+    proposer_failures: list[dict[str, Any]] = []
+    proposer_failed_events = [
+        (index, event) for index, event in enumerate(records)
+        if event.get("event") == "proposer_failed"
+    ]
+    proposer_stage_failures = stage_failures.get("proposer", [])
+    if len(proposer_failed_events) > 1:
+        errors.append("trace contains multiple proposer_failed events")
+    for index, event in proposer_failed_events:
+        proposer_id = event.get("proposer_id")
+        error_type = event.get("error_type")
+        if not isinstance(proposer_id, str) or not proposer_id.strip():
+            errors.append(f"event[{index}] proposer_failed lacks proposer_id")
+        if not isinstance(error_type, str) or not error_type.strip():
+            errors.append(f"event[{index}] proposer_failed lacks error_type")
+        matching_stage_failures = [
+            (failure_index, failure_event)
+            for failure_index, failure_event in proposer_stage_failures
+            if failure_event.get("error_type") == error_type
+            and failure_event.get("proposer_id") == proposer_id
+            and failure_index > index
+        ]
+        if len(matching_stage_failures) != 1:
+            errors.append("proposer_failed must pair with exactly one later stage_failed event")
+        proposer_failures.append({
+            "proposer_id": proposer_id if isinstance(proposer_id, str) else None,
+            "error_type": error_type if isinstance(error_type, str) else None,
+            "sequence": event.get("sequence"),
+        })
+    for index, event in proposer_stage_failures:
+        paired = [
+            (failure_index, failure_event)
+            for failure_index, failure_event in proposer_failed_events
+            if failure_event.get("proposer_id") == event.get("proposer_id")
+            and failure_event.get("error_type") == event.get("error_type")
+            and failure_index < index
+        ]
+        if len(paired) != 1:
+            errors.append(f"event[{index}] proposer stage_failed lacks one matching proposer_failed event")
 
     run_event = records[0]
     required_provenance = (
@@ -798,6 +907,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     complete = (
         not errors and run_closed and pool_finalized and replayable
         and not unresolved_receipts and not missing_outcomes and not unresolved_outcomes
+        and not stages_unresolved
         and not (exact_starts and not exact_completions and run_closed)
         and not (batches and not contrast_completions and run_closed)
         and not (contrast_starts and not contrast_completions and not contrast_unavailable and run_closed)
@@ -827,6 +937,9 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "candidate_outcomes_unresolved": unresolved_outcomes,
         "reconstructed_pool": reconstructed_pool,
         "candidate_lifecycle": lifecycle,
+        "stage_lifecycle": stage_lifecycle,
+        "stages_unresolved": stages_unresolved,
+        "proposer_failures": proposer_failures,
         "confirmation_designs": confirmation_designs,
         "unique_measurement_row_indices": unique_measurement_rows,
         "unique_measurement_row_count": len(unique_measurement_rows),
