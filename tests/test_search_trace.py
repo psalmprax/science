@@ -566,7 +566,10 @@ def test_auditor_rejects_contrast_start_with_candidate_outside_pool():
 
 def test_auditor_reconciles_successful_search_stage_lifecycles():
     trace = SearchTrace(run_id="stage-success")
-    _emit_complete_run_started(trace)
+    _emit_complete_run_started(
+        trace, proposer_id="coordinate_lift",
+        proposer_type="CoordinateLiftProposer",
+    )
     trace.emit("stage_started", stage="first_pass")
     trace.emit("first_pass_completed", formula="a / b", evaluated=10, candidates=2, stopped_early=True)
     trace.emit("stage_started", stage="first_pass_fit")
