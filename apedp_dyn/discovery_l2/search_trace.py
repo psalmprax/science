@@ -743,6 +743,17 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     if contrast_start_index is not None:
         if pool_index is None or contrast_start_index <= pool_index:
             errors.append("contrast confirmation must start after candidate_pool_finalized")
+        contrast_candidate_ids = contrast_starts[0][1].get("candidate_ids")
+        if (
+            not isinstance(contrast_candidate_ids, list)
+            or not contrast_candidate_ids
+            or not all(isinstance(candidate_id, str) and candidate_id for candidate_id in contrast_candidate_ids)
+        ):
+            errors.append("contrast_started candidate_ids must be a non-empty list of candidate IDs")
+        elif len(set(contrast_candidate_ids)) != len(contrast_candidate_ids):
+            errors.append("contrast_started candidate_ids contain duplicates")
+        elif not set(contrast_candidate_ids).issubset(pool_id_set):
+            errors.append("contrast_started references candidates outside the reconstructed pool")
         if contrast_skipped_events:
             errors.append("trace contains contrast_skipped as well as a started contrast confirmation")
         if exact_start_index is not None and (
