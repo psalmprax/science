@@ -271,6 +271,10 @@ def test_opt_in_trace_preserves_search_result_and_records_candidate_lifecycle(tm
         assert traced.contrast.design_sha256 == plain.contrast.design_sha256
     events = trace.events
     names = [event["event"] for event in events]
+    run_event = next(event for event in events if event["event"] == "run_started")
+    assert run_event["input_names"] == ["a", "b"]
+    assert run_event["first_pass_max_nodes"] == 6
+    assert run_event["proposer_type"] == "_Scripted"
     for required in (
         "run_started",
         "first_pass_completed",
