@@ -110,3 +110,60 @@ def test_constructive_universe_has_no_apedp_runtime_imports():
                 assert all(alias.name.split(".")[0] not in forbidden for alias in node.names)
             elif isinstance(node, ast.ImportFrom) and node.module:
                 assert node.module.split(".")[0] not in forbidden
+
+
+def test_duel_cross_scores_each_frozen_candidate_on_every_heldout_profile(monkeypatch):
+    script_path = ROOT / "scripts" / "run_qec_duel.py"
+    spec = importlib.util.spec_from_file_location("qec_duel_runner_test", script_path)
+    assert spec is not None and spec.loader is not None
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+
+    calls = []
+
+    def fake_search(tag):
+        def run(_px, _pz, *, budget, **_kwargs):
+            return {
+                "candidate": {"tag": tag},
+                "candidate_evaluations": budget,
+                "proposal_evaluations": budget,
+                "proxy_evaluations": budget * (2 if tag == "B" else 1),
+                "search_wall_seconds": 0.01,
+            }
+        return run
+
+    def fake_score(candidate, px, pz):
+        calls.append((candidate["tag"], float(px[0])))
+        factor = 2.0 if candidate["tag"] == "A" else 1.0
+        return {"logical_failure": factor * float(px[0]) * 1e-6}
+
+    monkeypatch.setattr(runner, "apedp_search", fake_search("A"))
+    monkeypatch.setattr(runner, "universe_search", fake_search("B"))
+    monkeypatch.setattr(runner, "load_evaluator", lambda: fake_score)
+    monkeypatch.setattr(
+        runner, "make_profile",
+        lambda seed: ([float(seed)] * 15, [float(seed) * 0.1] * 15),
+    )
+
+    task = {
+        "task_id": "test-cross-product",
+        "status": "TEST",
+        "search_contract": {
+            "exact_candidate_evaluation_budget_per_engine": 4,
+            "apedp_random_seed": 21,
+            "constructive_universe_beam_width": 2,
+        },
+        "development_profile_seeds": [10, 11],
+        "heldout_profile_seeds": [20, 21, 22],
+    }
+    report = runner.run_development(task)
+
+    assert report["heldout"]["candidate_by_profile_evaluations"] == 6
+    assert report["heldout"]["heldout_profile_count"] == 3
+    assert report["heldout"]["candidate_count"] == 2
+    assert all(len(row["apedp"]["heldout_all_profiles"]) == 3 for row in report["profiles"])
+    assert all(len(row["constructive_universe"]["heldout_all_profiles"]) == 3 for row in report["profiles"])
+    # 2 engines x 2 development candidates x 3 held-out profiles, plus
+    # 2 engines x 2 development profiles for in-development adjudication.
+    assert len(calls) == 16
+    assert report["heldout"]["constructive_win_count"] == 6
