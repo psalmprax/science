@@ -43,3 +43,89 @@ def test_trace_normalizes_non_finite_diagnostics_and_rejects_unknown_objects():
 
     trace.emit("good", score=0.25)
     assert trace.events[1]["sequence"] == 1
+
+def test_trace_blocks_normalized_raw_data_aliases_and_reserved_field_overrides():
+    trace = SearchTrace()
+    for payload in (
+        {"rawValues": [1.0, 2.0]},
+        {"feature_matrix": [[1.0, 2.0]]},
+        {"response-values": [1.0, 2.0]},
+        {"nested": {"raw_targets": [1.0]}},
+    ):
+        with pytest.raises(ValueError, match="raw observation"):
+            trace.emit("unsafe", payload=payload)
+    with pytest.raises(ValueError, match="reserved fields"):
+        trace.emit("forged", sequence=99)
+    assert trace.events == []
+
+
+def test_trace_events_are_deep_copied():
+    trace = SearchTrace()
+    trace.emit("metadata", nested={"items": [1, 2]})
+    exposed = trace.events
+    exposed[0]["nested"]["items"][0] = 999
+    assert trace.events[0]["nested"]["items"] == [1, 2]
+
+
+def test_trace_auditor_reconstructs_ordered_pool_and_requires_terminal_outcomes():
+    from apedp_dyn.discovery_l2.search_trace import audit_search_trace
+
+    trace = SearchTrace(run_id="audited-run")
+    trace.emit("run_started", search_id="case-1")
+    trace.emit(
+        "candidate_received", proposer_id="p", candidate_id="proposal-1",
+        source_candidate_id="proposal-1", formula="a + b",
+    )
+    trace.emit(
+        "candidate_mapped_and_polished", proposer_id="p", candidate_id="proposal-1",
+        source_candidate_id="proposal-1", formula="a + b",
+    )
+    trace.emit(
+        "candidate_selected_for_pool", proposer_id="p", source_candidate_id="proposal-1",
+        candidate_id="fit-1", formula="a + b", source="search", pool_rank=0,
+    )
+    trace.emit("candidate_pool_finalized", candidate_count=1, candidate_ids=["fit-1"])
+    trace.emit("candidate_final_outcome", candidate_id="fit-1", outcome="selected", method="contrast")
+    trace.emit("search_completed", action="confirmed")
+
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_COMPLETE"
+    assert audit["valid"] and audit["complete"]
+    assert audit["reconstructed_pool"] == [{
+        "pool_rank": 0, "candidate_id": "fit-1", "source": "search",
+        "source_candidate_id": "proposal-1", "proposer_id": "p", "formula": "a + b",
+    }]
+    assert audit["candidate_proposals_received"] == 1
+    assert audit["candidate_proposals_with_terminal_event"] == 1
+
+
+def test_trace_auditor_never_calls_an_open_lifecycle_complete():
+    from apedp_dyn.discovery_l2.search_trace import audit_search_trace
+
+    trace = SearchTrace(run_id="interrupted-run")
+    trace.emit("run_started")
+    trace.emit("candidate_received", proposer_id="p", candidate_id="proposal-1", formula="a + b")
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_INCOMPLETE"
+    assert audit["valid"] and not audit["complete"]
+    assert audit["candidate_proposals_with_terminal_event"] == 0
+    assert audit["warnings"]
+
+
+def test_trace_auditor_rejects_non_reconstructible_candidate_pool():
+    from apedp_dyn.discovery_l2.search_trace import audit_search_trace
+
+    trace = SearchTrace(run_id="bad-pool")
+    trace.emit("run_started")
+    trace.emit(
+        "candidate_selected_for_pool", proposer_id="p", source_candidate_id="one",
+        candidate_id="fit-1", formula="a", source="search", pool_rank=1,
+    )
+    trace.emit("candidate_pool_finalized", candidate_count=1, candidate_ids=["fit-1"])
+    trace.emit("candidate_final_outcome", candidate_id="fit-1", outcome="selected")
+    trace.emit("search_completed")
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "INVALID"
+    assert not audit["valid"]
+    assert any("ranks" in error for error in audit["errors"])
+
