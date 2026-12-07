@@ -437,3 +437,47 @@ def test_trace_records_proposer_mapping_failure_as_terminal(monkeypatch):
     assert audit["candidate_proposals_with_terminal_event"] == 1
     assert audit["valid"] and not audit["complete"]
 
+
+
+def test_exact_refutation_and_contrast_share_one_measurement_cache(monkeypatch):
+    from types import SimpleNamespace
+
+    rng = np.random.default_rng(20261207)
+    dev = rng.uniform(1.0, 5.0, (120, 2))
+    dev_y = dev[:, 0]  # the mocked first-pass law a is exact on development data
+    pool = rng.uniform(1.0, 5.0, (300, 2))
+    read_rows: list[int] = []
+    calls: list[list[int]] = []
+
+    def measure(rows):
+        indices = [int(row) for row in rows]
+        calls.append(indices)
+        read_rows.extend(indices)
+        return pool[indices, 0] / pool[indices, 1]
+
+    def first_pass(_guided, _X, _y, _names, _max_nodes):
+        return SimpleNamespace(
+            best=("x", 0), evaluated=1, candidates=1, stopped_early=False,
+        )
+
+    monkeypatch.setattr(main_search, "search_confirmed", first_pass)
+    trace = SearchTrace(run_id="cross-stage-measurement-cache")
+    result = main_search.discover(
+        {"a": dev[:, 0], "b": dev[:, 1]}, dev_y, pool, measure,
+        proposer=_Scripted(["a/b"]), always_search=True, budget=30, seed=13,
+        trace=trace, dataset_id="synthetic-cache-test", split_id="dev-pool-v1",
+    )
+
+    exact = next(event for event in trace.events if event["event"] == "exact_confirmation_started")
+    contrast_batches = [
+        event for event in trace.events if event["event"] == "contrast_measurement_batch"
+    ]
+    assert len(calls) == 1
+    assert len(read_rows) == len(set(read_rows)) == result.rows_read == 30
+    assert len(exact["row_indices"]) == 30
+    assert contrast_batches
+    assert contrast_batches[0]["row_indices"] == exact["row_indices"]
+    assert contrast_batches[0]["newly_measured_row_indices"] == []
+    audit = audit_search_trace(trace.events)
+    assert audit["unique_measurement_row_count"] == 30
+    assert audit["unique_measurement_row_indices"] == exact["row_indices"]
