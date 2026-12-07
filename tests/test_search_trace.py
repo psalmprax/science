@@ -124,6 +124,14 @@ def test_trace_auditor_reconstructs_ordered_pool_and_requires_terminal_outcomes(
         candidate_id="fit-1", formula="a + b", source="search", pool_rank=0,
     )
     trace.emit("candidate_pool_finalized", candidate_count=1, candidate_ids=["fit-1"])
+    trace.emit("contrast_started", candidate_ids=["fit-1"], candidate_count=1, rows_budget=30)
+    trace.emit(
+        "contrast_completed", verdict="unique", survivor_candidate_id="fit-1",
+        equivalent_candidate_ids=[], not_comparable_candidate_ids=[],
+        rejected_candidate_id=None, unresolved_equivalent_candidate_ids=[],
+        eliminated_count=0, eliminated_candidates=[], survivor_fit={},
+        rows_read=0, design_sha256=__import__("hashlib").sha256().hexdigest(),
+    )
     trace.emit(
         "candidate_final_outcome", candidate_id="fit-1", outcome="selected",
         method="contrast", selected=True,
@@ -175,6 +183,7 @@ def test_trace_hash_chain_is_verified_and_detects_payload_mutation():
     trace = SearchTrace(run_id="hash-chain")
     _emit_complete_run_started(trace, seed=3)
     trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    trace.emit("contrast_skipped", reason="no_usable_candidates")
     trace.emit("search_completed", action="widen_search")
     audit = audit_search_trace(trace.events)
     assert audit["status"] == "VALID_COMPLETE"
@@ -205,6 +214,7 @@ def test_trace_audit_cli_reports_complete_and_incomplete_statuses(tmp_path):
     complete = SearchTrace(complete_path, run_id="cli-complete")
     _emit_complete_run_started(complete)
     complete.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    complete.emit("contrast_skipped", reason="no_usable_candidates")
     complete.emit("search_completed", action="widen_search")
     complete_run = subprocess.run(
         [sys.executable, str(script), str(complete_path)],
@@ -237,6 +247,14 @@ def test_trace_auditor_marks_unresolved_final_disposition_incomplete():
         formula="a", source="first_pass", pool_rank=0,
     )
     trace.emit("candidate_pool_finalized", candidate_count=1, candidate_ids=["c-1"])
+    trace.emit("contrast_started", candidate_ids=["c-1"], candidate_count=1, rows_budget=30)
+    trace.emit(
+        "contrast_completed", verdict="no_survivor", survivor_candidate_id=None,
+        equivalent_candidate_ids=[], not_comparable_candidate_ids=[],
+        rejected_candidate_id="c-1", unresolved_equivalent_candidate_ids=[],
+        eliminated_count=0, eliminated_candidates=[], survivor_fit={"p_value": 0.001},
+        rows_read=0, design_sha256=__import__("hashlib").sha256().hexdigest(),
+    )
     trace.emit(
         "candidate_final_outcome", candidate_id="c-1",
         outcome="unresolved_equivalent_after_global_fit_refusal", method="contrast",
@@ -297,6 +315,20 @@ def _valid_pool_trace(*, outcome="survivor_after_contrast", replay_provenance=Tr
     )
     trace.emit("candidate_pool_finalized", candidate_count=1, candidate_ids=["fit-1"])
     selected_outcome = outcome in ("selected", "selected_exact", "survivor_after_contrast")
+    if outcome == "confirmation_unavailable":
+        trace.emit("contrast_started", candidate_ids=["fit-1"], candidate_count=1, rows_budget=30)
+        trace.emit("contrast_unavailable", error_type="ValueError")
+    else:
+        trace.emit("contrast_started", candidate_ids=["fit-1"], candidate_count=1, rows_budget=30)
+        trace.emit(
+            "contrast_completed", verdict="unique" if selected_outcome else "no_survivor",
+            survivor_candidate_id="fit-1" if selected_outcome else None,
+            equivalent_candidate_ids=[], not_comparable_candidate_ids=[],
+            rejected_candidate_id=None if selected_outcome else "fit-1",
+            unresolved_equivalent_candidate_ids=[], eliminated_count=0,
+            eliminated_candidates=[], survivor_fit={}, rows_read=0,
+            design_sha256=__import__("hashlib").sha256().hexdigest(),
+        )
     trace.emit(
         "candidate_final_outcome", candidate_id="fit-1",
         outcome=outcome, method="contrast", selected=selected_outcome,
@@ -365,12 +397,13 @@ def test_auditor_reconstructs_exact_confirmation_row_design():
     digest = hashlib.sha256(b"".join(row.to_bytes(8, "little", signed=True) for row in rows)).hexdigest()
     trace = SearchTrace(run_id="exact-design")
     _emit_complete_run_started(trace)
+    trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
     trace.emit(
         "exact_confirmation_started", rows_read=len(rows),
         row_indices=rows, design_sha256=digest, candidate_ids=[],
     )
     trace.emit("exact_confirmation_completed", rows_read=len(rows), design_sha256=digest)
-    trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    trace.emit("contrast_skipped", reason="exact_candidate_confirmed")
     trace.emit("search_completed", action="widen_search")
     audit = audit_search_trace(trace.events)
     assert audit["status"] == "VALID_COMPLETE"
@@ -433,3 +466,68 @@ def test_auditor_rejects_overflowing_compute_budget_without_raising():
     audit = audit_search_trace(trace.events)
     assert audit["status"] == "INVALID"
     assert any("run_budget_cpu_seconds" in error for error in audit["errors"])
+
+
+
+def test_auditor_rejects_final_outcome_before_contrast_finishes():
+    trace = SearchTrace(run_id="outcome-before-confirmation")
+    _emit_complete_run_started(trace)
+    trace.emit("candidate_received", proposer_id="p", candidate_id="proposal-1", source_candidate_id="proposal-1", formula="a + b")
+    trace.emit(
+        "candidate_selected_for_pool", proposer_id="p", source_candidate_id="proposal-1",
+        candidate_id="fit-1", formula="a + b", source="search", pool_rank=0,
+    )
+    trace.emit("candidate_pool_finalized", candidate_count=1, candidate_ids=["fit-1"])
+    trace.emit("contrast_started", candidate_ids=["fit-1"], candidate_count=1, rows_budget=30)
+    trace.emit("candidate_final_outcome", candidate_id="fit-1", outcome="selected", method="contrast", selected=True)
+    trace.emit(
+        "contrast_completed", verdict="unique", survivor_candidate_id="fit-1",
+        equivalent_candidate_ids=[], not_comparable_candidate_ids=[],
+        rejected_candidate_id=None, unresolved_equivalent_candidate_ids=[],
+        eliminated_count=0, eliminated_candidates=[], survivor_fit={}, rows_read=0,
+        design_sha256=__import__("hashlib").sha256().hexdigest(),
+    )
+    trace.emit("search_completed", action="confirmed", selected_candidate_id="fit-1")
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "INVALID"
+    assert any("precedes terminal confirmation" in error for error in audit["errors"])
+
+
+def test_auditor_requires_exact_confirmation_completion_to_follow_start():
+    rows = [1]
+    digest = __import__("hashlib").sha256((1).to_bytes(8, "little", signed=True)).hexdigest()
+    trace = SearchTrace(run_id="exact-order")
+    _emit_complete_run_started(trace)
+    trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    trace.emit("exact_confirmation_completed", rows_read=1, design_sha256=digest)
+    trace.emit("exact_confirmation_started", rows_read=1, row_indices=rows, design_sha256=digest, candidate_ids=[])
+    trace.emit("contrast_skipped", reason="no_usable_candidates")
+    trace.emit("search_completed", action="widen_search")
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "INVALID"
+    assert any("completion must follow its start" in error for error in audit["errors"])
+
+
+def test_replayability_requires_nonempty_run_id_and_proposer_fingerprint():
+    missing_id = SearchTrace()
+    _emit_complete_run_started(missing_id)
+    missing_id.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    missing_id.emit("contrast_skipped", reason="no_usable_candidates")
+    missing_id.emit("search_completed", action="widen_search")
+    report = audit_search_trace(missing_id.events)
+    assert report["status"] == "VALID_INCOMPLETE"
+    assert report["replayable"] is False
+    assert any("run_id is absent" in warning for warning in report["warnings"])
+
+    missing_proposer_hash = SearchTrace(run_id="missing-proposer-hash")
+    _emit_complete_run_started(
+        missing_proposer_hash, proposer_id="coordinate_lift",
+        proposer_type="CoordinateLiftProposer",
+    )
+    missing_proposer_hash.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    missing_proposer_hash.emit("contrast_skipped", reason="no_usable_candidates")
+    missing_proposer_hash.emit("search_completed", action="widen_search")
+    report = audit_search_trace(missing_proposer_hash.events)
+    assert report["status"] == "VALID_INCOMPLETE"
+    assert report["replayable"] is False
+    assert any("proposer_implementation_sha256" in warning for warning in report["warnings"])
