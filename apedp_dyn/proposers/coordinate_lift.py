@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -58,6 +59,10 @@ def _robust_center_scale(values: np.ndarray) -> tuple[float, float] | None:
     if not np.isfinite(scale) or scale <= resolution_floor:
         return None
     return center, scale
+
+
+def _budget_expired(deadline: float | None) -> bool:
+    return deadline is not None and time.process_time() >= deadline
 
 
 def _target_views(y: np.ndarray) -> tuple[np.ndarray, ...]:
@@ -117,9 +122,16 @@ def _profile_score(
     return max(0.0, min(1.0, raw - noise_floor))
 
 
-def _score_coordinate(values: np.ndarray, target_views: Sequence[np.ndarray]) -> float:
+def _score_coordinate(
+    values: np.ndarray, target_views: Sequence[np.ndarray], deadline: float | None = None,
+) -> float:
     order = np.argsort(values, kind="stable")
-    return max((_profile_score(values, response, order) for response in target_views), default=0.0)
+    scores = []
+    for response in target_views:
+        if _budget_expired(deadline):
+            break
+        scores.append(_profile_score(values, response, order))
+    return max(scores, default=0.0)
 
 
 def _pairwise_coordinates(
@@ -128,6 +140,7 @@ def _pairwise_coordinates(
     y: np.ndarray,
     *,
     keep: int = 16,
+    deadline: float | None = None,
 ) -> list[_Coordinate]:
     """Build a deterministic angular grid, retaining only a bounded candidate archive."""
     if keep < 1:
@@ -152,16 +165,22 @@ def _pairwise_coordinates(
     # Orientations are sampled over a half-circle: reversing both weights
     # describes the same coordinate up to a change in the downstream function.
     for left in range(X.shape[1]):
+        if _budget_expired(deadline):
+            break
         if not np.any(normalised[left]):
             continue
         for right in range(left + 1, X.shape[1]):
+            if _budget_expired(deadline):
+                break
             if not np.any(normalised[right]):
                 continue
             for degrees in range(15, 180, 15):
+                if _budget_expired(deadline):
+                    break
                 angle = math.radians(degrees)
                 a, b = math.cos(angle), math.sin(angle)
                 values = a * normalised[left] + b * normalised[right]
-                score = _score_coordinate(values, target_views)
+                score = _score_coordinate(values, target_views, deadline)
                 expression = (
                     sp.Float(a, 17) * (sp.Symbol(names[left]) - sp.Float(centres[left], 17))
                     / sp.Float(scales[left], 17)
@@ -183,11 +202,13 @@ def _pairwise_coordinates(
                     candidates.sort(key=lambda item: (-item.profile_score, item.left, item.right, item.kind, item.weights))
                     del candidates[keep:]
 
+            if _budget_expired(deadline):
+                break
             # A multiplicative coordinate is qualitatively different from an
             # affine projection. It gives the search a direct representation
             # for pairwise interaction laws such as y = f(x_i * x_j).
             product_values = normalised[left] * normalised[right]
-            product_score = _score_coordinate(product_values, target_views)
+            product_score = _score_coordinate(product_values, target_views, deadline)
             product_expression = (
                 (sp.Symbol(names[left]) - sp.Float(centres[left], 17))
                 / sp.Float(scales[left], 17)
@@ -247,15 +268,18 @@ def _context_indices(
     y: np.ndarray,
     excluded: set[int],
     limit: int,
+    deadline: float | None = None,
 ) -> list[int]:
     """Select a small number of unpaired inputs that retain additional target signal."""
     if limit <= 0:
         return []
     target_views = _target_views(y)
-    scored = [
-        (_score_coordinate(X[:, index], target_views), index)
-        for index in range(X.shape[1]) if index not in excluded
-    ]
+    scored = []
+    for index in range(X.shape[1]):
+        if _budget_expired(deadline):
+            break
+        if index not in excluded:
+            scored.append((_score_coordinate(X[:, index], target_views, deadline), index))
     scored.sort(key=lambda item: (-item[0], names[item[1]]))
     return [index for score, index in scored[:limit] if score > 0.0]
 
@@ -276,9 +300,12 @@ class CoordinateLiftProposer(ProposerBase):
         max_context_variables: int = 2,
         max_proposals: int = 8,
         functions: Sequence[str] = value_once_search.IN_FORCE_FUNCTIONS,
+        max_seconds: float = 15.0,
     ) -> None:
         if max_coordinates < 1 or max_context_variables < 0 or max_proposals < 1:
             raise ValueError("coordinate, context and proposal limits must be valid")
+        if not math.isfinite(float(max_seconds)) or max_seconds < 0:
+            raise ValueError("max_seconds must be finite and non-negative")
         unknown = set(functions) - set(value_once_search.FUNCTIONS)
         if unknown:
             raise ValueError(f"unsupported value-once functions: {sorted(unknown)}")
@@ -287,6 +314,7 @@ class CoordinateLiftProposer(ProposerBase):
         self._max_context_variables = int(max_context_variables)
         self._max_proposals = int(max_proposals)
         self._functions = tuple(functions)
+        self._max_seconds = float(max_seconds)
         self._failures: list[str] = []
         self._last_run: dict[str, Any] = {}
 
@@ -309,28 +337,53 @@ class CoordinateLiftProposer(ProposerBase):
         guesses: Sequence[str] | None = None,
         **kwargs: Any,
     ) -> Sequence[CandidateProposal]:
+        """Propose mapped equations within a cooperative process-CPU budget."""
         del guesses, kwargs  # this proposer constructs its own coordinates
+        started = time.process_time()
+        deadline = started + self._max_seconds
         frame = train_data if isinstance(train_data, pd.DataFrame) else pd.DataFrame(train_data)
         target = target_col or self._target_col
         names = [str(column) for column in frame.columns if column != target]
         if len(names) < 2:
-            self._last_run = {"status": "skipped", "reason": "at least two inputs are required"}
+            self._last_run = {
+                "status": "skipped", "reason": "at least two inputs are required",
+                "budget_seconds": self._max_seconds, "cpu_seconds": round(time.process_time() - started, 6),
+                "budget_exhausted": False, "coordinates_attempted": 0, "candidates": 0,
+            }
             return ()
 
         X = frame[names].to_numpy(dtype=float)
         y = frame[target].to_numpy(dtype=float)
         if len(y) < 40 or not np.all(np.isfinite(X)) or not np.all(np.isfinite(y)):
-            self._last_run = {"status": "skipped", "reason": "requires at least 40 finite training rows"}
+            self._last_run = {
+                "status": "skipped", "reason": "requires at least 40 finite training rows",
+                "budget_seconds": self._max_seconds, "cpu_seconds": round(time.process_time() - started, 6),
+                "budget_exhausted": False, "coordinates_attempted": 0, "candidates": 0,
+            }
+            return ()
+        self._failures = []
+        if _budget_expired(deadline):
+            self._last_run = {
+                "status": "budget_exhausted", "budget_seconds": self._max_seconds,
+                "cpu_seconds": round(time.process_time() - started, 6), "budget_exhausted": True,
+                "coordinates_retained": 0, "coordinates_attempted": 0, "candidates": 0,
+                "failures": [],
+            }
             return ()
 
-        self._failures = []
-        coordinates = _pairwise_coordinates(X, names, y, keep=self._max_coordinates)
+        coordinates = _pairwise_coordinates(X, names, y, keep=self._max_coordinates, deadline=deadline)
         selected = [item for item in coordinates if item.profile_score > 0.0][:self._max_coordinates]
         if not selected:
+            exhausted = _budget_expired(deadline)
             self._last_run = {
-                "status": "no_coordinate_signal",
+                "status": "budget_exhausted" if exhausted else "no_coordinate_signal",
                 "coordinates_retained": len(coordinates),
+                "coordinates_attempted": 0,
                 "candidates": 0,
+                "failures": [],
+                "budget_seconds": self._max_seconds,
+                "cpu_seconds": round(time.process_time() - started, 6),
+                "budget_exhausted": exhausted,
             }
             return ()
 
@@ -338,11 +391,15 @@ class CoordinateLiftProposer(ProposerBase):
         seen: set[str] = set()
         searches: list[dict[str, Any]] = []
         symbols = {name: sp.Symbol(name) for name in names}
-
+        coordinates_attempted = 0
         for rank, coordinate in enumerate(selected):
+            if _budget_expired(deadline):
+                break
             context = _context_indices(
-                X, names, y, {coordinate.left, coordinate.right}, self._max_context_variables
+                X, names, y, {coordinate.left, coordinate.right}, self._max_context_variables, deadline
             )
+            if _budget_expired(deadline):
+                break
             coordinate_name = f"__mosaic_coordinate_{rank}"
             square_name = f"__mosaic_coordinate_{rank}_square"
             columns = [coordinate.values, coordinate.values ** 2]
@@ -361,19 +418,32 @@ class CoordinateLiftProposer(ProposerBase):
                 column: values for column, values in zip(augmented_names, columns, strict=True)
             })
             augmented[target] = y
+            remaining = max(0.0, deadline - time.process_time())
             try:
                 found = view_search.search(
                     augmented[augmented_names].to_numpy(dtype=float),
                     y,
                     augmented_names,
                     self._functions,
+                    max_seconds=remaining,
                 )
             except Exception as exc:  # noqa: BLE001 - record this coordinate's failed search and continue
                 self._failures.append(
                     f"{names[coordinate.left]}:{names[coordinate.right]}: {type(exc).__name__}: {exc}"[:240]
                 )
+                searches.append({
+                    "pair": [names[coordinate.left], names[coordinate.right]],
+                    "coordinate_type": coordinate.kind,
+                    "profile_score": coordinate.profile_score,
+                    "context": [names[index] for index in context],
+                    "candidates": 0,
+                    "seconds": round(time.process_time() - started, 6),
+                    "view_seconds": 0.0,
+                    "failure_type": type(exc).__name__,
+                })
                 continue
 
+            coordinates_attempted += 1
             searches.append({
                 "pair": [names[coordinate.left], names[coordinate.right]],
                 "weights": list(coordinate.weights),
@@ -383,18 +453,19 @@ class CoordinateLiftProposer(ProposerBase):
                 "candidates": len(found.get("candidates", [])),
                 "seconds": found.get("seconds", 0.0),
                 "view_seconds": found.get("view_seconds", 0.0),
+                "budget_exhausted": bool(found.get("budget_exhausted", False)),
             })
             local_symbols = {name: sp.Symbol(name) for name in augmented_names}
             for candidate in found.get("candidates", []):
+                if _budget_expired(deadline):
+                    break
                 try:
                     expression = sp.sympify(str(candidate["law"]), locals=local_symbols)
                     mapped = expression.xreplace(substitutions)
                     if not mapped.free_symbols or not mapped.free_symbols.issubset(set(symbols.values())):
                         continue
-                    # view_search has already fitted the candidate against the
-                    # original response on these same rows, expressed in the
-                    # lifted columns. Preserve the exact data-derived coordinate
-                    # rather than refitting its weights and offsets a second time.
+                    # Preserve the data-derived coordinate from the lifted fit;
+                    # mapping is checked on original inputs without re-optimizing it.
                     error = value_once_search._table_error(mapped, names, X, y)
                     if error is None:
                         continue
@@ -424,15 +495,24 @@ class CoordinateLiftProposer(ProposerBase):
                     proposals.append((bits, proposal))
                 except (KeyError, TypeError, ValueError, sp.SympifyError):
                     continue
+            if _budget_expired(deadline) or bool(found.get("budget_exhausted", False)):
+                break
 
         proposals.sort(key=lambda item: (item[0], item[1].formula))
         result = [proposal for _, proposal in proposals[:self._max_proposals]]
+        elapsed = time.process_time() - started
+        exhausted = _budget_expired(deadline)
         self._last_run = {
-            "status": "proposed" if result else "no_candidates",
+            "status": "proposed" if result else ("budget_exhausted" if exhausted else "no_candidates"),
             "coordinates_retained": len(coordinates),
+            "coordinates_attempted": coordinates_attempted,
             "coordinates_searched": searches,
             "candidates": len(result),
             "failures": list(self._failures),
             "function_vocabulary": list(self._functions),
+            "budget_seconds": self._max_seconds,
+            "cpu_seconds": round(elapsed, 6),
+            "budget_exhausted": exhausted,
         }
         return tuple(result)
+
