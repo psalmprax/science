@@ -219,3 +219,81 @@ def test_gaussian_posterior_update_rejects_numerically_impossible_observation():
             measurement_noise_std=0.1,
             observed_value=1e308,
         )
+
+
+
+def test_gaussian_quadrature_eig_matches_independent_monte_carlo_estimate():
+    prior = np.array([0.2, 0.5, 0.3])
+    means = np.array([-1.0, 0.0, 1.0])
+    predictive_std = 0.2
+    measurement_noise = 0.2
+    result = design_discriminating_experiments(
+        means.reshape(3, 1),
+        np.full((3, 1), predictive_std),
+        [0.0],
+        priors=prior,
+        measurement_noise_std=measurement_noise,
+    )
+    quadrature_eig = result.selected[0].expected_information_gain_nats
+
+    # Independent simulation: draw the hidden model and observation, then
+    # estimate E[log p(Y | H) - log p(Y)] without using the quadrature routine.
+    rng = np.random.default_rng(20261207)
+    draws = 40000
+    hidden = rng.choice(len(prior), size=draws, p=prior)
+    total_std = np.sqrt(predictive_std**2 + measurement_noise**2)
+    observations = rng.normal(means[hidden], total_std)
+    log_likelihood = (
+        -0.5 * ((observations[None, :] - means[:, None]) / total_std) ** 2
+        - np.log(total_std)
+        - 0.5 * np.log(2.0 * np.pi)
+    )
+    log_joint = np.log(prior)[:, None] + log_likelihood
+    max_log_joint = np.max(log_joint, axis=0)
+    log_marginal = max_log_joint + np.log(
+        np.exp(log_joint - max_log_joint[None, :]).sum(axis=0)
+    )
+    monte_carlo_eig = float(
+        np.mean(log_likelihood[hidden, np.arange(draws)] - log_marginal)
+    )
+    assert abs(monte_carlo_eig - quadrature_eig) < 0.02
+
+
+def test_gaussian_eig_is_invariant_to_shift_and_rescaling_of_units():
+    means = np.array([[-1.0], [0.0], [1.0]])
+    stds = np.full_like(means, 0.2)
+    base = design_discriminating_experiments(
+        means, stds, [0.0], priors=[0.2, 0.5, 0.3], measurement_noise_std=0.2
+    )
+    shifted = design_discriminating_experiments(
+        means + 120.0,
+        stds,
+        [0.0],
+        priors=[0.2, 0.5, 0.3],
+        measurement_noise_std=0.2,
+    )
+    rescaled = design_discriminating_experiments(
+        means * 1000.0,
+        stds * 1000.0,
+        [0.0],
+        priors=[0.2, 0.5, 0.3],
+        measurement_noise_std=200.0,
+    )
+    base_eig = base.selected[0].expected_information_gain_nats
+    assert shifted.selected[0].expected_information_gain_nats == pytest.approx(base_eig)
+    assert rescaled.selected[0].expected_information_gain_nats == pytest.approx(base_eig)
+
+
+def test_more_measurement_noise_does_not_increase_information_gain_in_fixed_gaussian_case():
+    means = np.array([[-1.0], [0.0], [1.0]])
+    stds = np.full_like(means, 0.2)
+    low_noise = design_discriminating_experiments(
+        means, stds, [0.0], priors=[0.2, 0.5, 0.3], measurement_noise_std=0.1
+    )
+    high_noise = design_discriminating_experiments(
+        means, stds, [0.0], priors=[0.2, 0.5, 0.3], measurement_noise_std=0.8
+    )
+    assert (
+        low_noise.selected[0].expected_information_gain_nats
+        > high_noise.selected[0].expected_information_gain_nats
+    )
