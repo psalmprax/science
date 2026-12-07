@@ -18,8 +18,7 @@ import numpy as np
 import pandas as pd
 
 from apedp_dyn.grammar.proposer_interface import CandidateProposal, ProposerBase
-from apedp_dyn.proposers.composed import formula_proposal
-from apedp_dyn.proposers.portfolio import CompositeProposer
+from apedp_dyn.proposers.composed import CompositeProposer, formula_proposal
 from apedp_dyn.proposers.quality_diversity import QualityDiversityProposer
 
 DEFAULT_TARGET = "__target__"
