@@ -96,8 +96,9 @@ def _profile_score(
     if coordinate_order is None:
         order = np.argsort(x, kind="stable")
     else:
-        finite_order = np.isfinite(coordinate)
-        order = coordinate_order[finite_order[coordinate_order]]
+        valid_indices = np.flatnonzero(finite)
+        ordered_original = coordinate_order[finite[coordinate_order]]
+        order = np.searchsorted(valid_indices, ordered_original)
     groups = np.array_split(order, bins)
     mean = float(np.mean(y))
     explained = sum(len(group) * (float(np.mean(y[group])) - mean) ** 2 for group in groups if len(group))
