@@ -24,7 +24,7 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import replace
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -52,10 +52,13 @@ def _band(value: int, cuts: tuple[int, ...]) -> str:
 
 def _function_family(expr: sp.Expr) -> str:
     """A coarse family label; it is a diversity descriptor, not a grammar constraint."""
-    names = {node.func.__name__ for node in sp.preorder_traversal(expr) if getattr(node, "is_Function", False)}
+    names: set[str] = {
+        str(node.func.__name__) for node in sp.preorder_traversal(expr)
+        if getattr(node, "is_Function", False)
+    }
     if not names:
         return "algebraic"
-    families = set()
+    families: set[str] = set()
     for name in names:
         if name in _TRIGONOMETRIC:
             families.add("trigonometric")
@@ -214,28 +217,28 @@ class QualityDiversityProposer(ProposerBase):
                 "relative_rmse": relative_rmse,
                 "canonical_key": key,
             }
-            rank = (relative_rmse, descriptor["size"], str(proposal.proposer_id), candidate_id)
+            rank_key = (relative_rmse, descriptor["size"], str(proposal.proposer_id), candidate_id)
             incumbent = archive.get(niche)
-            if incumbent is None or rank < incumbent["rank"]:
-                entry["rank"] = rank
+            if incumbent is None or rank_key < incumbent["rank"]:
+                entry["rank"] = rank_key
                 archive[niche] = entry
 
         elites = sorted(archive.values(), key=lambda item: item["rank"])
         selected = elites[: self._max]
         output: list[CandidateProposal] = []
-        for rank, entry in enumerate(selected, start=1):
-            proposal = entry["proposal"]
-            metadata = dict(proposal.metadata or {})
+        for niche_rank, entry in enumerate(selected, start=1):
+            selected_proposal = cast(CandidateProposal, entry["proposal"])
+            metadata = dict(selected_proposal.metadata or {})
             metadata["quality_diversity_archive"] = {
                 "version": 1,
                 "role": "proposal_diversity_only",
                 "niche": entry["niche"],
                 "descriptor": entry["descriptor"],
                 "development_relative_rmse": entry["relative_rmse"],
-                "niche_rank": rank,
+                "niche_rank": niche_rank,
                 "acceptance_authority": False,
             }
-            output.append(replace(proposal, metadata=metadata))
+            output.append(replace(selected_proposal, metadata=metadata))
 
         self.last_run = {
             "status": "PROPOSALS_ONLY",
