@@ -73,6 +73,16 @@ def test_unknown_capability_reference_is_rejected() -> None:
     assert any("unknown IDs" in error for error in validate_registry(invalid))
 
 
+def test_unknown_benchmark_source_reference_is_rejected() -> None:
+    registry = load_registry()
+    invalid = copy.deepcopy(registry)
+    invalid["benchmark_families"][0]["references"].append("SRC-UNKNOWN")
+    assert any(
+        "references contains unknown source IDs" in error
+        for error in validate_registry(invalid)
+    )
+
+
 def test_unsupported_verdict_is_rejected() -> None:
     registry = load_registry()
     invalid = copy.deepcopy(registry)
