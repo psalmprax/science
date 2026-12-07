@@ -67,8 +67,8 @@
   "profile_generation": "For each seed s, instantiate random.Random(s), draw 15 X rates as 10**uniform(-3.7,-1.7), then 15 Z rates as 10**uniform(-4.2,-2.0).",
   "evaluation_policy": {
     "development": "Both engines may search the profile; their candidate is independently rescored.",
-    "heldout": "No search is run on held-out profiles. The frozen development candidate is rescored against the paired held-out profile with the same site labels.",
-    "primary_metric": "exact maximum-likelihood logical failure probability under code-capacity noise",
+    "heldout": "After all development candidates are frozen, independently rescore every candidate from every development profile against every held-out profile. No held-out profile is exposed to either search engine.",
+    "primary_metric": "geometric mean of exact maximum-likelihood logical-failure ratios across the full candidate-by-held-out-profile cross-product; report all paired outcomes",
     "secondary_metrics": [
       "d_X",
       "d_Z",
@@ -77,5 +77,15 @@
     ],
     "novelty_rule": "A code-to-site realization is not a new abstract code family. Prior-art review is required before any novelty claim."
   },
-  "status": "EXPERIMENTAL_DEVELOPMENT_PROTOCOL_NOT_A_SEALED_EXTERNAL_BENCHMARK"
+  "status": "EXPERIMENTAL_DEVELOPMENT_PROTOCOL_NOT_A_SEALED_EXTERNAL_BENCHMARK",
+  "resource_accounting": {
+    "primary_budget": "equal exact maximum-likelihood candidate-score evaluations per engine",
+    "separately_reported": [
+      "surrogate proxy evaluations",
+      "proposal counts",
+      "wall-clock search time"
+    ],
+    "limitation": "equal exact-score calls are not equal total computational work; no equal-total-compute claim is made"
+  },
+  "comparison_scope": "proposer-method comparison within a fixed 15-qubit CSS repetition-product family; not a comparison of the complete APEDP and independent architectures"
 }
