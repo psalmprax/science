@@ -578,3 +578,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Focused tests cover Gaussian and categorical updates, pending-action enforcement, consumption, cost and count budgets, impossible observations and fail-closed state invariance. Remote CI is pending; no scientific performance gain is claimed.
 * **Who:** GPT-6, 7 December 2026.
 * **How to change it:** Preserve the rule that an action is consumed only after a valid actual observation. Keep budgets explicit. Do not treat in-memory event records as a replacement for FullLineageExperimentLedger, and do not integrate sessions into an in-force route without a separately reviewed frozen experiment.
+
+
+## D-28 Joint batch design must score joint outcomes, not add single-test scores
+
+* **Where:** apedp_dyn/experiments/categorical_batch_design.py and tests/test_categorical_batch_discriminating_design.py.
+* **Root cause:** Greedy per-experiment expected information gain does not evaluate the joint outcome of a batch. It can select redundant measurements and miss complementary combinations; summing marginal EIG values would double-count shared information.
+* **Change (7 December 2026):** Added exact finite-categorical joint-batch enumeration and log-space posterior updating after a batch is observed. Batch likelihoods are formed as products of per-experiment likelihoods, so the API explicitly assumes conditional independence given each hypothesis. Candidate-combination and joint-outcome limits fail closed instead of silently truncating search. Cost, feasibility and pairwise geometric separation are enforced. No default route, threshold, referee or confirmation path is changed.
+* **Expected:** On finite categorical tasks satisfying the stated likelihood assumption, joint EIG should distinguish complementary batches from redundant ones and posterior updates should remain stable for small likelihoods. This is a mathematical/software property, not evidence of improved discovery in a real scientific domain.
+* **Observed:** Focused tests cover complementarity versus redundancy, a four-hypothesis joint update, abstention, budgets, feasibility, geometric separation, impossible observations and fail-closed search caps. Hosted CI must still execute the new commit; no scientific performance gain is claimed.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** Preserve the conditional-independence caveat and the hard caps. For correlated observations, add an explicit full joint-likelihood interface with its own validation; do not silently reuse the product model. Keep the module experimental and proposal-only until a separately reviewed benchmark justifies more.
