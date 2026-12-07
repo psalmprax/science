@@ -632,3 +632,31 @@ def test_auditor_reports_and_pairs_proposer_failures():
     bad = audit_search_trace(unpaired.events)
     assert bad["status"] == "INVALID"
     assert any("lacks one matching proposer_failed" in error for error in bad["errors"])
+
+def test_auditor_accepts_and_reports_contrast_confirmation_stage_exception():
+    trace = SearchTrace(run_id="contrast-stage-failure")
+    _emit_complete_run_started(trace)
+    trace.emit(
+        "candidate_received", proposer_id="p", candidate_id="proposal-1",
+        source_candidate_id="proposal-1", formula="a + b",
+    )
+    trace.emit(
+        "candidate_selected_for_pool", proposer_id="p",
+        source_candidate_id="proposal-1", candidate_id="fit-1",
+        formula="a + b", source="search", pool_rank=0,
+    )
+    trace.emit("candidate_pool_finalized", candidate_count=1, candidate_ids=["fit-1"])
+    trace.emit("contrast_started", candidate_ids=["fit-1"], candidate_count=1, rows_budget=30)
+    trace.emit(
+        "stage_failed", stage="contrast_confirmation",
+        error_type="RuntimeError",
+    )
+
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_INCOMPLETE"
+    assert audit["valid"] is True
+    assert audit["confirmation_stage_failures"] == [{
+        "stage": "contrast_confirmation",
+        "error_type": "RuntimeError",
+        "sequence": 4,
+    }]
