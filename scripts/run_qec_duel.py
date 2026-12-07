@@ -97,6 +97,14 @@ def run_development(task: dict[str, Any]) -> dict[str, Any]:
             "development_seed": dev_seed,
             "heldout_seed": holdout_seed,
             "budget_per_engine": budget,
+            "search_wall_seconds": {
+                "apedp": arm_a["search_wall_seconds"],
+                "constructive_universe": arm_b["search_wall_seconds"],
+            },
+            "secondary_proposal_counts": {
+                "apedp": arm_a["proposal_evaluations"],
+                "constructive_universe_proxy": arm_b["proxy_evaluations"],
+            },
             "apedp": {
                 "candidate": arm_a["candidate"],
                 "development": score_a_dev,
@@ -117,6 +125,7 @@ def run_development(task: dict[str, Any]) -> dict[str, Any]:
         "task_id": task["task_id"],
         "protocol_status": task["status"],
         "candidate_evaluation_budget": budget,
+        "resource_accounting": "equal exact ML score-evaluation count; surrogate-proxy calls and wall time are separately reported",
         "profile_count": len(rows),
         "development": {
             "constructive_win_count": sum(value > 1.0 for value in development_ratios),
