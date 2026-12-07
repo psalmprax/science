@@ -85,8 +85,14 @@ def _profile_score(
     """
     finite = np.isfinite(coordinate) & np.isfinite(response)
     x, y = coordinate[finite], response[finite]
-    if len(x) < 40 or float(np.std(x)) <= 1e-12 or float(np.std(y)) <= 1e-12:
+    if len(x) < 40:
         return 0.0
+    x_location = _robust_center_scale(x)
+    y_location = _robust_center_scale(y)
+    if x_location is None or y_location is None:
+        return 0.0
+    x = (x - x_location[0]) / x_location[1]
+    y = (y - y_location[0]) / y_location[1]
     low, high = np.quantile(y, [0.01, 0.99])
     y = np.clip(y, low, high)
     total = float(np.sum((y - float(np.mean(y))) ** 2))
