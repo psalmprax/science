@@ -219,7 +219,12 @@ def test_trace_audit_cli_reports_complete_and_incomplete_statuses(tmp_path):
 
 def test_trace_auditor_marks_unresolved_final_disposition_incomplete():
     trace = SearchTrace(run_id="unresolved-final")
-    trace.emit("run_started")
+    _emit_complete_run_started(trace)
+    trace.emit(
+        "candidate_selected_for_pool", proposer_id="first_pass",
+        source_candidate_id="first_pass", candidate_id="c-1",
+        formula="a", source="first_pass", pool_rank=0,
+    )
     trace.emit("candidate_pool_finalized", candidate_count=1, candidate_ids=["c-1"])
     trace.emit(
         "candidate_final_outcome", candidate_id="c-1",
@@ -260,9 +265,15 @@ def test_trace_auditor_returns_invalid_for_malformed_event_and_identity_types():
 
 
 
-def _valid_pool_trace(*, outcome="survivor_after_contrast"):
+def _valid_pool_trace(*, outcome="survivor_after_contrast", replay_provenance=True):
     trace = SearchTrace(run_id="pool-audit")
-    _emit_complete_run_started(trace)
+    if replay_provenance:
+        _emit_complete_run_started(trace)
+    else:
+        provenance = dict(_COMPLETE_PROVENANCE)
+        for key in ("dataset_id", "split_id", "dataset_version", "source_revision", "confirmation_pool_sha256"):
+            provenance.pop(key)
+        trace.emit("run_started", **provenance)
     trace.emit(
         "candidate_received", proposer_id="p", candidate_id="proposal-1",
         source_candidate_id="proposal-1", formula="a + b",
@@ -358,8 +369,9 @@ def test_trace_rejects_raw_coordinate_aliases():
 
 
 def test_replayability_requires_named_dataset_split_and_pool_fingerprint():
-    trace = _valid_pool_trace()
+    trace = _valid_pool_trace(replay_provenance=False)
     report = audit_search_trace(trace.events)
-    assert report["status"] == "VALID_COMPLETE"
+    assert report["status"] == "VALID_INCOMPLETE"
+    assert report["complete"] is False
     assert report["replayable"] is False
-    assert any("dataset_id is absent" in warning for warning in report["warnings"])
+    assert any("dataset_id" in warning for warning in report["warnings"])
