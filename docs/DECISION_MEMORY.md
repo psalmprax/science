@@ -520,6 +520,46 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
   confirmation and referee stages.
 
 
+## D-23 Search-trace completeness follows actual stage failure paths
+
+* **Where:** `apedp_dyn/discovery_l2/main_search.py`,
+  `apedp_dyn/discovery_l2/search_trace.py`,
+  `tests/test_search_trace.py`, and `tests/test_main_search.py`.
+* **Root cause:** the first P0-B stage auditor reconciled first-pass, first-pass-fit,
+  and proposer events, but the search implementation also emits failures from
+  exact-confirmation measurement, contrast confirmation, and experiment-ledger
+  recording. Treating a known failure as an unknown stage made a truthful
+  interrupted trace structurally invalid; not pairing its start and terminal
+  events could also hide an incomplete stage.
+* **What changed (7 December 2026):** the auditor now has explicit contracts for
+  first pass, first-pass fit, proposer, and experiment-ledger stages. Exact
+  measurement and contrast exceptions are checked against their own confirmation
+  start/completion events. Proposer failure records must pair with exactly one
+  later proposer-stage failure of the same identity and exception type. First-pass
+  fitting failures also close the first-pass candidate lifecycle. A started stage
+  without a terminal record leaves the trace `VALID_INCOMPLETE`; unknown,
+  duplicated, out-of-order, or unpaired stage events remain `INVALID`.
+* **Expected:** every failure path actually emitted by the instrumented search is
+  auditable without falsely labelling an interrupted run complete or invalidating
+  a known failure event. No proposer, referee, grammar, threshold or default
+  route behavior is promoted by this change.
+* **Observed:** focused regressions now cover normal and unresolved stage closure,
+  paired and unpaired proposer failures, first-pass fit failure, exact-measurement
+  failure, contrast failure, experiment-ledger failure, and trace/no-trace
+  measurement-phase parity. GitHub Actions for the latest branch head must pass
+  before these tests are called validated. No test result or discovery gain is
+  claimed while checks remain queued.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** when a new stage can fail, add its start, exactly one
+  success/failure terminal event, an auditor rule, and a regression in the same
+  change. Do not let an exception create a complete trace. Do not classify a
+  known stage as an unknown stage merely to avoid writing its lifecycle test.
+  Preserve the baseline's separate exact and contrast measurement phases:
+  per-phase deduplication is allowed, but do not add a per-run shared target
+  cache as a tracing convenience. A different measurement protocol requires
+  a separately reviewed, explicitly specified change.
+
+
 ## Proposed, not built
 
 ### P-1 Give the repository's own improvement loops a record like this one
