@@ -5,7 +5,7 @@ then composes them.  The target-view search changes views of y, but neither
 systematically invents a new coordinate from *several inputs* before applying
 nonlinear functions.
 
-This proposer adds one data-adaptive, pairwise affine coordinate and its square,
+This proposer adds data-adaptive pairwise affine coordinates and pairwise-product coordinates, with a square lift for each selected coordinate,
 then searches in that lifted space.  The coordinate is selected by a cheap,
 winsorised binned-profile score over several views of the target.  Candidate
 expressions are mapped back to the original variables and checked there.
