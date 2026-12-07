@@ -494,3 +494,36 @@ def test_exact_refutation_and_contrast_share_one_measurement_cache(monkeypatch):
     assert audit["status"] == "VALID_COMPLETE"
     assert audit["unique_measurement_row_count"] == 30
     assert audit["unique_measurement_row_indices"] == exact["row_indices"]
+
+
+def test_trace_write_failure_cannot_change_search_or_confirmation(monkeypatch):
+    class FailingTrace(SearchTrace):
+        def emit(self, event, **fields):
+            if event == "first_pass_completed":
+                raise OSError("trace sink unavailable")
+            return super().emit(event, **fields)
+
+    X, y, pool, measure, plain_reads = _problem("a*exp(-0.37*b)", noise=0.01, seed=31)
+    plain = main_search.discover(
+        X, y, pool, measure,
+        proposer=_Scripted(["a*exp(-0.37*b)", "a/b"]),
+        always_search=True, seed=11,
+    )
+
+    X2, y2, pool2, measure2, traced_reads = _problem("a*exp(-0.37*b)", noise=0.01, seed=31)
+    trace = FailingTrace(run_id="trace-failure")
+    traced = main_search.discover(
+        X2, y2, pool2, measure2,
+        proposer=_Scripted(["a*exp(-0.37*b)", "a/b"]),
+        always_search=True, seed=11, trace=trace,
+    )
+
+    assert trace.recording_error == "OSError: trace recording disabled"
+    assert (traced.action, traced.law, traced.found_by, traced.rows_read) == (
+        plain.action, plain.law, plain.found_by, plain.rows_read,
+    )
+    assert traced.candidates == plain.candidates
+    assert traced.search == plain.search
+    assert traced_reads == plain_reads
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_INCOMPLETE"
