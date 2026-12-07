@@ -116,6 +116,7 @@ def run_development(task: dict[str, Any]) -> dict[str, Any]:
         (seed, *make_profile(seed)) for seed in heldout_seeds
     ]
     all_heldout_ratios: list[float] = []
+    ratios_by_holdout_seed: dict[int, list[float]] = {seed: [] for seed in heldout_seeds}
     for row in rows:
         a_scores = []
         b_scores = []
@@ -130,6 +131,7 @@ def run_development(task: dict[str, Any]) -> dict[str, Any]:
             b_scores.append({"seed": holdout_seed, **score_b})
             ratios.append(ratio)
             all_heldout_ratios.append(ratio)
+            ratios_by_holdout_seed[holdout_seed].append(ratio)
         row["apedp"]["heldout_all_profiles"] = a_scores
         row["constructive_universe"]["heldout_all_profiles"] = b_scores
         row["ratio_apedp_over_constructive"]["heldout_geometric_mean"] = geometric_mean(ratios)
@@ -137,6 +139,24 @@ def run_development(task: dict[str, Any]) -> dict[str, Any]:
         row["ratio_apedp_over_constructive"]["heldout_constructive_wins"] = sum(
             value > 1.0 for value in ratios
         )
+
+    profile_level_ratios = [
+        geometric_mean(ratios_by_holdout_seed[seed]) for seed in heldout_seeds
+    ]
+    candidate_level_ratios = [
+        float(row["ratio_apedp_over_constructive"]["heldout_geometric_mean"])
+        for row in rows
+    ]
+    heldout_profile_results = [
+        {
+            "seed": seed,
+            "geometric_mean_apedp_over_constructive": geometric_mean(ratios_by_holdout_seed[seed]),
+            "constructive_wins_across_development_candidates": sum(
+                value > 1.0 for value in ratios_by_holdout_seed[seed]
+            ),
+        }
+        for seed in heldout_seeds
+    ]
 
     return {
         "task_id": task["task_id"],
@@ -153,6 +173,10 @@ def run_development(task: dict[str, Any]) -> dict[str, Any]:
             "candidate_count": len(rows),
             "heldout_profile_count": len(heldout_profiles),
             "candidate_by_profile_evaluations": len(rows) * len(heldout_profiles),
+            "profile_level_summary": _ratio_summary(profile_level_ratios),
+            "candidate_level_summary": _ratio_summary(candidate_level_ratios),
+            "profile_results": heldout_profile_results,
+            "statistical_unit": "held-out noise profile; candidate-by-profile cells are correlated and must not be treated as independent samples",
             "search_exposure": "none; every frozen development candidate is only rescored",
             "aggregation": "paired cross-product of all development-selected candidates and all held-out profiles",
         },
