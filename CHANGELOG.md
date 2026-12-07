@@ -13,6 +13,10 @@ inferred releases.
 
 ## [Unreleased]
 
+### Added
+
+- **Experimental QEC dual-engine discovery experiment.** Added an APEDP-side template/random-placement arm, a separately installable Constructive QEC Universe challenger with no APEDP runtime imports, and an independent exhaustive CSS/code-capacity evaluator. The first 15-qubit task compares noise-tailored realizations of established asymmetric repetition-product codes under site-dependent independent X/Z noise; it is not a new-code, circuit-level fault-tolerance, threshold, or hardware claim. The task contract, development/held-out seeds, runner and test are under `benchmarks/qec_duel/`, `constructive_qec/`, and `tests/test_qec_duel.py`.
+
 ### Security
 
 - **Four faults an outside cold review found in the repaired parser and the request limits (2026-11-28, audit
