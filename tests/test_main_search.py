@@ -9,7 +9,7 @@ import pytest
 import sympy as sp
 
 from apedp_dyn.discovery_l2 import main_search
-from apedp_dyn.discovery_l2.search_trace import SearchTrace
+from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace
 from apedp_dyn.grammar.proposer_interface import CandidateProposal, ProposerBase
 from apedp_dyn.proposers import pysr_proposer
 from apedp_dyn.proposers.pysr_proposer import PySRProposer, PySRUnavailableError, hall_of_fame
@@ -290,6 +290,14 @@ def test_opt_in_trace_preserves_search_result_and_records_candidate_lifecycle(tm
     assert names[-1] == "search_completed"
     assert path.exists()
     assert len(path.read_text(encoding="utf-8").splitlines()) == len(events)
+    assert len(run_event["development_data_sha256"]) == 64
+    assert len(run_event["first_pass_grammar_sha256"]) == 64
+    assert len(run_event["search_implementation_sha256"]) == 64
+    assert run_event["confirmation_budget_rows"] == 30
+    audit = audit_search_trace(events)
+    assert audit["status"] == "VALID_COMPLETE"
+    assert audit["candidate_pool_size"] == len(traced.candidates)
+    assert audit["candidate_outcomes_missing"] == []
     forbidden = {"x", "y", "dev_x", "dev_y", "pool_x", "target_values", "targets", "measurements"}
     for event in events:
         assert forbidden.isdisjoint(event)
@@ -371,3 +379,49 @@ def test_trace_captures_bounded_proposer_run_report_without_arbitrary_payloads()
     assert safe["function_vocabulary"] == ["sqrt", "exp"]
     assert "raw_targets" not in safe
     assert "raw_values" not in safe["coordinates_searched"][0]
+
+def test_trace_records_proposer_exception_and_bounded_diagnostics():
+    class FailingProposer(_Scripted):
+        @property
+        def last_run(self):
+            return {"status": "failed", "failures": ["RuntimeError: private detail must not be copied"]}
+
+        def fit_and_propose(self, train_data, target_col=None, guesses=None, **kwargs):
+            raise RuntimeError("private detail must not be copied")
+
+    X, y, pool, measure, _read = _problem("a*exp(-0.37*b)", noise=0.01)
+    trace = SearchTrace(run_id="proposer-failure")
+    with pytest.raises(RuntimeError, match="private detail"):
+        main_search.discover(
+            X, y, pool, measure, proposer=FailingProposer(), always_search=True, trace=trace,
+        )
+    failure = next(event for event in trace.events if event["event"] == "proposer_failed")
+    assert failure["error_type"] == "RuntimeError"
+    assert failure["proposer_report"]["status"] == "failed"
+    assert failure["proposer_report"]["failure_types"] == ["RuntimeError"]
+    assert "private detail" not in repr(failure)
+    audit = audit_search_trace(trace.events)
+    assert audit["valid"] and not audit["complete"]
+
+
+def test_trace_records_proposer_mapping_failure_as_terminal(monkeypatch):
+    X, y, pool, measure, _read = _problem("a*exp(-0.37*b)", noise=0.01)
+    trace = SearchTrace(run_id="mapping-failure")
+
+    def fail_polish(*args, **kwargs):
+        raise ValueError("private mapping detail")
+
+    monkeypatch.setattr(main_search, "polish", fail_polish)
+    with pytest.raises(ValueError, match="private mapping"):
+        main_search.discover(
+            X, y, pool, measure, proposer=_Scripted(["a*exp(-0.37*b)"]),
+            always_search=True, trace=trace,
+        )
+    failure = next(event for event in trace.events if event["event"] == "candidate_mapping_failed")
+    assert failure["proposer_id"] == "scripted"
+    assert failure["source_candidate_id"] == "s0"
+    assert failure["error_type"] == "ValueError"
+    audit = audit_search_trace(trace.events)
+    assert audit["candidate_proposals_with_terminal_event"] == 1
+    assert audit["valid"] and not audit["complete"]
+
