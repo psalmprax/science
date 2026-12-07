@@ -261,7 +261,9 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "row_count", "input_names", "input_count", "noise_model", "seed",
         "confirmation_budget_rows", "candidate_limit", "development_data_sha256",
         "first_pass_grammar_sha256", "search_implementation_sha256",
-        "runtime_python", "runtime_numpy", "runtime_sympy",
+        "trace_implementation_sha256", "confirmation_pool_row_count",
+        "confirmation_pool_column_count", "runtime_python", "runtime_numpy",
+        "runtime_pandas", "runtime_scipy", "runtime_sympy", "source_revision",
     )
     missing_provenance = [key for key in required_provenance if key not in run_event or run_event.get(key) is None]
     for key in ("development_data_sha256", "first_pass_grammar_sha256", "search_implementation_sha256"):
@@ -270,19 +272,41 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             errors.append(f"run_started {key} is not a lowercase SHA-256 digest")
     if missing_provenance:
         warnings.append("run provenance fields missing: " + ", ".join(missing_provenance))
+    input_names = run_event.get("input_names")
+    input_count = run_event.get("input_count")
+    row_count = run_event.get("row_count")
+    pool_rows = run_event.get("confirmation_pool_row_count")
+    pool_columns = run_event.get("confirmation_pool_column_count")
+    if not isinstance(input_names, list) or not all(isinstance(name, str) for name in input_names):
+        errors.append("run_started input_names must be a list of strings")
+    elif isinstance(input_count, bool) or not isinstance(input_count, int) or input_count != len(input_names):
+        errors.append("run_started input_count does not match input_names")
+    if isinstance(row_count, bool) or not isinstance(row_count, int) or row_count < 1:
+        errors.append("run_started row_count must be a positive integer")
+    for field_name, field_value in (("confirmation_pool_row_count", pool_rows), ("confirmation_pool_column_count", pool_columns)):
+        if isinstance(field_value, bool) or not isinstance(field_value, int) or field_value < 0:
+            errors.append(f"run_started {field_name} must be a non-negative integer")
     dataset_id = run_event.get("dataset_id")
     split_id = run_event.get("split_id")
+    dataset_version = run_event.get("dataset_version")
+    source_revision = run_event.get("source_revision")
     pool_hash = run_event.get("confirmation_pool_sha256")
     replayable = (
         not missing_provenance
         and isinstance(dataset_id, str) and bool(dataset_id.strip())
         and isinstance(split_id, str) and bool(split_id.strip())
+        and isinstance(dataset_version, str) and bool(dataset_version.strip())
+        and isinstance(source_revision, str) and bool(source_revision.strip())
         and isinstance(pool_hash, str) and re.fullmatch(r"[0-9a-f]{64}", pool_hash) is not None
     )
     if not isinstance(dataset_id, str) or not dataset_id.strip():
         warnings.append("dataset_id is absent; the development-data fingerprint alone does not identify a source dataset")
     if not isinstance(split_id, str) or not split_id.strip():
         warnings.append("split_id is absent; the trace cannot identify a named data split")
+    if not isinstance(dataset_version, str) or not dataset_version.strip():
+        warnings.append("dataset_version is absent")
+    if not isinstance(source_revision, str) or not source_revision.strip():
+        warnings.append("source_revision is absent; source hashes alone do not identify a repository commit")
     if not isinstance(pool_hash, str):
         warnings.append("confirmation-pool fingerprint is missing")
 
@@ -484,6 +508,8 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         else:
             if len(set(rows)) != len(rows):
                 errors.append("exact confirmation row_indices contain duplicates")
+            if isinstance(pool_rows, int) and any(row >= pool_rows for row in rows):
+                errors.append("exact confirmation row_indices exceed the confirmation pool")
             packed = b"".join(int(row).to_bytes(8, "little", signed=True) for row in rows)
             calculated = hashlib.sha256(packed).hexdigest()
             if start_event.get("design_sha256") != calculated:
@@ -516,6 +542,8 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             continue
         if len(set(rows)) != len(rows):
             errors.append(f"event[{index}] contrast_measurement_batch has duplicate row_indices")
+        if isinstance(pool_rows, int) and any(row >= pool_rows for row in rows):
+            errors.append(f"event[{index}] contrast_measurement_batch row index exceeds the confirmation pool")
         overlap = set(all_contrast_rows).intersection(rows)
         if overlap:
             errors.append("contrast confirmation re-requests rows already used by its own design")
@@ -569,6 +597,8 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "run_id": next(iter(run_ids)) if len(run_ids) == 1 else None,
         "dataset_id": dataset_id if isinstance(dataset_id, str) else None,
         "split_id": split_id if isinstance(split_id, str) else None,
+        "dataset_version": dataset_version if isinstance(dataset_version, str) else None,
+        "source_revision": source_revision if isinstance(source_revision, str) else None,
         "candidate_proposals_received": len(receipts),
         "candidate_proposals_with_terminal_event": len(receipts) - len(unresolved_receipts),
         "candidate_pool_size": len(reconstructed_pool),
