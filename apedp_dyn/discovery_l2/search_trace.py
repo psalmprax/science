@@ -107,7 +107,7 @@ class SearchTrace:
         if self.path is not None:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             with self.path.open("a", encoding="utf-8") as stream:
-                stream.write(line + "\\n")
+                stream.write(line + "\n")
         self._events.append(record)
         self._sequence += 1
         return dict(record)
