@@ -367,6 +367,30 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 
 ---
 
+## D-17 Insufficient wider-domain evidence must abstain
+
+* **Where:** `apedp_dyn/discovery_l2/adversarial_identifiability.py`, especially
+  `certify_identifiability` and `IdentifiabilityCertificate`.
+* **Root cause:** when fewer than `MIN_WIDE_ROWS` usable wider-domain samples were available,
+  the experimental certifier returned `certified=True`. This turned a lack of evidence into
+  an affirmative result, even though no extrapolation rival had been tested.
+* **What changed (7 December 2026):** the certificate now has an explicit `status` field:
+  `ABSTAINED_INSUFFICIENT_EVIDENCE`, `REFUTED_BY_CONSTRUCTIVE_RIVAL`, or
+  `NO_REFUTING_RIVAL_FOUND_WITHIN_TESTED_SCOPE`. Insufficient wider-domain support fails
+  closed (`certified=False`). The legacy boolean remains for compatibility, but a true value
+  means only that the enabled checks found no refuting rival within their finite tested scope;
+  it is not a uniqueness theorem, a promotion decision, or independent validation.
+* **Expected:** absent or inadequate extrapolation support can never be interpreted as a
+  successful identifiability result. A constructive rival and an abstention remain distinguishable.
+* **Observed:** targeted regression and full CI results are pending for this commit; no
+  scientific-performance claim or route change is made here.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** do not map abstention back to a passing boolean. Any caller must inspect
+  `status`; any change to the finite wider-domain support rule needs a separately reviewed
+  design and tests. The certifier remains experimental and outside the default route until the
+  owner decides otherwise.
+
+
 ## Proposed, not built
 
 ### P-1 Give the repository's own improvement loops a record like this one

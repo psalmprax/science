@@ -39,7 +39,7 @@ def test_exact_noise_free_true_laws_are_certified():
     ):
         y = fn(X1)
         cert = ai.certify_identifiability(formula, ["x0"], X1, y, ranges=[(1.0, 5.0)])
-        assert cert.certified is True, f"noise-free true law wrongly withheld: {cert}"
+        assert cert.status != ai.REFUTED_BY_CONSTRUCTIVE_RIVAL, f"noise-free true law falsely refuted: {cert}"
         assert cert.table_error < 1e-12
 
 
@@ -67,7 +67,8 @@ def test_pillar1_pool_simplification_catches_bloated_true_rival():
     cert_no_simp = ai.certify_identifiability(
         poly, ["x0"], X, y, candidates=[bloated_true], ranges=[(1.0, 5.0)], config=cfg_no_simp
     )
-    assert cert_no_simp.certified is True
+    assert cert_no_simp.certified is False
+    assert cert_no_simp.status == ai.ABSTAINED_INSUFFICIENT_EVIDENCE
     cfg_simp = ai.CertifierConfig(
         enable_pool=True, enable_perturbation=False, enable_synthesis=False, enable_pool_simplify=True
     )
@@ -77,6 +78,7 @@ def test_pillar1_pool_simplification_catches_bloated_true_rival():
     assert cert.certified is False
     assert cert.witness is not None
     assert cert.witness.source == "pool"
+    assert cert.status == ai.REFUTED_BY_CONSTRUCTIVE_RIVAL
 
 
 def test_pillar2_gsvd_perturbation_catches_collinear_high_degree_polynomial_without_vocabulary():
@@ -153,6 +155,47 @@ def test_out_of_vocabulary_unseen_blind_traps_erf_atan_softplus():
     assert caught == len(unseen_traps)
 
 
+
+def test_insufficient_wider_domain_support_abstains_fail_closed(monkeypatch: pytest.MonkeyPatch):
+    """Missing extrapolation support is unknown evidence, never a certification."""
+    X = np.linspace(1.0, 5.0, 40)[:, None]
+    y = 2.0 * X[:, 0] + 1.0
+
+    def no_usable_wider_rows(*args, **kwargs):
+        return None, None
+
+    monkeypatch.setattr(ai, "_wider_sample", no_usable_wider_rows)
+    cert = ai.certify_identifiability(
+        "2.0*x0 + 1.0",
+        ["x0"],
+        X,
+        y,
+        ranges=[(1.0, 5.0)],
+        config=ai.CertifierConfig(enable_pool=False, enable_perturbation=False, enable_synthesis=False),
+    )
+
+    assert cert.certified is False
+    assert cert.status == ai.ABSTAINED_INSUFFICIENT_EVIDENCE
+    assert "insufficient finite wider-domain rows" in cert.reason
+    assert cert.witness is None
+    assert cert.as_dict()["status"] == ai.ABSTAINED_INSUFFICIENT_EVIDENCE
+
+
+def test_all_identifiability_pillars_disabled_abstains():
+    X = np.linspace(1.0, 5.0, 40)[:, None]
+    y = 2.0 * X[:, 0] + 1.0
+    cert = ai.certify_identifiability(
+        "2.0*x0 + 1.0",
+        ["x0"],
+        X,
+        y,
+        ranges=[(1.0, 5.0)],
+        config=ai.CertifierConfig(enable_pool=False, enable_perturbation=False, enable_synthesis=False),
+    )
+    assert cert.certified is False
+    assert cert.status == ai.ABSTAINED_INSUFFICIENT_EVIDENCE
+    assert "no enabled identifiability pillar completed" in cert.reason
+
 def test_dimension_mismatch_raises_and_non_finite_law_is_rejected():
     X = np.ones((20, 2))
     y = np.ones(20)
@@ -162,14 +205,15 @@ def test_dimension_mismatch_raises_and_non_finite_law_is_rejected():
     assert cert.certified is False
 
 
-def test_pillar2_pole_guard_preserves_true_rational_pole_laws():
+def test_pillar2_pole_guard_does_not_refute_but_abstains_on_unchecked_pole_laws():
     rng = np.random.default_rng(108)
     X = rng.uniform(1.0, 5.0, (600, 1))
     clean = 1.9 / (6.4 - X[:, 0])
     y = clean + 0.01 * np.sqrt(np.mean(clean ** 2)) * rng.standard_normal(len(X))
     cfg = ai.CertifierConfig(enable_pool=False, enable_perturbation=True, enable_synthesis=False)
     cert = ai.certify_identifiability("1.9/(6.4 - x0)", ["x0"], X, y, ranges=[(1.0, 5.0)], config=cfg)
-    assert cert.certified is True, f"true pole law wrongly killed by Pillar 2 asymptote jitter: {cert}"
+    assert cert.certified is False, f"a skipped pole check must not certify the law: {cert}"
+    assert cert.status == ai.ABSTAINED_INSUFFICIENT_EVIDENCE
 
 
 def test_positive_domain_compaction_normalizes_nested_sqrt_products():

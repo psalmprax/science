@@ -62,6 +62,11 @@ MAX_PERTURB_PARAMS = 24
 FAIR_VOCABULARY = "fair"
 EXTENDED_VOCABULARY = "extended"
 
+# A successful negative search is bounded by the configured test scope; it is not a uniqueness theorem.
+ABSTAINED_INSUFFICIENT_EVIDENCE = "ABSTAINED_INSUFFICIENT_EVIDENCE"
+REFUTED_BY_CONSTRUCTIVE_RIVAL = "REFUTED_BY_CONSTRUCTIVE_RIVAL"
+NO_REFUTING_RIVAL_FOUND_WITHIN_TESTED_SCOPE = "NO_REFUTING_RIVAL_FOUND_WITHIN_TESTED_SCOPE"
+
 
 @dataclass(frozen=True)
 class CertifierConfig:
@@ -111,7 +116,7 @@ class RivalWitness:
 
 @dataclass(frozen=True)
 class IdentifiabilityCertificate:
-    """Certification verdict for one reported formula."""
+    """Bounded evidence verdict for one formula; ``certified`` is not a uniqueness theorem."""
 
     law: str
     certified: bool
@@ -123,11 +128,13 @@ class IdentifiabilityCertificate:
     witness: RivalWitness | None = None
     rivals_tested: int = 0
     refuting_rivals: tuple[RivalWitness, ...] = field(default_factory=tuple)
+    status: str = ABSTAINED_INSUFFICIENT_EVIDENCE
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "law": self.law,
             "certified": self.certified,
+            "status": self.status,
             "reason": self.reason,
             "law_size": self.law_size,
             "effective_law_size": self.effective_law_size,
@@ -379,7 +386,7 @@ def _parameter_perturbation_check(
 ) -> tuple[float | None, RivalWitness | None]:
     """Find a parameter vector within ``expr``'s 1-alpha F-confidence ellipsoid that diverges on ``X_wide``."""
     if base_error <= cfg.error_floor:
-        return 1.0, None
+        return None, None
     if _has_pole_in_wide(expr, names, X_wide):
         return None, None
     constants = sorted(expr.atoms(sp.Float), key=lambda atom: (float(atom), str(atom)))
@@ -1131,9 +1138,11 @@ def certify_identifiability(
 ) -> IdentifiabilityCertificate:
     """Certify whether ``law`` is uniquely identifiable beyond the observed table ``(X, y)``.
 
-    Returns an :class:`IdentifiabilityCertificate`. ``certified=True`` means no parsimonious,
-    in-sample-indistinguishable rival disagreeing on the wider range was found; ``certified=False``
-    withholds the report and attaches the refuting witness rival.
+    Returns an :class:`IdentifiabilityCertificate`. ``certified=True`` means only that no
+    parsimonious, in-sample-indistinguishable rival disagreeing on the sampled wider range was
+    found by the enabled checks. It is not a uniqueness theorem or independent validation.
+    ``certified=False`` means either a constructive rival refuted the formula or the evidence
+    was insufficient; inspect ``status`` to distinguish those cases.
     """
     cfg = config or CertifierConfig()
     X_arr = np.asarray(X, dtype=float)
@@ -1152,6 +1161,7 @@ def certify_identifiability(
             law=law, certified=False, reason="could not parse reported law",
             law_size=int(law_size_override or 0), effective_law_size=int(law_size_override or 0),
             table_error=float("inf"),
+            status=ABSTAINED_INSUFFICIENT_EVIDENCE,
         )
     dom_ranges = (
         list(ranges)
@@ -1178,8 +1188,16 @@ def certify_identifiability(
     X_wide, ref_wide = _wider_sample(law, names, dom_ranges, seed=cfg.wide_seed, draws=cfg.wide_draws)
     if X_wide is None or ref_wide is None:
         return IdentifiabilityCertificate(
-            law=law, certified=True, reason="insufficient finite wider rows to evaluate extrapolation rivals",
-            law_size=raw_size, effective_law_size=eff_size, table_error=base_error,
+            law=law,
+            certified=False,
+            reason=(
+                "abstained: insufficient finite wider-domain rows to evaluate extrapolation rivals; "
+                f"at least {MIN_WIDE_ROWS} usable rows are required"
+            ),
+            law_size=raw_size,
+            effective_law_size=eff_size,
+            table_error=base_error,
+            status=ABSTAINED_INSUFFICIENT_EVIDENCE,
         )
 
     law_skel = skeleton(law, names)
@@ -1289,7 +1307,8 @@ def certify_identifiability(
         extrap_cond, pert_witness = _parameter_perturbation_check(
             compact, names, X_arr, y_arr, X_wide, ref_wide, base_error, eff_size, cfg
         )
-        tested += 1
+        if extrap_cond is not None:
+            tested += 1
         if pert_witness is not None:
             refuting.append(pert_witness)
 
@@ -1327,6 +1346,25 @@ def certify_identifiability(
             witness=best,
             rivals_tested=tested,
             refuting_rivals=tuple(refuting),
+            status=REFUTED_BY_CONSTRUCTIVE_RIVAL,
+        )
+
+    if tested == 0:
+        return IdentifiabilityCertificate(
+            law=law,
+            certified=False,
+            reason=(
+                "abstained: no enabled identifiability pillar completed an eligible comparison; "
+                "absence of a tested rival is not evidence of uniqueness"
+            ),
+            law_size=raw_size,
+            effective_law_size=eff_size,
+            table_error=base_error,
+            extrapolation_condition=extrap_cond,
+            witness=None,
+            rivals_tested=0,
+            refuting_rivals=(),
+            status=ABSTAINED_INSUFFICIENT_EVIDENCE,
         )
 
     return IdentifiabilityCertificate(
@@ -1340,4 +1378,5 @@ def certify_identifiability(
         witness=None,
         rivals_tested=tested,
         refuting_rivals=(),
+        status=NO_REFUTING_RIVAL_FOUND_WITHIN_TESTED_SCOPE,
     )
