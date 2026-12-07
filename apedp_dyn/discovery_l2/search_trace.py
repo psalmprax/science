@@ -211,6 +211,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             "reconstructed_pool": [], "candidate_lifecycle": [],
             "confirmation_designs": {}, "stage_lifecycle": [],
             "stages_unresolved": [], "proposer_failures": [],
+            "confirmation_stage_failures": [],
         }
 
     for index, event in enumerate(records):
@@ -283,6 +284,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     stage_starts: dict[str, list[tuple[int, dict[str, Any]]]] = {}
     stage_successes: dict[str, list[tuple[int, dict[str, Any]]]] = {}
     stage_failures: dict[str, list[tuple[int, dict[str, Any]]]] = {}
+    confirmation_stage_failures: list[tuple[int, dict[str, Any]]] = []
     for index, event in enumerate(records):
         event_name = event.get("event")
         if event_name == "stage_started":
@@ -293,6 +295,9 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             stage_starts.setdefault(stage_name, []).append((index, event))
         elif event_name == "stage_failed":
             stage_name = event.get("stage")
+            if stage_name == "contrast_confirmation":
+                confirmation_stage_failures.append((index, event))
+                continue
             if not isinstance(stage_name, str) or stage_name not in stage_contracts:
                 errors.append(f"event[{index}] stage_failed has unknown stage {stage_name!r}")
                 continue
@@ -737,6 +742,16 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         errors.append("trace contains multiple contrast_completed events")
     if len(contrast_unavailable) > 1:
         errors.append("trace contains multiple contrast_unavailable events")
+    if len(confirmation_stage_failures) > 1:
+        errors.append("trace contains multiple contrast_confirmation stage failures")
+    for failure_index, failure_event in confirmation_stage_failures:
+        failure_type = failure_event.get("error_type")
+        if not isinstance(failure_type, str) or not failure_type.strip():
+            errors.append(f"event[{failure_index}] contrast_confirmation stage_failed lacks error_type")
+        if not contrast_starts or failure_index <= contrast_starts[0][0]:
+            errors.append(f"event[{failure_index}] contrast_confirmation stage_failed has no preceding contrast_started")
+        if contrast_completions or contrast_unavailable:
+            errors.append("contrast_confirmation stage_failed conflicts with a terminal contrast event")
     if contrast_unavailable and (batches or contrast_completions):
         errors.append("contrast is marked unavailable despite recorded measurements or completion")
     if contrast_starts and contrast_unavailable and contrast_unavailable[0][0] <= contrast_starts[0][0]:
@@ -940,6 +955,14 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "stage_lifecycle": stage_lifecycle,
         "stages_unresolved": stages_unresolved,
         "proposer_failures": proposer_failures,
+        "confirmation_stage_failures": [
+            {
+                "stage": "contrast_confirmation",
+                "error_type": event.get("error_type"),
+                "sequence": event.get("sequence"),
+            }
+            for _index, event in confirmation_stage_failures
+        ],
         "confirmation_designs": confirmation_designs,
         "unique_measurement_row_indices": unique_measurement_rows,
         "unique_measurement_row_count": len(unique_measurement_rows),
