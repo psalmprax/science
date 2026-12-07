@@ -65,6 +65,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+import scipy
 import sympy as sp
 from scipy.optimize import least_squares
 
@@ -408,7 +409,10 @@ def discover(
             len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
         ),
         runtime_python=platform.python_version(),
+        runtime_platform=platform.platform(),
         runtime_numpy=np.__version__,
+        runtime_pandas=pd.__version__,
+        runtime_scipy=scipy.__version__,
         runtime_sympy=sp.__version__,
     )
 
