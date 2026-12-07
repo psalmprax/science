@@ -22,6 +22,8 @@ The cohort contains **33 selected sources and scientific case studies**, not 33 
 
 These verdicts are not implementation states. A source can be marked **Adopt** while its implementation status remains `not_mapped`.
 
+Citation provenance has separate states: a verified primary source, a verified bibliographic catalogue (not a claim that the catalogue is the primary text), a pinned URL not reopened in this pass, an unpinned citation, or a user-supplied reference. Turing's paper is recorded as journal-published in 1937 with its 1936 receipt/read dates preserved; *Let's Verify Step by Step* is recorded as an ICLR 2024 paper with a 2023 preprint date.
+
 ## Ten reusable capabilities
 
 1. **Structured mathematical search** — representations, invariants, symmetry and proof obligations.
