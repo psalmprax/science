@@ -205,7 +205,8 @@ def search(
         view_budget_exhausted = True
     known = {c["law"] for c in plain["candidates"]}
     added = [c for c in viewed if c["law"] not in known][:VIEW_KEEP]
-    budget_exhausted = bool(plain.get("budget_exhausted", False) or view_budget_exhausted)
+    plain_budget_exhausted = bool(plain.get("budget_exhausted", False))
+    budget_exhausted = view_budget_exhausted
     if deadline is not None and time.process_time() >= deadline:
         budget_exhausted = True
     return {
@@ -216,5 +217,7 @@ def search(
         "leaves": plain["leaves"],
         "bank": plain["bank"],
         "views": applied,
+        "plain_budget_exhausted": plain_budget_exhausted,
+        "view_budget_exhausted": view_budget_exhausted,
         "budget_exhausted": budget_exhausted,
     }
