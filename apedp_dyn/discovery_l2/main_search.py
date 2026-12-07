@@ -70,8 +70,8 @@ from apedp_dyn.discovery_l2 import contrast_resolution as cr
 from apedp_dyn.discovery_l2 import exhaustive_search as es
 from apedp_dyn.discovery_l2.confirmed_stop import search_confirmed
 from apedp_dyn.discovery_l2.guided_search import GuidedSearch, neighbours, residual_structure
-from apedp_dyn.grammar.proposer_interface import ProposerBase
 from apedp_dyn.discovery_l2.search_trace import SearchTrace
+from apedp_dyn.grammar.proposer_interface import ProposerBase
 
 PROPOSER_ID = "main_search"
 ADEQUACY_ROWS = 1500  # the residual check compares every pair of rows; larger samples are subsampled
