@@ -515,11 +515,10 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             errors.append(f"candidate_final_outcome for {candidate_id} is not before search_completed")
         outcomes.setdefault(candidate_id, []).append(str(outcome))
         flag = event.get("selected")
-        if flag is not None:
-            if not isinstance(flag, bool):
-                errors.append(f"event[{index}] selected flag must be boolean")
-            else:
-                selected_flags.setdefault(candidate_id, []).append(flag)
+        if not isinstance(flag, bool):
+            errors.append(f"event[{index}] selected flag must be boolean")
+        else:
+            selected_flags.setdefault(candidate_id, []).append(flag)
 
     pool_ids = [str(item["candidate_id"]) for item in reconstructed_pool if item["candidate_id"] is not None]
     pool_id_set = set(pool_ids)
@@ -546,10 +545,19 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         if selected_result is not None and selected_result not in pool_id_set:
             errors.append("search_completed selected_candidate_id is outside reconstructed pool")
         true_flags = [candidate_id for candidate_id, flags in selected_flags.items() if flags == [True]]
-        if selected_flags and selected_result is not None and true_flags != [selected_result]:
+        outcome_selected = [
+            candidate_id for candidate_id, labels in outcomes.items()
+            if labels == ["selected"] or labels == ["selected_exact"]
+            or labels == ["survivor_after_contrast"]
+        ]
+        if selected_result is not None and true_flags != [selected_result]:
             errors.append("selected flags do not match search_completed selected_candidate_id")
-        if selected_flags and selected_result is None and true_flags:
+        if selected_result is None and true_flags:
             errors.append("candidate is marked selected although search_completed has no selected candidate")
+        if selected_result is not None and outcome_selected != [selected_result]:
+            errors.append("selected final disposition does not match search_completed selected_candidate_id")
+        if selected_result is None and outcome_selected:
+            errors.append("a candidate has a selected final disposition but search_completed has no selected candidate")
 
     confirmation_designs: dict[str, Any] = {}
     exact_starts = [(i, e) for i, e in enumerate(records) if e.get("event") == "exact_confirmation_started"]
