@@ -217,17 +217,21 @@ def discover(
     names = list(X)
     dev_X = np.column_stack([np.asarray(X[n], dtype=float) for n in names])
     dev_y = np.asarray(y, dtype=float)
+    first_pass_max_nodes = 6 if len(names) <= 5 else 5
     _emit_trace(
         trace, "run_started", search_id=search_id, domain=domain, row_count=int(len(dev_y)),
-        input_count=len(names), noise_model=noise, seed=int(seed), confirmation_budget=int(budget),
-        candidate_limit=int(limit), proposer_id=proposer.proposer_id if proposer is not None else None,
+        input_names=names, input_count=len(names), noise_model=noise, seed=int(seed),
+        always_search=bool(always_search), confirmation_budget=int(budget), candidate_limit=int(limit),
+        first_pass_max_nodes=first_pass_max_nodes,
+        proposer_id=proposer.proposer_id if proposer is not None else None,
+        proposer_type=type(proposer).__name__ if proposer is not None else None,
     )
 
     guided = guided or GuidedSearch(structure_bits or size_prior)
     first_started = time.perf_counter() if trace is not None else None
     _emit_trace(trace, "stage_started", stage="first_pass")
     try:
-        first = search_confirmed(guided, dev_X, dev_y, names, 6 if len(names) <= 5 else 5)
+        first = search_confirmed(guided, dev_X, dev_y, names, first_pass_max_nodes)
     except Exception as exc:
         _emit_trace(trace, "stage_failed", stage="first_pass", error_type=type(exc).__name__)
         raise
