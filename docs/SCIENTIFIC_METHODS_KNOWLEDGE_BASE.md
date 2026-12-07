@@ -112,6 +112,26 @@ pytest -q tests/test_scientific_methods_registry.py
 
 Adding a source requires a primary bibliographic pointer or an explicit `url_not_pinned` / `user_supplied_reference_only` status. Changing an implementation state requires an exact repository path and test/benchmark evidence. A paper mention, citation, or challenge fixture alone can never set a source to reproduced.
 
+## Programmatic access
+
+The registry can be loaded and queried without network access:
+
+```python
+from apedp_dyn.research import (
+    load_registry,
+    sources_for_capability,
+    sources_for_benchmark,
+    sources_by_mapping_status,
+)
+
+kb = load_registry()
+search_methods = sources_for_capability(kb, "CAP-01")
+math_challenges = sources_for_benchmark(kb, "BM-01")
+unmapped_sources = sources_by_mapping_status(kb, "not_mapped")
+```
+
+The query helpers use stable IDs and fail explicitly on unknown IDs or mapping states. The validator checks source-to-capability links and source-to-benchmark links as well as each benchmark's reverse references to source IDs.
+
 ## What remains open
 
 This registry does not yet atomize every paper mentioned by the November research reviews. It also does not contain full-text extraction for every one of the 33 works, reproduce their original experiments, or establish that any synthesis here is better than competing systems. The next steps are to normalize the queued references, implement only the highest-value transferable mechanisms, then run matched, preregistered benchmarks with independent evaluators. A failed transfer is recorded and dropped rather than justified after the fact.
