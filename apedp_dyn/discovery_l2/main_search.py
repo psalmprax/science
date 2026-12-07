@@ -391,6 +391,7 @@ def discover(
         ]
         _emit_trace(
             trace, "exact_confirmation_completed", candidates_checked=len(exact), survivors=len(held),
+            candidate_relative_errors={str(key): float(value) for key, value in errors.items()},
             rows_read=result.rows_read, design_sha256=design_sha256,
         )
         if held:
@@ -426,8 +427,10 @@ def discover(
                 trace, "contrast_completed", verdict=outcome.verdict,
                 survivor_candidate_id=str(law) if law is not None else None,
                 equivalent_candidate_ids=[str(item) for item in outcome.equivalent],
-                eliminated_count=len(outcome.eliminated), rows_read=int(outcome.rows_read),
-                design_sha256=outcome.design_sha256,
+                eliminated_count=len(outcome.eliminated),
+                eliminated_candidates=[dict(item) for item in outcome.eliminated],
+                survivor_fit=dict(outcome.survivor_fit),
+                rows_read=int(outcome.rows_read), design_sha256=outcome.design_sha256,
             )
             survivor = next((c for c in usable if c.candidate_id == law), None)
             if survivor is not None and _relative(survivor.dev_resid, dev_y) >= NUMERIC_FLOOR:
