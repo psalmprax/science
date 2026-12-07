@@ -150,6 +150,56 @@ def _emit_trace(trace: SearchTrace | None, event: str, **fields: Any) -> None:
         trace.emit(event, **fields)
 
 
+_TRACE_PROPOSER_METADATA = {
+    "search",
+    "coordinate",
+    "coordinate_type",
+    "coordinate_pair",
+    "coordinate_weights",
+    "coordinate_profile_score",
+    "context_variables",
+    "target_view",
+    "function_vocabulary",
+    "development_table_error",
+    "description_bits",
+}
+
+
+def _safe_proposer_metadata(metadata: Mapping[str, Any]) -> dict[str, Any]:
+    """Keep only scalar/list provenance fields useful for representation diagnosis."""
+    safe: dict[str, Any] = {}
+    for key in sorted(_TRACE_PROPOSER_METADATA):
+        if key not in metadata:
+            continue
+        value = metadata[key]
+        item = getattr(value, "item", None)
+        if callable(item):
+            try:
+                value = item()
+            except (TypeError, ValueError):
+                continue
+        if isinstance(value, (str, bool, int, float)) or value is None:
+            safe[key] = value
+        elif isinstance(value, (list, tuple)):
+            values = []
+            valid = True
+            for element in value:
+                element_item = getattr(element, "item", None)
+                if callable(element_item):
+                    try:
+                        element = element_item()
+                    except (TypeError, ValueError):
+                        valid = False
+                        break
+                if not isinstance(element, (str, bool, int, float)) and element is not None:
+                    valid = False
+                    break
+                values.append(element)
+            if valid:
+                safe[key] = values
+    return safe
+
+
 def discover(
     X: Mapping[str, np.ndarray], y: np.ndarray, pool_X: np.ndarray, measure: Callable[[np.ndarray], np.ndarray], *,
     proposer: ProposerBase | None = None, structure_bits: Callable[[es.Node], float] | None = None,
@@ -249,6 +299,7 @@ def discover(
                 trace, "candidate_received", proposer_id=str(proposal.proposer_id),
                 candidate_id=str(proposal.candidate_id), proposal_index=int(proposal_index),
                 formula=raw_formula, declared_dependencies=list(proposal.declared_nominal_dependencies),
+                proposer_metadata=_safe_proposer_metadata(proposal.metadata),
             )
             try:
                 parsed = sp.sympify(proposal.formula, locals={n: sp.Symbol(n) for n in names})
