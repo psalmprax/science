@@ -302,8 +302,8 @@
         "BM-03"
       ],
       "primary_source_url": "https://arxiv.org/abs/1706.03762",
-      "citation_status": "primary_url_pinned_not_reopened",
-      "citation_verification_note": "",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "The arXiv record confirms the paper title, authors and 2017 preprint; the work appeared at NeurIPS 2017.",
       "repository_mapping": {
         "status": "not_mapped",
         "paths": [],
@@ -333,8 +333,8 @@
         "BM-01"
       ],
       "primary_source_url": "https://www.nature.com/articles/nature24270",
-      "citation_status": "primary_url_pinned_not_reopened",
-      "citation_verification_note": "",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Nature confirms publication on 19 October 2017 and describes reinforcement learning solely from self-play without human data.",
       "repository_mapping": {
         "status": "not_mapped",
         "paths": [],
@@ -423,8 +423,8 @@
         "BM-03"
       ],
       "primary_source_url": "https://arxiv.org/abs/2212.08073",
-      "citation_status": "primary_url_pinned_not_reopened",
-      "citation_verification_note": "",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "The arXiv record confirms the title, author list and 15 December 2022 submission date.",
       "repository_mapping": {
         "status": "not_mapped",
         "paths": [],
@@ -453,8 +453,8 @@
         "BM-03"
       ],
       "primary_source_url": "https://arxiv.org/abs/2001.08361",
-      "citation_status": "primary_url_pinned_not_reopened",
-      "citation_verification_note": "",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "The arXiv record confirms the title, authors, 23 January 2020 submission date and empirical scaling-law scope.",
       "repository_mapping": {
         "status": "benchmark_reference_only",
         "paths": [
@@ -469,7 +469,7 @@
       "source_id": "SRC-07",
       "group": "A_foundations",
       "title": "On Computable Numbers, with an Application to the Entscheidungsproblem",
-      "year": 1936,
+      "year": 1937,
       "source_kind": "journal_article",
       "publication_status": "historical_foundational_journal_article",
       "verdict": "Adopt",
@@ -487,8 +487,8 @@
         "BM-02"
       ],
       "primary_source_url": "https://doi.org/10.1112/plms/s2-42.1.230",
-      "citation_status": "primary_url_pinned_not_reopened",
-      "citation_verification_note": "",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Oxford Academic lists the article in Proceedings of the London Mathematical Society, s2-42, 1937, pages 230–265, with receipt on 28 May 1936.",
       "repository_mapping": {
         "status": "partial_conceptual_overlap",
         "paths": [
@@ -498,7 +498,9 @@
         ],
         "scope_note": "Formal representations and SMT/e-graph checks are present, but this is a conceptual lineage—not a Turing-paper implementation."
       },
-      "replication_status": "not_a_source_replication"
+      "replication_status": "not_a_source_replication",
+      "initial_submission_year": 1936,
+      "publication_date_note": "The paper was received on 28 May 1936 and read on 12 November 1936; the publisher's journal record lists publication on 1 January 1937. The registry uses the journal publication year and preserves the 1936 submission/read year separately."
     },
     {
       "source_id": "SRC-08",
@@ -522,8 +524,8 @@
         "BM-04"
       ],
       "primary_source_url": "https://doi.org/10.1002/j.1538-7305.1949.tb00928.x",
-      "citation_status": "primary_url_pinned_not_reopened",
-      "citation_verification_note": "",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Wiley confirms first publication in October 1949, the Bell System Technical Journal volume and pages, and the DOI.",
       "repository_mapping": {
         "status": "principle_present",
         "paths": [
@@ -556,9 +558,9 @@
       "benchmark_family_ids": [
         "BM-04"
       ],
-      "primary_source_url": null,
-      "citation_status": "url_not_pinned",
-      "citation_verification_note": "Title and year are retained from the source collection; a stable publisher or library landing page was not pinned in this registry pass.",
+      "primary_source_url": "https://mitpress.mit.edu/9780262230025/extrapolation-interpolation-and-smoothing-of-stationary-time-series/",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "MIT Press confirms Norbert Wiener, title, hardcover ISBN and 15 August 1949 publication date.",
       "repository_mapping": {
         "status": "not_mapped",
         "paths": [],
@@ -588,8 +590,8 @@
         "BM-04"
       ],
       "primary_source_url": "https://doi.org/10.1080/01621459.1949.10483310",
-      "citation_status": "primary_url_pinned_not_reopened",
-      "citation_verification_note": "",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "The Journal of the American Statistical Association landing page confirms Metropolis and Ulam, volume 44, issue 247, pages 335–341 and the 1949 article.",
       "repository_mapping": {
         "status": "not_mapped",
         "paths": [],
@@ -618,9 +620,9 @@
         "BM-04",
         "BM-07"
       ],
-      "primary_source_url": null,
-      "citation_status": "url_not_pinned",
-      "citation_verification_note": "Book title and publication year are retained from the supplied curation; publisher bibliographic metadata still needs pinning.",
+      "primary_source_url": "https://books.google.com/books/about/Engineering_Cybernetics.html?id=NfgvAAAAIAAJ",
+      "citation_status": "verified_bibliographic_catalog",
+      "citation_verification_note": "Google Books bibliographic catalogue confirms Xuesen Qian, title, McGraw-Hill and 1954; this is a catalog record, not a publisher-hosted full text.",
       "repository_mapping": {
         "status": "partial_conceptual_overlap",
         "paths": [
@@ -682,7 +684,7 @@
       ],
       "primary_source_url": "https://www.atomicarchive.com/resources/documents/beginnings/frisch-peierls.html",
       "citation_status": "primary_url_pinned_not_reopened",
-      "citation_verification_note": "",
+      "citation_verification_note": "A museum archive page is linked as a historical-source locator; it is not treated as an independently authenticated scan of the original memorandum.",
       "repository_mapping": {
         "status": "historical_only",
         "paths": [],
@@ -834,7 +836,7 @@
       "source_id": "SRC-18",
       "group": "B_algorithm_discovery",
       "title": "Let's Verify Step by Step",
-      "year": 2023,
+      "year": 2024,
       "source_kind": "conference_paper",
       "publication_status": "peer_reviewed_conference_paper",
       "verdict": "Adopt",
@@ -851,9 +853,9 @@
         "BM-01",
         "BM-03"
       ],
-      "primary_source_url": "https://arxiv.org/abs/2305.20050",
-      "citation_status": "primary_url_pinned_not_reopened",
-      "citation_verification_note": "",
+      "primary_source_url": "https://proceedings.iclr.cc/paper_files/paper/2024/hash/aca97732e30bcf1303bc22ac3924fd16-Abstract-Conference.html",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "The official ICLR 2024 proceedings page confirms the authors, conference and process-supervision findings.",
       "repository_mapping": {
         "status": "partial_conceptual_overlap",
         "paths": [
@@ -863,7 +865,9 @@
         ],
         "scope_note": "The epistemic referee checks claim evidence and challenge cases, but no direct process-reward-model reproduction is mapped."
       },
-      "replication_status": "not_a_source_replication"
+      "replication_status": "not_a_source_replication",
+      "preprint_year": 2023,
+      "publication_date_note": "The arXiv preprint was submitted 31 May 2023; the peer-reviewed conference paper appears in ICLR 2024 proceedings."
     },
     {
       "source_id": "SRC-19",
