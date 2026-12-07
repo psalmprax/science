@@ -224,3 +224,108 @@ def test_trace_auditor_returns_invalid_for_malformed_event_and_identity_types():
     assert any("event name" in error for error in report["errors"])
     assert any("run_id" in error for error in report["errors"])
 
+
+
+def _valid_pool_trace(*, outcome="survivor_after_contrast"):
+    trace = SearchTrace(run_id="pool-audit")
+    trace.emit("run_started")
+    trace.emit(
+        "candidate_received", proposer_id="p", candidate_id="proposal-1",
+        source_candidate_id="proposal-1", formula="a + b",
+    )
+    trace.emit(
+        "candidate_selected_for_pool", proposer_id="p",
+        source_candidate_id="proposal-1", candidate_id="fit-1",
+        formula="a + b", source="search", pool_rank=0,
+    )
+    trace.emit("candidate_pool_finalized", candidate_count=1, candidate_ids=["fit-1"])
+    trace.emit(
+        "candidate_final_outcome", candidate_id="fit-1",
+        outcome=outcome, method="contrast", selected=True,
+    )
+    trace.emit("search_completed", action="confirmed", selected_candidate_id="fit-1")
+    return trace
+
+
+def test_auditor_rejects_pool_candidate_without_received_proposal():
+    trace = SearchTrace(run_id="missing-proposal")
+    trace.emit("run_started")
+    trace.emit(
+        "candidate_selected_for_pool", proposer_id="p", source_candidate_id="missing",
+        candidate_id="fit-1", formula="a + b", source="search", pool_rank=0,
+    )
+    trace.emit("candidate_pool_finalized", candidate_count=1, candidate_ids=["fit-1"])
+    trace.emit("candidate_final_outcome", candidate_id="fit-1", outcome="selected")
+    trace.emit("search_completed", selected_candidate_id="fit-1")
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "INVALID"
+    assert any("no matching received proposal" in error for error in audit["errors"])
+
+
+def test_auditor_rejects_duplicate_candidate_terminal_lifecycle_events():
+    trace = SearchTrace(run_id="duplicate-terminal")
+    trace.emit("run_started")
+    trace.emit("candidate_received", proposer_id="p", candidate_id="proposal-1", formula="a + b")
+    trace.emit("candidate_parse_failed", proposer_id="p", source_candidate_id="proposal-1", error_type="SyntaxError")
+    trace.emit("candidate_excluded", proposer_id="p", source_candidate_id="proposal-1", reason="invalid")
+    trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    trace.emit("search_completed")
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "INVALID"
+    assert any("multiple terminal lifecycle" in error for error in audit["errors"])
+
+
+def test_auditor_rejects_unknown_final_outcome_and_outcome_before_pool():
+    unknown = _valid_pool_trace(outcome="invented_success")
+    audit_unknown = audit_search_trace(unknown.events)
+    assert audit_unknown["status"] == "INVALID"
+    assert any("unknown candidate outcome" in error for error in audit_unknown["errors"])
+
+    trace = SearchTrace(run_id="early-outcome")
+    trace.emit("run_started")
+    trace.emit("candidate_received", proposer_id="p", candidate_id="proposal-1", formula="a + b")
+    trace.emit(
+        "candidate_selected_for_pool", proposer_id="p", source_candidate_id="proposal-1",
+        candidate_id="fit-1", formula="a + b", source="search", pool_rank=0,
+    )
+    trace.emit("candidate_final_outcome", candidate_id="fit-1", outcome="selected")
+    trace.emit("candidate_pool_finalized", candidate_count=1, candidate_ids=["fit-1"])
+    trace.emit("search_completed", selected_candidate_id="fit-1")
+    audit_early = audit_search_trace(trace.events)
+    assert audit_early["status"] == "INVALID"
+    assert any("precedes candidate_pool_finalized" in error for error in audit_early["errors"])
+
+
+def test_auditor_reconstructs_exact_confirmation_row_design():
+    import hashlib
+
+    rows = [2, 4, 9]
+    digest = hashlib.sha256(b"".join(row.to_bytes(8, "little", signed=True) for row in rows)).hexdigest()
+    trace = SearchTrace(run_id="exact-design")
+    trace.emit("run_started")
+    trace.emit(
+        "exact_confirmation_started", rows_read=len(rows),
+        row_indices=rows, design_sha256=digest, candidate_ids=[],
+    )
+    trace.emit("exact_confirmation_completed", rows_read=len(rows), design_sha256=digest)
+    trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    trace.emit("search_completed", action="widen_search")
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_COMPLETE"
+    assert audit["confirmation_designs"]["exact"]["row_indices"] == rows
+    assert audit["confirmation_designs"]["exact"]["design_sha256"] == digest
+
+
+def test_trace_rejects_raw_coordinate_aliases():
+    trace = SearchTrace()
+    with pytest.raises(ValueError, match="raw observation"):
+        trace.emit("unsafe", payload={"raw_x": [1.0, 2.0]})
+    assert trace.events == []
+
+
+def test_replayability_requires_named_dataset_split_and_pool_fingerprint():
+    trace = _valid_pool_trace()
+    report = audit_search_trace(trace.events)
+    assert report["status"] == "VALID_COMPLETE"
+    assert report["replayable"] is False
+    assert any("dataset_id is absent" in warning for warning in report["warnings"])
