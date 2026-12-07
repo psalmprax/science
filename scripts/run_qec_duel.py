@@ -65,6 +65,7 @@ def run_development(task: dict[str, Any]) -> dict[str, Any]:
     budget = int(task["search_contract"]["exact_candidate_evaluation_budget_per_engine"])
     apedp_seed = int(task["search_contract"]["apedp_random_seed"])
     beam_width = int(task["search_contract"]["constructive_universe_beam_width"])
+    universe_seed = int(task["search_contract"]["constructive_universe_random_seed"])
     development_seeds = [int(value) for value in task["development_profile_seeds"]]
     heldout_seeds = [int(value) for value in task["heldout_profile_seeds"]]
     if not development_seeds or not heldout_seeds:
@@ -76,7 +77,7 @@ def run_development(task: dict[str, Any]) -> dict[str, Any]:
         px_dev, pz_dev = make_profile(dev_seed)
         arm_a = apedp_search(px_dev, pz_dev, budget=budget, seed=apedp_seed)
         arm_b = universe_search(
-            px_dev, pz_dev, budget=budget, beam_width=beam_width
+            px_dev, pz_dev, budget=budget, beam_width=beam_width, seed=universe_seed
         )
         score_a_dev = independent_score(arm_a["candidate"], px_dev, pz_dev)
         score_b_dev = independent_score(arm_b["candidate"], px_dev, pz_dev)
@@ -97,6 +98,7 @@ def run_development(task: dict[str, Any]) -> dict[str, Any]:
             "secondary_proposal_counts": {
                 "apedp": arm_a["proposal_evaluations"],
                 "constructive_universe_proxy": arm_b["proxy_evaluations"],
+            "constructive_universe_random_restarts": arm_b["random_restart_proposals"],
             },
             "apedp": {
                 "candidate": arm_a["candidate"],
@@ -162,6 +164,7 @@ def run_development(task: dict[str, Any]) -> dict[str, Any]:
         "task_id": task["task_id"],
         "protocol_status": task["status"],
         "candidate_evaluation_budget": budget,
+        "constructive_universe_seed": universe_seed,
         "resource_accounting": (
             "equal exact ML score-evaluation count; surrogate-proxy calls and wall time "
             "are separately reported, so this is not equal-total-compute accounting"

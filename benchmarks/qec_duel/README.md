@@ -56,3 +56,10 @@ architecture is better than APEDP as a whole, nor does it establish a new
 abstract code family. Its purpose is to verify the two build paths,
 their shared task contract and the independent scoring path before expanding
 to circuit-level QEC.
+
+
+## Budget parity and outcome-neutral CI
+
+The independent constructive proposer consumes the exact candidate-score budget recorded in `task_v1.json`. Its pair-swap frontier may become locally exhausted; deterministic, seed-recorded random restarts then generate additional unseen layouts. The runner reports proxy evaluations and random-restart proposals separately from exact ML evaluations.
+
+CI tests budget compliance, deterministic replay, independent CSS validity and evaluator agreement. It intentionally does **not** require the challenger to beat the APEDP proposer on a fixed profile: relative performance is an experimental outcome, not a unit-test precondition.

@@ -38,7 +38,9 @@
     "exact_candidate_evaluation_budget_per_engine": 128,
     "apedp_random_seed": 21,
     "constructive_universe_beam_width": 8,
-    "same_candidate_family": true
+    "same_candidate_family": true,
+    "constructive_universe_random_seed": 41,
+    "protocol_note": "Both engines must consume exactly the declared number of unique exact-score evaluations. Search-frontier exhaustion is handled by deterministic random restarts, not by reducing the budget."
   },
   "development_profile_seeds": [
     800,
