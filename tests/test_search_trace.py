@@ -207,3 +207,20 @@ def test_trace_refuses_to_append_a_new_hash_chain_to_an_existing_nonempty_file(t
     assert len(records) == 1
     assert records[0]["run_id"] == "first-run"
 
+def test_trace_auditor_returns_invalid_for_malformed_event_and_identity_types():
+    from apedp_dyn.discovery_l2.search_trace import audit_search_trace
+
+    malformed_event = [{
+        "schema_version": 3,
+        "run_id": [],
+        "sequence": 0,
+        "event": [],
+        "previous_event_sha256": "0" * 64,
+        "event_sha256": "0" * 64,
+    }]
+    report = audit_search_trace(malformed_event)
+    assert report["status"] == "INVALID"
+    assert report["valid"] is False
+    assert any("event name" in error for error in report["errors"])
+    assert any("run_id" in error for error in report["errors"])
+

@@ -248,8 +248,11 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     receipts: dict[tuple[str, str], dict[str, Any]] = {}
     terminals: dict[tuple[str, str], list[str]] = {}
     lifecycle: list[dict[str, Any]] = []
-    for event in records:
+    for index, event in enumerate(records):
         event_name = event.get("event")
+        if not isinstance(event_name, str):
+            errors.append(f"event[{index}] event name must be a string")
+            continue
         if event_name == "candidate_received":
             key = (str(event.get("proposer_id") or ""), str(event.get("candidate_id") or ""))
             if not key[1]:
