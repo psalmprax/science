@@ -563,3 +563,72 @@ def test_auditor_rejects_contrast_start_with_candidate_outside_pool():
     audit = audit_search_trace(trace.events)
     assert audit["status"] == "INVALID"
     assert any("outside the reconstructed pool" in error for error in audit["errors"])
+
+def test_auditor_reconciles_successful_search_stage_lifecycles():
+    trace = SearchTrace(run_id="stage-success")
+    _emit_complete_run_started(trace)
+    trace.emit("stage_started", stage="first_pass")
+    trace.emit("first_pass_completed", formula="a / b", evaluated=10, candidates=2, stopped_early=True)
+    trace.emit("stage_started", stage="first_pass_fit")
+    trace.emit("first_pass_fit_completed", finite=True, relative_error=0.01)
+    trace.emit("stage_started", stage="proposer")
+    trace.emit("proposer_completed", proposer_id="coordinate_lift", proposal_count=0)
+    trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    trace.emit("contrast_skipped", reason="no_usable_candidates")
+    trace.emit("search_completed", action="widen_search")
+
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_COMPLETE"
+    assert audit["stages_unresolved"] == []
+    assert [item["status"] for item in audit["stage_lifecycle"]] == [
+        "COMPLETED", "COMPLETED", "COMPLETED",
+    ]
+
+
+def test_auditor_does_not_call_a_closed_run_complete_when_a_stage_has_no_terminal():
+    trace = SearchTrace(run_id="stage-left-open")
+    _emit_complete_run_started(trace)
+    trace.emit("stage_started", stage="first_pass")
+    trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    trace.emit("contrast_skipped", reason="no_usable_candidates")
+    trace.emit("search_completed", action="widen_search")
+
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_INCOMPLETE"
+    assert audit["complete"] is False
+    assert audit["stages_unresolved"] == ["first_pass"]
+
+
+def test_auditor_reports_and_pairs_proposer_failures():
+    trace = SearchTrace(run_id="proposer-stage-failure")
+    _emit_complete_run_started(trace, proposer_id="failing-proposer", proposer_type="FailingProposer")
+    trace.emit("stage_started", stage="proposer", proposer_id="failing-proposer")
+    trace.emit(
+        "proposer_failed", proposer_id="failing-proposer",
+        error_type="RuntimeError", proposer_report={"status": "failed"},
+    )
+    trace.emit(
+        "stage_failed", stage="proposer", proposer_id="failing-proposer",
+        error_type="RuntimeError",
+    )
+
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_INCOMPLETE"
+    assert audit["proposer_failures"] == [{
+        "proposer_id": "failing-proposer",
+        "error_type": "RuntimeError",
+        "sequence": 2,
+    }]
+    assert any(item["stage"] == "proposer" and item["status"] == "FAILED"
+               for item in audit["stage_lifecycle"])
+
+    unpaired = SearchTrace(run_id="unpaired-proposer-stage-failure")
+    _emit_complete_run_started(unpaired, proposer_id="failing-proposer", proposer_type="FailingProposer")
+    unpaired.emit("stage_started", stage="proposer", proposer_id="failing-proposer")
+    unpaired.emit(
+        "stage_failed", stage="proposer", proposer_id="failing-proposer",
+        error_type="RuntimeError",
+    )
+    bad = audit_search_trace(unpaired.events)
+    assert bad["status"] == "INVALID"
+    assert any("lacks one matching proposer_failed" in error for error in bad["errors"])
