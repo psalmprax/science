@@ -424,6 +424,39 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
   data becomes fresh by rerunning it.
 
 
+## D-19 S5/S8 are composed as optional proposals, not a new route
+
+* **Where:** `apedp_dyn/proposers/quality_diversity_stage.py` and
+  `tests/test_quality_diversity_stage.py`.
+* **Root cause:** S5/S8 found candidate structures not always found by the
+  existing search, but neither search on its own became safe to report. S8's
+  Round 3 candidate recall rose from 37 to 54 of 300, while true-law reports at
+  the final choosing step did not rise. The search-recall ledger also shows that
+  S5 alone failed its own learnable-miss criterion. Running S5/S8 alone or
+  promoting its shortest candidate would therefore repeat the same failure.
+* **What changed (7 December 2026):** `ValueOnceSearchProposer` adapts S5 or
+  S8 to the common proposal contract. `quality_diversity_search_stage` composes
+  that proposer beside the measured baseline search stage, then applies the
+  opt-in quality-diversity archive and existing fit guard. It does not change
+  `default_route`, the main search's confirmation, the referee, thresholds,
+  or the sealed-data process. The candidate engines only propose; the main
+  route still adjudicates.
+* **Expected:** complementary candidates may be presented together while
+  reducing one-family crowding. The extra S5/S8 CPU and the archive's effect
+  on final reporting remain unmeasured on fresh tables.
+* **Observed:** adapter and composition unit tests and full CI results are
+  pending for this commit. No scientific gain is claimed. This entry point
+  remains opt-in; its candidate cap and archive cap are engineering limits,
+  not acceptance thresholds.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** do not wire this stage into `default_route` without
+  the owner's explicit decision. Before a study, freeze the exact CPU budget
+  (including S5/S8), candidate cap, archive cap, and baseline arm. Compare
+  against both the existing search at equal CPU and the same portfolio without
+  the archive, on new stratified curriculum laws and an independent trap
+  generator; measure search recall and final reports separately.
+
+
 ## Proposed, not built
 
 ### P-1 Give the repository's own improvement loops a record like this one
