@@ -1,7 +1,6 @@
 """Tests for adapting rival ODE laws to general information-gain design."""
 from __future__ import annotations
 
-import numpy as np
 import pytest
 
 from apedp_dyn.ode.active_design_eig import design_ode_discriminating_measurements
@@ -36,7 +35,7 @@ def test_ode_adapter_abstains_when_rivals_agree_on_all_candidate_states():
     [
         ([[0.0, 1.0]], ["x"]),
         ([[float("nan")]], ["x"]),
-        ([0.0, 1.0], ["x", "y"]),
+        ([0.0, 1.0, 2.0], ["x", "y"]),
     ],
 )
 def test_ode_adapter_rejects_malformed_candidate_states(states, names):

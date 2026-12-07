@@ -125,5 +125,6 @@ def test_invalid_probability_distributions_and_impossible_observations_rejected(
         update_categorical_hypothesis_posterior(
             [0.5, 0.5],
             [[1.0, 0.0], [1.0, 0.0]],
-            "impossible",
+            "negative",
+            outcome_ids=["positive", "negative"],
         )
