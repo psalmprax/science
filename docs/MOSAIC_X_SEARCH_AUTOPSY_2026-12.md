@@ -217,9 +217,25 @@ Report separately: true-form recall, accurate-but-not-law candidates, wrong cand
 
 A development improvement is not an adoption result. A proposer must not decide whether its own candidate is accepted.
 
+## 9. P0-B prototype: opt-in Search Failure Trace
+
+An initial implementation now exists on this branch:
+
+- `apedp_dyn/discovery_l2/search_trace.py`: an append-only JSONL event recorder with sequence numbers, a schema version and a guard against common raw-observation field names. Non-finite scalar diagnostics are serialized as JSON null.
+- `main_search.discover(..., trace=SearchTrace(...))`: an optional tracing argument. When omitted, the normal call signature and default route remain unchanged. When supplied, it records first-pass/proposer stages; candidate receipt, parse and mapping outcomes; constant polishing; candidate fit and pool selection; duplicate/exclusion reasons; exact-fit and contrast-confirmation metadata; adequacy outcome; and final search result.
+- `tests/test_search_trace.py`: recorder and serialization tests.
+- Trace parity and confirmation-path tests were added to `tests/test_main_search.py`.
+- `docs/DOCUMENTATION.md` indexes the new trace module.
+
+The trace recorder is not passed to proposers or the measurement callback. The trace events do not include development arrays, pool arrays, measured target values or prediction vectors. Confirmation events contain row counts and the confirmation design hash, not the measurement results. Candidate formulas and aggregate fit diagnostics are recorded as metadata.
+
+**Validation status:** the code and tests have been committed to the draft PR branch, but this report does not claim that they have executed successfully. The GitHub Actions results and the repository's required regression suite must be checked before treating P0-B as validated. A trace-enabled run must also be compared with the same untraced run to verify identical result and confirmation design.
+
+This is an initial trace of the `main_search` path, not yet a full-repository trace adapter for every proposer, portfolio member, ODE/PDE route or other mathematical domain. Semantic equivalence proofs, external ground-truth labels and sealed evaluation labels remain outside the trace.
+
 ## 9. Explicit non-changes
 
-This P0 audit changes no production code and makes no changes to:
+This P0 audit changes no default production route. P0-B adds an opt-in diagnostic hook to `main_search.discover`; it does not change the default call path. The following remain unchanged:
 
 - The default search route or proposer selection.
 - The APEDP referee or its authority.
