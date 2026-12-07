@@ -58,6 +58,13 @@ unprocessed when settlement fitting raises.
 This stage audit is structural evidence only. A `FAILED` stage is not a
 successful search, and its presence cannot make an interrupted run complete.
 
+The contrast-confirmation path has its own measurement lifecycle
+(`contrast_started`, then `contrast_completed` or `contrast_unavailable`).
+When an unexpected exception is raised there, the search emits
+`stage_failed(stage="contrast_confirmation")`; the auditor requires a
+preceding contrast start, rejects conflicting terminal events, and surfaces
+the exception class in `confirmation_stage_failures`.
+
 ## Confirmation design and one-read rule
 
 The exact-confirmation event contains the ordered pool-row indices and a
