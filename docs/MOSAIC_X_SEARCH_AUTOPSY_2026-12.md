@@ -227,7 +227,7 @@ An initial implementation now exists on this branch:
 - Trace parity and confirmation-path tests were added to `tests/test_main_search.py`.
 - `docs/DOCUMENTATION.md` indexes the new trace module.
 
-The trace recorder is not passed to proposers or the measurement callback. The trace events do not include development arrays, pool arrays, measured target values or prediction vectors. Confirmation events contain row counts and the confirmation design hash, not the measurement results. Candidate formulas and aggregate fit diagnostics are recorded as metadata.
+The trace recorder is not passed to proposers or the measurement callback. The trace events do not include development arrays, pool arrays, measured target values or prediction vectors. Confirmation events contain row counts, the confirmation design hash, eliminated candidate IDs, disagreement/likelihood summary statistics and aggregate survivor-fit diagnostics, not the measurement results. A whitelist records useful representation provenance from proposal metadata (for example coordinate family, pair, weights, target view and function vocabulary); arbitrary proposer metadata is not copied. Candidate formulas and aggregate fit diagnostics are recorded as metadata.
 
 **Validation status:** the code and tests have been committed to the draft PR branch, but this report does not claim that they have executed successfully. The GitHub Actions results and the repository's required regression suite must be checked before treating P0-B as validated. A trace-enabled run must also be compared with the same untraced run to verify identical result and confirmation design.
 
