@@ -35,6 +35,7 @@ Status: experimental (Level-5 roadmap Phase 3; referee stays cryptographic).
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
@@ -43,17 +44,17 @@ import numpy as np
 from apedp_dyn.epistemic.active_disambiguation.policy import DEFAULT_DETECTABILITY_K
 
 __all__ = [
-    "DOMAIN_GRID_DEFAULT",
-    "DataAcquisitionOrder",
-    "OrderRoundResult",
     "closed_loop_order",
+    "DataAcquisitionOrder",
     "design_experiment_orders",
+    "design_information_orders",
+    "DOMAIN_GRID_DEFAULT",
+    "expected_information_gain",
+    "ExperimentOrder",
+    "INFO_GAIN_STOP_EPS",
+    "OrderRoundResult",
     "record_order_results",
     "referee_handoff",
-    "INFO_GAIN_STOP_EPS",
-    "ExperimentOrder",
-    "expected_information_gain",
-    "design_information_orders",
 ]
 
 DOMAIN_GRID_DEFAULT = 400  # deterministic divergence grid; documented heuristic
@@ -442,8 +443,8 @@ def design_information_orders(
         if allowed is None:
             # The cluster is split by a gap between feasible intervals.
             continue
-        r_lo = max(allowed[0], band_lo - pad)
-        r_hi = min(allowed[1], band_hi + pad)
+        r_lo = max(allowed[0], float(grid[min(cluster)]) - pad)
+        r_hi = min(allowed[1], float(grid[max(cluster)]) + pad)
         orders.append(ExperimentOrder(
             variable=variable,
             target_ranges=((float(r_lo), float(r_hi)),),
