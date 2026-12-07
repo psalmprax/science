@@ -1,66 +1,94 @@
-"""Opt-in, observation-safe trace records for scientific search diagnostics.
+"""Opt-in, observation-safe trace records and audits for scientific search diagnostics.
 
 A SearchTrace stores candidate-lifecycle metadata, never raw input rows, target
 values, measurements or prediction vectors. The discovery path decides what
 metadata is emitted; the recorder enforces a second boundary against accidental
-raw-observation fields.
+raw-observation fields. audit_search_trace checks lifecycle completeness and
+reconstructs the exact ordered candidate pool presented to confirmation.
 """
 from __future__ import annotations
 
+import copy
 import json
 import math
-from collections.abc import Mapping
+import re
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
 
 _FORBIDDEN_KEYS = {
-    "x",
-    "y",
-    "dev_x",
-    "dev_y",
-    "pool_x",
-    "target_values",
-    "targets",
-    "measurements",
-    "predictions",
-    "prediction_values",
-    "observations",
-    "raw_rows",
+    "x", "y", "devx", "devy", "poolx", "targets", "measurements",
+    "predictions", "observations", "rawrows", "rawvalues", "rawtargets",
+    "rawmeasurements", "rawobservations", "featurevalues", "featurematrix",
+    "responsevalues", "targetvalues", "measurementvalues", "predictionvalues",
+    "predictionvector", "inputvalues", "inputmatrix", "samplevalues",
+    "samples", "rawdata", "measurementdata", "observationdata",
+}
+_RESERVED_FIELDS = {"schema_version", "run_id", "sequence", "event"}
+_CANDIDATE_TERMINALS = {
+    "candidate_parse_failed",
+    "candidate_excluded",
+    "candidate_deduplicated",
+    "candidate_fit_failed",
+    "candidate_selected_for_pool",
 }
 
 
-def _reject_raw_observations(value: Any, path: str = "fields") -> None:
+def _normal_key(key: Any) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(key).lower())
+
+
+def _reject_raw_observations(value: Any, path: str = "fields", depth: int = 0) -> None:
     """Reject common raw-observation payload keys at any nesting depth."""
+    if depth > 12:
+        raise ValueError(f"search trace metadata nesting exceeds limit: {path}")
     if isinstance(value, Mapping):
         for key, child in value.items():
-            name = str(key).lower()
+            name = _normal_key(key)
             if name in _FORBIDDEN_KEYS:
                 raise ValueError(f"search trace cannot record raw observation field: {path}.{key}")
-            _reject_raw_observations(child, f"{path}.{key}")
+            _reject_raw_observations(child, f"{path}.{key}", depth + 1)
     elif isinstance(value, (list, tuple)):
+        if len(value) > 256:
+            raise ValueError(f"search trace metadata list exceeds limit: {path}")
         for index, child in enumerate(value):
-            _reject_raw_observations(child, f"{path}[{index}]")
+            _reject_raw_observations(child, f"{path}[{index}]", depth + 1)
 
 
-def _json_safe(value: Any, path: str = "fields") -> Any:
-    """Normalize scalar metadata for JSON without serializing observation arrays."""
-    if value is None or isinstance(value, (str, bool, int)):
+def _json_safe(value: Any, path: str = "fields", depth: int = 0) -> Any:
+    """Normalize scalar metadata for bounded JSON without serializing arrays."""
+    if depth > 12:
+        raise ValueError(f"search trace metadata nesting exceeds limit: {path}")
+    if value is None or isinstance(value, (bool, int)):
+        return value
+    if isinstance(value, str):
+        if len(value) > 8192:
+            raise ValueError(f"search trace metadata string exceeds limit: {path}")
         return value
     if isinstance(value, float):
         return value if math.isfinite(value) else None
     if isinstance(value, Mapping):
-        return {str(key): _json_safe(child, f"{path}.{key}") for key, child in value.items()}
+        if len(value) > 128:
+            raise ValueError(f"search trace metadata object exceeds limit: {path}")
+        return {
+            str(key): _json_safe(child, f"{path}.{key}", depth + 1)
+            for key, child in value.items()
+        }
     if isinstance(value, (list, tuple)):
-        return [_json_safe(child, f"{path}[{index}]") for index, child in enumerate(value)]
+        if len(value) > 256:
+            raise ValueError(f"search trace metadata list exceeds limit: {path}")
+        return [
+            _json_safe(child, f"{path}[{index}]", depth + 1)
+            for index, child in enumerate(value)
+        ]
     if isinstance(value, Path):
         return str(value)
-    # Support scalar types such as numpy.float64 without accepting whole arrays.
     item = getattr(value, "item", None)
     if callable(item):
         scalar = item()
         if scalar is not value:
-            return _json_safe(scalar, path)
+            return _json_safe(scalar, path, depth + 1)
     raise ValueError(f"search trace metadata is not a supported scalar/container: {path}")
 
 
@@ -69,12 +97,12 @@ class SearchTrace:
 
     Tracing is opt-in. The recorder has no access to the data arrays or
     measurement callback. The caller supplies only bounded metadata for each
-    event. Event ordering is deterministic for a deterministic execution;
-    measured durations are diagnostic and naturally vary between runs.
-    Non-finite diagnostic scalars are represented as JSON null.
+    event. Event ordering is deterministic for deterministic execution;
+    measured durations naturally vary between runs. Non-finite scalar
+    diagnostics are represented as JSON null.
     """
 
-    schema_version = 1
+    schema_version = 2
 
     def __init__(self, path: str | Path | None = None, *, run_id: str | None = None) -> None:
         self.path = Path(path) if path is not None else None
@@ -84,13 +112,16 @@ class SearchTrace:
 
     @property
     def events(self) -> list[dict[str, Any]]:
-        """Return a shallow copy of the recorded event sequence."""
-        return [dict(event) for event in self._events]
+        """Return a deep copy so callers cannot mutate recorded nested fields."""
+        return copy.deepcopy(self._events)
 
     def emit(self, event: str, **fields: Any) -> dict[str, Any]:
         """Record one JSON-compatible event without raw observations."""
         if not isinstance(event, str) or not event.strip():
             raise ValueError("trace event name must be a non-empty string")
+        reserved = _RESERVED_FIELDS.intersection(fields)
+        if reserved:
+            raise ValueError(f"search trace event cannot override reserved fields: {sorted(reserved)}")
         _reject_raw_observations(fields)
         safe_fields = _json_safe(fields)
         record: dict[str, Any] = {
@@ -104,10 +135,167 @@ class SearchTrace:
             line = json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False)
         except (TypeError, ValueError) as exc:
             raise ValueError(f"search trace event is not JSON-safe: {type(exc).__name__}") from exc
+        if len(line) > 65536:
+            raise ValueError("search trace event exceeds 65536-byte limit")
         if self.path is not None:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             with self.path.open("a", encoding="utf-8") as stream:
                 stream.write(line + "\n")
         self._events.append(record)
         self._sequence += 1
-        return dict(record)
+        return copy.deepcopy(record)
+
+
+def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """Audit trace structure and reconstruct the ordered candidate pool.
+
+    valid describes structural integrity. complete additionally requires a
+    closed run, a terminal disposition for every received proposal, a
+    consistent candidate-pool record, and one final confirmation outcome per
+    candidate admitted to the pool. An interrupted but well-formed trace is
+    therefore VALID_INCOMPLETE rather than being misreported as complete.
+    """
+    records: list[dict[str, Any]] = []
+    errors: list[str] = []
+    warnings: list[str] = []
+    for index, event in enumerate(events):
+        if not isinstance(event, Mapping):
+            errors.append(f"event[{index}] is not a mapping")
+            continue
+        records.append(dict(event))
+
+    if not records:
+        return {
+            "status": "INVALID", "valid": False, "complete": False,
+            "event_count": 0, "errors": ["trace contains no events"], "warnings": [],
+            "reconstructed_pool": [], "candidate_lifecycle": [],
+        }
+
+    sequences = [event.get("sequence") for event in records]
+    if sequences != list(range(len(records))):
+        errors.append("event sequence is not contiguous from zero")
+    versions = {event.get("schema_version") for event in records}
+    if versions != {SearchTrace.schema_version}:
+        errors.append(f"schema versions do not match {SearchTrace.schema_version}: {sorted(map(str, versions))}")
+    run_ids = {event.get("run_id") for event in records}
+    if len(run_ids) != 1:
+        errors.append("trace contains multiple run_id values")
+
+    names = [event.get("event") for event in records]
+    if names[0] != "run_started":
+        errors.append("first event is not run_started")
+    if names.count("run_started") != 1:
+        errors.append("trace must contain exactly one run_started event")
+    if names.count("search_completed") > 1:
+        errors.append("trace contains multiple search_completed events")
+    if "search_completed" in names and names[-1] != "search_completed":
+        errors.append("search_completed is not the final event")
+    run_closed = names[-1] == "search_completed"
+
+    receipts: dict[tuple[str, str], dict[str, Any]] = {}
+    terminals: dict[tuple[str, str], list[str]] = {}
+    lifecycle: list[dict[str, Any]] = []
+    for event in records:
+        event_name = event.get("event")
+        if event_name == "candidate_received":
+            key = (str(event.get("proposer_id") or ""), str(event.get("candidate_id") or ""))
+            if not key[1]:
+                errors.append("candidate_received has no candidate_id")
+            elif key in receipts:
+                errors.append(f"duplicate candidate_received identity: {key[0]}:{key[1]}")
+            else:
+                receipts[key] = event
+        if event_name in _CANDIDATE_TERMINALS:
+            source_id = event.get("source_candidate_id") or event.get("candidate_id")
+            if source_id is None:
+                errors.append(f"{event_name} has no source_candidate_id/candidate_id")
+                continue
+            key = (str(event.get("proposer_id") or ""), str(source_id))
+            terminals.setdefault(key, []).append(str(event_name))
+
+    unresolved_receipts = []
+    for key, receipt in receipts.items():
+        terminal_events = terminals.get(key, [])
+        lifecycle.append({
+            "proposer_id": key[0],
+            "source_candidate_id": key[1],
+            "terminal_events": terminal_events,
+            "formula": receipt.get("formula"),
+        })
+        if len(terminal_events) == 0:
+            unresolved_receipts.append(f"{key[0]}:{key[1]}")
+        elif len(terminal_events) > 1:
+            errors.append(f"candidate has multiple terminal lifecycle events: {key[0]}:{key[1]}")
+
+    if unresolved_receipts:
+        warnings.append("proposals without terminal lifecycle event: " + ", ".join(unresolved_receipts))
+
+    selected = [event for event in records if event.get("event") == "candidate_selected_for_pool"]
+    selected.sort(key=lambda event: event.get("pool_rank", -1))
+    ranks = [event.get("pool_rank") for event in selected]
+    if ranks != list(range(len(selected))):
+        errors.append("candidate pool ranks are not unique contiguous zero-based indices")
+    reconstructed_pool = [
+        {
+            "pool_rank": event.get("pool_rank"),
+            "candidate_id": event.get("candidate_id"),
+            "source": event.get("source"),
+            "source_candidate_id": event.get("source_candidate_id"),
+            "proposer_id": event.get("proposer_id"),
+            "formula": event.get("formula"),
+        }
+        for event in selected
+    ]
+    pool_events = [event for event in records if event.get("event") == "candidate_pool_finalized"]
+    if len(pool_events) > 1:
+        errors.append("trace contains multiple candidate_pool_finalized events")
+    pool_finalized = len(pool_events) == 1
+    if pool_finalized:
+        pool_event = pool_events[0]
+        if pool_event.get("candidate_count") != len(reconstructed_pool):
+            errors.append("candidate_pool_finalized count does not match selected candidate events")
+        recorded_ids = pool_event.get("candidate_ids")
+        reconstructed_ids = [item["candidate_id"] for item in reconstructed_pool]
+        if recorded_ids is not None and recorded_ids != reconstructed_ids:
+            errors.append("candidate_pool_finalized IDs do not match reconstructed pool order")
+
+    outcome_events = [event for event in records if event.get("event") == "candidate_final_outcome"]
+    outcomes: dict[str, list[str]] = {}
+    for event in outcome_events:
+        candidate_id = event.get("candidate_id")
+        if candidate_id is None:
+            errors.append("candidate_final_outcome has no candidate_id")
+            continue
+        outcomes.setdefault(str(candidate_id), []).append(str(event.get("outcome")))
+    for candidate_id, labels in outcomes.items():
+        if len(labels) != 1:
+            errors.append(f"candidate has multiple final outcomes: {candidate_id}")
+
+    pool_ids = [str(item["candidate_id"]) for item in reconstructed_pool if item["candidate_id"] is not None]
+    pool_id_set = set(pool_ids)
+    missing_outcomes = [candidate_id for candidate_id in pool_ids if candidate_id not in outcomes]
+    extra_outcomes = [candidate_id for candidate_id in outcomes if candidate_id not in pool_id_set]
+    if extra_outcomes:
+        errors.append("final outcomes reference candidates outside the reconstructed pool: " + ", ".join(extra_outcomes))
+    if missing_outcomes:
+        warnings.append("pool candidates without final confirmation outcome: " + ", ".join(missing_outcomes))
+
+    complete = not errors and run_closed and pool_finalized and not unresolved_receipts and not missing_outcomes
+    valid = not errors
+    status = "INVALID" if not valid else ("VALID_COMPLETE" if complete else "VALID_INCOMPLETE")
+    return {
+        "status": status,
+        "valid": valid,
+        "complete": complete,
+        "event_count": len(records),
+        "run_id": next(iter(run_ids)) if len(run_ids) == 1 else None,
+        "candidate_proposals_received": len(receipts),
+        "candidate_proposals_with_terminal_event": len(receipts) - len(unresolved_receipts),
+        "candidate_pool_size": len(reconstructed_pool),
+        "candidate_outcomes_recorded": sum(len(labels) == 1 for labels in outcomes.values()),
+        "candidate_outcomes_missing": missing_outcomes,
+        "reconstructed_pool": reconstructed_pool,
+        "candidate_lifecycle": lifecycle,
+        "errors": errors,
+        "warnings": warnings,
+    }
