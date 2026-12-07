@@ -556,7 +556,7 @@
       "benchmark_family_ids": [
         "BM-04"
       ],
-      "primary_source_url": "",
+      "primary_source_url": null,
       "citation_status": "url_not_pinned",
       "citation_verification_note": "Title and year are retained from the source collection; a stable publisher or library landing page was not pinned in this registry pass.",
       "repository_mapping": {
@@ -618,7 +618,7 @@
         "BM-04",
         "BM-07"
       ],
-      "primary_source_url": "",
+      "primary_source_url": null,
       "citation_status": "url_not_pinned",
       "citation_verification_note": "Book title and publication year are retained from the supplied curation; publisher bibliographic metadata still needs pinning.",
       "repository_mapping": {
