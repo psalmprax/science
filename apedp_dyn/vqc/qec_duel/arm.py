@@ -13,6 +13,7 @@ failure probability.
 from __future__ import annotations
 
 import random
+import time
 from functools import lru_cache
 from typing import Sequence
 
@@ -149,6 +150,7 @@ def search(
         raise ValueError("the first experiment is fixed to 15 physical sites")
     if budget < 2:
         raise ValueError("budget must be at least two")
+    started = time.perf_counter()
     rng = random.Random(seed)
     orientations = [(3, 5), (5, 3)]
     best: tuple[float, dict] | None = None
@@ -180,6 +182,8 @@ def search(
         "engine": "apedp-template-arm",
         "budget": budget,
         "candidate_evaluations": budget,
+        "proposal_evaluations": budget,
+        "search_wall_seconds": time.perf_counter() - started,
         "seed": seed,
         "candidate": best[1],
         "scope": {
