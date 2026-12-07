@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Replay a recorded historical candidate pool through today's refined referee path.
 
-This is a downstream candidate-pool autopsy, not a reproduction of historical
-candidate generation and not a blind/sealed benchmark. The historical formulas
-are supplied to a proposer; ground truth is consulted only after adjudication.
+This is a candidate-pool replay, not a reproduction of historical candidate
+generation and not a blind/sealed benchmark. The saved formulas are supplied
+to a proposer; the built-in first pass still runs, the polynomial proposer is
+disabled to avoid adding a new candidate source, and ground truth is consulted
+only after adjudication.
 """
 from __future__ import annotations
 
@@ -136,6 +138,7 @@ def run_replay(
         X_named, rows["y"], rows["pool_X"], measure,
         route_name=default_route.REFINED,
         proposer=proposer,
+        polynomial_library=False,
         noise=diagnosis.NOISE,
         seed=int(historical_reading.get("seed", 0)),
         trace=trace,
