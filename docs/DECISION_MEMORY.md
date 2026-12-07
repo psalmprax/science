@@ -556,3 +556,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Focused tests cover three-hypothesis separation, identical-prediction abstention, categorical posterior updating, cost/feasibility/diversity, ODE prediction adaptation and malformed-input refusal. Remote CI is pending; no performance gain is claimed.
 * **Who:** GPT-6, 7 December 2026.
 * **How to change it:** Keep Gaussian and categorical likelihood assumptions explicit. Do not discretise continuous data without a domain-justified outcome model. Any integration into an in-force route requires a separately reviewed frozen experiment and the owner's explicit decision.
+
+
+## D-26 Non-finite information and posterior calculations must fail closed
+
+* **Where:** apedp_dyn/experiments/discriminating_design.py and tests/test_discriminating_design.py.
+* **Root cause:** Finite inputs can still overflow intermediate Gaussian residuals, mixture variances or pair-separation calculations. A non-finite result must not be serialised as a plausible EIG score or posterior.
+* **Change (7 December 2026):** The Gaussian EIG, predictive mixture variance, pair-separation diagnostic and posterior log-evidence paths now reject non-finite results with explicit errors. The experiment package description now covers both design methods and controlled experiment sweeps.
+* **Expected:** Extreme or poorly scaled numeric inputs become visible failures rather than silently propagating NaN or infinity into a downstream proposal record.
+* **Observed:** Added a regression test for an observation whose Gaussian log-likelihoods overflow. Remote CI is pending; no claim of broad numerical certification is made.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** Preserve fail-closed behaviour. If support for a new likelihood or wider numeric range is needed, add scale-aware tests and define an explicit numerical domain instead of suppressing non-finite values.

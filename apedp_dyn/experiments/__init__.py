@@ -1,1 +1,1 @@
-"""D2a experiments package (sweeps produce reports; unit tests stay fast)."""
+"""Experimental design methods and controlled scientific experiment sweeps."""

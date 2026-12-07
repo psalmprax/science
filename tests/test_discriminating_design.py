@@ -207,3 +207,15 @@ def test_non_boolean_feasibility_mask_is_rejected():
             measurement_noise_std=0.1,
             feasible=[0, 1],
         )
+
+
+
+def test_gaussian_posterior_update_rejects_numerically_impossible_observation():
+    with pytest.raises(ValueError, match="numerically impossible"):
+        update_hypothesis_posterior(
+            [0.5, 0.5],
+            [-1.0, 1.0],
+            [0.0, 0.0],
+            measurement_noise_std=0.1,
+            observed_value=1e308,
+        )

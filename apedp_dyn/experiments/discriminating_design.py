@@ -109,6 +109,8 @@ def _gaussian_eig_nats(
         )
 
     information = float(np.dot(prior, conditional_entropies))
+    if not np.isfinite(information):
+        raise ValueError("Gaussian EIG quadrature produced a non-finite result; rescale inputs")
     # Mutual information is non-negative; quadrature round-off may produce a
     # tiny negative value when the hypotheses make indistinguishable predictions.
     return max(0.0, information)
@@ -278,9 +280,13 @@ def design_discriminating_experiments(
         mixture_variance = float(
             np.dot(prior, action_stds**2 + (action_means - mixture_mean) ** 2)
         )
+        if not np.isfinite(mixture_variance):
+            raise ValueError("predictive mixture variance is non-finite; rescale model outputs")
         pair, separation = _most_discriminable_pair(
             action_means, action_stds, hids, prior
         )
+        if not np.isfinite(separation):
+            raise ValueError("hypothesis separation is non-finite; rescale model outputs")
         ranked.append(
             ExperimentOption(
                 candidate_index=action_index,
@@ -378,6 +384,10 @@ def update_hypothesis_posterior(
     log_prior[active] = np.log(prior[active])
     log_joint = log_prior + log_likelihood
     log_evidence = float(_logsumexp(log_joint, axis=0))
+    if not np.isfinite(log_evidence):
+        raise ValueError(
+            "observation is numerically impossible under the supplied predictive distributions"
+        )
     posterior = np.exp(log_joint - log_evidence)
     posterior /= posterior.sum()
     return HypothesisPosterior(
