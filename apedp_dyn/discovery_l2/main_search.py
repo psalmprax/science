@@ -200,10 +200,6 @@ def _safe_proposer_metadata(metadata: Mapping[str, Any]) -> dict[str, Any]:
     return safe
 
 
-_TRACE_PROPOSER_REPORT_KEYS = {
-    "status", "reason", "ran", "variables", "depth", "fitted", "stopped_early", "seconds",
-    "coordinates_retained", "coordinates_searched", "candidates", "failures", "function_vocabulary",
-}
 _TRACE_COORDINATE_REPORT_KEYS = {
     "pair", "weights", "coordinate_type", "profile_score", "context", "candidates", "seconds", "view_seconds",
 }
@@ -219,7 +215,7 @@ def _safe_proposer_report(proposer: ProposerBase) -> dict[str, Any]:
         return {}
 
     report: dict[str, Any] = {}
-    for key in ("status", "reason", "ran", "variables", "depth", "fitted", "stopped_early",
+    for key in ("status", "ran", "variables", "depth", "fitted", "stopped_early",
                 "seconds", "coordinates_retained", "candidates"):
         value = raw.get(key)
         if isinstance(value, (str, bool, int, float)) or value is None:
@@ -230,8 +226,20 @@ def _safe_proposer_report(proposer: ProposerBase) -> dict[str, Any]:
         report["function_vocabulary"] = list(vocabulary[:64])
 
     failures = raw.get("failures")
-    if isinstance(failures, (list, tuple)) and all(isinstance(item, str) for item in failures):
-        report["failures"] = list(failures[:64])
+    if isinstance(failures, (list, tuple)):
+        failure_types = []
+        for failure in failures[:64]:
+            if isinstance(failure, str):
+                tokens = [part.strip() for part in failure.split(":")]
+                error_type = next(
+                    (part for part in tokens if part.endswith(("Error", "Exception"))),
+                    "RecordedFailure",
+                )
+            else:
+                error_type = "RecordedFailure"
+            failure_types.append(error_type)
+        report["failure_count"] = len(failures)
+        report["failure_types"] = failure_types
 
     coordinates = raw.get("coordinates_searched")
     if isinstance(coordinates, (list, tuple)):
