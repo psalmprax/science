@@ -160,10 +160,10 @@ def _pairwise_coordinates(
                 values = a * normalised[left] + b * normalised[right]
                 score = _score_coordinate(values, target_views)
                 expression = (
-                    sp.Float(a, 8) * (sp.Symbol(names[left]) - sp.Float(centres[left], 8))
-                    / sp.Float(scales[left], 8)
-                    + sp.Float(b, 8) * (sp.Symbol(names[right]) - sp.Float(centres[right], 8))
-                    / sp.Float(scales[right], 8)
+                    sp.Float(a, 17) * (sp.Symbol(names[left]) - sp.Float(centres[left], 17))
+                    / sp.Float(scales[left], 17)
+                    + sp.Float(b, 17) * (sp.Symbol(names[right]) - sp.Float(centres[right], 17))
+                    / sp.Float(scales[right], 17)
                 )
                 candidates.append(_Coordinate(
                     left=left,
@@ -329,16 +329,19 @@ class CoordinateLiftProposer(ProposerBase):
                 try:
                     expression = sp.sympify(str(candidate["law"]), locals=local_symbols)
                     mapped = expression.xreplace(substitutions)
-                    fitted = view_search._fitted(mapped, names, X, y)
-                    if fitted is None or not fitted.free_symbols:
+                    if not mapped.free_symbols or not mapped.free_symbols.issubset(set(symbols.values())):
                         continue
-                    error = value_once_search._table_error(fitted, names, X, y)
+                    # view_search has already fitted the candidate against the
+                    # original response on these same rows, expressed in the
+                    # lifted columns. Preserve the exact data-derived coordinate
+                    # rather than refitting its weights and offsets a second time.
+                    error = value_once_search._table_error(mapped, names, X, y)
                     if error is None:
                         continue
-                    size = value_once_search.size_of(fitted)
+                    size = value_once_search.size_of(mapped)
                     bits = value_once_search.description_bits(error, size, len(y))
-                    formula = str(fitted)
-                    key = sp.srepr(fitted)
+                    formula = str(mapped)
+                    key = sp.srepr(mapped)
                     if key in seen:
                         continue
                     seen.add(key)
