@@ -263,6 +263,12 @@ def test_opt_in_trace_preserves_search_result_and_records_candidate_lifecycle(tm
     assert (traced.action, traced.law, traced.found_by, traced.rows_read) == (
         plain.action, plain.law, plain.found_by, plain.rows_read,
     )
+    assert traced.candidates == plain.candidates
+    assert traced.search == plain.search
+    if plain.contrast is not None:
+        assert traced.contrast is not None
+        assert traced.contrast.verdict == plain.contrast.verdict
+        assert traced.contrast.design_sha256 == plain.contrast.design_sha256
     events = trace.events
     names = [event["event"] for event in events]
     for required in (
