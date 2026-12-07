@@ -24,6 +24,7 @@ from apedp_dyn.proposers.quality_diversity import QualityDiversityProposer
 DEFAULT_TARGET = "__target__"
 DEFAULT_CANDIDATE_CAP = 32
 DEFAULT_ARCHIVE_CAP = 24
+SEARCH_VOCABULARIES = ("fair", "extended")
 
 
 class ValueOnceSearchProposer(ProposerBase):
@@ -33,6 +34,7 @@ class ValueOnceSearchProposer(ProposerBase):
         self,
         *,
         functions: Sequence[str] | None = None,
+        vocabulary: str = "fair",
         use_views: bool = True,
         max_candidates: int = 20,
         target_col: str = DEFAULT_TARGET,
@@ -41,7 +43,14 @@ class ValueOnceSearchProposer(ProposerBase):
             raise ValueError("max_candidates must be a positive integer")
         if not isinstance(target_col, str) or not target_col:
             raise ValueError("target_col must be a non-empty string")
+        if vocabulary not in SEARCH_VOCABULARIES:
+            raise ValueError(f"vocabulary must be one of {SEARCH_VOCABULARIES}")
+        if functions is not None and (
+            not functions or not all(isinstance(name, str) and name for name in functions)
+        ):
+            raise ValueError("functions must be a non-empty sequence of function names")
         self._functions = None if functions is None else tuple(functions)
+        self._vocabulary = "custom" if functions is not None else vocabulary
         self._use_views = bool(use_views)
         self._max_candidates = max_candidates
         self._target_col = target_col
@@ -79,7 +88,15 @@ class ValueOnceSearchProposer(ProposerBase):
 
         from apedp_dyn.recursion import value_once_search, view_search
 
-        functions = self._functions or value_once_search.IN_FORCE_FUNCTIONS
+        default_functions = (
+            value_once_search.FUNCTIONS
+            if self._vocabulary == "extended"
+            else value_once_search.IN_FORCE_FUNCTIONS
+        )
+        functions = self._functions if self._functions is not None else default_functions
+        unknown = set(functions).difference(value_once_search.FUNCTIONS)
+        if unknown:
+            raise ValueError(f"unsupported value-once function names: {sorted(unknown)}")
         if self._use_views:
             result = view_search.search(X, y, feature_names, functions)
         else:
@@ -92,6 +109,7 @@ class ValueOnceSearchProposer(ProposerBase):
                 continue
             metadata: dict[str, Any] = {
                 "engine": self.proposer_id,
+                "operator_vocabulary": self._vocabulary,
                 "table_error": candidate.get("table_error"),
                 "description_bits": candidate.get("bits"),
                 "formula_size": candidate.get("size"),
@@ -104,6 +122,7 @@ class ValueOnceSearchProposer(ProposerBase):
 
         self.last_run = {
             "engine": self.proposer_id,
+            "vocabulary": self._vocabulary,
             "functions": list(functions),
             "candidate_count": len(output),
             "max_candidates": self._max_candidates,
@@ -123,6 +142,7 @@ def quality_diversity_search_stage(
     cores: int | None = None,
     seed: int = 0,
     use_views: bool = True,
+    vocabulary: str = "fair",
     candidate_cap: int = DEFAULT_CANDIDATE_CAP,
     archive_cap: int = DEFAULT_ARCHIVE_CAP,
 ) -> tuple[Any, str]:
@@ -131,10 +151,13 @@ def quality_diversity_search_stage(
     from apedp_dyn.proposers.fit_guard import FitGuardProposer
 
     baseline, label = default_search_stage(budget_seconds, cores=cores, seed=seed)
-    value_once = ValueOnceSearchProposer(use_views=use_views, max_candidates=candidate_cap)
+    value_once = ValueOnceSearchProposer(
+        use_views=use_views, vocabulary=vocabulary, max_candidates=candidate_cap
+    )
     composite = CompositeProposer([baseline, value_once], max_proposals=candidate_cap)
     archive = QualityDiversityProposer(composite, max_proposals=archive_cap, target_col=DEFAULT_TARGET)
     return FitGuardProposer(archive), (
         f"{label} + {'S8 target views' if use_views else 'S5 value-once'} "
-        f"+ quality-diversity archive (opt-in experimental; baseline budget {budget_seconds:g} s)"
+        f"({vocabulary} vocabulary) + quality-diversity archive "
+        f"(opt-in experimental; baseline budget {budget_seconds:g} s)"
     )

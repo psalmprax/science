@@ -457,6 +457,34 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
   generator; measure search recall and final reports separately.
 
 
+## D-21 OOV operator grammar is an explicit, separately labelled search arm
+
+* **Where:** `apedp_dyn/proposers/quality_diversity_stage.py` and
+  `tests/test_quality_diversity_stage.py`.
+* **Root cause:** the wrong-report ledger's `tanh` subset showed a large
+  increase in wrong reports when laws fell outside the search-in-force
+  vocabulary. The S5 implementation already contains an extended function
+  set, but the composed adapter defaulted only to the fair in-force set and
+  did not expose a named, provenance-carrying OOV arm.
+* **What changed (7 December 2026):** `ValueOnceSearchProposer` now exposes
+  `vocabulary="fair"` and `vocabulary="extended"`. Fair remains the default
+  and uses `IN_FORCE_FUNCTIONS`; extended adds the search module's existing
+  `tanh` candidate family. Custom functions are labelled `custom`, checked
+  against the known supported set, and recorded in both `last_run` and each
+  proposal's metadata. The composed opt-in stage reports its vocabulary in
+  the stage label. It remains a proposal source only.
+* **Expected:** OOV operator recovery can be measured explicitly without
+  contaminating the fair comparison arm or hiding which grammar generated
+  each candidate.
+* **Observed:** focused tests cover the fair/extended split, provenance,
+  unsupported operators, and stage labelling. Full CI is pending; no claim
+  that OOV false reports have been reduced is made.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** do not call the extended arm a fair comparison. Freeze
+  operator sets, budgets and all scoring rules before evaluating it on
+  previously unseen OOV families and an independent trap generator.
+
+
 ## Proposed, not built
 
 ### P-1 Give the repository's own improvement loops a record like this one
