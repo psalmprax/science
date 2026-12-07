@@ -45,9 +45,9 @@ from apedp_dyn.epistemic.active_disambiguation.policy import DEFAULT_DETECTABILI
 
 __all__ = [
     "DOMAIN_GRID_DEFAULT",
+    "INFO_GAIN_STOP_EPS",
     "DataAcquisitionOrder",
     "ExperimentOrder",
-    "INFO_GAIN_STOP_EPS",
     "OrderRoundResult",
     "closed_loop_order",
     "design_experiment_orders",
