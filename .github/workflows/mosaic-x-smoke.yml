@@ -1,0 +1,47 @@
+name: MOSAIC-X focused regressions
+
+on:
+  pull_request:
+    branches: [stage]
+    paths:
+      - "apedp_dyn/discovery_l2/**"
+      - "apedp_dyn/proposers/coordinate_lift.py"
+      - "apedp_dyn/recursion/value_once_search.py"
+      - "apedp_dyn/recursion/view_search.py"
+      - "tests/test_search_trace.py"
+      - "tests/test_main_search.py"
+      - "tests/test_contrast_confirmation.py"
+      - "tests/test_coordinate_lift_proposer.py"
+      - "tests/test_value_once_search.py"
+      - "tests/test_view_search.py"
+      - "scripts/audit_search_trace.py"
+      - ".github/workflows/mosaic-x-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  focused-regressions:
+    name: MOSAIC-X Python regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install the numerical stack used by these paths
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "numpy>=1.24" "scipy>=1.10" "pandas>=2.0" "sympy>=1.12" "pytest>=8.0"
+      - name: Run trace, referee, coordinate-lift and budget regressions
+        run: |
+          python -m pytest -q -x \
+            tests/test_search_trace.py \
+            tests/test_main_search.py \
+            tests/test_contrast_confirmation.py \
+            tests/test_coordinate_lift_proposer.py \
+            tests/test_value_once_search.py \
+            tests/test_view_search.py
