@@ -113,10 +113,6 @@ class HistoricalCandidatePoolProposer(ProposerBase):
         return tuple(proposals)
 
 
-def _problem_for_key(which: str, problem_key: str):
-    return _problem_for_key(which, problem_key)
-
-
 def run_replay(
     record_path: Path,
     problem_key: str,
@@ -168,9 +164,9 @@ def run_replay(
         noise="absolute",
         seed=int(historical_reading.get("seed", 0)),
         trace=trace,
-        dataset_id=f"{record.get('tag', diagnosis.TAG)}:{which}",
+        dataset_id=f"{record.get('tag', TAG)}:{which}",
         split_id=f"{which}-historical-development-and-confirmation-pool-v1",
-        dataset_version=f"{record_path.name}:{record.get('seed', 'unknown')}",
+        dataset_version=f"{record_path.name}:drawn2-seed-{DRAWN2_SEED}:generator-v1",
         source_revision=source_revision,
     )
 
