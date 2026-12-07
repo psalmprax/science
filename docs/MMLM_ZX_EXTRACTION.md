@@ -10,8 +10,8 @@ Z-spiders joined by a Hadamard edge.
 
 ZXDiagram.extract_circuit() traverses every input/output wire, identifies
 paired cross-wire spiders, builds per-wire event dependencies, and topologically
-emits gates. to_circuit() calls this extractor before the small legacy local
-gate-sequence optimizer. It never substitutes an empty circuit when extraction
+emits gates. to_circuit() returns what this extractor returns and runs no
+optimizer afterwards. It never substitutes an empty circuit when extraction
 fails.
 
 This is deliberately NOT a general ZX synthesis engine. It does not yet
@@ -32,22 +32,43 @@ Correctness is tested with the independent VQC adjudicate_equivalence
 referee. This feature remains experimental and is not enabled in a default
 compilation or promotion route.
 
-## Found on review, not yet repaired (7 December 2026)
+## Found on review and repaired (7 December 2026)
 
-Checked by Claude Fable 5.2 against the scope above.
+Checked and repaired by Claude Fable 5.2, on the owner's word ("close these gaps").
 
-- **From a circuit, it holds.** 2,000 random circuits of the supported gates (1 to 5 qubits, up to 40 gates) were
-  turned into a diagram and back. Each came back as the same gates and `VALID` by `adjudicate_equivalence`.
-- **A Hadamard edge is dropped without a refusal in four places** of a diagram built or edited by hand: straight
-  from an input to an output (extracted as the identity), into an output, into the control or target spider of a
-  CX, and into a spider of a CZ. The extractor reads a wire edge's kind only on the way into a phase spider.
-- **A fractional phase is rounded down.** `add_spider("Z", 0.5, q)` stores no phase, so half an eighth-turn is
-  extracted as nothing.
-- `to_circuit()` returns what `extract_circuit()` returns. It does not run the local optimiser afterwards, which
-  the text above still says.
-- Building and extracting take time that grows with the square of a wire's length: 32,000 gates on one qubit took
-  about 3 s each way.
+**The check.** A diagram is worked out as a tensor network: a Z spider is `|0..0><0..0| + e^{ia}|1..1><1..1|`,
+an X spider the same with a Hadamard on every leg, a Hadamard edge the Hadamard matrix. That shares no code with
+the extractor. It was first held to the referee's own `unitary` on random circuits, then used as the judge of
+3,000 diagrams changed at random (an edge's kind flipped, a phase or a spider's kind changed, an edge added or
+dropped).
 
-`from_circuit` builds none of the diagrams in the second and third points, and nothing in the repository calls
-the extractor on a diagram from elsewhere. Until they are refused, treat a circuit extracted from a hand-built
-diagram as unchecked and put it through the referee.
+| | refused | extracted, and right | extracted, and wrong | ended in `KeyError` |
+| :--- | ---: | ---: | ---: | ---: |
+| before | 1,877 | 482 | **462** | **179** |
+| after | 2,519 | 481 | 0 | 0 |
+
+Over eight seeds, 24,000 diagrams after the repair: none extracted to a wrong circuit, none ending in an error
+that is not a refusal. One diagram of this seed that was right before is refused now: its two dropped edges had
+happened to cancel.
+
+**What was wrong, and the rule that closes it.**
+
+- *A Hadamard edge was dropped wherever the extractor did not look at an edge's kind:* straight from an input to
+  an output (extracted as the identity), into an output, into the control or target spider of a CX, into a spider
+  of a CZ. **Now one rule covers every wire edge, the last one into the output included: a Hadamard edge is read
+  only on the way into a zero-phase Z spider with no cross-wire edge, which is how `from_circuit` writes an H
+  gate. Anywhere else the diagram is refused.**
+- *A fractional phase was rounded down:* `add_spider("Z", 0.5, q)` stored no phase. **Now a phase is a whole
+  number of eighth-turns or the spider is refused,** at `add_spider` and, for a phase written onto a spider
+  afterwards, at `validate`. A spider's qubit is held to the same: a whole number, not `True` and not `0.0`.
+- *The wire walk took time that grew with the square of a wire's length.* It is linear now: 32,000 gates on one
+  qubit take 0.2 s each way, where they took about 3 s; 128,000 take about a second.
+
+**Unchanged.** Every diagram `from_circuit` builds is read back as before: 2,000 random circuits of the supported
+gates (1 to 5 qubits, up to 40 gates) came back as the same gates, `VALID` by `adjudicate_equivalence`, before
+and after.
+
+**Not done.** A Hadamard edge in a refused place is not turned into an H gate, though it could be. There is no
+size limit; the code is linear, about 17 microseconds a gate.
+
+Held by `tests/test_mmlm_zx_refusals.py`. On the extractor as it was, 27 of its 36 tests fail.

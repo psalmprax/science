@@ -287,21 +287,44 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Root cause:** the former diagram-to-circuit method returned an optimised empty circuit without reading the graph, while the input translator skipped non-gate and unsupported operations. That can turn an unhandled operation into an apparently valid identity candidate. A proposer proof is also not a substitute for the independent circuit referee.
 * **What was built:** explicit input/output boundaries, wire traversal, paired cross-edge recognition, topological event ordering and structural refusal for graphs outside the supported circuit-like H/X/Z/S/Sdg/T/Tdg/CX/CZ subset. Conditional, parameterised, non-unitary and unsupported inputs refuse. The NNPS adapter requires a 64-bit Z3-UNSAT proof envelope and then independently runs APEDP VQC unitary equivalence.
 * **Expected:** a malformed or out-of-scope graph/proposal can never silently become identity or enter the referee as a trusted result. A failed/unknown external proof never yields a proved proposal. The feature remains experimental; no default route or promotion policy is changed.
-* **Observed on review (7 December 2026, Claude Fable 5.2):** for diagrams built from a circuit the expectation
-  holds: 2,000 random circuits of the supported gates (1 to 5 qubits, up to 40 gates) each came back as the same
-  gates and `VALID` by `adjudicate_equivalence`, and the local optimiser kept the unitary on all of them. For a
-  diagram built or edited by hand it does **not** hold yet. `extract_circuit` reads a wire edge's kind only on
-  the way into a phase spider, so a Hadamard edge is dropped without a refusal in four places: straight from an
-  input to an output (extracted as the identity), into an output, into the control or target spider of a CX, and
-  into a spider of a CZ. `add_spider` rounds a fractional phase down, so half an eighth-turn becomes no phase.
-  `from_circuit` never builds any of these, and nothing calls the extractor on another diagram. The adapter
-  rejects a wrong candidate that is labelled proved, as expected; but its caller may pass the referee's
-  `tolerance`, and at 10 a wrong candidate is `VALID`. It also reads targets given as fractions, text or booleans
-  instead of refusing them, and sets no limit on a candidate's length (2 million operations took 112 s). None of
-  this is repaired here.
+* **Observed on review (7 December 2026, Claude Fable 5.2):** for a diagram built from a circuit the expectation
+  held: 2,000 random circuits of the supported gates (1 to 5 qubits, up to 40 gates) each came back as the same
+  gates and `VALID` by `adjudicate_equivalence`. For a diagram built or edited by hand it did **not** hold. Each
+  diagram was worked out as a tensor network, which shares no code with the extractor, and 3,000 diagrams were
+  changed at random (an edge's kind flipped, a phase or a spider's kind changed, an edge added or dropped): 462
+  were extracted to a circuit that was not the diagram's map and 179 ended in a `KeyError`. The cause was one
+  thing: `extract_circuit` read a wire edge's kind only on the way into a phase spider, so a Hadamard edge
+  anywhere else was left out (straight from an input to an output, into an output, into a spider of a CX or a
+  CZ). And `add_spider` rounded a fractional phase down. On the adapter's side a wrong candidate labelled proved
+  was rejected, as expected, but the caller could pass the referee's `tolerance`, and at 10 the wrong candidate
+  was `VALID`; targets given as fractions, text or booleans were read as qubits; and two million operations held
+  the caller for 112 s.
+* **Repaired by class, not by case (7 December 2026, the owner's word: "close these gaps"):**
+  * *Extractor.* One rule for every wire edge, the last one into the output included: a Hadamard edge is read
+    only on the way into a zero-phase Z spider with no cross-wire edge, which is how `from_circuit` writes an H
+    gate; anywhere else it is refused. A phase is a whole number of eighth-turns, at `add_spider` and at
+    `validate`. Afterwards, over 24,000 changed diagrams (eight seeds): none extracted to a wrong circuit, none
+    ending in an error that is not a refusal. Against the code before, on the same 12,000 diagrams: 1,939 wrong
+    circuits and 641 `KeyError` became refusals, 1,789 right circuits stayed right, and 2 right circuits became
+    refusals (their dropped edges had happened to cancel). The 2,000 round trips are unchanged. The wire walk is
+    linear now: 32,000 gates on one qubit take 0.2 s each way, not 3 s.
+  * *Adapter.* The caller may tighten the referee's tolerance and never loosen it past the referee's own default,
+    which is read from the referee's signature. A field is the value the contract names or the proposal is
+    refused (`1` is not `True` or `1.0`; a target is a whole number in a list). An operation with a key the
+    adapter does not read is refused, since leaving a condition or a parameter out would judge another circuit.
+    A candidate has at most 10,000 operations, and nothing longer than a supported name or wider than a supported
+    gate is read through or quoted in a message. On 3,000 well-formed proposals the verdict is the same as before
+    (1,327 `VALID`, 1,673 `INVALID`). The other project's own result format (`QPhaseResult.to_dict()`) passes
+    unchanged; its diagnostics beside the fields read are left alone.
+  * *Held by:* `tests/test_mmlm_zx_refusals.py` (the tensor reading as judge, first held to `unitary` itself) and
+    `tests/test_vqc_nnps_proposer_contract.py`. On the extractor as it was, 27 of the first file's 36 tests fail.
+  * *Not done:* the diagram code sets no size limit (it is linear, about 17 microseconds a gate); a Hadamard edge
+    in the refused places is not turned into an H gate, though it could be; `ZXDiagram`'s other messages still
+    quote a value in full; and the other project's own reader (`src/qphase_n.py`) still reads names and targets
+    leniently, which is that repository's to change.
 * **Not claimed:** this is not general ZX synthesis, scalar calculus, graph-like reduction, ancilla-based extraction, a completeness theorem, or resource optimality. NNPS proof metadata does not override APEDP's own VALID / INVALID / UNRESOLVED verdict.
-* **Who:** GPT-6, 6 December 2026, implementing the owner's request to work on the two stage branches. Test and CI results must be recorded with the implementation commit; this entry does not certify them before they run.
-* **How to change it:** expanding the supported graph or gate language requires new exact translation/extraction rules and independent equivalence tests. Do not restore an identity fallback, silent operation skipping, or automatic promotion. Any default-route change still needs the owner's explicit decision.
+* **Who:** GPT-6, 6 December 2026, implementing the owner's request to work on the two stage branches. Test and CI results must be recorded with the implementation commit; this entry does not certify them before they run. The review and the repair of 7 December: Claude Fable 5.2.
+* **How to change it:** expanding the supported graph or gate language requires new exact translation/extraction rules and independent equivalence tests. Do not restore an identity fallback, silent operation skipping, or automatic promotion. Any default-route change still needs the owner's explicit decision. A new form the extractor reads (a Hadamard edge in another place, a new spider pattern) is added together with its case in `tests/test_mmlm_zx_refusals.py`, and the random check there must still find no extraction that differs from the diagram's own map. Do not give the adapter's caller a way to widen the referee's tolerance, and do not make its reading of a field more forgiving.
 
 ---
 

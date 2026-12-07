@@ -49,6 +49,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import combinations, pairwise
+from numbers import Integral
 
 import numpy as np
 
@@ -1547,6 +1548,11 @@ class UnsupportedZXOperation(ValueError):
     """The circuit or diagram is outside the exact circuit-like ZX tier implemented here."""
 
 
+def _is_whole_number(value: object) -> bool:
+    """A whole number that is not a boolean: ``2`` and ``numpy.int64(2)``, never ``True`` or ``2.0``."""
+    return isinstance(value, Integral) and not isinstance(value, bool)
+
+
 @dataclass
 class ZXSpider:
     """A Z/X spider or a circuit boundary in the restricted Clifford+T graph tier."""
@@ -1568,6 +1574,23 @@ class ZXDiagram:
     Supported gates are H, X, Z, S, Sdg, T, Tdg, CX and CZ. Unsupported
     operations, scalar-bearing/general diagrams, measurements, reset, noise,
     parameterised rotations and conditional gates are refused.
+
+    Nothing in a diagram is dropped or rounded on the way to a circuit; what this
+    tier cannot read, it refuses. Two rules hold that for the whole class and not
+    case by case (both added on review, 7 December 2026, after 462 of 3,000
+    randomly changed diagrams were extracted to a circuit that was not the
+    diagram's own linear map):
+
+    * A Hadamard edge on a wire is read in one place only: on the way into a
+      zero-phase Z spider with no cross-wire edge, which is how ``from_circuit``
+      writes an H gate. On the way into anything else (an output boundary, a
+      phase spider, an X spider, a spider of a CX or a CZ) it is refused.
+    * A phase is a whole number of eighth-turns. ``add_spider`` refuses any other
+      value instead of rounding it, and ``validate`` refuses one written onto a
+      spider afterwards.
+
+    ``tests/test_mmlm_zx_refusals.py`` checks both against the diagram worked out
+    as a tensor network, which shares no code with the extractor.
     """
 
     _EDGE_KINDS = frozenset({"plain", "hadamard"})
@@ -1586,8 +1609,17 @@ class ZXDiagram:
     def add_spider(self, kind: str, phase_eighths: int = 0, qubit: int = 0) -> int:
         if kind not in {"Z", "X", "boundary"}:
             raise UnsupportedZXOperation(f"unsupported spider kind {kind!r}")
-        if not isinstance(qubit, int) or not 0 <= qubit < self.num_qubits:
-            raise UnsupportedZXOperation(f"spider qubit {qubit!r} is out of range")
+        if not _is_whole_number(qubit) or not 0 <= qubit < self.num_qubits:
+            raise UnsupportedZXOperation(
+                f"spider qubit must be a whole number from 0 to {self.num_qubits - 1}, "
+                f"got a {type(qubit).__name__}"
+            )
+        if not _is_whole_number(phase_eighths):
+            shown = repr(phase_eighths) if isinstance(phase_eighths, (bool, float, complex)) else ""
+            raise UnsupportedZXOperation(
+                "spider phase must be a whole number of eighth-turns, got "
+                f"a {type(phase_eighths).__name__}{' ' + shown if shown else ''}"
+            )
         if kind == "boundary" and phase_eighths:
             raise UnsupportedZXOperation("boundary spiders cannot carry a phase")
         sid = self._next_id
@@ -1718,6 +1750,8 @@ class ZXDiagram:
         for sid, spider in self.nodes.items():
             if spider.spider_id != sid or spider.kind not in {"Z", "X", "boundary"}:
                 raise UnsupportedZXOperation(f"invalid spider record at id {sid}")
+            if not _is_whole_number(spider.qubit) or not _is_whole_number(spider.phase_eighths):
+                raise UnsupportedZXOperation(f"invalid phase or qubit on spider {sid}")
             if not 0 <= spider.qubit < self.num_qubits or not 0 <= spider.phase_eighths < 8:
                 raise UnsupportedZXOperation(f"invalid phase or qubit on spider {sid}")
             for neighbour, edge_kind in self.adj.get(sid, {}).items():
@@ -1737,6 +1771,7 @@ class ZXDiagram:
         for qubit in range(self.num_qubits):
             input_id, output_id = self.inputs[qubit], self.outputs[qubit]
             path = [input_id]
+            on_path = {input_id}
             while path[-1] != output_id:
                 current = path[-1]
                 same_wire = [
@@ -1748,9 +1783,10 @@ class ZXDiagram:
                         f"qubit {qubit} wire at spider {current} has {len(same_wire)} forward neighbours"
                     )
                 following = same_wire[0]
-                if following in path:
+                if following in on_path:
                     raise UnsupportedZXOperation(f"cycle detected on qubit {qubit} wire")
                 path.append(following)
+                on_path.add(following)
                 if len(path) > len(self.nodes) + 1:
                     raise UnsupportedZXOperation(f"wire traversal exceeded graph size on qubit {qubit}")
 
@@ -1818,7 +1854,7 @@ class ZXDiagram:
                     raise UnsupportedZXOperation(f"cannot extract a unique next spider on qubit {qubit}")
                 path.append(following[0])
 
-            for position in range(1, len(path) - 1):
+            for position in range(1, len(path)):
                 sid = path[position]
                 spider = self.nodes[sid]
                 incoming_edge = self.adj[path[position - 1]][sid]
@@ -1826,6 +1862,20 @@ class ZXDiagram:
                     neighbour for neighbour in self.adj[sid]
                     if self.nodes[neighbour].qubit != qubit
                 ]
+                # One rule for every wire edge, the last one into the output included: a
+                # Hadamard edge is the H gate and nothing else, so it is read only on the way
+                # into a zero-phase Z spider that has no cross-wire edge. Anywhere else there
+                # is no gate here to carry it, and leaving it out would change the map.
+                if incoming_edge == "hadamard" and not (
+                    spider.kind == "Z" and spider.phase_eighths == 0 and not cross
+                ):
+                    raise UnsupportedZXOperation(
+                        f"Hadamard edge into spider {sid} on qubit {qubit}: this tier reads a "
+                        "Hadamard edge only as an H gate, on the way into a zero-phase Z spider "
+                        "with no cross-wire edge"
+                    )
+                if position == len(path) - 1:
+                    break  # the output boundary: its edge has been looked at, it emits nothing
                 if cross:
                     partner = cross[0]
                     cross_edges[sid] = (partner, self.adj[sid][partner])

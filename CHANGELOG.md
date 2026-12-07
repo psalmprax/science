@@ -3126,6 +3126,31 @@ inferred releases.
 
 ### Fixed
 
+- **The new diagram extractor and the NNPS adapter no longer drop, round or bend what they are given (7 December,
+  the owner's word: "close these gaps").** Both gaps were found on review the same day and are closed by class.
+  - **`apedp_mmlm/quantum_discovery.py`, `ZXDiagram`.** A diagram was worked out as a tensor network, which
+    shares no code with the extractor, and 3,000 diagrams were changed at random. Before: 462 extracted to a
+    circuit that was not the diagram's map, 179 ended in a `KeyError`. After: none of either, over 24,000
+    diagrams. The cause was that `extract_circuit` read a wire edge's kind only on the way into a phase spider,
+    so a Hadamard edge anywhere else was left out, and that `add_spider` rounded a fractional phase down. Now a
+    Hadamard edge is read in one place only (into a zero-phase Z spider with no cross-wire edge, the H gate) and
+    refused everywhere else, and a phase is a whole number of eighth-turns or the spider is refused. The wire walk
+    is linear (32,000 gates on one qubit: 0.2 s each way, was about 3 s).
+  - **`apedp_dyn/vqc/nnps_proposer.py`.** The caller could pass the referee's tolerance, and at 10 a wrong
+    candidate was `VALID`: it may now be tightened and never loosened past the referee's own default. Targets
+    given as `[0.9, 1.2]`, as the text `"01"` or as booleans were read as qubits, and `True` passed for the schema
+    version: a field is now the value the contract names, or the proposal is refused, and an operation with a
+    key the adapter does not read (a condition, a parameter) is refused. Two million operations held the caller
+    for 112 s: a candidate now has at most 10,000, and a refusal reads through and quotes nothing longer than a
+    supported name or wider than a supported gate.
+  - **Unchanged for sound input.** 2,000 random circuits are read back as the same gates, before and after. On
+    3,000 well-formed proposals the adapter's verdict is the same as before. A result in the other project's own
+    format passes as before.
+  - **What it costs.** Two diagrams of 12,000 that used to be extracted correctly are refused now: their dropped
+    Hadamard edges had happened to cancel.
+  - Tests: `tests/test_mmlm_zx_refusals.py` (36; 27 fail on the extractor as it was) and
+    `tests/test_vqc_nnps_proposer_contract.py` (62). Record: `docs/DECISION_MEMORY.md` D-16,
+    `docs/MMLM_ZX_EXTRACTION.md`.
 - **`stage`'s checks, red from 6 December 02:04 (repaired 7 December, the owner's word: "fix and push").** Three
   small faults came in with the 13 commits pushed to `stage` on 6 December, and the first hid the other two:
   - `.github/workflows/nnps-qphase-adapter.yml` installed `numpy pytest` and then ran tests, which the install
