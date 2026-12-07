@@ -127,3 +127,9 @@ completed (when exact confirmation ran); and each candidate's final
 disposition follows either a terminal contrast result or an explicit
 contrast-skipped event. A closed run with a premature disposition is invalid,
 not complete.
+
+
+The candidate IDs declared at exact- and contrast-confirmation start must be
+non-empty subsets of the reconstructed candidate pool. This prevents a trace
+from claiming a confirmation experiment over hypotheses that were never
+actually admitted to the referee's pool.
