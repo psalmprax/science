@@ -80,8 +80,9 @@ def discover_law(
     proposer: ProposerBase | None = None, units: Mapping[str, Mapping[str, Any]] | None = None,
     target_units: Mapping[str, Any] | None = None, dimensions: Mapping[str, Any] | None = None,
     target_dimension: Any = None, noise: str = "relative", seed: int = 0, domain: str | None = None,
-    dataset_id: str | None = None, trace: SearchTrace | None = None,
-    split_id: str | None = None, dataset_version: str | None = None,
+    dataset_id: str | None = None, polynomial_library: bool = True,
+    trace: SearchTrace | None = None, split_id: str | None = None,
+    dataset_version: str | None = None,
     source_revision: str | None = None,
     run_budget_cpu_seconds: float | None = None, run_budget_wall_seconds: float | None = None,
 ) -> dict[str, Any]:
@@ -118,7 +119,8 @@ def discover_law(
                     "complete": proposer is not None})
         return out
     result = refined_search.discover_refined(X, np.asarray(Y, dtype=float), pool_X, measure, proposer=proposer,
-                                             units=units, target_units=target_units, noise=noise, seed=seed,
+                                             units=units, target_units=target_units,
+                                             polynomial_library=polynomial_library, noise=noise, seed=seed,
                                              ledger=ledger, search_id=search_id, domain=domain,
                                              trace=trace, dataset_id=dataset_id, split_id=split_id,
                                              dataset_version=dataset_version, source_revision=source_revision,
