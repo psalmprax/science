@@ -221,6 +221,11 @@ def test_trace_auditor_marks_unresolved_final_disposition_incomplete():
     trace = SearchTrace(run_id="unresolved-final")
     _emit_complete_run_started(trace)
     trace.emit(
+        "candidate_received", proposer_id="first_pass",
+        candidate_id="first_pass", source_candidate_id="first_pass",
+        formula="a", source="first_pass",
+    )
+    trace.emit(
         "candidate_selected_for_pool", proposer_id="first_pass",
         source_candidate_id="first_pass", candidate_id="c-1",
         formula="a", source="first_pass", pool_rank=0,
