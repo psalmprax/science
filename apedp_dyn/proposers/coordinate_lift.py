@@ -105,8 +105,10 @@ def _profile_score(
         order = np.argsort(x, kind="stable")
     else:
         valid_indices = np.flatnonzero(finite)
+        compressed_positions = np.full(len(finite), -1, dtype=int)
+        compressed_positions[valid_indices] = np.arange(len(valid_indices))
         ordered_original = coordinate_order[finite[coordinate_order]]
-        order = np.searchsorted(valid_indices, ordered_original)
+        order = compressed_positions[ordered_original]
     groups = np.array_split(order, bins)
     mean = float(np.mean(y))
     explained = sum(len(group) * (float(np.mean(y[group])) - mean) ** 2 for group in groups if len(group))
