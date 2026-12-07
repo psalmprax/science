@@ -29,6 +29,7 @@ ALLOWED_CITATION_STATUSES = {
     "url_not_pinned",
     "user_supplied_reference_only",
     "verified_bibliographic_catalog",
+    "verified_historical_archive_locator",
 }
 ALLOWED_REPLICATION_STATUSES = {
     "historical_only",
