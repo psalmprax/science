@@ -616,3 +616,41 @@ def test_trace_audits_experiment_ledger_exception_as_a_failed_stage():
     assert ledger_stage["status"] == "FAILED"
     assert ledger_stage["error_type"] == "OSError"
     assert "private ledger failure" not in repr(trace.events)
+
+def test_trace_preserves_separate_exact_and_contrast_measurement_phase_semantics():
+    def run(traced: bool):
+        X, y, pool, base_measure, _read = _problem("a/(a + b)", noise=0.0)
+        batches = []
+
+        def phase_sensitive_measure(rows):
+            indices = np.asarray(rows, dtype=int).reshape(-1)
+            batches.append(indices.tolist())
+            targets = np.asarray(base_measure(indices), dtype=float)
+            # Simulate one exact-confirmation batch that disagrees with a later
+            # independent contrast-phase reading of overlapping pool rows.
+            return targets + 0.1 if len(batches) == 1 else targets
+
+        trace = SearchTrace(run_id="phase-semantics") if traced else None
+        result = main_search.discover(
+            X, y, pool, phase_sensitive_measure,
+            proposer=_Scripted(["a + b"]), always_search=True, noise="absolute",
+            trace=trace,
+            dataset_id="synthetic-main-search" if traced else None,
+            split_id="phase-semantics-v1" if traced else None,
+            dataset_version="fixture-v1" if traced else None,
+            source_revision="a" * 40 if traced else None,
+        )
+        return result, batches, trace
+
+    plain, plain_batches, _ = run(False)
+    traced, traced_batches, trace = run(True)
+
+    assert len(plain_batches) == len(traced_batches) == 2
+    assert plain_batches == traced_batches
+    assert set(plain_batches[0]) == set(plain_batches[1])
+    assert plain.rows_read == traced.rows_read == sum(map(len, plain_batches))
+    assert (plain.action, plain.law, plain.found_by, plain.rows_read) == (
+        traced.action, traced.law, traced.found_by, traced.rows_read,
+    )
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_COMPLETE"
