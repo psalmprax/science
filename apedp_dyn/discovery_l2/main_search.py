@@ -908,6 +908,7 @@ def discover(
         }
         if domain is not None:
             metadata["domain"] = domain
+        _emit_trace(trace, "stage_started", stage="experiment_ledger")
         try:
             ledger.record_trial(
                 candidate_id=f"{search_id}:{result.law or 'none'}", proposer_id=PROPOSER_ID, formula=result.law or "",
