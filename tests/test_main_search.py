@@ -9,6 +9,7 @@ import pytest
 import sympy as sp
 
 from apedp_dyn.discovery_l2 import main_search
+from apedp_dyn.discovery_l2.search_trace import SearchTrace
 from apedp_dyn.grammar.proposer_interface import CandidateProposal, ProposerBase
 from apedp_dyn.proposers import pysr_proposer
 from apedp_dyn.proposers.pysr_proposer import PySRProposer, PySRUnavailableError, hall_of_fame
@@ -242,3 +243,131 @@ def test_constants_from_the_search_are_refitted_so_a_true_law_is_exact_on_noise_
     assert main_search.polish(sp.sympify("a/b"), names, dev_X, y) == sp.sympify("a/b")  # nothing to refit
     result = main_search.discover(X, y, pool, measure, proposer=_Scripted(["a*exp(-0.3702*b)", "a/(b + 1.5)"]), always_search=True)
     assert result.action == "confirmed" and result.adequacy["exact_fit"] and _same_shape(result.law, "a*exp(-0.37*b)")
+
+
+def test_opt_in_trace_preserves_search_result_and_records_candidate_lifecycle(tmp_path):
+    """Tracing is observational: the selected result is unchanged."""
+    X, y, pool, measure, _read = _problem("a*exp(-0.37*b)", noise=0.01)
+    plain = main_search.discover(
+        X, y, pool, measure, proposer=_Scripted(["a*exp(-0.37*b)", "a/b"]), always_search=True,
+    )
+
+    X2, y2, pool2, measure2, _read2 = _problem("a*exp(-0.37*b)", noise=0.01)
+    path = tmp_path / "trace" / "search.jsonl"
+    trace = SearchTrace(path, run_id="trace-parity")
+    traced = main_search.discover(
+        X2, y2, pool2, measure2, proposer=_Scripted(["a*exp(-0.37*b)", "a/b"]),
+        always_search=True, trace=trace,
+    )
+
+    assert (traced.action, traced.law, traced.found_by, traced.rows_read) == (
+        plain.action, plain.law, plain.found_by, plain.rows_read,
+    )
+    assert traced.candidates == plain.candidates
+    assert traced.search == plain.search
+    if plain.contrast is not None:
+        assert traced.contrast is not None
+        assert traced.contrast.verdict == plain.contrast.verdict
+        assert traced.contrast.design_sha256 == plain.contrast.design_sha256
+    events = trace.events
+    names = [event["event"] for event in events]
+    run_event = next(event for event in events if event["event"] == "run_started")
+    assert run_event["input_names"] == ["a", "b"]
+    assert run_event["first_pass_max_nodes"] == 6
+    assert run_event["proposer_type"] == "_Scripted"
+    for required in (
+        "run_started",
+        "first_pass_completed",
+        "proposer_completed",
+        "candidate_received",
+        "candidate_selected_for_pool",
+        "candidate_pool_finalized",
+        "contrast_started",
+        "contrast_completed",
+        "search_completed",
+    ):
+        assert required in names
+    assert names[-1] == "search_completed"
+    assert path.exists()
+    assert len(path.read_text(encoding="utf-8").splitlines()) == len(events)
+    forbidden = {"x", "y", "dev_x", "dev_y", "pool_x", "target_values", "targets", "measurements"}
+    for event in events:
+        assert forbidden.isdisjoint(event)
+
+
+def test_trace_records_exact_confirmation_without_recording_measurement_values():
+    X, y, pool, measure, _read = _problem("a/(a + b)", noise=0.0)
+    trace = SearchTrace(run_id="exact-confirmation")
+    result = main_search.discover(X, y, pool, measure, trace=trace)
+
+    assert result.action in ("confirmed", "equivalent_class")
+    names = [event["event"] for event in trace.events]
+    assert "exact_confirmation_started" in names
+    assert "exact_confirmation_completed" in names
+    assert names[-1] == "search_completed"
+
+
+def test_trace_metadata_keeps_representation_provenance_and_drops_unapproved_fields():
+    metadata = {
+        "search": "pairwise_coordinate_lift",
+        "coordinate_type": "affine",
+        "coordinate_pair": ["a", "b"],
+        "coordinate_profile_score": 0.42,
+        "target_view": "log",
+        "target_values": [1.0, 2.0],
+        "unreviewed_blob": {"anything": "not for trace"},
+    }
+
+    safe = main_search._safe_proposer_metadata(metadata)
+
+    assert safe == {
+        "search": "pairwise_coordinate_lift",
+        "coordinate_type": "affine",
+        "coordinate_pair": ["a", "b"],
+        "coordinate_profile_score": 0.42,
+        "target_view": "log",
+    }
+    assert "target_values" not in safe
+    assert "unreviewed_blob" not in safe
+
+
+def test_trace_captures_bounded_proposer_run_report_without_arbitrary_payloads():
+    class DummyProposer:
+        last_run = {
+            "status": "no_candidates",
+            "coordinates_retained": 1,
+            "coordinates_searched": [{
+                "pair": ["a", "b"],
+                "weights": [0.7, -0.7],
+                "coordinate_type": "affine",
+                "profile_score": 0.4,
+                "context": ["c"],
+                "candidates": 0,
+                "seconds": 0.03,
+                "view_seconds": 0.01,
+                "raw_values": [1.0, 2.0],
+            }],
+            "failures": ["RuntimeError: test failure"],
+            "function_vocabulary": ["sqrt", "exp"],
+            "raw_targets": [1.0, 2.0],
+        }
+
+    safe = main_search._safe_proposer_report(DummyProposer())
+
+    assert safe["status"] == "no_candidates"
+    assert safe["coordinates_retained"] == 1
+    assert safe["coordinates_searched"] == [{
+        "pair": ["a", "b"],
+        "weights": [0.7, -0.7],
+        "coordinate_type": "affine",
+        "profile_score": 0.4,
+        "context": ["c"],
+        "candidates": 0,
+        "seconds": 0.03,
+        "view_seconds": 0.01,
+    }]
+    assert safe["failure_count"] == 1
+    assert safe["failure_types"] == ["RuntimeError"]
+    assert safe["function_vocabulary"] == ["sqrt", "exp"]
+    assert "raw_targets" not in safe
+    assert "raw_values" not in safe["coordinates_searched"][0]
