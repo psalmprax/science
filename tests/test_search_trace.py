@@ -380,3 +380,12 @@ def test_replayability_requires_named_dataset_split_and_pool_fingerprint():
     assert report["complete"] is False
     assert report["replayable"] is False
     assert any("dataset_id" in warning for warning in report["warnings"])
+
+
+def test_confirmation_unavailable_is_valid_but_not_complete():
+    trace = _valid_pool_trace(outcome="confirmation_unavailable")
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_INCOMPLETE"
+    assert audit["valid"] is True
+    assert audit["complete"] is False
+    assert audit["candidate_outcomes_unresolved"] == ["fit-1"]
