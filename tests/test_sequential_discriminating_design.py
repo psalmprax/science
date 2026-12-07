@@ -18,6 +18,7 @@ def test_gaussian_session_updates_posterior_and_consumes_experiment():
         measurement_noise_std=0.2,
         candidate_ids=["local", "strong"],
         hypothesis_ids=["left", "right"],
+        costs=[2.0, 1.0],
         cost_budget=3.0,
     )
     proposal = session.propose()
@@ -34,7 +35,7 @@ def test_gaussian_session_updates_posterior_and_consumes_experiment():
     assert session.remaining_candidate_ids == ("local",)
     assert session.history[0].candidate_id == "strong"
     assert session.history[0].prior_probabilities == pytest.approx((0.5, 0.5))
-    assert session.remaining_cost_budget == pytest.approx(1.0)
+    assert session.remaining_cost_budget == pytest.approx(2.0)
 
     next_proposal = session.propose()
     assert next_proposal is not None
@@ -115,20 +116,26 @@ def test_categorical_session_updates_and_stops_when_budget_is_spent():
 def test_categorical_session_rejects_impossible_outcome_without_state_change():
     session = CategoricalDiscriminationSession(
         predictive_probabilities=[
-            [[1.0, 0.0]],
-            [[1.0, 0.0]],
+            [[0.8, 0.2, 0.0]],
+            [[0.2, 0.8, 0.0]],
         ],
         candidate_points=[0.0],
         priors=[0.5, 0.5],
         candidate_ids=["test"],
-        outcome_ids=["positive", "negative"],
+        outcome_ids=["positive", "negative", "impossible"],
     )
-    # Identical likelihoods mean the planner abstains instead of proposing.
     result = session.propose()
     assert result is not None
-    assert result.status == "ABSTAIN_NO_DISCRIMINATING_EXPERIMENT"
-    assert session.pending_candidate_id is None
+    assert result.status == "PROPOSED"
+    assert session.pending_candidate_id == "test"
+    with pytest.raises(ValueError, match="zero probability"):
+        session.observe("test", "impossible")
+    assert session.pending_candidate_id == "test"
     assert session.history == ()
+    posterior = session.observe("test", "positive")
+    assert posterior == pytest.approx((0.8, 0.2))
+    assert session.pending_candidate_id is None
+    assert len(session.history) == 1
 
 
 def test_session_input_budgets_are_validated():
@@ -141,4 +148,17 @@ def test_session_input_budgets_are_validated():
         CategoricalDiscriminationSession(
             [[[0.9, 0.1]], [[0.1, 0.9]]], [0.0], priors=[0.5, 0.5],
             cost_budget=-1.0,
+        )
+
+
+
+def test_boolean_cost_budget_is_rejected():
+    with pytest.raises(ValueError, match="cost_budget"):
+        GaussianDiscriminationSession(
+            [[-1.0], [1.0]],
+            0.1,
+            [0.0],
+            priors=[0.5, 0.5],
+            measurement_noise_std=0.1,
+            cost_budget=True,
         )

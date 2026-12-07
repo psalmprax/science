@@ -48,7 +48,9 @@ def _validate_session_controls(
     ):
         raise ValueError("max_experiments must be a positive integer or None")
     if cost_budget is not None and (
-        not np.isfinite(cost_budget) or cost_budget < 0.0
+        isinstance(cost_budget, bool)
+        or not np.isfinite(cost_budget)
+        or cost_budget < 0.0
     ):
         raise ValueError("cost_budget must be finite and non-negative")
 
