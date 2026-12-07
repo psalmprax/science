@@ -436,7 +436,13 @@ def discover(
     except Exception as exc:
         _emit_trace(trace, "stage_failed", stage="first_pass", error_type=type(exc).__name__)
         raise
-    first_expr = sp.sympify(es.model_string(first.best), locals={n: sp.Symbol(n) for n in names})
+    try:
+        first_expr = sp.sympify(es.model_string(first.best), locals={n: sp.Symbol(n) for n in names})
+    except Exception as exc:
+        _emit_trace(
+            trace, "stage_failed", stage="first_pass", error_type=type(exc).__name__,
+        )
+        raise
     _emit_trace(
         trace, "first_pass_completed", formula=str(first_expr), evaluated=int(first.evaluated),
         candidates=int(first.candidates), stopped_early=bool(first.stopped_early),
@@ -461,11 +467,29 @@ def discover(
     first_adequacy: dict[str, Any] | None = None
     first_relative_error: float | None = None
     if first_expr.free_symbols:
+        first_fit_started = time.perf_counter() if trace is not None else None
+        _emit_trace(trace, "stage_started", stage="first_pass_fit")
         try:
             first_fit = cr.fitted_candidate(first_expr, names, dev_X, dev_y, noise)
         except Exception as exc:
+            _emit_trace(
+                trace, "candidate_fit_failed",
+                proposer_id="first_pass", source_candidate_id="first_pass",
+                candidate_id="first_pass", source="first_pass",
+                stage="settlement", error_type=type(exc).__name__,
+            )
             _emit_trace(trace, "stage_failed", stage="first_pass_fit", error_type=type(exc).__name__)
             raise
+        fit_is_finite = bool(np.all(np.isfinite(first_fit.coef)) and np.all(np.isfinite(first_fit.dev_pred)))
+        _emit_trace(
+            trace, "first_pass_fit_completed",
+            finite=fit_is_finite,
+            relative_error=_relative(first_fit.dev_resid, dev_y) if fit_is_finite else None,
+            duration_seconds=(
+                round(time.perf_counter() - first_fit_started, 6)
+                if first_fit_started is not None else None
+            ),
+        )
     settled = False
     settled_reason = "not_settled"
     if first_fit is not None and bool(np.all(np.isfinite(first_fit.dev_pred))):
