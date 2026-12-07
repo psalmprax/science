@@ -43,6 +43,7 @@ jobs:
           python -m pytest -q -x \
             tests/test_search_trace.py \
             tests/test_main_search.py \
+            tests/test_default_route.py \
             tests/test_contrast_confirmation.py \
             tests/test_coordinate_lift_proposer.py \
             tests/test_value_once_search.py \
