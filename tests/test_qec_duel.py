@@ -167,3 +167,6 @@ def test_duel_cross_scores_each_frozen_candidate_on_every_heldout_profile(monkey
     # 2 engines x 2 development profiles for in-development adjudication.
     assert len(calls) == 16
     assert report["heldout"]["constructive_win_count"] == 6
+    assert report["heldout"]["profile_level_summary"]["constructive_win_count"] == 3
+    assert report["heldout"]["candidate_level_summary"]["constructive_win_count"] == 2
+    assert report["heldout"]["statistical_unit"] == "held-out noise profile; candidate-by-profile cells are correlated and must not be treated as independent samples"
