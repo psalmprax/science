@@ -1,11 +1,15 @@
 # SearchTrace schema v4
 
-**Status:** implementation on the MOSAIC-X P0-B work branch; not a production-route default.
+**Status:** opt-in implementation on the MOSAIC-X P0-B draft branch; not yet adopted as a production-route default.
 
 ## What v4 records
 
-SearchTrace v4 is an opt-in metadata ledger for the instrumented
-`discovery_l2.main_search.discover` path. It records the run identity,
+SearchTrace v4 is an opt-in metadata ledger for
+`discovery_l2.main_search.discover`. The refined public wrapper,
+`default_route.discover_law`, forwards it to that path without changing the
+ordinary no-trace call. Explicit legacy `main_search` and `l2` selections
+through the wrapper currently reject a trace argument rather than silently
+ignoring it. Other scientific routes remain uninstrumented. It records the run identity,
 dataset/split/version identifiers, source revision, runtime versions, CPU
 availability, algorithm/proposer source fingerprints, proposer configuration,
 development-data fingerprint, confirmation-feature-pool fingerprint, budgets,
@@ -111,6 +115,30 @@ owner must retain the matching dataset/split separately. The trace reconstructs
 candidate-pool membership and the confirmation row design; it does not contain
 the hidden confirmation targets and cannot independently recompute the
 scientific verdict without access to those separately held observations.
+
+
+
+## Historical seeded replay integration
+
+`scripts/run_wrong_report_diagnosis.py` accepts `--trace-dir` and
+`--source-revision`. With these options it emits a separate JSONL trace for
+each seeded problem/reading and forwards the dataset, split, generator
+version, and code revision through the refined default route. The runner's
+evaluator record remains a separate object; the trace writer is never passed
+the known law or raw confirmation targets.
+
+The trace batch can be inspected with:
+
+```bash
+python scripts/audit_search_trace.py /path/to/one-trace.jsonl
+```
+
+A complete trace demonstrates structural and provenance completeness, not
+that the selected formula is true. Re-running a seeded development generator
+with the current code is a current-code replay of historical inputs, not an
+exact reproduction of a past software version or a blind/sealed benchmark.
+The `--stub` mode is a development smoke path only and must not be used to
+claim search recall.
 
 ## Audit statuses
 
