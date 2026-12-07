@@ -50,9 +50,11 @@ def _robust_center_scale(values: np.ndarray) -> tuple[float, float] | None:
     center = float(np.median(values))
     q25, q75 = np.quantile(values, [0.25, 0.75])
     scale = float(q75 - q25)
-    if not np.isfinite(scale) or scale <= 1e-12 * max(1.0, abs(center)):
+    magnitude = max(float(np.max(np.abs(values))), abs(center), np.finfo(float).tiny)
+    resolution_floor = 64.0 * np.finfo(float).eps * magnitude
+    if not np.isfinite(scale) or scale <= resolution_floor:
         scale = float(np.std(values))
-    if not np.isfinite(scale) or scale <= 1e-12 * max(1.0, abs(center)):
+    if not np.isfinite(scale) or scale <= resolution_floor:
         return None
     return center, scale
 
@@ -70,7 +72,11 @@ def _target_views(y: np.ndarray) -> tuple[np.ndarray, ...]:
     return tuple(np.asarray(view, dtype=float) for view in views)
 
 
-def _profile_score(coordinate: np.ndarray, response: np.ndarray) -> float:
+def _profile_score(
+    coordinate: np.ndarray,
+    response: np.ndarray,
+    coordinate_order: np.ndarray | None = None,
+) -> float:
     """Bias-corrected fraction of response variance explained by binned coordinate means.
 
     This is only a cheap *search-priority* score, not a significance test and
@@ -87,7 +93,11 @@ def _profile_score(coordinate: np.ndarray, response: np.ndarray) -> float:
     if total <= 1e-18:
         return 0.0
     bins = min(8, len(x) // 8)
-    order = np.argsort(x, kind="stable")
+    if coordinate_order is None:
+        order = np.argsort(x, kind="stable")
+    else:
+        finite_order = np.isfinite(coordinate)
+        order = coordinate_order[finite_order[coordinate_order]]
     groups = np.array_split(order, bins)
     mean = float(np.mean(y))
     explained = sum(len(group) * (float(np.mean(y[group])) - mean) ** 2 for group in groups if len(group))
@@ -97,11 +107,20 @@ def _profile_score(coordinate: np.ndarray, response: np.ndarray) -> float:
 
 
 def _score_coordinate(values: np.ndarray, target_views: Sequence[np.ndarray]) -> float:
-    return max((_profile_score(values, response) for response in target_views), default=0.0)
+    order = np.argsort(values, kind="stable")
+    return max((_profile_score(values, response, order) for response in target_views), default=0.0)
 
 
-def _pairwise_coordinates(X: np.ndarray, names: Sequence[str], y: np.ndarray) -> list[_Coordinate]:
-    """Build a deterministic angular grid of pairwise affine coordinates."""
+def _pairwise_coordinates(
+    X: np.ndarray,
+    names: Sequence[str],
+    y: np.ndarray,
+    *,
+    keep: int = 16,
+) -> list[_Coordinate]:
+    """Build a deterministic angular grid, retaining only a bounded candidate archive."""
+    if keep < 1:
+        return []
     normalised: list[np.ndarray] = []
     centres: list[float] = []
     scales: list[float] = []
@@ -148,6 +167,9 @@ def _pairwise_coordinates(X: np.ndarray, names: Sequence[str], y: np.ndarray) ->
                     expression=expression,
                     profile_score=score,
                 ))
+                if len(candidates) > keep:
+                    candidates.sort(key=lambda item: (-item.profile_score, item.left, item.right, item.weights))
+                    del candidates[keep:]
     candidates.sort(key=lambda item: (-item.profile_score, item.left, item.right, item.weights))
     return candidates
 
@@ -235,7 +257,7 @@ class CoordinateLiftProposer(ProposerBase):
             return ()
 
         self._failures = []
-        coordinates = _pairwise_coordinates(X, names, y)
+        coordinates = _pairwise_coordinates(X, names, y, keep=self._max_coordinates)
         selected = [item for item in coordinates if item.profile_score > 0.0][:self._max_coordinates]
         if not selected:
             self._last_run = {
