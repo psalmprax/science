@@ -22,7 +22,7 @@ This is a repository-specific gap hypothesis, not a claim that coordinate transf
 3. Rank coordinates with a cheap, winsorised, quantile-binned profile score across several response views. The score is a search-priority heuristic only; it is not a significance test, a model-selection statistic or an acceptance rule.
 4. Add (z), (z^2), and up to two high-scoring original context variables to a temporary augmented table.
 5. Run the existing value-once / target-view proposer on that temporary representation.
-6. Substitute the discovered coordinate back into the original variables, refit constants on the original training rows, and emit ordinary `CandidateProposal` records.
+6. Substitute the discovered coordinate back into the original variables and evaluate the mapped expression on the original input rows. The existing view search has already fitted the candidate against the original response on those same rows expressed in lifted coordinates; the mapped form preserves that data-derived coordinate rather than refitting its scale and direction a second time.
 7. Leave all adjudication, confirmation, holdout and promotion decisions to the existing APEDP referee.
 
 ## Why this is different from the existing S5/S8 path
@@ -41,7 +41,7 @@ It is deliberately modest in v0.1: pairwise affine coordinates plus a square lif
 - It cannot accept, promote or certify its own candidates.
 - It does not change the production grammar, discovery thresholds, canonical specification, holdout policy or governance pins.
 - The default vocabulary is the current in-force value-once vocabulary. Extended operators require an explicit experimental ablation; they are not enabled by this proposer by default.
-- All candidate expressions are mapped back to the original input names and refitted on the original training data.
+- All candidate expressions are mapped back to the original input names and checked on the original training data. Constant fitting occurs inside the existing search on the original response and lifted input columns; coordinate weights and centring are not re-optimised after mapping.
 
 ## Known limitations
 
