@@ -258,6 +258,7 @@ def test_opt_in_trace_preserves_search_result_and_records_candidate_lifecycle(tm
     traced = main_search.discover(
         X2, y2, pool2, measure2, proposer=_Scripted(["a*exp(-0.37*b)", "a/b"]),
         always_search=True, trace=trace, dataset_id="synthetic-main-search", split_id="dev-confirmation-v1",
+        dataset_version="fixture-v1", source_revision="a" * 40,
     )
 
     assert (traced.action, traced.law, traced.found_by, traced.rows_read) == (
