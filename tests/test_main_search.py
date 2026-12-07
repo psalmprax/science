@@ -481,6 +481,7 @@ def test_exact_refutation_and_contrast_share_one_measurement_cache(monkeypatch):
         {"a": dev[:, 0], "b": dev[:, 1]}, dev_y, pool, measure,
         proposer=_Scripted(["a/b", "a/(b + 0.5)"]), always_search=True, budget=30, seed=13,
         trace=trace, dataset_id="synthetic-cache-test", split_id="dev-pool-v1",
+        dataset_version="fixture-v1", source_revision="a" * 40,
     )
 
     exact = next(event for event in trace.events if event["event"] == "exact_confirmation_started")
