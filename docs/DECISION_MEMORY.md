@@ -567,3 +567,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Added a regression test for an observation whose Gaussian log-likelihoods overflow. Remote CI is pending; no claim of broad numerical certification is made.
 * **Who:** GPT-6, 7 December 2026.
 * **How to change it:** Preserve fail-closed behaviour. If support for a new likelihood or wider numeric range is needed, add scale-aware tests and define an explicit numerical domain instead of suppressing non-finite values.
+
+
+## D-27 Sequential experiment sessions must update only from actual observations and enforce budgets
+
+* **Where:** apedp_dyn/experiments/sequential_session.py and tests/test_sequential_discriminating_design.py.
+* **Root cause:** A one-shot experiment selector is not a closed-loop scientific process. Repeated calls without session state can accidentally reuse an action, propose again before the previous measurement is observed, exceed a declared experiment budget, or update model weights from a simulated/guessed value.
+* **Change (7 December 2026):** Added Gaussian and categorical sequential sessions. Each session proposes one action, requires that action to be observed before another proposal, updates model probabilities only from the caller-supplied actual observation, consumes the action only after a valid posterior update, and enforces optional observation-count and total relative-cost budgets. Invalid or impossible observations leave the pending action and posterior unchanged. The event history is immutable to callers but in-memory only; the existing full-lineage ledger remains the durable provenance mechanism.
+* **Expected:** Domain-specific systems can run sequential experiment loops without bypassing the proposer/referee boundary or silently exceeding a declared resource budget. The session assumes fixed predictive distributions during the session; parameter-learning adapters must rebuild it after updating model predictions.
+* **Observed:** Focused tests cover Gaussian and categorical updates, pending-action enforcement, consumption, cost and count budgets, impossible observations and fail-closed state invariance. Remote CI is pending; no scientific performance gain is claimed.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** Preserve the rule that an action is consumed only after a valid actual observation. Keep budgets explicit. Do not treat in-memory event records as a replacement for FullLineageExperimentLedger, and do not integrate sessions into an in-force route without a separately reviewed frozen experiment.

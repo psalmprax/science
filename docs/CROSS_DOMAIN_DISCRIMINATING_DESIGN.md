@@ -107,3 +107,29 @@ apedp_dyn/ode/active_design_eig.py evaluates supplied rival ODE right-hand sides
 ## Likelihood-family boundary
 
 The Gaussian and finite-categorical components are separate because their probability models and numerical integration differ. The Gaussian component must not be used by silently discretising or Gaussianising a multimodal, censored, heavy-tailed or dependent outcome. Such domains need a justified likelihood adapter and a separately tested information calculation.
+
+
+## Sequential closed-loop sessions
+
+For an iterative experiment programme, \`apedp_dyn/experiments/sequential_session.py\` provides Gaussian and categorical sessions. A session proposes one action, refuses to propose another while an observation is pending, accepts the actual observation, updates hypothesis weights, consumes the action, and then recomputes the next proposal over the remaining feasible actions. Both experiment-count and total relative-cost budgets are supported. Each accepted observation creates an immutable in-memory event with the prior, posterior, observation, cost and log evidence.
+
+Example:
+
+    from apedp_dyn.experiments.sequential_session import GaussianDiscriminationSession
+
+    session = GaussianDiscriminationSession(
+        predictive_means=[[-1.0, -3.0], [1.0, 3.0]],
+        predictive_stds=0.2,
+        candidate_points=[0.0, 1.0],
+        priors=[0.5, 0.5],
+        measurement_noise_std=0.2,
+        cost_budget=3.0,
+    )
+    proposal = session.propose()
+    # Execute proposal.selected[0] in the real domain-specific system.
+    # Supply the returned measurement, not a simulated or guessed value:
+    posterior = session.observe(proposal.selected[0].candidate_id, observed_value=0.1)
+
+The current session deliberately holds each hypothesis's predictive distributions fixed while updating only model probabilities. It is suitable for finite-model discrimination with fixed predictive models. It is not a parameter-learning algorithm: when an observation changes model parameters or the predictive distributions, the caller must rebuild the session using updated, independently fitted predictions. Session history is in memory; durable experiment lineage should be recorded by the repository's existing FullLineageExperimentLedger or another governed persistence adapter.
+
+A failed/invalid observation does not consume the pending action or change the posterior. A candidate is consumed only after a valid observation and posterior update. Session budgets count actual observations, not proposals.
