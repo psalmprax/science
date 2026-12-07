@@ -234,6 +234,10 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     }
     if len(run_ids) != 1:
         errors.append("trace contains multiple or invalid run_id values")
+    unique_run_id = next(iter(run_ids)) if len(run_ids) == 1 else None
+    run_id_replayable = isinstance(unique_run_id, str) and bool(unique_run_id.strip())
+    if not run_id_replayable:
+        warnings.append("run_id is absent; the trace cannot be uniquely identified or safely joined to an experiment record")
 
     expected_previous_hash = "0" * 64
     chain_verified = True
@@ -281,6 +285,13 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "runtime_scipy", "runtime_sympy",
     )
     missing_provenance = [key for key in required_provenance if key not in run_event or run_event.get(key) is None]
+    proposer_configured = run_event.get("proposer_type") is not None
+    if proposer_configured and (
+        not isinstance(run_event.get("proposer_id"), str)
+        or not run_event.get("proposer_id", "").strip()
+        or run_event.get("proposer_implementation_sha256") is None
+    ):
+        missing_provenance.append("proposer_implementation_sha256")
     for key in (
         "development_data_sha256", "first_pass_grammar_sha256",
         "search_implementation_sha256", "trace_implementation_sha256",
@@ -338,6 +349,16 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         and isinstance(dataset_version, str) and bool(dataset_version.strip())
         and isinstance(source_revision, str) and bool(source_revision.strip())
         and isinstance(pool_hash, str) and re.fullmatch(r"[0-9a-f]{64}", pool_hash) is not None
+        and run_id_replayable
+        and (
+            not proposer_configured
+            or (
+                isinstance(run_event.get("proposer_id"), str)
+                and bool(run_event.get("proposer_id").strip())
+                and isinstance(run_event.get("proposer_implementation_sha256"), str)
+                and re.fullmatch(r"[0-9a-f]{64}", run_event.get("proposer_implementation_sha256")) is not None
+            )
+        )
     )
     if not isinstance(dataset_id, str) or not dataset_id.strip():
         warnings.append("dataset_id is absent; the development-data fingerprint alone does not identify a source dataset")
@@ -678,6 +699,90 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             warnings.append("contrast measurement rows were recorded without contrast_completed")
     elif contrast_completions and contrast_completions[0][1].get("rows_read", 0):
         errors.append("contrast completed with rows read but no measurement row-index batches were recorded")
+
+    # Confirmation chronology is part of the evidence. A valid hash chain
+    # alone must not allow a disposition recorded before the referee finished.
+    exact_start_index = exact_starts[0][0] if exact_starts else None
+    exact_completion_index = exact_completions[0][0] if exact_completions else None
+    contrast_start_index = contrast_starts[0][0] if contrast_starts else None
+    contrast_completion_index = contrast_completions[0][0] if contrast_completions else None
+    contrast_unavailable_index = contrast_unavailable[0][0] if contrast_unavailable else None
+    contrast_skipped_events = [
+        (index, event) for index, event in enumerate(records)
+        if event.get("event") == "contrast_skipped"
+    ]
+    if len(contrast_skipped_events) > 1:
+        errors.append("trace contains multiple contrast_skipped events")
+
+    if exact_start_index is not None:
+        if pool_index is None or exact_start_index <= pool_index:
+            errors.append("exact confirmation must start after candidate_pool_finalized")
+        exact_candidate_ids = exact_starts[0][1].get("candidate_ids")
+        if (
+            not isinstance(exact_candidate_ids, list)
+            or not exact_candidate_ids
+            or not all(isinstance(candidate_id, str) and candidate_id for candidate_id in exact_candidate_ids)
+        ):
+            errors.append("exact confirmation candidate_ids must be a non-empty list of candidate IDs")
+        elif len(set(exact_candidate_ids)) != len(exact_candidate_ids):
+            errors.append("exact confirmation candidate_ids contain duplicates")
+        elif not set(exact_candidate_ids).issubset(pool_id_set):
+            errors.append("exact confirmation references candidates outside the reconstructed pool")
+        exact_budget = run_event.get("confirmation_budget_rows")
+        exact_rows = exact_starts[0][1].get("row_indices")
+        if (
+            isinstance(exact_budget, int) and not isinstance(exact_budget, bool)
+            and isinstance(exact_rows, list) and len(exact_rows) > exact_budget
+        ):
+            errors.append("exact confirmation row count exceeds confirmation_budget_rows")
+    if exact_completion_index is not None and (
+        exact_start_index is None or exact_completion_index <= exact_start_index
+    ):
+        errors.append("exact confirmation completion must follow its start event")
+
+    if contrast_start_index is not None:
+        if pool_index is None or contrast_start_index <= pool_index:
+            errors.append("contrast confirmation must start after candidate_pool_finalized")
+        if contrast_skipped_events:
+            errors.append("trace contains contrast_skipped as well as a started contrast confirmation")
+        if exact_start_index is not None and (
+            exact_completion_index is None or contrast_start_index <= exact_completion_index
+        ):
+            errors.append("contrast confirmation must follow completed exact confirmation")
+    elif run_closed and len(contrast_skipped_events) != 1:
+        errors.append("closed search without contrast_started must contain exactly one contrast_skipped event")
+
+    if contrast_skipped_events:
+        skipped_index = contrast_skipped_events[0][0]
+        if pool_index is None or skipped_index <= pool_index:
+            errors.append("contrast_skipped must follow candidate_pool_finalized")
+        if exact_start_index is not None and (
+            exact_completion_index is None or skipped_index <= exact_completion_index
+        ):
+            errors.append("contrast_skipped must follow completed exact confirmation")
+
+    confirmation_terminal_index = None
+    if contrast_start_index is not None:
+        terminal_indices = [
+            index for index in (contrast_completion_index, contrast_unavailable_index)
+            if index is not None
+        ]
+        if len(terminal_indices) > 1:
+            errors.append("contrast confirmation has multiple terminal events")
+        elif len(terminal_indices) == 1:
+            confirmation_terminal_index = terminal_indices[0]
+        elif run_closed:
+            errors.append("closed search has no terminal contrast-confirmation event")
+    elif contrast_skipped_events:
+        confirmation_terminal_index = contrast_skipped_events[0][0]
+
+    for index, event in enumerate(records):
+        if event.get("event") != "candidate_final_outcome":
+            continue
+        if confirmation_terminal_index is None:
+            errors.append(f"candidate_final_outcome at event[{index}] has no terminal confirmation event")
+        elif index <= confirmation_terminal_index:
+            errors.append(f"candidate_final_outcome at event[{index}] precedes terminal confirmation")
 
     complete = (
         not errors and run_closed and pool_finalized and replayable
