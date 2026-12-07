@@ -2,10 +2,10 @@
 
 **Date:** 7 December 2026  
 **Status:** P0 evidence synthesis; development diagnosis, not a preregistered benchmark result.  
-**Repository snapshot:** \`stage\` at \`baa45629b34441567048fe4b674a4024ef2edd4f\`.  
+**Repository snapshot:** `stage` at `baa45629b34441567048fe4b674a4024ef2edd4f`.  
 **Scope:** identify where the current equation-discovery pipeline loses recoverable laws before selecting the next MOSAIC-X implementation.
 
-This report synthesizes the repository's recorded search-recall and wrong-report experiments and inspects the current search code. It does not claim that a new benchmark was executed for this report. All numbers below retain the status and limitations of their source records. In particular, records marked \`development_not_a_result\` are development evidence, not independent validation.
+This report synthesizes the repository's recorded search-recall and wrong-report experiments and inspects the current search code. It does not claim that a new benchmark was executed for this report. All numbers below retain the status and limitations of their source records. In particular, records marked `development_not_a_result` are development evidence, not independent validation.
 
 ## 1. Executive finding
 
@@ -23,36 +23,36 @@ These failure modes require different remedies. Increasing the equation grammar 
 
 ## 2. Scope and repository state
 
-The audited \`stage\` snapshot is \`baa45629b34441567048fe4b674a4024ef2edd4f\`.
+The audited `stage` snapshot is `baa45629b34441567048fe4b674a4024ef2edd4f`.
 
-MOSAIC-X Coordinate-Lift Proposer v0.1 is not part of that snapshot. PR [#81](https://github.com/psalmprax/science/pull/81) remains a separate draft branch, \`mosaic-x/coordinate-lift-proposer-v0.1\`, and is not merged. At the latest check for this audit, Workflow-file validation and CodeQL had succeeded; APEDP CI/CD was still in progress. No claim is made here that PR #81's full CI passed.
+MOSAIC-X Coordinate-Lift Proposer v0.1 is not part of that snapshot. PR [#81](https://github.com/psalmprax/science/pull/81) remains a separate draft branch, `mosaic-x/coordinate-lift-proposer-v0.1`, and is not merged. At the latest check for this audit, Workflow-file validation and CodeQL had succeeded; APEDP CI/CD was still in progress. No claim is made here that PR #81's full CI passed.
 
 Primary repository evidence inspected:
 
-- \`docs/SEARCH_RECALL_LEDGER.md\`
-- \`docs/WRONG_REPORTS_LEDGER.md\`
-- \`apedp_dyn/discovery_l2/main_search.py\`
-- \`apedp_dyn/discovery_l2/refined_search.py\`
-- \`apedp_dyn/discovery_l2/search_stage.py\`
-- \`apedp_dyn/discovery_l2/contrast_confirmation.py\`
-- \`apedp_dyn/proposers/pysr_proposer.py\`
-- \`apedp_dyn/proposers/portfolio.py\`
-- \`apedp_dyn/proposers/deep_pass.py\`
-- \`apedp_dyn/recursion/value_once_search.py\`
-- \`apedp_dyn/recursion/view_search.py\`
-- \`apedp_dyn/recursion/egraph.py\`
-- \`apedp_dyn/proposers/table_shape.py\`
-- \`apedp_dyn/proposers/split_search.py\`
-- Recorded material under \`benchmarks/wrong_reports/\` and \`benchmarks/search_recall/\`.
+- `docs/SEARCH_RECALL_LEDGER.md`
+- `docs/WRONG_REPORTS_LEDGER.md`
+- `apedp_dyn/discovery_l2/main_search.py`
+- `apedp_dyn/discovery_l2/refined_search.py`
+- `apedp_dyn/discovery_l2/search_stage.py`
+- `apedp_dyn/discovery_l2/contrast_confirmation.py`
+- `apedp_dyn/proposers/pysr_proposer.py`
+- `apedp_dyn/proposers/portfolio.py`
+- `apedp_dyn/proposers/deep_pass.py`
+- `apedp_dyn/recursion/value_once_search.py`
+- `apedp_dyn/recursion/view_search.py`
+- `apedp_dyn/recursion/egraph.py`
+- `apedp_dyn/proposers/table_shape.py`
+- `apedp_dyn/proposers/split_search.py`
+- Recorded material under `benchmarks/wrong_reports/` and `benchmarks/search_recall/`.
 
 ## 3. What the current search pipeline actually does
 
 The current equation path is not a single symbolic-regression call.
 
-1. \`main_search.discover\` runs an exhaustive first pass, up to six nodes for at most five input variables and five nodes above that.
-2. When the first pass has not settled the problem (or \`always_search=True\` is requested), it calls a proposer. The returned formulas are parsed, mapped to known inputs and polished by refitting numerical constants on the development rows.
+1. `main_search.discover` runs an exhaustive first pass, up to six nodes for at most five input variables and five nodes above that.
+2. When the first pass has not settled the problem (or `always_search=True` is requested), it calls a proposer. The returned formulas are parsed, mapped to known inputs and polished by refitting numerical constants on the development rows.
 3. The path deduplicates fitted candidates and limits the usable pool (default limit: 12).
-4. \`contrast_confirmation\` chooses rows from the supplied input pool where the candidate predictions disagree, computes whether the budget can distinguish contenders before reading those target values, and then measures the selected rows.
+4. `contrast_confirmation` chooses rows from the supplied input pool where the candidate predictions disagree, computes whether the budget can distinguish contenders before reading those target values, and then measures the selected rows.
 5. The survivor is subjected to the development-residual and smoother-based adequacy checks. These can refuse a candidate; they do not create a missing candidate.
 
 The refined route wraps the search with dimensionless-unit reduction where units are supplied, a polynomial-library proposer and a post-confirmation refit/pruning step. The search stage uses a four-member heterogeneous portfolio when at least four cores are available; on a smaller machine it uses one PySR search. The portfolio's four members are the default PySR search, a deeper exhaustive pass, an algebraic PySR search and a second PySR seed.
@@ -63,11 +63,11 @@ This matters for fair comparisons: results must identify the exact route, propos
 
 ### 4.1 Expressivity and vocabulary reachability
 
-The active PySR wrapper declares binary operators \`+\`, \`-\`, \`*\`, \`/\` and unary operators \`sqrt\`, \`exp\`, \`log\`, \`sin\`, \`cos\`, \`square\`. It does not declare \`tanh\`.
+The active PySR wrapper declares binary operators `+`, `-`, `*`, `/` and unary operators `sqrt`, `exp`, `log`, `sin`, `cos`, `square`. It does not declare `tanh`.
 
-The search-recall ledger records that about one in seven curriculum laws uses \`tanh\`, and the in-force search found none of those forms: 0 of 15 and 0 of 19 in round 1, and 0 of 44 in round 2. On the non-\`tanh\` subset, candidate recall was materially higher: 64 of 104 at noise 0 and 31 of 101 at 1% noise in round 1; 101 of 251 in round 2.
+The search-recall ledger records that about one in seven curriculum laws uses `tanh`, and the in-force search found none of those forms: 0 of 15 and 0 of 19 in round 1, and 0 of 44 in round 2. On the non-`tanh` subset, candidate recall was materially higher: 64 of 104 at noise 0 and 31 of 101 at 1% noise in round 1; 101 of 251 in round 2.
 
-This is a demonstrated grammar-coverage gap, not evidence that the whole search problem is solved by adding \`tanh\`. The owner has deliberately kept vocabulary changes outside the default route pending a decision and fair evaluation. An out-of-vocabulary family used for a blind test must also be genuinely unseen by the builder.
+This is a demonstrated grammar-coverage gap, not evidence that the whole search problem is solved by adding `tanh`. The owner has deliberately kept vocabulary changes outside the default route pending a decision and fair evaluation. An out-of-vocabulary family used for a blind test must also be genuinely unseen by the builder.
 
 **Implication:** every benchmark must report in-vocabulary and out-of-vocabulary recovery separately. The active grammar must be recorded with each run.
 
@@ -88,7 +88,7 @@ The result does **not** make S5 a safe reporter: its own shortest-description ou
 
 ### 4.3 Target views improve candidate recall, but not necessarily final discovery
 
-S8 adds target views (\`log y\`, \`1/y\`, \`y²\`, \`√y\`) to S5. On round 3's 300 development tables at 1% noise:
+S8 adds target views (`log y`, `1/y`, `y²`, `√y`) to S5. On round 3's 300 development tables at 1% noise:
 
 - S5 alone placed the law among candidates on 37 tables.
 - S5 with views did so on 54: +17.
@@ -124,9 +124,9 @@ The contrast-confirmation code is designed to abstain when the available pool ca
 
 ### 4.6 Decomposition is useful but currently narrow
 
-The current \`table_shape.py\` method reads a restricted family of additive and multiplicative separations using a smooth Gaussian-process model with a product kernel. Its own description states that a law in which two inputs meet inside a sine or root is outside the forms it reads. The older quadratic separability method split only 2 of 300 tables in its recorded study.
+The current `table_shape.py` method reads a restricted family of additive and multiplicative separations using a smooth Gaussian-process model with a product kernel. Its own description states that a law in which two inputs meet inside a sine or root is outside the forms it reads. The older quadratic separability method split only 2 of 300 tables in its recorded study.
 
-The \`split_search.py\` experiment exposed another risk: a first run produced accurate whole-table predictions on 38 of 80 four- and five-input tables, but recovered the exact law on none. The documented cause was that smooth component tables carried the surrogate model's own wiggles, which the component searches fitted. The later method adds held-out rows and whole-expression refitting, but this history means decomposition accuracy must not be confused with structural recovery.
+The `split_search.py` experiment exposed another risk: a first run produced accurate whole-table predictions on 38 of 80 four- and five-input tables, but recovered the exact law on none. The documented cause was that smooth component tables carried the surrogate model's own wiggles, which the component searches fitted. The later method adds held-out rows and whole-expression refitting, but this history means decomposition accuracy must not be confused with structural recovery.
 
 **Implication:** MOSAIC-X cartography must treat decomposition hypotheses as proposals with alternatives and held-out checks, not as trusted ground truth.
 
@@ -172,18 +172,18 @@ The trace must not store hidden benchmark truth in the search process. Truth lab
 
 Each evaluator-known miss should be attributable, where the available records allow, to one of:
 
-1. \`OUT_OF_VOCABULARY\`
-2. \`REPRESENTATION_NOT_CONSTRUCTED\`
-3. \`NOT_GENERATED_WITHIN_BUDGET\`
-4. \`GENERATED_BUT_UNPARSEABLE_OR_UNMAPPABLE\`
-5. \`FIT_OR_NUMERICAL_FAILURE\`
-6. \`DUPLICATED_OR_PRUNED\`
-7. \`DISPLACED_FROM_CANDIDATE_POOL\`
-8. \`CANDIDATE_PRESENT_BUT_NOT_SELECTED\`
-9. \`OBSERVATIONALLY_NON_IDENTIFIABLE\`
-10. \`INSUFFICIENT_OR_INVALID_EVALUATION\`
+1. `OUT_OF_VOCABULARY`
+2. `REPRESENTATION_NOT_CONSTRUCTED`
+3. `NOT_GENERATED_WITHIN_BUDGET`
+4. `GENERATED_BUT_UNPARSEABLE_OR_UNMAPPABLE`
+5. `FIT_OR_NUMERICAL_FAILURE`
+6. `DUPLICATED_OR_PRUNED`
+7. `DISPLACED_FROM_CANDIDATE_POOL`
+8. `CANDIDATE_PRESENT_BUT_NOT_SELECTED`
+9. `OBSERVATIONALLY_NON_IDENTIFIABLE`
+10. `INSUFFICIENT_OR_INVALID_EVALUATION`
 
-A cause must be marked \`UNKNOWN\` when the trace cannot establish it. Do not force a speculative root cause into a category.
+A cause must be marked `UNKNOWN` when the trace cannot establish it. Do not force a speculative root cause into a category.
 
 ### P0-B exit criteria
 
@@ -213,7 +213,7 @@ Every new search component must be compared under equal total compute and identi
 - Current route plus the new component's candidates.
 - A longer-run control for the current route.
 
-Report separately: true-form recall, accurate-but-not-law candidates, wrong candidates, final true-law reports, refusals, compute, failure rate and confidence intervals. Break down by noise, input count, grammar coverage and trap family. Use fresh data and a genuinely independent blind family; the builder cannot author or cold-review their own preregistration. The reviewer must examine the plan before freezing and the results before recording, as required by \`AGENTS.md\` §1.6.
+Report separately: true-form recall, accurate-but-not-law candidates, wrong candidates, final true-law reports, refusals, compute, failure rate and confidence intervals. Break down by noise, input count, grammar coverage and trap family. Use fresh data and a genuinely independent blind family; the builder cannot author or cold-review their own preregistration. The reviewer must examine the plan before freezing and the results before recording, as required by `AGENTS.md` §1.6.
 
 A development improvement is not an adoption result. A proposer must not decide whether its own candidate is accepted.
 
