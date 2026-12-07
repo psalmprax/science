@@ -186,6 +186,29 @@ def validate_registry(
     if len(source_ids) != len(set(source_ids)):
         errors.append("source IDs must be unique")
 
+    known_source_ids = set(source_ids)
+    for index, benchmark in enumerate(benchmarks):
+        prefix = f"benchmark_families[{index}]"
+        if not isinstance(benchmark, dict):
+            errors.append(f"{prefix} must be an object")
+            continue
+        for field in ("name", "outcome"):
+            if not isinstance(benchmark.get(field), str) or not benchmark[field].strip():
+                errors.append(f"{prefix}.{field} must be a non-empty string")
+        references = benchmark.get("references")
+        if not isinstance(references, list):
+            errors.append(f"{prefix}.references must be a list")
+        else:
+            unknown = sorted(set(references) - known_source_ids)
+            if unknown:
+                errors.append(f"{prefix}.references contains unknown source IDs: {unknown}")
+        for field in ("metrics", "controls"):
+            if not isinstance(benchmark.get(field), list) or any(
+                not isinstance(value, str) or not value.strip()
+                for value in benchmark.get(field, [])
+            ):
+                errors.append(f"{prefix}.{field} must be a list of non-empty strings")
+
     expected = payload.get("cohort_expected_size")
     if expected != len(records):
         errors.append(
