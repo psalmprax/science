@@ -410,3 +410,17 @@ def test_trace_accepts_bounded_confirmation_index_batches_above_256_rows():
     )
     assert event["row_indices"] == rows
     assert len(trace.events) == 1
+
+
+def test_auditor_rejects_overflowing_compute_budget_without_raising():
+    trace = SearchTrace(run_id="huge-budget")
+    _emit_complete_run_started(
+        trace, run_budget_policy="bounded",
+        run_budget_cpu_seconds=10 ** 1000,
+        run_budget_wall_seconds=None,
+    )
+    trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    trace.emit("search_completed", action="widen_search")
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "INVALID"
+    assert any("run_budget_cpu_seconds" in error for error in audit["errors"])
