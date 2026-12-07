@@ -8,6 +8,7 @@ raw-observation fields.
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -42,6 +43,27 @@ def _reject_raw_observations(value: Any, path: str = "fields") -> None:
             _reject_raw_observations(child, f"{path}[{index}]")
 
 
+def _json_safe(value: Any, path: str = "fields") -> Any:
+    """Normalize scalar metadata for JSON without serializing observation arrays."""
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, Mapping):
+        return {str(key): _json_safe(child, f"{path}.{key}") for key, child in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(child, f"{path}[{index}]") for index, child in enumerate(value)]
+    if isinstance(value, Path):
+        return str(value)
+    # Support scalar types such as numpy.float64 without accepting whole arrays.
+    item = getattr(value, "item", None)
+    if callable(item):
+        scalar = item()
+        if scalar is not value:
+            return _json_safe(scalar, path)
+    raise ValueError(f"search trace metadata is not a supported scalar/container: {path}")
+
+
 class SearchTrace:
     """Append-only, sequence-numbered trace with optional JSONL persistence.
 
@@ -49,6 +71,7 @@ class SearchTrace:
     measurement callback. The caller supplies only bounded metadata for each
     event. Event ordering is deterministic for a deterministic execution;
     measured durations are diagnostic and naturally vary between runs.
+    Non-finite diagnostic scalars are represented as JSON null.
     """
 
     schema_version = 1
@@ -69,12 +92,13 @@ class SearchTrace:
         if not isinstance(event, str) or not event.strip():
             raise ValueError("trace event name must be a non-empty string")
         _reject_raw_observations(fields)
+        safe_fields = _json_safe(fields)
         record: dict[str, Any] = {
             "schema_version": self.schema_version,
             "run_id": self.run_id,
             "sequence": self._sequence,
             "event": event,
-            **fields,
+            **safe_fields,
         }
         try:
             line = json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False)
@@ -83,7 +107,7 @@ class SearchTrace:
         if self.path is not None:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             with self.path.open("a", encoding="utf-8") as stream:
-                stream.write(line + "\n")
+                stream.write(line + "\\n")
         self._events.append(record)
         self._sequence += 1
         return dict(record)
