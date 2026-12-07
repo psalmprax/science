@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 import time
 from collections import Counter
@@ -224,6 +225,22 @@ def read(
 def summarise(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
     """Counts per step and reading, and how often the two readings agree on what they report."""
     out: dict[str, Any] = {"tables": len(rows), "errors": sum(any("error" in r for r in row["readings"]) for row in rows)}
+    trace_readings = [
+        reading["trace"]
+        for row in rows for reading in row.get("readings", [])
+        if isinstance(reading.get("trace"), dict)
+    ]
+    if trace_readings:
+        statuses = Counter(item.get("status", "MISSING_STATUS") for item in trace_readings)
+        out["search_trace_audit"] = {
+            "readings": len(trace_readings),
+            "statuses": dict(sorted(statuses.items())),
+            "valid_complete": statuses.get("VALID_COMPLETE", 0),
+            "valid_incomplete": statuses.get("VALID_INCOMPLETE", 0),
+            "invalid": statuses.get("INVALID", 0),
+            "errors": sum(len(item.get("errors", [])) for item in trace_readings),
+            "warnings": sum(len(item.get("warnings", [])) for item in trace_readings),
+        }
     for step in ("in_force", "no_switch"):
         for index in range(max((len(row["readings"]) for row in rows), default=0)):
             got = Counter(((row["readings"][index].get(step) or {}).get("law") or {}).get("counted", nsb.NOTHING)
@@ -256,8 +273,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--trace-dir", type=Path, help="write one opt-in SearchTrace JSONL file per reading")
     parser.add_argument("--source-revision", help="Git revision of the code being replayed; required with --trace-dir")
     args = parser.parse_args(argv)
-    if args.trace_dir is not None and not args.source_revision:
-        parser.error("--trace-dir requires --source-revision")
+    if args.trace_dir is not None:
+        if not args.source_revision:
+            parser.error("--trace-dir requires --source-revision")
+        if not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", args.source_revision):
+            parser.error("--source-revision must be a full 40- or 64-character lowercase Git SHA")
+        if default_route.default_route() != default_route.REFINED:
+            parser.error("--trace-dir currently requires APEDP_LAW_DISCOVERY_ROUTE=refined (or the default)")
     args.out.mkdir(parents=True, exist_ok=True)
     if args.trace_dir is not None:
         args.trace_dir.mkdir(parents=True, exist_ok=True)
