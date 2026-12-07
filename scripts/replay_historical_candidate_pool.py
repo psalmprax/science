@@ -141,7 +141,6 @@ def run_replay(
     rows = problem.rows()
     names = list(problem.names)
     X_named = {name: rows["X"][:, index] for index, name in enumerate(names)}
-    X = np.column_stack([X_named[name] for name in names])
     pool_y = np.asarray(rows["pool_y"], dtype=float)
 
     def measure(requested: np.ndarray) -> np.ndarray:
@@ -178,7 +177,6 @@ def run_replay(
         }
         for item in list(getattr(main_path, "candidates", []) or [])
     ]
-    final_text = result.get("law") or result.get("tentative_law") or result.get("law_as_confirmed")
     true_candidates_historical = sum(item.get("counted") == "the law" for item in candidates)
 
     audit = audit_search_trace(trace.events)
@@ -238,6 +236,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--source-revision must be a full 40- or 64-character lowercase Git SHA")
     if not args.record.is_file():
         parser.error(f"record does not exist: {args.record}")
+    if args.trace.exists():
+        parser.error(f"refusing to append to existing trace: {args.trace}")
+    if args.output.exists():
+        parser.error(f"refusing to overwrite existing report: {args.output}")
     args.trace.parent.mkdir(parents=True, exist_ok=True)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     try:
