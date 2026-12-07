@@ -71,6 +71,8 @@ def test_proposer_maps_lifted_candidates_back_to_original_variables(monkeypatch)
     assert "x0" in proposals[0].formula and "x1" in proposals[0].formula
     assert "__mosaic_coordinate" not in proposals[0].formula
     assert proposals[0].proposer_id == "coordinate_lift"
+    assert proposals[0].strategy_archetype is None
+    assert proposals[0].declared_nominal_dependencies == ("x0", "x1")
     assert proposals[0].metadata["search"] == "pairwise_coordinate_lift"
     assert proposals[0].metadata["coordinate_pair"] == ["x0", "x1"]
     prediction = proposals[0].compute_score(frame)
