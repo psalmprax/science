@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 import sympy as sp
 
 from apedp_dyn.proposers import coordinate_lift as cl
@@ -88,3 +89,25 @@ def test_proposer_abstains_when_no_pairwise_coordinate_can_be_formed() -> None:
 
     assert proposer.fit_and_propose(frame) == ()
     assert proposer.last_run["status"] == "no_coordinate_signal"
+
+
+
+def test_robust_scaling_is_invariant_to_small_physical_units() -> None:
+    values = np.linspace(-2.0, 3.0, 101)
+    ordinary = cl._robust_center_scale(values)
+    tiny = cl._robust_center_scale(values * 1e-20)
+
+    assert ordinary is not None and tiny is not None
+    assert tiny[0] == pytest.approx(ordinary[0] * 1e-20)
+    assert tiny[1] == pytest.approx(ordinary[1] * 1e-20)
+
+
+def test_profile_score_handles_missing_response_values_with_reused_coordinate_order() -> None:
+    coordinate = np.linspace(-2.0, 2.0, 120)
+    response = coordinate**2
+    response[::7] = np.nan
+    order = np.argsort(coordinate, kind="stable")
+
+    score = cl._profile_score(coordinate, response, order)
+
+    assert 0.0 < score <= 1.0
