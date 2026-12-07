@@ -280,6 +280,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "first_pass": {"success": "first_pass_completed"},
         "first_pass_fit": {"success": "first_pass_fit_completed"},
         "proposer": {"success": "proposer_completed"},
+        "experiment_ledger": {"success": "experiment_ledger_recorded"},
     }
     stage_starts: dict[str, list[tuple[int, dict[str, Any]]]] = {}
     stage_successes: dict[str, list[tuple[int, dict[str, Any]]]] = {}
@@ -295,7 +296,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             stage_starts.setdefault(stage_name, []).append((index, event))
         elif event_name == "stage_failed":
             stage_name = event.get("stage")
-            if stage_name == "contrast_confirmation":
+            if stage_name in ("exact_confirmation_measure", "contrast_confirmation"):
                 confirmation_stage_failures.append((index, event))
                 continue
             if not isinstance(stage_name, str) or stage_name not in stage_contracts:
@@ -745,13 +746,28 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     if len(confirmation_stage_failures) > 1:
         errors.append("trace contains multiple contrast_confirmation stage failures")
     for failure_index, failure_event in confirmation_stage_failures:
+        failed_stage = failure_event.get("stage")
         failure_type = failure_event.get("error_type")
         if not isinstance(failure_type, str) or not failure_type.strip():
-            errors.append(f"event[{failure_index}] contrast_confirmation stage_failed lacks error_type")
-        if not contrast_starts or failure_index <= contrast_starts[0][0]:
-            errors.append(f"event[{failure_index}] contrast_confirmation stage_failed has no preceding contrast_started")
-        if contrast_completions or contrast_unavailable:
-            errors.append("contrast_confirmation stage_failed conflicts with a terminal contrast event")
+            errors.append(f"event[{failure_index}] {failed_stage} stage_failed lacks error_type")
+        if failed_stage == "contrast_confirmation":
+            if not contrast_starts or failure_index <= contrast_starts[0][0]:
+                errors.append(f"event[{failure_index}] contrast_confirmation stage_failed has no preceding contrast_started")
+            if contrast_completions or contrast_unavailable:
+                errors.append("contrast_confirmation stage_failed conflicts with a terminal contrast event")
+        elif failed_stage == "exact_confirmation_measure":
+            exact_starts = [
+                index for index, event in enumerate(records)
+                if event.get("event") == "exact_confirmation_started"
+            ]
+            exact_completions = [
+                index for index, event in enumerate(records)
+                if event.get("event") == "exact_confirmation_completed"
+            ]
+            if not exact_starts or failure_index <= exact_starts[0]:
+                errors.append(f"event[{failure_index}] exact_confirmation_measure stage_failed has no preceding exact_confirmation_started")
+            if exact_completions:
+                errors.append("exact_confirmation_measure stage_failed conflicts with exact_confirmation_completed")
     if contrast_unavailable and (batches or contrast_completions):
         errors.append("contrast is marked unavailable despite recorded measurements or completion")
     if contrast_starts and contrast_unavailable and contrast_unavailable[0][0] <= contrast_starts[0][0]:
@@ -957,7 +973,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "proposer_failures": proposer_failures,
         "confirmation_stage_failures": [
             {
-                "stage": "contrast_confirmation",
+                "stage": event.get("stage"),
                 "error_type": event.get("error_type"),
                 "sequence": event.get("sequence"),
             }
