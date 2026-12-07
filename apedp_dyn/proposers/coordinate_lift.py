@@ -61,14 +61,15 @@ def _robust_center_scale(values: np.ndarray) -> tuple[float, float] | None:
 
 def _target_views(y: np.ndarray) -> tuple[np.ndarray, ...]:
     """Views useful for screening coordinates without assuming one target sign."""
-    views = [y, y * y, np.sign(y) * np.sqrt(np.abs(y))]
-    max_abs = float(np.max(np.abs(y)))
-    if max_abs <= 0:
-        return tuple(views)
-    if np.all(y > 0) or np.all(y < 0):
-        views.append(np.log(np.abs(y)))
-    if float(np.min(np.abs(y))) > 1e-8 * max_abs:
-        views.append(1.0 / y)
+    with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
+        views = [y, y * y, np.sign(y) * np.sqrt(np.abs(y))]
+        max_abs = float(np.max(np.abs(y)))
+        if max_abs <= 0:
+            return tuple(views)
+        if np.all(y > 0) or np.all(y < 0):
+            views.append(np.log(np.abs(y)))
+        if float(np.min(np.abs(y))) > 1e-8 * max_abs:
+            views.append(1.0 / y)
     return tuple(np.asarray(view, dtype=float) for view in views)
 
 
@@ -77,7 +78,7 @@ def _profile_score(
     response: np.ndarray,
     coordinate_order: np.ndarray | None = None,
 ) -> float:
-    """Bias-corrected fraction of response variance explained by binned coordinate means.
+    """Baseline-adjusted fraction of response variance explained by binned coordinate means.
 
     This is only a cheap *search-priority* score, not a significance test and
     never an acceptance statistic.  The response is winsorized before binning
@@ -269,7 +270,7 @@ class CoordinateLiftProposer(ProposerBase):
         if not selected:
             self._last_run = {
                 "status": "no_coordinate_signal",
-                "pairs_examined": len(coordinates),
+                "coordinates_retained": len(coordinates),
                 "candidates": 0,
             }
             return ()
