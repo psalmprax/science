@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
-from apedp_dyn.discovery_l2.search_trace import SearchTrace
+from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace
 
 
 def test_trace_sequences_events_and_appends_jsonl(tmp_path):
@@ -128,4 +131,55 @@ def test_trace_auditor_rejects_non_reconstructible_candidate_pool():
     assert audit["status"] == "INVALID"
     assert not audit["valid"]
     assert any("ranks" in error for error in audit["errors"])
+
+def test_trace_hash_chain_is_verified_and_detects_payload_mutation():
+    trace = SearchTrace(run_id="hash-chain")
+    trace.emit("run_started", seed=3)
+    trace.emit("search_completed", action="widen_search")
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_COMPLETE"
+    assert audit["chain_verified"] is True
+
+    changed = trace.events
+    changed[0]["seed"] = 4
+    tampered = audit_search_trace(changed)
+    assert tampered["status"] == "INVALID"
+    assert tampered["chain_verified"] is False
+    assert any("event hash" in error for error in tampered["errors"])
+
+
+def test_trace_auditor_rechecks_raw_observation_guard_on_loaded_events():
+    trace = SearchTrace(run_id="raw-data-edited")
+    trace.emit("run_started")
+    trace.emit("search_completed")
+    edited = trace.events
+    edited[0]["target_values"] = [12.0]
+    audit = audit_search_trace(edited)
+    assert audit["status"] == "INVALID"
+    assert any("raw observation" in error for error in audit["errors"])
+
+
+def test_trace_audit_cli_reports_complete_and_incomplete_statuses(tmp_path):
+    script = Path(__file__).resolve().parents[1] / "scripts" / "audit_search_trace.py"
+    complete_path = tmp_path / "complete.jsonl"
+    complete = SearchTrace(complete_path, run_id="cli-complete")
+    complete.emit("run_started")
+    complete.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    complete.emit("search_completed", action="widen_search")
+    complete_run = subprocess.run(
+        [sys.executable, str(script), str(complete_path)],
+        capture_output=True, text=True, check=False,
+    )
+    assert complete_run.returncode == 0, complete_run.stderr
+    assert json.loads(complete_run.stdout)["status"] == "VALID_COMPLETE"
+
+    incomplete_path = tmp_path / "incomplete.jsonl"
+    incomplete = SearchTrace(incomplete_path, run_id="cli-incomplete")
+    incomplete.emit("run_started")
+    incomplete_run = subprocess.run(
+        [sys.executable, str(script), str(incomplete_path)],
+        capture_output=True, text=True, check=False,
+    )
+    assert incomplete_run.returncode == 3, incomplete_run.stderr
+    assert json.loads(incomplete_run.stdout)["status"] == "VALID_INCOMPLETE"
 
