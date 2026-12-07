@@ -149,7 +149,7 @@ class SearchTrace:
             line = json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False)
         except (TypeError, ValueError) as exc:
             raise ValueError(f"search trace event is not JSON-safe: {type(exc).__name__}") from exc
-        if len(line) > 65536:
+        if len(line.encode("utf-8")) > 65536:
             raise ValueError("search trace event exceeds 65536-byte limit")
         if self.path is not None:
             self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -184,7 +184,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             errors.append(str(exc))
         try:
             encoded = json.dumps(copied, sort_keys=True, separators=(",", ":"), allow_nan=False)
-            if len(encoded) > 65536:
+            if len(encoded.encode("utf-8")) > 65536:
                 errors.append(f"event[{index}] exceeds 65536-byte limit")
         except (TypeError, ValueError) as exc:
             errors.append(f"event[{index}] is not JSON-safe: {type(exc).__name__}")
@@ -200,12 +200,18 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     sequences = [event.get("sequence") for event in records]
     if sequences != list(range(len(records))):
         errors.append("event sequence is not contiguous from zero")
-    versions = {event.get("schema_version") for event in records}
-    if versions != {SearchTrace.schema_version}:
-        errors.append(f"schema versions do not match {SearchTrace.schema_version}: {sorted(map(str, versions))}")
-    run_ids = {event.get("run_id") for event in records}
+    versions = {str(event.get("schema_version")) for event in records}
+    if versions != {str(SearchTrace.schema_version)}:
+        errors.append(f"schema versions do not match {SearchTrace.schema_version}: {sorted(versions)}")
+    run_ids: set[str | None] = set()
+    for index, event in enumerate(records):
+        run_id = event.get("run_id")
+        if run_id is not None and not isinstance(run_id, str):
+            errors.append(f"event[{index}] run_id must be a string or null")
+        else:
+            run_ids.add(run_id)
     if len(run_ids) != 1:
-        errors.append("trace contains multiple run_id values")
+        errors.append("trace contains multiple or invalid run_id values")
 
     expected_previous_hash = "0" * 64
     chain_verified = True
@@ -287,7 +293,10 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     ranks = [event.get("pool_rank") for event in selected]
     if ranks != list(range(len(selected))):
         errors.append("candidate pool ranks are not unique contiguous zero-based indices")
-    if len({event.get("candidate_id") for event in selected}) != len(selected):
+    selected_ids = [event.get("candidate_id") for event in selected]
+    if any(not isinstance(candidate_id, str) or not candidate_id for candidate_id in selected_ids):
+        errors.append("candidate pool IDs must be non-empty strings")
+    if len({str(candidate_id) for candidate_id in selected_ids}) != len(selected_ids):
         errors.append("candidate pool contains duplicate candidate IDs")
     reconstructed_pool = [
         {
