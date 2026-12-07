@@ -262,11 +262,17 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "confirmation_budget_rows", "candidate_limit", "development_data_sha256",
         "first_pass_grammar_sha256", "search_implementation_sha256",
         "trace_implementation_sha256", "confirmation_pool_row_count",
-        "confirmation_pool_column_count", "runtime_python", "runtime_numpy",
-        "runtime_pandas", "runtime_scipy", "runtime_sympy", "source_revision",
+        "confirmation_pool_column_count", "confirmation_pool_sha256",
+        "dataset_id", "split_id", "dataset_version", "source_revision",
+        "runtime_python", "runtime_platform", "runtime_numpy", "runtime_pandas",
+        "runtime_scipy", "runtime_sympy",
     )
     missing_provenance = [key for key in required_provenance if key not in run_event or run_event.get(key) is None]
-    for key in ("development_data_sha256", "first_pass_grammar_sha256", "search_implementation_sha256"):
+    for key in (
+        "development_data_sha256", "first_pass_grammar_sha256",
+        "search_implementation_sha256", "trace_implementation_sha256",
+        "confirmation_pool_sha256", "proposer_implementation_sha256",
+    ):
         value = run_event.get(key)
         if value is not None and (not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None):
             errors.append(f"run_started {key} is not a lowercase SHA-256 digest")
@@ -283,6 +289,8 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         errors.append("run_started input_count does not match input_names")
     if isinstance(row_count, bool) or not isinstance(row_count, int) or row_count < 1:
         errors.append("run_started row_count must be a positive integer")
+    if isinstance(input_count, int) and not isinstance(input_count, bool) and isinstance(pool_columns, int) and not isinstance(pool_columns, bool) and pool_columns != input_count:
+        errors.append("confirmation pool column count does not match input_count")
     for field_name, field_value in (("confirmation_pool_row_count", pool_rows), ("confirmation_pool_column_count", pool_columns)):
         if isinstance(field_value, bool) or not isinstance(field_value, int) or field_value < 0:
             errors.append(f"run_started {field_name} must be a non-negative integer")
@@ -291,6 +299,11 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     dataset_version = run_event.get("dataset_version")
     source_revision = run_event.get("source_revision")
     pool_hash = run_event.get("confirmation_pool_sha256")
+    if source_revision is not None and (
+        not isinstance(source_revision, str)
+        or re.fullmatch(r"[0-9a-f]{7,64}", source_revision) is None
+    ):
+        errors.append("source_revision must be a hexadecimal Git revision")
     replayable = (
         not missing_provenance
         and isinstance(dataset_id, str) and bool(dataset_id.strip())
@@ -583,7 +596,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         warnings.append("contrast completed with rows read but no measurement row-index batches were recorded")
 
     complete = (
-        not errors and run_closed and pool_finalized
+        not errors and run_closed and pool_finalized and replayable
         and not unresolved_receipts and not missing_outcomes and not unresolved_outcomes
         and not (exact_starts and not exact_completions and run_closed)
         and not (batches and not contrast_completions and run_closed)
