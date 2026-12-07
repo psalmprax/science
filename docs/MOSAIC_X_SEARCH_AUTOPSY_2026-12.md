@@ -217,26 +217,38 @@ Report separately: true-form recall, accurate-but-not-law candidates, wrong cand
 
 A development improvement is not an adoption result. A proposer must not decide whether its own candidate is accepted.
 
-## 9. P0-B prototype: opt-in Search Failure Trace
+## 9. P0-B implementation: opt-in Search Failure Trace
 
-An initial implementation now exists on this branch:
+The implementation is on draft PR [#85](https://github.com/psalmprax/science/pull/85). It is still an opt-in diagnostic path, not an adopted default search change.
 
-- `apedp_dyn/discovery_l2/search_trace.py`: schema-v3 JSONL recorder with per-event SHA-256 chaining, bounded JSON payloads, normalized rejection of common raw-observation field aliases, reserved-field protection and deep-copy event access. Its auditor verifies the chain, event order, candidate proposal lifecycle, ordered confirmation pool and final per-candidate outcomes. It distinguishes `VALID_COMPLETE`, `VALID_INCOMPLETE` and `INVALID`; the unkeyed chain is a local integrity check, not an external signature or immutable checkpoint.
-- `main_search.discover(..., trace=SearchTrace(...))`: an optional tracing argument. When omitted, the default search result path is unchanged. When supplied, it records input names/count, row count, seed, noise model, proposal configuration, CPU/runtime metadata, development-data fingerprint, first-pass grammar fingerprint and implementation fingerprint; it records proposer exceptions by type, candidate parse/map/fit/dedup/selection lifecycle, exact/contrast confirmation and one final disposition per pool candidate. The ordered candidate IDs are recorded for reconstruction. The trace is never passed to the proposer or measurement callback.
-- `tests/test_search_trace.py`: JSONL persistence, payload bounds and privacy aliases, reserved fields, deep-copy isolation, event hash-chain verification/tamper detection, lifecycle completeness and candidate-pool reconstruction tests.
-- Trace parity, confirmation-design parity, provenance fingerprints, proposer-exception and mapping-failure tests were added to `tests/test_main_search.py`. A bounded allowlist captures coordinate attempts, CPU budget exhaustion and failure types without copying free-form exception text.
-- `scripts/audit_search_trace.py` validates a persisted trace and exits 0 for complete, 3 for valid/incomplete and 2 for invalid/unreadable files.
-- `docs/DOCUMENTATION.md` indexes both the trace module and audit command.
+- `apedp_dyn/discovery_l2/search_trace.py`: schema-v4 JSONL recorder with per-event SHA-256 chaining, bounded JSON payloads, common raw-observation field rejection, reserved-field protection and deep-copy event access. Its auditor checks the hash chain, provenance, candidate lifecycle, stage lifecycle, ordered confirmation pool, confirmation chronology and one final disposition per pool candidate. It distinguishes `VALID_COMPLETE`, `VALID_INCOMPLETE` and `INVALID`. The unkeyed hash chain is an integrity check, not an external signature or trusted timestamp.
+- `main_search.discover(..., trace=SearchTrace(...))`: opt-in trace of first-pass search, first-pass fitting, proposer invocation, proposal parsing/mapping/fitting, deduplication, pool selection, exact/contrast confirmation and final dispositions. Proposer exceptions are paired with a failed proposer stage. First-pass parse and fit failures have explicit stage records; first-pass fit failure also closes the first-pass candidate lifecycle.
+- `default_route.discover_law(..., trace=...)`: the public refined default-route wrapper now forwards the trace and replay provenance to the underlying main search. The frozen `route.py` was not edited. At present, tracing through explicitly selected legacy `main_search` or `l2` routes is rejected rather than silently ignored; other ODE/PDE and scientific routes are not instrumented.
+- The contrast-confirmation exception path is reported as `stage_failed(stage="contrast_confirmation")`, separately from the proposer/first-pass stages. The auditor requires a preceding contrast start and rejects conflicting contrast terminal events.
+- `scripts/audit_search_trace.py` validates a persisted trace and exits 0 for complete, 3 for structurally valid but incomplete, and 2 for invalid/unreadable files. Its audit reconstructs the exact ordered pool admitted to confirmation; reconstruction is not a scientific replay and does not recreate hidden confirmation targets.
+- `scripts/run_wrong_report_diagnosis.py` now has opt-in `--trace-dir` and `--source-revision` arguments. It can write one provenance-pinned trace per deterministic seeded historical development-table reading. The dataset, split, generator version and code revision are recorded; truth labels remain in the separate evaluator result and are not passed into the trace recorder. Example:
 
-The trace recorder is not passed to proposers or the measurement callback. The trace events do not include development arrays, pool arrays, raw measured target values or prediction vectors. Confirmation events contain row counts, the confirmation design hash, eliminated candidate IDs, disagreement/likelihood summaries and aggregate fit-error/p-value diagnostics. These are derived summary statistics, not raw measurements. A whitelist records useful representation provenance from proposal metadata (for example coordinate family, pair, weights, target view and function vocabulary); arbitrary proposer metadata is not copied. Candidate formulas and aggregate fit diagnostics are recorded as metadata. The development-data SHA-256 is an equality/integrity fingerprint, not anonymisation: users should not treat it as protection against matching a known or guessable dataset.
+```bash
+python scripts/run_wrong_report_diagnosis.py run \
+  --out /tmp/wrong-report-replay \
+  --set drawn2 --limit 1 \
+  --trace-dir /tmp/wrong-report-traces \
+  --source-revision <FULL_GIT_SHA>
+```
 
-**Validation status:** the implementation and test cases are committed to the draft PR branch; the current head's CI status is reported in the PR and must pass before this diagnostic layer is treated as validated. Commit presence is not test evidence. Tests compare traced/untraced results and confirmation-design hashes, verify proposer and shared implementation fingerprints, exercise proposer exception paths, verify per-candidate confirmation outcomes, detect event tampering, and check persisted-trace audit exit codes. The current trace integration is still limited to `discovery_l2.main_search`; it is not yet a full-repository adapter for every proposer, ODE/PDE route or other mathematical domain.
+This command regenerates a historical development input using the repository's current seeded generator and reruns the current code. It is **not** an exact reproduction of the original 2026 run, does not recreate the earlier implementation or hardware conditions, and is not a blind/sealed benchmark. A real PySR-backed run is distinct from the script's `--stub` development path; do not use `--stub` for a scientific search-recall claim because it uses fixed formulas from the development problem.
 
-This is an initial trace of the `main_search` path, not yet a full-repository trace adapter for every proposer, portfolio member, ODE/PDE route or other mathematical domain. Semantic equivalence proofs, external ground-truth labels and sealed evaluation labels remain outside the trace.
+The trace does not receive development arrays, confirmation-pool arrays, raw measured targets or prediction vectors. It records identifiers, candidate formulas, row indices, hashes, aggregate fit diagnostics and bounded proposer metadata. The development-data SHA-256 is an equality/integrity fingerprint, not anonymisation: users should not treat it as protection against matching a known or guessable dataset. The recorder is not passed to the proposer or measurement callback.
 
-## 9. Explicit non-changes
+The existing exact-confirmation and contrast stages share a per-run measurement cache: a pool row is physically requested from the callback at most once in a run. This one-read behavior is a measurement policy, not merely a logging feature. It preserves the preselected row design, but it does not model a stochastic repeated-measurement protocol; a caller needing repeated independent measurements requires a different, explicitly specified measurement model.
 
-This P0 audit changes no default production route. P0-B adds an opt-in diagnostic hook to `main_search.discover`; it does not change the default call path. The following remain unchanged:
+**Validation status:** new stage, first-pass failure, contrast failure, default-route forwarding and trace-parity regression tests are committed to the branch. The current head's GitHub Actions status must be checked before treating these tests as passed. Commit presence is not test evidence. No regenerated historical trace batch or coordinate-lift comparison result is claimed in this report yet.
+
+This is still an incomplete P0-B milestone. The current trace covers the refined equation-discovery route through `main_search`; it is not a full-repository adapter for every proposer, ODE/PDE route or other mathematical domain. Semantic equivalence proofs, external ground-truth labels and sealed evaluation labels remain outside the trace. The evaluator-side miss classifier and a batch historical autopsy still need to be run and reviewed.
+
+## 10. Explicit non-changes
+
+This P0 work changes no default proposer selection, referee authority or acceptance rule. P0-B adds opt-in trace forwarding through the refined wrapper; with tracing omitted, the normal return path and measurement design remain unchanged. The following remain unchanged:
 
 - The default search route or proposer selection.
 - The APEDP referee or its authority.
@@ -244,4 +256,4 @@ This P0 audit changes no default production route. P0-B adds an opt-in diagnosti
 - Holdout, sealed evaluation or benchmark access rules.
 - The coordinate-lift proposer remains experimental and outside the default route; its adoption is not established by this P0 trace work.
 
-**Bottom line:** the next step is not to build a larger search architecture yet. First make the current search's failures observable end to end. Then use that evidence to decide whether the first high-value addition is a new representation, a new search operator, a better allocation policy, a fitting/ranking correction or an explicit identifiability refusal.
+**Bottom line:** the next step remains the actual replay of selected historical cases through the traced route, followed by a controlled coordinate-lift experiment under matched compute and the same downstream adjudicator. Until those measurements are recorded, coordinate-lift remains experimental and no search-intelligence improvement is adopted.
