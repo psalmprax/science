@@ -232,6 +232,21 @@ def _development_data_sha256(names: list[str], X: np.ndarray, y: np.ndarray) -> 
     return digest.hexdigest()
 
 
+
+
+def _confirmation_pool_sha256(names: list[str], pool_X: np.ndarray) -> str:
+    """Fingerprint the confirmation input pool without recording its observations."""
+    digest = hashlib.sha256()
+    for name in names:
+        encoded = name.encode("utf-8")
+        digest.update(len(encoded).to_bytes(4, "big"))
+        digest.update(encoded)
+    canonical = np.asarray(pool_X, dtype="<f8", order="C")
+    digest.update(repr(canonical.shape).encode("ascii"))
+    digest.update(b"\0")
+    digest.update(canonical.tobytes(order="C"))
+    return digest.hexdigest()
+
 def _safe_proposer_configuration(proposer: ProposerBase | None) -> dict[str, Any]:
     """Record bounded configuration values from known proposer attributes."""
     if proposer is None:
@@ -334,7 +349,9 @@ def discover(
     proposer: ProposerBase | None = None, structure_bits: Callable[[es.Node], float] | None = None,
     guided: GuidedSearch | None = None, always_search: bool = False, noise: str = "relative", budget: int = 30,
     limit: int = 12, seed: int = 0, ledger: Any = None, search_id: str | None = None, domain: str | None = None,
-    trace: SearchTrace | None = None,
+    trace: SearchTrace | None = None, dataset_id: str | None = None, split_id: str | None = None,
+    dataset_version: str | None = None, source_revision: str | None = None,
+    run_budget_cpu_seconds: float | None = None, run_budget_wall_seconds: float | None = None,
 ) -> MainSearchResult:
     """Run the path on development rows; pool_X columns follow the order of X.
 
@@ -353,10 +370,15 @@ def discover(
         implementation_sha256 = _source_sha256(discover, polish, adequacy, cc.contrast_confirm, cr.fitted_candidate)
         proposer_sha256 = _source_sha256(proposer.fit_and_propose) if proposer is not None else None
         data_sha256 = _development_data_sha256(names, dev_X, dev_y)
+        pool_sha256 = _confirmation_pool_sha256(names, np.asarray(pool_X, dtype=float))
     else:
-        grammar_sha256 = implementation_sha256 = proposer_sha256 = data_sha256 = None
+        grammar_sha256 = implementation_sha256 = proposer_sha256 = data_sha256 = pool_sha256 = None
     _emit_trace(
-        trace, "run_started", search_id=search_id, domain=domain, row_count=int(len(dev_y)),
+        trace, "run_started", search_id=search_id, domain=domain,
+        dataset_id=dataset_id, split_id=split_id, dataset_version=dataset_version,
+        source_revision=source_revision, run_budget_cpu_seconds=run_budget_cpu_seconds,
+        run_budget_wall_seconds=run_budget_wall_seconds,
+        confirmation_pool_sha256=pool_sha256, row_count=int(len(dev_y)),
         input_names=names, input_count=len(names), noise_model=noise, seed=int(seed),
         always_search=bool(always_search), confirmation_budget_rows=int(budget), candidate_limit=int(limit),
         first_pass_max_nodes=first_pass_max_nodes,
@@ -617,7 +639,7 @@ def discover(
         design_sha256 = hashlib.sha256(np.ascontiguousarray(rows, dtype=np.int64).tobytes()).hexdigest() if trace is not None else None
         _emit_trace(
             trace, "exact_confirmation_started", candidate_ids=[str(c.candidate_id) for c in exact],
-            rows_read=len(rows), design_sha256=design_sha256,
+            rows_read=len(rows), row_indices=[int(row) for row in rows], design_sha256=design_sha256,
         )
         try:
             targets = np.asarray(measure(rows), dtype=float)
@@ -669,7 +691,23 @@ def discover(
             candidate_count=len(usable), rows_budget=int(budget), noise_model=noise,
         )
         try:
-            outcome = cc.contrast_confirm(usable, pool, measure, noise=noise, budget=budget, seed=seed)
+            measurement_batch_index = 0
+
+            def trace_measurement(rows: np.ndarray) -> np.ndarray:
+                nonlocal measurement_batch_index
+                if trace is not None:
+                    row_indices = [int(row) for row in np.asarray(rows).reshape(-1)]
+                    _emit_trace(
+                        trace, "contrast_measurement_batch",
+                        batch_index=measurement_batch_index, row_indices=row_indices,
+                        row_count=len(row_indices),
+                    )
+                    measurement_batch_index += 1
+                return measure(rows)
+
+            outcome = cc.contrast_confirm(
+                usable, pool, trace_measurement, noise=noise, budget=budget, seed=seed,
+            )
         except ValueError as exc:  # no candidate with finite pool predictions and a positive development error
             _emit_trace(trace, "contrast_unavailable", error_type=type(exc).__name__)
             outcome = None
