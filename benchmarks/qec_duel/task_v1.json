@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "task_id": "QEC-DUEL-15Q-HETEROGENEOUS-BIASED-PAULI-V1",
+  "description": "Noise-tailored realization search for one-logical-qubit CSS repetition-product codes.",
+  "physical_qubits": 15,
+  "logical_qubits": 1,
+  "candidate_code_orientations": [[3, 5], [5, 3]],
+  "noise_model": {
+    "type": "independent_site_dependent_pauli_x_and_z",
+    "p_x_log10_uniform_range": [-3.7, -1.7],
+    "p_z_log10_uniform_range": [-4.2, -2.0],
+    "syndrome_information": "perfect",
+    "excluded": ["circuit_faults", "measurement_faults", "idle_noise", "leakage", "time_correlations", "Y_channel_coupling"]
+  },
+  "search_contract": {
+    "exact_candidate_evaluation_budget_per_engine": 128,
+    "apedp_random_seed": 21,
+    "constructive_universe_beam_width": 8,
+    "same_candidate_family": true
+  },
+  "development_profile_seeds": [800, 801, 802, 803, 804, 805, 806, 807, 808, 809],
+  "heldout_profile_seeds": [900, 901, 902, 903, 904, 905, 906, 907, 908, 909],
+  "profile_generation": "For each seed s, instantiate random.Random(s), draw 15 X rates as 10**uniform(-3.7,-1.7), then 15 Z rates as 10**uniform(-4.2,-2.0).",
+  "evaluation_policy": {
+    "development": "Both engines may search the profile; their candidate is independently rescored.",
+    "heldout": "No search is run on held-out profiles. The frozen development candidate is rescored against the paired held-out profile with the same site labels.",
+    "primary_metric": "exact maximum-likelihood logical failure probability under code-capacity noise",
+    "secondary_metrics": ["d_X", "d_Z", "candidate_evaluations", "development-to-heldout degradation"],
+    "novelty_rule": "A code-to-site realization is not a new abstract code family. Prior-art review is required before any novelty claim."
+  },
+  "status": "EXPERIMENTAL_DEVELOPMENT_PROTOCOL_NOT_A_SEALED_EXTERNAL_BENCHMARK"
+}
