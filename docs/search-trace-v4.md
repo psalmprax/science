@@ -111,3 +111,19 @@ required.
 Schema v4 adds replay-critical provenance and confirmation row indices. It is
 not byte-compatible with pre-v4 confirmation traces; old traces must not be
 silently relabelled as v4.
+
+
+## Replayability and confirmation chronology
+
+A non-empty run ID is required for replayability. When a proposer was configured
+for a run, its proposer ID and implementation fingerprint are also required.
+A missing identity does not make an otherwise well-formed trace structurally
+invalid; it makes the trace incomplete for replay.
+
+The auditor enforces the event order used by the search path: candidate-pool
+finalization precedes exact or contrast confirmation; exact confirmation
+completion follows its start; contrast starts only after exact confirmation has
+completed (when exact confirmation ran); and each candidate's final
+disposition follows either a terminal contrast result or an explicit
+contrast-skipped event. A closed run with a premature disposition is invalid,
+not complete.
