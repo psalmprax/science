@@ -534,3 +534,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Prediction before any data:** a small gain at most on curriculum laws, since neither loop's failure was shown to
   come from repeating failed changes. Proposed by Claude Opus 5.5, 1 December 2026. Not built: it waits for the
   owner's word.
+
+
+## D-23 A discriminating-design proposer must not be its own scientific referee
+
+* **Where:** apedp_dyn/experiments/discriminating_design.py and tests/test_discriminating_design.py.
+* **Root cause:** Existing experiment-design components are domain-specific or use posterior predictive variance as an information-gain proxy. A general cross-domain engine needs an explicit measure of how much a proposed observation is expected to reduce uncertainty over competing hypotheses, while preserving the proposer/referee separation required by APEDP.
+* **Change (7 December 2026):** Added deterministic Gauss-Hermite evaluation of Gaussian-mixture mutual information for H competing hypotheses and A candidate experiments. The result includes expected information gain in nats, cost-normalised utility, feasibility filtering, geometric diversity, a diagnostic pair-separation statistic, and explicit abstention when no candidate exceeds the configured minimum. A separate Bayesian update consumes an actual scalar observation. The module receives predictive summaries from domain adapters; it does not fit models, inspect holdouts, declare a hypothesis true, or change any discovery route.
+* **Expected:** Physics, chemistry, biology, materials, QEC and other domain adapters can share one experiment-selection calculation while retaining their own predictive models and independent validators. This is a general mathematical utility, not evidence that the full cross-domain discovery system is effective.
+* **Observed:** Focused unit tests are added for three-way discrimination, identical-hypothesis abstention, Bayesian updating, cost/feasibility/diversity handling, deterministic ranking and invalid inputs. Remote CI has not yet run at the time of this entry; no performance gain is claimed.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** Preserve the distinction between predictive uncertainty and observation noise. Keep experiment selection separate from hypothesis adjudication. Any later benchmark must be frozen before its first run and independently reviewed under AGENTS.md §1.6; any route integration remains opt-in pending the owner's explicit decision.

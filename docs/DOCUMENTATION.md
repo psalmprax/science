@@ -952,6 +952,7 @@ The `apedp_dyn/` subsystem provides the dynamic discovery engine, competing prop
 
 - `apedp_dyn/__init__.py` — Package initialization and exports.
 - `apedp_dyn/experiments/` — Experiment infrastructure and execution.
+- `apedp_dyn/experiments/discriminating_design.py` — Domain-agnostic Gaussian expected-information-gain proposals across competing predictive hypotheses; proposal-only and abstention-first.
 - `apedp_dyn/harness/` — Test harnesses and benchmarks.
 - `apedp_dyn/epistemic/` — Epistemic tracking, referee logic, validation.
 - `apedp_dyn/proposers/` — Competing hypothesis proposers.
@@ -2334,6 +2335,7 @@ Status tags follow AGENTS.md §3 (`production`, `experimental`, `audit-only`, `d
 | [`apedp_dyn/simulation/ode_solver.py`](../apedp_dyn/simulation/ode_solver.py) | D1 ODE simulation downstream of gates 1-2, feeding gate 3 and the fitter. | `production` |
 | [`apedp_dyn/validation/energy.py`](../apedp_dyn/validation/energy.py) | D5 energy conservation and balance-law validators. | `production` |
 | [`apedp_dyn/experiments/d2a_ab.py`](../apedp_dyn/experiments/d2a_ab.py) | D2a controlled A/B: spline/pointwise derivative vs weak/integral estimation. | `audit-only` |
+| [`apedp_dyn/experiments/discriminating_design.py`](../apedp_dyn/experiments/discriminating_design.py) | Domain-agnostic Gaussian expected-information-gain design for competing hypotheses; supports priors, predictive uncertainty, measurement noise, cost, feasibility, diversity and Bayesian posterior updates. Proposes experiments only and does not adjudicate scientific truth. | `experimental` |
 | [`apedp_dyn/problems/base.py`](../apedp_dyn/problems/base.py) | Shared scaffolding for D1 benchmark problems. | `production` |
 | [`apedp_dyn/problems/catalog.py`](../apedp_dyn/problems/catalog.py) | APEDP 1000+ dynamical-systems and equations benchmark catalog. | `production` |
 | [`apedp_dyn/problems/coupled.py`](../apedp_dyn/problems/coupled.py) | D2-COUPLED: 2-DOF spring-coupled oscillators with coupling topology. | `production` |

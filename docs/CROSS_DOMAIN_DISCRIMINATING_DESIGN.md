@@ -1,0 +1,94 @@
+# Cross-domain discriminating experiment design
+
+**Status:** experimental, opt-in and proposal-only.
+
+## Purpose
+
+This module provides one shared experiment-selection method for scientific domains whose models can predict the distribution of a future observation under competing hypotheses. It is intended for adapters in physics, chemistry, biology, materials science, QEC, engineering and other fields. Domain adapters remain responsible for constructing valid hypotheses, computing predictions, units, noise models, feasible interventions and physical constraints.
+
+The component is not a universal simulator or a hypothesis generator. It consumes predictions supplied by a domain adapter and proposes candidate experiments.
+
+## Method
+
+For hypotheses \(H_1,\ldots,H_m\) with prior probabilities \(p_i\), and a candidate experiment \(a\), the adapter supplies predictive means \(\mu_i(a)\) and predictive standard deviations \(s_i(a)\). The measurement noise standard deviation is \(\sigma(a)>0\). Under the Gaussian approximation,
+
+\[
+Y\mid H_i,a \sim \mathcal{N}\left(\mu_i(a),s_i(a)^2+\sigma(a)^2\right).
+\]
+
+The selector evaluates the mutual information
+
+\[
+I(H;Y\mid a)=\sum_i p_i\int p(y\mid H_i,a)
+\log\frac{p(y\mid H_i,a)}{\sum_j p_jp(y\mid H_j,a)}\,dy.
+\]
+
+The integral is evaluated deterministically using Gauss-Hermite quadrature. Candidate ranking uses \(I(H;Y\mid a)/c(a)\), where \(c(a)>0\) is a caller-supplied relative experiment cost. The unnormalised information gain remains separately reported in nats.
+
+## API
+
+    import numpy as np
+    from apedp_dyn.experiments.discriminating_design import (
+        design_discriminating_experiments,
+        update_hypothesis_posterior,
+    )
+
+    means = np.array([
+        [0.0, -3.0],
+        [0.0,  0.0],
+        [0.0,  3.0],
+    ])
+    design = design_discriminating_experiments(
+        predictive_means=means,
+        predictive_stds=np.full_like(means, 0.2),
+        candidate_points=[0.0, 1.0],
+        priors=[0.2, 0.5, 0.3],
+        measurement_noise_std=0.2,
+        candidate_ids=["baseline_measurement", "separating_measurement"],
+        hypothesis_ids=["mechanism_a", "mechanism_b", "mechanism_c"],
+        costs=[1.0, 1.0],
+    )
+
+    # Execute the selected experiment externally, then update model weights
+    # with the actual observed value. This does not certify any hypothesis.
+    posterior = update_hypothesis_posterior(
+        priors=design.prior_probabilities,
+        predictive_means=means[:, design.selected[0].candidate_index],
+        predictive_stds=np.full(3, 0.2),
+        measurement_noise_std=0.2,
+        observed_value=2.8,
+        hypothesis_ids=design.hypothesis_ids,
+    )
+
+## Contracts and safeguards
+
+- **Proposal-only:** the module does not promote or adjudicate hypotheses.
+- **No holdout access:** it consumes predictive summaries supplied by the caller and has no API for reading datasets or confirmation slices.
+- **Explicit abstention:** if all feasible experiments have expected information gain at or below the configured floor, the result is ABSTAIN_NO_DISCRIMINATING_EXPERIMENT.
+- **Uncertainty separation:** predictive model uncertainty and measurement noise are combined as variances.
+- **Cost-aware but transparent:** ranking utility is EIG divided by caller-supplied relative cost; raw EIG and cost-normalised utility are both returned.
+- **Reproducible:** Gauss-Hermite quadrature and stable tie-breaking are deterministic; no random search is used.
+- **Multi-hypothesis:** more than two alternatives are supported. Zero-prior hypotheses are excluded from the information calculation.
+- **Greedy batches:** multiple selections are ranked by marginal single-experiment EIG and constrained by Euclidean separation. This is not joint-batch EIG and does not update beliefs under hypothetical outcomes while selecting the batch.
+- **Gaussian approximation:** the method is only as good as the supplied predictive distributions. Multimodal, heavy-tailed, censored, discrete, dependent or heteroscedastic observations may require another likelihood family or a domain-specific design method. The module must not be presented as universally optimal.
+- **Numerical integration:** quadrature order can be increased from 8 to 128; numerical convergence should be checked when decisions depend on small EIG differences.
+- **No causal guarantee:** a high-EIG intervention is only useful if the domain adapter's intervention model is valid and the intervention is physically feasible.
+
+## Relationship to existing APEDP components
+
+- apedp/experiment_designer.py ranks locations using posterior predictive variance divided by measurement variance. That is a useful scalar uncertainty heuristic but does not, in general, calculate mutual information between competing model identities.
+- apedp_dyn/ode/active_design.py selects supported states where supplied rival ODE laws disagree. It is ODE-specific and remains separately experimental.
+- apedp/cross_domain_benchmark.py provides cross-domain benchmark metadata and information-firewall declarations. This new module does not replace that adapter or the independent APEDP referees.
+- This module is a reusable calculation component; integration into any default route is not proposed here.
+
+## Validation scope
+
+The focused tests check:
+1. a three-hypothesis case where the selector chooses the measurement that separates the models;
+2. abstention when all supplied models make identical predictions;
+3. a Bayesian update that increases the weight of the model consistent with an observation;
+4. feasibility, experiment cost and geometric diversity;
+5. deterministic tie-breaking; and
+6. invalid input rejection.
+
+These are software contract tests, not evidence of better scientific discovery across real domains. A future benchmark requires an independently reviewed frozen protocol, domain-grounded predictive models, held-out tasks and equal total-cost accounting.

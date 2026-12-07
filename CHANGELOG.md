@@ -13,6 +13,10 @@ inferred releases.
 
 ## [Unreleased]
 
+### Added
+
+- Experimental cross-domain discriminating experiment design: deterministic Gaussian expected-information-gain proposals across competing predictive hypotheses, with priors, predictive uncertainty, measurement noise, relative experiment costs, feasibility, geometric diversity, explicit abstention, and a separate Bayesian posterior update. The component proposes measurements only; it does not adjudicate truth, access confirmation holdouts, or alter any default discovery route. See docs/CROSS_DOMAIN_DISCRIMINATING_DESIGN.md and tests/test_discriminating_design.py.
+
 ### Security
 
 - **Four faults an outside cold review found in the repaired parser and the request limits (2026-11-28, audit
