@@ -368,7 +368,6 @@ class CoordinateLiftProposer(ProposerBase):
                         continue
                     size = value_once_search.size_of(mapped)
                     bits = value_once_search.description_bits(error, size, len(y))
-                    formula = str(mapped)
                     key = sp.srepr(mapped)
                     if key in seen:
                         continue
