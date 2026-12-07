@@ -156,13 +156,16 @@ def _leaves(
             below = [round(low - span * t, 6) for t in OUTSIDE]
             above = [round(high + span * t, 6) for t in OUTSIDE]
             for c in below + above if "inverse" in functions else ():
+                _check_deadline(deadline)
                 bank.add(1 / (s - _c(c)), 1 / (x - c), 3)
             for c in below + ([0.0] if low > 0 else []):
+                _check_deadline(deadline)
                 if "sqrt" in functions:
                     bank.add(sp.sqrt(s - _c(c)), np.sqrt(x - c), 3)
                 if "log" in functions:
                     bank.add(sp.log(s - _c(c)), np.log(x - c), 3)
             for c in above:
+                _check_deadline(deadline)
                 if "sqrt" in functions:
                     bank.add(sp.sqrt(_c(c) - s), np.sqrt(c - x), 3)
                 if "log" in functions:
@@ -184,6 +187,7 @@ def _leaves(
                 b = round(steep / span, 6)
                 bank.add(sp.tanh(_c(b) * s), np.tanh(b * x), 3)
                 for t in CENTRES:
+                    _check_deadline(deadline)
                     c = round(low + span * t, 6)
                     bank.add(sp.tanh(_c(b) * (s - _c(c))), np.tanh(b * (x - c)), 5)
 
@@ -232,6 +236,7 @@ def _compose(bank: _Bank, y: np.ndarray, leaves: int, deadline: float | None = N
     for i in chosen:
         _check_deadline(deadline)
         for k in range(leaves):
+            _check_deadline(deadline)
             with np.errstate(all="ignore"):
                 bank.add((i, k), bank.raw[i] * bank.raw[k], bank.cost[i] + bank.cost[k] + 1)
     products = np.arange(before, len(bank.exprs))
@@ -240,6 +245,7 @@ def _compose(bank: _Bank, y: np.ndarray, leaves: int, deadline: float | None = N
         for i in products[_promising(Z[:, products], relations, TRIPLED)]:
             _check_deadline(deadline)
             for k in range(leaves):
+                _check_deadline(deadline)
                 with np.errstate(all="ignore"):
                     bank.add((int(i), k), bank.raw[int(i)] * bank.raw[k], bank.cost[int(i)] + bank.cost[k] + 1)
     return inverses

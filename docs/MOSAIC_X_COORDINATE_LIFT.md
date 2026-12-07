@@ -55,6 +55,14 @@ It is deliberately modest in v0.1: pairwise affine and multiplicative coordinate
 - Correlated measurement noise, outliers and insufficient excitation can make the coordinate ranking misleading.
 - It does not yet include search-space cartography, operator discovery, or an adaptive meta-search controller.
 
+
+
+## Compute budget and diagnostic reporting
+
+The proposer accepts `max_seconds` (default: 15 process-CPU seconds). The budget is propagated through coordinate scoring, value-once generation/refinement and target-view search. It is cooperative: checks occur between generation units and inside least-squares residual callbacks, but one already-running NumPy/SciPy kernel cannot be preempted. The proposer reports `budget_seconds`, measured `cpu_seconds`, `budget_exhausted`, coordinate attempts and per-coordinate search summaries in `last_run`. Exhausting the budget is an abstention/partial-proposal condition, not evidence that the hypothesis class is exhausted.
+
+A small real-search integration test exercises the proposer through the actual value-once and target-view implementation, in addition to the mapping unit test that uses a controlled stub. A zero-budget test ensures the inner search is not entered.
+
 ## Required evaluation before any adoption
 
 A future preregistered evaluation must be reviewed by a separate reviewer before freezing and before results, following `AGENTS.md` §1.6. It must compare:

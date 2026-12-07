@@ -149,7 +149,7 @@ def _from_views(
     rows, sign = usual
     inside, there = X[rows], y[rows]
     bank = v._Bank(len(there))
-    v._leaves(bank, inside, names, functions)
+    v._leaves(bank, inside, names, functions, deadline)
     if not bank.exprs:
         return [], {}
     Z = bank.matrix()
@@ -159,7 +159,7 @@ def _from_views(
         v._check_deadline(deadline)
         target = _forward(view, there)
         applied[view] = 0
-        models = v._beam(Z, target - target.mean())
+        models = v._beam(Z, target - target.mean(), deadline)
         for terms in range(1, v.TERMS + 1):
             v._check_deadline(deadline)
             for idx, _ in sorted((m for m in models if len(m[0]) == terms), key=lambda m: m[1])[:PER_TERMS]:
