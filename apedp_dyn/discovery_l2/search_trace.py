@@ -567,15 +567,24 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
 
     batches = [(i, e) for i, e in enumerate(records) if e.get("event") == "contrast_measurement_batch"]
     contrast_starts = [(i, e) for i, e in enumerate(records) if e.get("event") == "contrast_started"]
+    contrast_unavailable = [(i, e) for i, e in enumerate(records) if e.get("event") == "contrast_unavailable"]
     contrast_completions = [(i, e) for i, e in enumerate(records) if e.get("event") == "contrast_completed"]
     if len(contrast_starts) > 1:
         errors.append("trace contains multiple contrast_started events")
     if len(contrast_completions) > 1:
         errors.append("trace contains multiple contrast_completed events")
-    if (batches or contrast_completions) and len(contrast_starts) != 1:
+    if len(contrast_unavailable) > 1:
+        errors.append("trace contains multiple contrast_unavailable events")
+    if contrast_unavailable and (batches or contrast_completions):
+        errors.append("contrast is marked unavailable despite recorded measurements or completion")
+    if contrast_starts and contrast_unavailable and contrast_unavailable[0][0] <= contrast_starts[0][0]:
+        errors.append("contrast_unavailable does not follow contrast_started")
+    if (batches or contrast_completions or contrast_unavailable) and len(contrast_starts) != 1:
         errors.append("contrast measurement/completion is not paired with exactly one contrast_started event")
     if contrast_starts and contrast_completions and contrast_completions[0][0] <= contrast_starts[0][0]:
         errors.append("contrast_completed does not follow contrast_started")
+    if contrast_starts and not contrast_completions and not contrast_unavailable and run_closed:
+        warnings.append("contrast_started has no terminal completion or unavailable event")
     all_contrast_rows: list[int] = []
     exact_rows = list(confirmation_designs.get("exact", {}).get("row_indices", []))
     unique_measurement_rows = list(exact_rows)
@@ -617,8 +626,11 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         unique_measurement_rows.extend(newly)
 
     if batches:
-        packed = b"".join(int(row).to_bytes(8, "little", signed=True) for row in all_contrast_rows)
-        calculated = hashlib.sha256(packed).hexdigest()
+        if any(row > (1 << 63) - 1 for row in all_contrast_rows):
+            calculated = ""
+        else:
+            packed = b"".join(int(row).to_bytes(8, "little", signed=True) for row in all_contrast_rows)
+            calculated = hashlib.sha256(packed).hexdigest()
         confirmation_designs["contrast"] = {
             "row_indices": all_contrast_rows,
             "design_sha256": calculated,
@@ -633,13 +645,14 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         elif run_closed:
             warnings.append("contrast measurement rows were recorded without contrast_completed")
     elif contrast_completions and contrast_completions[0][1].get("rows_read", 0):
-        warnings.append("contrast completed with rows read but no measurement row-index batches were recorded")
+        errors.append("contrast completed with rows read but no measurement row-index batches were recorded")
 
     complete = (
         not errors and run_closed and pool_finalized and replayable
         and not unresolved_receipts and not missing_outcomes and not unresolved_outcomes
         and not (exact_starts and not exact_completions and run_closed)
         and not (batches and not contrast_completions and run_closed)
+        and not (contrast_starts and not contrast_completions and not contrast_unavailable and run_closed)
     )
     valid = not errors
     status = "INVALID" if not valid else ("VALID_COMPLETE" if complete else "VALID_INCOMPLETE")
