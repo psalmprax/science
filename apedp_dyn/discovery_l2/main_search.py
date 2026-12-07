@@ -350,9 +350,10 @@ def discover(
     if trace is not None:
         grammar_sha256 = _source_sha256(es, GuidedSearch)
         implementation_sha256 = _source_sha256(discover, polish, adequacy, cc.contrast_confirm, cr.fitted_candidate)
+        proposer_sha256 = _source_sha256(proposer.fit_and_propose) if proposer is not None else None
         data_sha256 = _development_data_sha256(names, dev_X, dev_y)
     else:
-        grammar_sha256 = implementation_sha256 = data_sha256 = None
+        grammar_sha256 = implementation_sha256 = proposer_sha256 = data_sha256 = None
     _emit_trace(
         trace, "run_started", search_id=search_id, domain=domain, row_count=int(len(dev_y)),
         input_names=names, input_count=len(names), noise_model=noise, seed=int(seed),
@@ -364,6 +365,7 @@ def discover(
         development_data_sha256=data_sha256,
         first_pass_grammar_sha256=grammar_sha256,
         search_implementation_sha256=implementation_sha256,
+        proposer_implementation_sha256=proposer_sha256,
         cpu_count=os.cpu_count(),
         runtime_python=platform.python_version(),
         runtime_numpy=np.__version__,

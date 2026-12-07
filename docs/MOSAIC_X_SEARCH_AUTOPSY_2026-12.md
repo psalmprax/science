@@ -25,7 +25,7 @@ These failure modes require different remedies. Increasing the equation grammar 
 
 The audited `stage` snapshot is `baa45629b34441567048fe4b674a4024ef2edd4f`.
 
-MOSAIC-X Coordinate-Lift Proposer v0.1 is not part of that snapshot. PR [#81](https://github.com/psalmprax/science/pull/81) remains a separate draft branch, `mosaic-x/coordinate-lift-proposer-v0.1`, and is not merged. At the latest check for this audit, Workflow-file validation and CodeQL had succeeded; APEDP CI/CD was still in progress. No claim is made here that PR #81's full CI passed.
+MOSAIC-X Coordinate-Lift Proposer v0.1 was not part of that `stage` snapshot. Its work was originally developed on PR #81, then consolidated with the P0 search trace in draft PR [#85](https://github.com/psalmprax/science/pull/85). The coordinate-lift proposer remains experimental and is not called by the default route; this audit's measurements and diagnoses do not include it. No performance gain or adoption result is claimed for coordinate-lift.
 
 Primary repository evidence inspected:
 
@@ -242,6 +242,6 @@ This P0 audit changes no default production route. P0-B adds an opt-in diagnosti
 - The APEDP referee or its authority.
 - Canonical specifications, thresholds or governance pins.
 - Holdout, sealed evaluation or benchmark access rules.
-- The experimental status of PR #81.
+- The coordinate-lift proposer remains experimental and outside the default route; its adoption is not established by this P0 trace work.
 
 **Bottom line:** the next step is not to build a larger search architecture yet. First make the current search's failures observable end to end. Then use that evidence to decide whether the first high-value addition is a new representation, a new search operator, a better allocation policy, a fitting/ranking correction or an explicit identifiability refusal.
