@@ -458,6 +458,9 @@ def test_exact_refutation_and_contrast_share_one_measurement_cache(monkeypatch):
     dev = rng.uniform(1.0, 5.0, (120, 2))
     dev_y = dev[:, 0]  # the mocked first-pass law a is exact on development data
     pool = rng.uniform(1.0, 5.0, (300, 2))
+    exact_rows = np.sort(np.random.default_rng(13).choice(len(pool), size=30, replace=False))
+    pool[:, 1] = 100.0
+    pool[exact_rows, 1] = 0.1
     read_rows: list[int] = []
     calls: list[list[int]] = []
 
@@ -476,7 +479,7 @@ def test_exact_refutation_and_contrast_share_one_measurement_cache(monkeypatch):
     trace = SearchTrace(run_id="cross-stage-measurement-cache")
     result = main_search.discover(
         {"a": dev[:, 0], "b": dev[:, 1]}, dev_y, pool, measure,
-        proposer=_Scripted(["a/b"]), always_search=True, budget=30, seed=13,
+        proposer=_Scripted(["a/b", "a/(b + 0.5)"]), always_search=True, budget=30, seed=13,
         trace=trace, dataset_id="synthetic-cache-test", split_id="dev-pool-v1",
     )
 
@@ -488,6 +491,7 @@ def test_exact_refutation_and_contrast_share_one_measurement_cache(monkeypatch):
     assert len(read_rows) == len(set(read_rows)) == result.rows_read == 30
     assert len(exact["row_indices"]) == 30
     assert contrast_batches
+    assert exact["row_indices"] == [int(row) for row in exact_rows]
     assert contrast_batches[0]["row_indices"] == exact["row_indices"]
     assert contrast_batches[0]["newly_measured_row_indices"] == []
     audit = audit_search_trace(trace.events)
