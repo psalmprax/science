@@ -474,7 +474,9 @@ def discover(
                     parsed = polish(parsed, names, dev_X, dev_y)
                 except Exception as exc:
                     _emit_trace(
-                        trace, "candidate_polish_failed", candidate_id=str(proposal.candidate_id),
+                        trace, "candidate_mapping_failed", proposer_id=str(proposal.proposer_id),
+                        source_candidate_id=str(proposal.candidate_id),
+                        candidate_id=str(proposal.candidate_id),
                         proposal_index=int(proposal_index), error_type=type(exc).__name__,
                     )
                     raise
