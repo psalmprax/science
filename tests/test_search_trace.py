@@ -658,5 +658,5 @@ def test_auditor_accepts_and_reports_contrast_confirmation_stage_exception():
     assert audit["confirmation_stage_failures"] == [{
         "stage": "contrast_confirmation",
         "error_type": "RuntimeError",
-        "sequence": 4,
+        "sequence": 5,
     }]
