@@ -564,3 +564,55 @@ def test_trace_write_failure_cannot_change_search_or_confirmation(monkeypatch):
     assert traced_reads == plain_reads
     audit = audit_search_trace(trace.events)
     assert audit["status"] == "VALID_INCOMPLETE"
+
+def test_trace_audits_exact_confirmation_measurement_exception(monkeypatch):
+    X, y, pool, _measure, _read = _problem("a/(a + b)", noise=0.0)
+    trace = SearchTrace(run_id="exact-measurement-failure")
+
+    def fail_measure(_rows):
+        raise RuntimeError("private instrument failure")
+
+    with pytest.raises(RuntimeError, match="private instrument failure"):
+        main_search.discover(
+            X, y, pool, fail_measure, trace=trace,
+            dataset_id="synthetic-main-search", split_id="exact-measurement-failure-v1",
+            dataset_version="fixture-v1", source_revision="a" * 40,
+        )
+
+    audit = audit_search_trace(trace.events)
+    assert audit["valid"] is True
+    assert audit["complete"] is False
+    assert audit["confirmation_stage_failures"] == [{
+        "stage": "exact_confirmation_measure",
+        "error_type": "RuntimeError",
+        "sequence": next(
+            event["sequence"] for event in trace.events
+            if event["event"] == "stage_failed"
+        ),
+    }]
+    assert "private instrument failure" not in repr(trace.events)
+
+
+def test_trace_audits_experiment_ledger_exception_as_a_failed_stage():
+    X, y, pool, measure, _read = _problem("a/(a + b)", noise=0.0)
+    trace = SearchTrace(run_id="ledger-stage-failure")
+
+    class FailingLedger:
+        def record_trial(self, **_kwargs):
+            raise OSError("private ledger failure")
+
+    with pytest.raises(OSError, match="private ledger failure"):
+        main_search.discover(
+            X, y, pool, measure, trace=trace, ledger=FailingLedger(),
+            dataset_id="synthetic-main-search", split_id="ledger-failure-v1",
+            dataset_version="fixture-v1", source_revision="a" * 40,
+        )
+
+    audit = audit_search_trace(trace.events)
+    assert audit["valid"] is True
+    assert audit["complete"] is False
+    ledger_stage = next(item for item in audit["stage_lifecycle"]
+                        if item["stage"] == "experiment_ledger")
+    assert ledger_stage["status"] == "FAILED"
+    assert ledger_stage["error_type"] == "OSError"
+    assert "private ledger failure" not in repr(trace.events)
