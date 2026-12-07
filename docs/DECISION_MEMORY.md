@@ -485,6 +485,41 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
   previously unseen OOV families and an independent trap generator.
 
 
+## D-22 Wire bounded identifiability evidence into an opt-in fail-closed proposal guard
+
+* **Where:** `apedp_dyn/proposers/identifiability_guard.py` and
+  `tests/test_identifiability_guard.py`.
+* **Root cause:** the adversarial identifiability certifier existed as a
+  development module but had no common proposer adapter. A discovery portfolio
+  could therefore not consume its constructive-rival and insufficient-evidence
+  outcomes without custom glue.
+* **What changed (7 December 2026):** `IdentifiabilityGuardProposer` wraps a
+  proposer, supplies the observed development table and other generated formulas
+  as rival candidates, and only forwards a proposal when the certifier reports
+  `NO_REFUTING_RIVAL_FOUND_WITHIN_TESTED_SCOPE`, `certified=True`, and at
+  least one completed rival comparison. Constructive refutations and all
+  abstentions are withheld separately. Unexpected certifier exceptions also
+  fail closed and are recorded. The forwarded proposal carries the bounded
+  certificate, tested-rival count, explicit finite-scope wording, and
+  `acceptance_authority=false`. The convenience stage composes it after the
+  optional S5/S8 + quality-diversity stage. The default route, thresholds,
+  confirmation path, referee, and promotion gates are unchanged.
+* **Expected:** known counterexamples and missing tests are removed from the
+  proposal stream rather than silently treated as a pass. This adds a
+  computable evidence handoff, not proof of correctness.
+* **Observed:** five focused tests cover scoped pass-through, rival rejection,
+  insufficient-evidence abstention, exception fail-closed behaviour, frame
+  validation, peer caps, and opt-in composition. Full CI is pending; no fresh
+  discovery-performance improvement is claimed.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** do not weaken the required status or the
+  `rivals_tested >= 1` condition to increase coverage. Keep the guard opt-in.
+  Compare guard-on and guard-off with equal total CPU, candidate caps, blind
+  stratified tables, and an independent trap generator before using it in a
+  mainline discovery route. Any accepted formula still requires the separate
+  confirmation and referee stages.
+
+
 ## Proposed, not built
 
 ### P-1 Give the repository's own improvement loops a record like this one
