@@ -61,10 +61,11 @@ def test_proposer_maps_lifted_candidates_back_to_original_variables(monkeypatch)
     frame = pd.DataFrame({"x0": X[:, 0], "x1": X[:, 1], "target": y})
     observed: dict[str, object] = {}
 
-    def fake_search(values, target, names, functions):
+    def fake_search(values, target, names, functions, *, max_seconds=None):
         observed["names"] = list(names)
         observed["shape"] = values.shape
         observed["functions"] = tuple(functions)
+        observed["max_seconds"] = max_seconds
         return {
             "candidates": [{
                 "law": f"{names[0]}**2",
@@ -84,6 +85,7 @@ def test_proposer_maps_lifted_candidates_back_to_original_variables(monkeypatch)
     assert proposals
     assert observed["names"] == ["__mosaic_coordinate_0", "__mosaic_coordinate_0_square"]
     assert observed["shape"] == (len(frame), 2)
+    assert observed["max_seconds"] is not None and observed["max_seconds"] > 0
     assert "x0" in proposals[0].formula and "x1" in proposals[0].formula
     assert "__mosaic_coordinate" not in proposals[0].formula
     assert proposals[0].proposer_id == "coordinate_lift"
@@ -155,3 +157,44 @@ def test_context_selection_remains_available_for_small_unit_variables() -> None:
     context = cl._context_indices(X, ["x0", "x1", "x2"], y, {0, 1}, limit=1)
 
     assert context == [2]
+
+def test_zero_cpu_budget_abstains_before_running_the_inner_search(monkeypatch) -> None:
+    frame = pd.DataFrame({
+        "x0": np.linspace(-1.0, 1.0, 80),
+        "x1": np.linspace(1.0, -1.0, 80),
+        "target": np.linspace(0.0, 1.0, 80),
+    })
+
+    def should_not_run(*args, **kwargs):
+        raise AssertionError("zero CPU budget must not enter the inner search")
+
+    monkeypatch.setattr(cl.view_search, "search", should_not_run)
+    proposer = cl.CoordinateLiftProposer(max_seconds=0.0)
+    assert proposer.fit_and_propose(frame) == ()
+    assert proposer.last_run["status"] == "budget_exhausted"
+    assert proposer.last_run["budget_exhausted"] is True
+    assert proposer.last_run["coordinates_attempted"] == 0
+
+
+def test_coordinate_lift_runs_real_view_search_end_to_end() -> None:
+    rng = np.random.default_rng(20261221)
+    marginal = np.linspace(-1.0, 1.0, 180)
+    X = np.column_stack([marginal, marginal[rng.permutation(len(marginal))]])
+    difference = X[:, 0] - X[:, 1]
+    y = difference ** 2
+    frame = pd.DataFrame({"x0": X[:, 0], "x1": X[:, 1], "target": y})
+    proposer = cl.CoordinateLiftProposer(
+        max_coordinates=1, max_context_variables=0, max_proposals=8,
+        functions=("inverse",), max_seconds=20.0,
+    )
+    proposals = proposer.fit_and_propose(frame)
+    assert proposer.last_run["coordinates_attempted"] == 1
+    assert proposer.last_run["cpu_seconds"] <= 20.25
+    assert proposals
+    correlations = []
+    for proposal in proposals:
+        prediction = proposal.compute_score(frame)
+        assert prediction.shape == y.shape and np.all(np.isfinite(prediction))
+        correlations.append(abs(float(np.corrcoef(prediction, y)[0, 1])))
+    assert max(correlations) > 0.999
+

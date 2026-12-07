@@ -210,8 +210,9 @@ def search(
         budget_exhausted = True
     return {
         "candidates": [dict(c, view="plain") for c in plain["candidates"]] + added,
-        "seconds": round(time.process_time() - started, 2),
+        "seconds": plain["seconds"],
         "view_seconds": round(time.process_time() - view_started, 2),
+        "total_seconds": round(time.process_time() - started, 2),
         "leaves": plain["leaves"],
         "bank": plain["bank"],
         "views": applied,

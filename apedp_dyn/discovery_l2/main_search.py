@@ -265,7 +265,8 @@ def _safe_proposer_configuration(proposer: ProposerBase | None) -> dict[str, Any
 
 
 _TRACE_COORDINATE_REPORT_KEYS = {
-    "pair", "weights", "coordinate_type", "profile_score", "context", "candidates", "seconds", "view_seconds",
+    "pair", "weights", "coordinate_type", "profile_score", "context",
+    "candidates", "seconds", "view_seconds", "budget_exhausted", "failure_type",
 }
 
 
@@ -279,8 +280,11 @@ def _safe_proposer_report(proposer: ProposerBase) -> dict[str, Any]:
         return {}
 
     report: dict[str, Any] = {}
-    for key in ("status", "ran", "variables", "depth", "fitted", "stopped_early",
-                "seconds", "coordinates_retained", "candidates"):
+    for key in (
+        "status", "ran", "variables", "depth", "fitted", "stopped_early",
+        "seconds", "coordinates_retained", "coordinates_attempted", "candidates",
+        "budget_seconds", "cpu_seconds", "budget_exhausted",
+    ):
         value = raw.get(key)
         if isinstance(value, (str, bool, int, float)) or value is None:
             report[key] = value

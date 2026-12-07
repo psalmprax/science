@@ -81,7 +81,7 @@ def test_s5s_own_candidates_come_back_as_they_are_and_the_views_add_at_most_thei
     X, y = _table("2.3*sqrt(x0 + 0.4)*exp(-0.3*x1)")
     plain: dict[str, Any] = {"candidates": [{"law": "x0 + x1", "table_error": 0.3, "size": 1, "bits": 1.0}],
                              "seconds": 12.0, "leaves": 700, "bank": 60000}
-    monkeypatch.setattr(v, "search", lambda X, y, names, functions: plain)
+    monkeypatch.setattr(v, "search", lambda X, y, names, functions, **kwargs: plain)
     out = vs.search(X, y, NAMES)
     assert out["candidates"][0] == dict(plain["candidates"][0], view="plain")
     added = out["candidates"][1:]
@@ -89,3 +89,11 @@ def test_s5s_own_candidates_come_back_as_they_are_and_the_views_add_at_most_thei
     assert [c["bits"] for c in added] == sorted(c["bits"] for c in added)
     assert (out["seconds"], out["leaves"], out["bank"]) == (12.0, 700, 60000) and out["view_seconds"] > 0
     assert _same_form(added[0]["law"], "2.3*sqrt(x0 + 0.4)*exp(-0.3*x1)", X)
+
+def test_zero_cpu_budget_abstains_without_searching_target_views():
+    X, y = _table("0.7*x0**2*x1")
+    out = vs.search(X, y, NAMES, max_seconds=0.0)
+    assert out["candidates"] == []
+    assert out["budget_exhausted"] is True
+    assert out["total_seconds"] >= 0.0
+
