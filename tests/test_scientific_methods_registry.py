@@ -46,6 +46,15 @@ def test_bibliographic_catalog_is_not_mislabeled_as_primary_source() -> None:
     assert "not a publisher-hosted full text" in qian["citation_verification_note"]
 
 
+def test_historical_archive_locator_is_not_mislabeled_as_original_scan() -> None:
+    registry = load_registry()
+    frisch_peierls = next(
+        item for item in registry["source_records"] if item["source_id"] == "SRC-13"
+    )
+    assert frisch_peierls["citation_status"] == "verified_historical_archive_locator"
+    assert "not an authenticated scan" in frisch_peierls["citation_verification_note"]
+
+
 def test_turing_and_process_supervision_publication_dates_are_not_collapsed() -> None:
     registry = load_registry()
     turing = next(item for item in registry["source_records"] if item["source_id"] == "SRC-07")
