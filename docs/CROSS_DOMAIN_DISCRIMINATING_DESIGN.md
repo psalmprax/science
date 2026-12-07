@@ -100,6 +100,16 @@ For experiments with a finite outcome space (for example, classification of a re
 
 The categorical selector also supports priors, cost-normalised ranking, feasibility, geometric diversity and explicit abstention. The separate categorical posterior-update function consumes an observed outcome. If an observation has zero probability under every positive-prior hypothesis, the update raises instead of fabricating a posterior.
 
+## Exact joint categorical batch design
+
+The single-action categorical selector can rank several experiments greedily, but that is not the same as scoring the information in their joint outcome. Greedy marginal scores can reward duplicate measurements and overlook complementary measurements. Use the categorical batch module when a finite-outcome programme must choose a fixed batch before observing any of its outcomes.
+
+The batch selector enumerates every admissible batch within explicit caps and computes the exact finite-outcome mutual information \(I(H;Y_1,\ldots,Y_k)\) from the joint likelihood. It ranks the batch by joint expected information gain divided by total relative cost, while enforcing feasibility, an optional cost budget and pairwise geometric separation. The default limits are 10,000 candidate combinations and 65,536 joint outcomes. If either limit would be exceeded, the search raises rather than silently truncating the candidate space.
+
+**Likelihood assumption:** this API forms the batch likelihood as the product of the per-experiment likelihoods conditional on each hypothesis. The experiments must therefore be conditionally independent given each hypothesis. This is not a harmless convenience: correlated or repeated measurements can invalidate the product model. A domain adapter must justify conditional independence; correlated observations need a domain-supplied full joint likelihood, which this API does not currently accept.
+
+After the batch is actually executed, the batch posterior updater updates weights from the observed outcome indices in log space. An impossible batch observation fails closed. The selector itself is proposal-only: it does not inspect confirmation holdouts, certify a hypothesis, or alter any default discovery route. Exactness here refers to finite summation under the supplied likelihood model, not to the validity of that model or to scientific discovery performance.
+
 ## ODE example adapter
 
 apedp_dyn/ode/active_design_eig.py evaluates supplied rival ODE right-hand sides at caller-provided candidate states, then delegates selection to the Gaussian EIG component. With no predictive standard deviations supplied, expressions are treated as deterministic conditional on their formula and the measurement noise remains explicit. This is an opt-in proposer, not a change to the ODE route in force. It demonstrates how another domain can adapt its predictions to the shared design calculation; it does not claim the ODE adapter is superior to the existing ODE active-design selector.
