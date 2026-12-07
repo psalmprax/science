@@ -31,11 +31,15 @@ def test_trace_rejects_raw_observation_fields_at_any_depth():
     assert trace.events == []
 
 
-def test_trace_rejects_non_json_and_non_finite_values_without_advancing_sequence():
+def test_trace_normalizes_non_finite_diagnostics_and_rejects_unknown_objects():
     trace = SearchTrace()
 
-    with pytest.raises(ValueError, match="JSON-safe"):
-        trace.emit("bad", score=float("nan"))
+    trace.emit("diagnostic", score=float("nan"), nested={"error": float("inf")})
+    assert trace.events[0]["score"] is None
+    assert trace.events[0]["nested"]["error"] is None
+
+    with pytest.raises(ValueError, match="supported scalar/container"):
+        trace.emit("bad", payload=object())
 
     trace.emit("good", score=0.25)
-    assert trace.events[0]["sequence"] == 0
+    assert trace.events[1]["sequence"] == 1
