@@ -22,7 +22,7 @@ _FORBIDDEN_KEYS = {
     "x", "y", "devx", "devy", "poolx", "targets", "measurements",
     "predictions", "observations", "rawrows", "rawvalues", "rawtargets",
     "rawmeasurements", "rawobservations", "featurevalues", "featurematrix",
-    "responsevalues", "targetvalues", "measurementvalues", "predictionvalues",
+    "responsevalues", "targetvalues", "measurementvalues", "predictionvalues", "rawx", "rawy", "rawz",
     "predictionvector", "inputvalues", "inputmatrix", "samplevalues",
     "samples", "rawdata", "measurementdata", "observationdata",
 }
@@ -162,13 +162,12 @@ class SearchTrace:
 
 
 def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
-    """Audit trace structure and reconstruct the ordered candidate pool.
+    """Audit the trace chain, candidate lifecycles, confirmation designs and final pool.
 
-    valid describes structural integrity. complete additionally requires a
-    closed run, a terminal disposition for every received proposal, a
-    consistent candidate-pool record, and one final confirmation outcome per
-    candidate admitted to the pool. An interrupted but well-formed trace is
-    therefore VALID_INCOMPLETE rather than being misreported as complete.
+    VALID_COMPLETE means the run is closed and every received proposal and
+    every candidate admitted to confirmation has one auditable disposition.
+    It does not mean that a candidate was scientifically correct. Row indices
+    and hashes permit reconstruction with the separately held data.
     """
     records: list[dict[str, Any]] = []
     errors: list[str] = []
@@ -178,6 +177,8 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             errors.append(f"event[{index}] is not a mapping")
             continue
         copied = dict(event)
+        if any(not isinstance(key, str) for key in copied):
+            errors.append(f"event[{index}] contains a non-string field name")
         try:
             _reject_raw_observations(copied, f"event[{index}]")
         except ValueError as exc:
@@ -193,33 +194,46 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     if not records:
         return {
             "status": "INVALID", "valid": False, "complete": False,
-            "event_count": 0, "errors": ["trace contains no events"], "warnings": [],
+            "event_count": 0, "chain_verified": False,
+            "errors": ["trace contains no events"], "warnings": [],
             "reconstructed_pool": [], "candidate_lifecycle": [],
+            "confirmation_designs": {},
         }
 
-    sequences = [event.get("sequence") for event in records]
-    if sequences != list(range(len(records))):
-        errors.append("event sequence is not contiguous from zero")
-    versions = {str(event.get("schema_version")) for event in records}
-    if versions != {str(SearchTrace.schema_version)}:
-        errors.append(f"schema versions do not match {SearchTrace.schema_version}: {sorted(versions)}")
-    run_ids: set[str | None] = set()
     for index, event in enumerate(records):
+        sequence = event.get("sequence")
+        if isinstance(sequence, bool) or not isinstance(sequence, int):
+            errors.append(f"event[{index}] sequence must be an integer")
+        elif sequence != index:
+            errors.append(f"event[{index}] sequence is not contiguous from zero")
+        version = event.get("schema_version")
+        if isinstance(version, bool) or not isinstance(version, int) or version != SearchTrace.schema_version:
+            errors.append(f"event[{index}] schema_version must be {SearchTrace.schema_version}")
+        name = event.get("event")
+        if not isinstance(name, str) or not name.strip():
+            errors.append(f"event[{index}] event name must be a non-empty string")
         run_id = event.get("run_id")
         if run_id is not None and not isinstance(run_id, str):
             errors.append(f"event[{index}] run_id must be a string or null")
-        else:
-            run_ids.add(run_id)
+
+    run_ids = {
+        event.get("run_id") for event in records
+        if event.get("run_id") is None or isinstance(event.get("run_id"), str)
+    }
     if len(run_ids) != 1:
         errors.append("trace contains multiple or invalid run_id values")
 
     expected_previous_hash = "0" * 64
     chain_verified = True
     for index, event in enumerate(records):
-        if event.get("previous_event_sha256") != expected_previous_hash:
+        previous = event.get("previous_event_sha256")
+        if previous != expected_previous_hash:
             errors.append(f"event[{index}] previous-event hash does not match the chain")
             chain_verified = False
         stored_hash = event.get("event_sha256")
+        if not isinstance(stored_hash, str) or re.fullmatch(r"[0-9a-f]{64}", stored_hash) is None:
+            errors.append(f"event[{index}] event_sha256 is not a lowercase SHA-256 digest")
+            chain_verified = False
         payload = {key: value for key, value in event.items() if key != "event_sha256"}
         try:
             canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
@@ -229,10 +243,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         if stored_hash != calculated_hash:
             errors.append(f"event[{index}] event hash does not match its payload")
             chain_verified = False
-        expected_previous_hash = (
-            stored_hash if isinstance(stored_hash, str) and len(stored_hash) == 64
-            else calculated_hash
-        )
+        expected_previous_hash = stored_hash if isinstance(stored_hash, str) else calculated_hash
 
     names = [event.get("event") for event in records]
     if names[0] != "run_started":
@@ -245,58 +256,120 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         errors.append("search_completed is not the final event")
     run_closed = names[-1] == "search_completed"
 
-    receipts: dict[tuple[str, str], dict[str, Any]] = {}
-    terminals: dict[tuple[str, str], list[str]] = {}
+    run_event = records[0]
+    required_provenance = (
+        "row_count", "input_names", "input_count", "noise_model", "seed",
+        "confirmation_budget_rows", "candidate_limit", "development_data_sha256",
+        "first_pass_grammar_sha256", "search_implementation_sha256",
+        "runtime_python", "runtime_numpy", "runtime_sympy",
+    )
+    missing_provenance = [key for key in required_provenance if key not in run_event or run_event.get(key) is None]
+    for key in ("development_data_sha256", "first_pass_grammar_sha256", "search_implementation_sha256"):
+        value = run_event.get(key)
+        if value is not None and (not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None):
+            errors.append(f"run_started {key} is not a lowercase SHA-256 digest")
+    if missing_provenance:
+        warnings.append("run provenance fields missing: " + ", ".join(missing_provenance))
+    dataset_id = run_event.get("dataset_id")
+    split_id = run_event.get("split_id")
+    pool_hash = run_event.get("confirmation_pool_sha256")
+    replayable = (
+        not missing_provenance
+        and isinstance(dataset_id, str) and bool(dataset_id.strip())
+        and isinstance(split_id, str) and bool(split_id.strip())
+        and isinstance(pool_hash, str) and re.fullmatch(r"[0-9a-f]{64}", pool_hash) is not None
+    )
+    if not isinstance(dataset_id, str) or not dataset_id.strip():
+        warnings.append("dataset_id is absent; the development-data fingerprint alone does not identify a source dataset")
+    if not isinstance(split_id, str) or not split_id.strip():
+        warnings.append("split_id is absent; the trace cannot identify a named data split")
+    if not isinstance(pool_hash, str):
+        warnings.append("confirmation-pool fingerprint is missing")
+
+    receipts: dict[tuple[str, str], tuple[dict[str, Any], int]] = {}
+    terminals: dict[tuple[str, str], list[tuple[str, int, dict[str, Any]]]] = {}
     lifecycle: list[dict[str, Any]] = []
     for index, event in enumerate(records):
         event_name = event.get("event")
-        if not isinstance(event_name, str):
-            errors.append(f"event[{index}] event name must be a string")
-            continue
         if event_name == "candidate_received":
-            key = (str(event.get("proposer_id") or ""), str(event.get("candidate_id") or ""))
-            if not key[1]:
-                errors.append("candidate_received has no candidate_id")
-            elif key in receipts:
+            proposer_id = event.get("proposer_id")
+            candidate_id = event.get("source_candidate_id") or event.get("candidate_id")
+            if not isinstance(proposer_id, str) or not isinstance(candidate_id, str) or not candidate_id:
+                errors.append(f"event[{index}] candidate_received lacks valid proposer/candidate identity")
+                continue
+            key = (proposer_id, candidate_id)
+            if key in receipts:
                 errors.append(f"duplicate candidate_received identity: {key[0]}:{key[1]}")
             else:
-                receipts[key] = event
+                receipts[key] = (event, index)
         if event_name in _CANDIDATE_TERMINALS:
+            proposer_id = event.get("proposer_id")
             source_id = event.get("source_candidate_id") or event.get("candidate_id")
-            if source_id is None:
-                errors.append(f"{event_name} has no source_candidate_id/candidate_id")
+            if not isinstance(proposer_id, str) or source_id is None:
+                errors.append(f"event[{index}] {event_name} has no valid proposer/source identity")
                 continue
-            key = (str(event.get("proposer_id") or ""), str(source_id))
-            terminals.setdefault(key, []).append(str(event_name))
+            key = (proposer_id, str(source_id))
+            terminals.setdefault(key, []).append((str(event_name), index, event))
 
-    unresolved_receipts = []
-    for key, receipt in receipts.items():
+    unresolved_receipts: list[str] = []
+    selected_events = [event for event in records if event.get("event") == "candidate_selected_for_pool"]
+    for key, (receipt, receipt_index) in receipts.items():
         terminal_events = terminals.get(key, [])
-        lifecycle.append({
-            "proposer_id": key[0],
-            "source_candidate_id": key[1],
-            "terminal_events": terminal_events,
-            "formula": receipt.get("formula"),
-        })
         if len(terminal_events) == 0:
             unresolved_receipts.append(f"{key[0]}:{key[1]}")
         elif len(terminal_events) > 1:
             errors.append(f"candidate has multiple terminal lifecycle events: {key[0]}:{key[1]}")
-
+        else:
+            terminal_name, terminal_index, _terminal_event = terminal_events[0]
+            if terminal_index <= receipt_index:
+                errors.append(f"candidate terminal event precedes candidate_received: {key[0]}:{key[1]}")
+        lifecycle.append({
+            "proposer_id": key[0],
+            "source_candidate_id": key[1],
+            "formula": receipt.get("formula"),
+            "terminal_events": [item[0] for item in terminal_events],
+            "pool_candidate_id": (
+                terminal_events[0][2].get("candidate_id")
+                if len(terminal_events) == 1 and terminal_events[0][0] == "candidate_selected_for_pool"
+                else None
+            ),
+        })
     if unresolved_receipts:
         warnings.append("proposals without terminal lifecycle event: " + ", ".join(unresolved_receipts))
 
-    selected = [event for event in records if event.get("event") == "candidate_selected_for_pool"]
-    ranks = [event.get("pool_rank") for event in selected]
-    if any(not isinstance(rank, int) or isinstance(rank, bool) for rank in ranks):
+    for index, event in enumerate(selected_events):
+        source = event.get("source")
+        if source == "search":
+            key = (str(event.get("proposer_id") or ""), str(event.get("source_candidate_id") or ""))
+            receipt = receipts.get(key)
+            if receipt is None:
+                errors.append(f"pool candidate at event[{index}] has no matching received proposal: {key[0]}:{key[1]}")
+            else:
+                matching = [
+                    item for item in terminals.get(key, [])
+                    if item[0] == "candidate_selected_for_pool"
+                    and item[2].get("candidate_id") == event.get("candidate_id")
+                    and item[2].get("pool_rank") == event.get("pool_rank")
+                    and item[1] > receipt[1]
+                ]
+                if len(matching) != 1:
+                    errors.append(f"pool candidate at event[{index}] has no unique matching lifecycle terminal")
+        elif source == "first_pass":
+            if event.get("source_candidate_id") != "first_pass":
+                errors.append(f"first-pass candidate at event[{index}] has invalid source_candidate_id")
+        else:
+            errors.append(f"pool candidate at event[{index}] has unknown source {source!r}")
+
+    ranks = [event.get("pool_rank") for event in selected_events]
+    if any(isinstance(rank, bool) or not isinstance(rank, int) for rank in ranks):
         errors.append("candidate pool rank is not an integer")
-        selected.sort(key=lambda event: event.get("pool_rank") if isinstance(event.get("pool_rank"), int) else -1)
+        selected_events.sort(key=lambda event: event.get("pool_rank") if isinstance(event.get("pool_rank"), int) else -1)
     else:
-        selected.sort(key=lambda event: event["pool_rank"])
-    ranks = [event.get("pool_rank") for event in selected]
-    if ranks != list(range(len(selected))):
+        selected_events.sort(key=lambda event: event["pool_rank"])
+    ranks = [event.get("pool_rank") for event in selected_events]
+    if ranks != list(range(len(selected_events))):
         errors.append("candidate pool ranks are not unique contiguous zero-based indices")
-    selected_ids = [event.get("candidate_id") for event in selected]
+    selected_ids = [event.get("candidate_id") for event in selected_events]
     if any(not isinstance(candidate_id, str) or not candidate_id for candidate_id in selected_ids):
         errors.append("candidate pool IDs must be non-empty strings")
     if len({str(candidate_id) for candidate_id in selected_ids}) != len(selected_ids):
@@ -309,62 +382,176 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             "source_candidate_id": event.get("source_candidate_id"),
             "proposer_id": event.get("proposer_id"),
             "formula": event.get("formula"),
+            "formula_size": event.get("formula_size"),
+            "parameter_count": event.get("parameter_count"),
+            "development_relative_error": event.get("development_relative_error"),
         }
-        for event in selected
+        for event in selected_events
     ]
-    pool_events = [event for event in records if event.get("event") == "candidate_pool_finalized"]
+    pool_events = [(index, event) for index, event in enumerate(records) if event.get("event") == "candidate_pool_finalized"]
     if len(pool_events) > 1:
         errors.append("trace contains multiple candidate_pool_finalized events")
     pool_finalized = len(pool_events) == 1
+    pool_index = pool_events[0][0] if pool_finalized else None
     if pool_finalized:
-        pool_event = pool_events[0]
-        if pool_event.get("candidate_count") != len(reconstructed_pool):
+        pool_event = pool_events[0][1]
+        count = pool_event.get("candidate_count")
+        if isinstance(count, bool) or not isinstance(count, int) or count != len(reconstructed_pool):
             errors.append("candidate_pool_finalized count does not match selected candidate events")
         recorded_ids = pool_event.get("candidate_ids")
         reconstructed_ids = [item["candidate_id"] for item in reconstructed_pool]
-        if recorded_ids is not None and recorded_ids != reconstructed_ids:
+        if not isinstance(recorded_ids, list) or recorded_ids != reconstructed_ids:
             errors.append("candidate_pool_finalized IDs do not match reconstructed pool order")
+        if any(
+            index > pool_index
+            for index, event in enumerate(records)
+            if event.get("event") == "candidate_selected_for_pool"
+        ):
+            errors.append("candidate pool selection event occurs after candidate_pool_finalized")
+    else:
+        warnings.append("candidate_pool_finalized event is missing")
 
-    outcome_events = [event for event in records if event.get("event") == "candidate_final_outcome"]
+    terminal_outcomes = {
+        "selected", "selected_exact", "survivor_after_contrast",
+        "equivalent_exact", "equivalent_after_contrast",
+        "exact_refuted", "not_compared_exact_candidate_passed",
+        "eliminated_by_contrast", "not_comparable_on_pool",
+        "rejected_by_global_fit_check", "rejected_by_adequacy",
+        "confirmation_unavailable", "unresolved_equivalent_after_global_fit_refusal",
+        "unresolved_contrast_disposition", "unresolved_missing_outcome",
+    }
     outcomes: dict[str, list[str]] = {}
-    for event in outcome_events:
-        candidate_id = event.get("candidate_id")
-        if candidate_id is None:
-            errors.append("candidate_final_outcome has no candidate_id")
+    selected_flags: dict[str, list[bool]] = {}
+    for index, event in enumerate(records):
+        if event.get("event") != "candidate_final_outcome":
             continue
-        outcomes.setdefault(str(candidate_id), []).append(str(event.get("outcome")))
-    for candidate_id, labels in outcomes.items():
-        if len(labels) != 1:
-            errors.append(f"candidate has multiple final outcomes: {candidate_id}")
+        candidate_id, outcome = event.get("candidate_id"), event.get("outcome")
+        if not isinstance(candidate_id, str) or not candidate_id:
+            errors.append(f"event[{index}] candidate_final_outcome has no valid candidate_id")
+            continue
+        if not isinstance(outcome, str) or outcome not in terminal_outcomes:
+            errors.append(f"event[{index}] has unknown candidate outcome {outcome!r}")
+        if pool_index is not None and index <= pool_index:
+            errors.append(f"candidate_final_outcome for {candidate_id} precedes candidate_pool_finalized")
+        if run_closed and index >= len(records) - 1:
+            errors.append(f"candidate_final_outcome for {candidate_id} is not before search_completed")
+        outcomes.setdefault(candidate_id, []).append(str(outcome))
+        flag = event.get("selected")
+        if flag is not None:
+            if not isinstance(flag, bool):
+                errors.append(f"event[{index}] selected flag must be boolean")
+            else:
+                selected_flags.setdefault(candidate_id, []).append(flag)
 
     pool_ids = [str(item["candidate_id"]) for item in reconstructed_pool if item["candidate_id"] is not None]
     pool_id_set = set(pool_ids)
     missing_outcomes = [candidate_id for candidate_id in pool_ids if candidate_id not in outcomes]
-    unresolved_outcomes = [
-        candidate_id for candidate_id, labels in outcomes.items()
-        if len(labels) == 1 and labels[0].startswith("unresolved_")
-    ]
+    for candidate_id, labels in outcomes.items():
+        if len(labels) != 1:
+            errors.append(f"candidate has multiple final outcomes: {candidate_id}")
     extra_outcomes = [candidate_id for candidate_id in outcomes if candidate_id not in pool_id_set]
     if extra_outcomes:
         errors.append("final outcomes reference candidates outside the reconstructed pool: " + ", ".join(extra_outcomes))
     if missing_outcomes:
         warnings.append("pool candidates without final confirmation outcome: " + ", ".join(missing_outcomes))
+    unresolved_outcomes = [
+        candidate_id for candidate_id, labels in outcomes.items()
+        if len(labels) == 1 and labels[0].startswith("unresolved_")
+    ]
     if unresolved_outcomes:
         warnings.append("pool candidates with unresolved final outcome: " + ", ".join(unresolved_outcomes))
 
+    if run_closed:
+        selected_result = records[-1].get("selected_candidate_id")
+        if selected_result is not None and selected_result not in pool_id_set:
+            errors.append("search_completed selected_candidate_id is outside reconstructed pool")
+        true_flags = [candidate_id for candidate_id, flags in selected_flags.items() if flags == [True]]
+        if selected_flags and selected_result is not None and true_flags != [selected_result]:
+            errors.append("selected flags do not match search_completed selected_candidate_id")
+        if selected_flags and selected_result is None and true_flags:
+            errors.append("candidate is marked selected although search_completed has no selected candidate")
+
+    confirmation_designs: dict[str, Any] = {}
+    exact_starts = [(i, e) for i, e in enumerate(records) if e.get("event") == "exact_confirmation_started"]
+    exact_completions = [(i, e) for i, e in enumerate(records) if e.get("event") == "exact_confirmation_completed"]
+    if len(exact_starts) > 1 or len(exact_completions) > 1:
+        errors.append("trace contains multiple exact confirmation start/completion events")
+    if exact_starts:
+        start_event = exact_starts[0][1]
+        rows = start_event.get("row_indices")
+        if not isinstance(rows, list) or any(isinstance(row, bool) or not isinstance(row, int) or row < 0 for row in rows):
+            errors.append("exact confirmation row_indices must be a list of non-negative integers")
+        else:
+            if len(set(rows)) != len(rows):
+                errors.append("exact confirmation row_indices contain duplicates")
+            packed = b"".join(int(row).to_bytes(8, "little", signed=True) for row in rows)
+            calculated = hashlib.sha256(packed).hexdigest()
+            if start_event.get("design_sha256") != calculated:
+                errors.append("exact confirmation design hash does not match row_indices")
+            if start_event.get("rows_read") != len(rows):
+                errors.append("exact confirmation rows_read does not match row_indices")
+            confirmation_designs["exact"] = {"row_indices": rows, "design_sha256": calculated}
+        if exact_completions:
+            completed = exact_completions[0][1]
+            if completed.get("design_sha256") != start_event.get("design_sha256"):
+                errors.append("exact confirmation start/completion design hashes differ")
+            if completed.get("rows_read") != start_event.get("rows_read"):
+                errors.append("exact confirmation start/completion row counts differ")
+        elif run_closed:
+            warnings.append("exact confirmation started but no completion event was recorded")
+    elif exact_completions:
+        errors.append("exact confirmation completion exists without a start event")
+
+    batches = [(i, e) for i, e in enumerate(records) if e.get("event") == "contrast_measurement_batch"]
+    contrast_completions = [(i, e) for i, e in enumerate(records) if e.get("event") == "contrast_completed"]
+    if len(contrast_completions) > 1:
+        errors.append("trace contains multiple contrast_completed events")
+    all_contrast_rows: list[int] = []
+    for index, event in batches:
+        rows = event.get("row_indices")
+        if not isinstance(rows, list) or not rows or any(isinstance(row, bool) or not isinstance(row, int) or row < 0 for row in rows):
+            errors.append(f"event[{index}] contrast_measurement_batch has invalid row_indices")
+            continue
+        if len(set(rows)) != len(rows):
+            errors.append(f"event[{index}] contrast_measurement_batch has duplicate row_indices")
+        overlap = set(all_contrast_rows).intersection(rows)
+        if overlap:
+            errors.append("contrast confirmation re-requests previously measured rows")
+        all_contrast_rows.extend(rows)
+    if batches:
+        packed = b"".join(int(row).to_bytes(8, "little", signed=True) for row in all_contrast_rows)
+        calculated = hashlib.sha256(packed).hexdigest()
+        confirmation_designs["contrast"] = {
+            "row_indices": all_contrast_rows,
+            "design_sha256": calculated,
+            "batch_count": len(batches),
+        }
+        if contrast_completions:
+            completed = contrast_completions[0][1]
+            if completed.get("design_sha256") != calculated:
+                errors.append("contrast design hash does not match recorded measurement row batches")
+            if completed.get("rows_read") != len(all_contrast_rows):
+                errors.append("contrast rows_read does not match recorded measurement row batches")
+        elif run_closed:
+            warnings.append("contrast measurement rows were recorded without contrast_completed")
+    elif contrast_completions and contrast_completions[0][1].get("rows_read", 0):
+        warnings.append("contrast completed with rows read but no measurement row-index batches were recorded")
+
     complete = (
-        not errors and run_closed and pool_finalized and not unresolved_receipts
-        and not missing_outcomes and not unresolved_outcomes
+        not errors and run_closed and pool_finalized
+        and not unresolved_receipts and not missing_outcomes and not unresolved_outcomes
+        and not (exact_starts and not exact_completions and run_closed)
+        and not (batches and not contrast_completions and run_closed)
     )
     valid = not errors
     status = "INVALID" if not valid else ("VALID_COMPLETE" if complete else "VALID_INCOMPLETE")
     return {
-        "status": status,
-        "valid": valid,
-        "complete": complete,
-        "event_count": len(records),
-        "chain_verified": chain_verified,
+        "status": status, "valid": valid, "complete": complete,
+        "replayable": bool(valid and complete and replayable),
+        "event_count": len(records), "chain_verified": chain_verified,
         "run_id": next(iter(run_ids)) if len(run_ids) == 1 else None,
+        "dataset_id": dataset_id if isinstance(dataset_id, str) else None,
+        "split_id": split_id if isinstance(split_id, str) else None,
         "candidate_proposals_received": len(receipts),
         "candidate_proposals_with_terminal_event": len(receipts) - len(unresolved_receipts),
         "candidate_pool_size": len(reconstructed_pool),
@@ -373,6 +560,6 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "candidate_outcomes_unresolved": unresolved_outcomes,
         "reconstructed_pool": reconstructed_pool,
         "candidate_lifecycle": lifecycle,
-        "errors": errors,
-        "warnings": warnings,
+        "confirmation_designs": confirmation_designs,
+        "errors": errors, "warnings": warnings,
     }
