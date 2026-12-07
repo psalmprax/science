@@ -22,14 +22,13 @@ from typing import Any, Sequence
 
 import numpy as np
 
-from apedp_dyn.recursion import curriculum
-
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(SCRIPTS))
 
 from apedp_dyn.discovery_l2 import default_route  # noqa: E402
+from apedp_dyn.recursion import curriculum  # noqa: E402
 from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace  # noqa: E402
 from apedp_dyn.grammar.proposer_interface import CandidateProposal, ProposerBase  # noqa: E402
 
@@ -166,7 +165,7 @@ def run_replay(
         route_name=default_route.REFINED,
         proposer=proposer,
         polynomial_library=False,
-        noise="relative",
+        noise="absolute",
         seed=int(historical_reading.get("seed", 0)),
         trace=trace,
         dataset_id=f"{record.get('tag', diagnosis.TAG)}:{which}",
