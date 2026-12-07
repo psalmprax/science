@@ -188,7 +188,13 @@ def contrast_confirm(
     usable_set = set(usable)
     not_compared = [candidates[i].candidate_id for i in range(len(candidates)) if i not in usable_set]
     if not usable:
-        raise ValueError("no candidate has finite predictions on the pool and a positive development error")
+        # Refuse explicitly without reading targets: no candidate can be
+        # compared on this pool under the declared error/noise model.
+        return ContrastResult(
+            NO_SURVIVOR, None, [], [], 0, hashlib.sha256().hexdigest(),
+            {"status": "no_comparable_candidates", "rows": 0, "alpha": alpha},
+            not_compared=not_compared,
+        )
     n_rivals = max(1, len(usable) - 1)
     z = float(stats.norm.ppf(1.0 - alpha / n_rivals))
     read: dict[int, float] = {}

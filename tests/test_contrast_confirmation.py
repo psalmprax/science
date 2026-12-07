@@ -143,3 +143,30 @@ def test_candidates_filtered_from_pool_comparison_are_explicitly_returned():
     assert result.rejected_candidate is None
     assert result.unresolved_equivalents == []
 
+def test_all_candidates_unusable_on_pool_refuse_without_reading_targets():
+    truth = lambda X: 3 * X[:, 0] ** 2
+    dev, y, pool, _measure, _ = _world(5, truth)
+    calls = []
+
+    def pool_invalid_basis(X):
+        if len(X) > len(dev):
+            return np.full((len(X), 1), np.nan)
+        return X[:, :1]
+
+    candidate = cc.FittedCandidate(
+        "pool-invalid", pool_invalid_basis, np.array([3.0]), dev[:, :1], y,
+    )
+
+    def measure(rows):
+        calls.append(np.array(rows))
+        return truth(pool[rows])
+
+    result = cc.contrast_confirm([candidate], pool, measure)
+    assert result.verdict == cc.NO_SURVIVOR
+    assert result.survivor is None
+    assert result.not_compared == ["pool-invalid"]
+    assert result.rejected_candidate is None
+    assert result.rows_read == 0
+    assert result.survivor_fit["status"] == "no_comparable_candidates"
+    assert calls == []
+
