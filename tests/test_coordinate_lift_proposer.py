@@ -111,3 +111,24 @@ def test_profile_score_handles_missing_response_values_with_reused_coordinate_or
     score = cl._profile_score(coordinate, response, order)
 
     assert 0.0 < score <= 1.0
+
+
+
+def test_profile_score_is_invariant_to_input_and_response_units() -> None:
+    coordinate = np.linspace(-2.0, 2.0, 160)
+    response = coordinate**2 + 0.1 * coordinate
+    ordinary = cl._profile_score(coordinate, response)
+    tiny = cl._profile_score(coordinate * 1e-18, response * 1e-30)
+
+    assert tiny == pytest.approx(ordinary, rel=1e-10, abs=1e-10)
+
+
+def test_context_selection_remains_available_for_small_unit_variables() -> None:
+    rng = np.random.default_rng(20261210)
+    X = rng.uniform(-1.0, 1.0, size=(240, 3)) * 1e-20
+    difference = X[:, 0] - X[:, 1]
+    y = (2e-40 + difference**2) * np.exp(-0.7 * X[:, 2] / 1e-20)
+
+    context = cl._context_indices(X, ["x0", "x1", "x2"], y, {0, 1}, limit=1)
+
+    assert context == [2]
