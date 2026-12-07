@@ -265,25 +265,32 @@ def design_discriminating_experiments(
     for action_index in range(action_count):
         if not feasibility[action_index]:
             continue
-        action_means = means[:, action_index]
-        action_stds = np.sqrt(stds[:, action_index] ** 2 + noise[action_index] ** 2)
+        active_indices = np.flatnonzero(prior > 0.0)
+        active_prior = prior[active_indices]
+        action_means = means[active_indices, action_index]
+        action_predictive_stds = stds[active_indices, action_index]
+        action_stds = np.sqrt(action_predictive_stds**2 + noise[action_index] ** 2)
         eig = _gaussian_eig_nats(
             action_means,
-            stds[:, action_index],
-            prior,
+            action_predictive_stds,
+            active_prior,
             float(noise[action_index]),
             quadrature_order,
         )
         if eig <= minimum_information_gain_nats:
             continue
-        mixture_mean = float(np.dot(prior, action_means))
+        mixture_mean = float(np.dot(active_prior, action_means))
         mixture_variance = float(
-            np.dot(prior, action_stds**2 + (action_means - mixture_mean) ** 2)
+            np.dot(
+                active_prior,
+                action_stds**2 + (action_means - mixture_mean) ** 2,
+            )
         )
         if not np.isfinite(mixture_variance):
             raise ValueError("predictive mixture variance is non-finite; rescale model outputs")
+        active_hypothesis_ids = tuple(hids[index] for index in active_indices)
         pair, separation = _most_discriminable_pair(
-            action_means, action_stds, hids, prior
+            action_means, action_stds, active_hypothesis_ids, active_prior
         )
         if not np.isfinite(separation):
             raise ValueError("hypothesis separation is non-finite; rescale model outputs")

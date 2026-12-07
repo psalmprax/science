@@ -297,3 +297,21 @@ def test_more_measurement_noise_does_not_increase_information_gain_in_fixed_gaus
         low_noise.selected[0].expected_information_gain_nats
         > high_noise.selected[0].expected_information_gain_nats
     )
+
+
+
+def test_zero_prior_models_are_excluded_from_gaussian_information_and_moments():
+    means = np.array([[-1.0], [1.0], [1e308]])
+    stds = np.array([[0.1], [0.1], [1e308]])
+    result = design_discriminating_experiments(
+        means,
+        stds,
+        [0.0],
+        priors=[0.5, 0.5, 0.0],
+        measurement_noise_std=0.1,
+    )
+    assert result.status == "PROPOSED"
+    option = result.selected[0]
+    assert np.isfinite(option.expected_information_gain_nats)
+    assert np.isfinite(option.expected_observation_std)
+    assert option.most_discriminable_pair == ("hypothesis_0", "hypothesis_1")
