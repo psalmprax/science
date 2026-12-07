@@ -329,3 +329,44 @@ def test_trace_metadata_keeps_representation_provenance_and_drops_unapproved_fie
     }
     assert "target_values" not in safe
     assert "unreviewed_blob" not in safe
+
+
+def test_trace_captures_bounded_proposer_run_report_without_arbitrary_payloads():
+    class DummyProposer:
+        last_run = {
+            "status": "no_candidates",
+            "coordinates_retained": 1,
+            "coordinates_searched": [{
+                "pair": ["a", "b"],
+                "weights": [0.7, -0.7],
+                "coordinate_type": "affine",
+                "profile_score": 0.4,
+                "context": ["c"],
+                "candidates": 0,
+                "seconds": 0.03,
+                "view_seconds": 0.01,
+                "raw_values": [1.0, 2.0],
+            }],
+            "failures": ["RuntimeError: test failure"],
+            "function_vocabulary": ["sqrt", "exp"],
+            "raw_targets": [1.0, 2.0],
+        }
+
+    safe = main_search._safe_proposer_report(DummyProposer())
+
+    assert safe["status"] == "no_candidates"
+    assert safe["coordinates_retained"] == 1
+    assert safe["coordinates_searched"] == [{
+        "pair": ["a", "b"],
+        "weights": [0.7, -0.7],
+        "coordinate_type": "affine",
+        "profile_score": 0.4,
+        "context": ["c"],
+        "candidates": 0,
+        "seconds": 0.03,
+        "view_seconds": 0.01,
+    }]
+    assert safe["failures"] == ["RuntimeError: test failure"]
+    assert safe["function_vocabulary"] == ["sqrt", "exp"]
+    assert "raw_targets" not in safe
+    assert "raw_values" not in safe["coordinates_searched"][0]
