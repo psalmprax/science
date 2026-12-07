@@ -55,8 +55,8 @@ def _reject_raw_observations(value: Any, path: str = "fields", depth: int = 0) -
                 raise ValueError(f"search trace cannot record raw observation field: {path}.{key}")
             _reject_raw_observations(child, f"{path}.{key}", depth + 1)
     elif isinstance(value, (list, tuple)):
-        if len(value) > 256:
-            raise ValueError(f"search trace metadata list exceeds limit: {path}")
+        if len(value) > 8192:
+            raise ValueError(f"search trace metadata list exceeds 8192-item limit: {path}")
         for index, child in enumerate(value):
             _reject_raw_observations(child, f"{path}[{index}]", depth + 1)
 
@@ -81,7 +81,7 @@ def _json_safe(value: Any, path: str = "fields", depth: int = 0) -> Any:
             for key, child in value.items()
         }
     if isinstance(value, (list, tuple)):
-        if len(value) > 256:
+        if len(value) > 8192:
             raise ValueError(f"search trace metadata list exceeds limit: {path}")
         return [
             _json_safe(child, f"{path}[{index}]", depth + 1)
