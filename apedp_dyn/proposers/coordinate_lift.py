@@ -40,6 +40,7 @@ class _Coordinate:
     weights: tuple[float, float]
     center: tuple[float, float]
     scale: tuple[float, float]
+    kind: str
     values: np.ndarray
     expression: sp.Expr
     profile_score: float
@@ -171,14 +172,41 @@ def _pairwise_coordinates(
                     weights=(a, b),
                     center=(centres[left], centres[right]),
                     scale=(scales[left], scales[right]),
+                    kind="affine",
                     values=values,
                     expression=expression,
                     profile_score=score,
                 ))
                 if len(candidates) > keep:
-                    candidates.sort(key=lambda item: (-item.profile_score, item.left, item.right, item.weights))
+                    candidates.sort(key=lambda item: (-item.profile_score, item.left, item.right, item.kind, item.weights))
                     del candidates[keep:]
-    candidates.sort(key=lambda item: (-item.profile_score, item.left, item.right, item.weights))
+
+            # A multiplicative coordinate is qualitatively different from an
+            # affine projection. It gives the search a direct representation
+            # for pairwise interaction laws such as y = f(x_i * x_j).
+            product_values = normalised[left] * normalised[right]
+            product_score = _score_coordinate(product_values, target_views)
+            product_expression = (
+                (sp.Symbol(names[left]) - sp.Float(centres[left], 17))
+                / sp.Float(scales[left], 17)
+                * (sp.Symbol(names[right]) - sp.Float(centres[right], 17))
+                / sp.Float(scales[right], 17)
+            )
+            candidates.append(_Coordinate(
+                left=left,
+                right=right,
+                weights=(1.0, 1.0),
+                center=(centres[left], centres[right]),
+                scale=(scales[left], scales[right]),
+                kind="product",
+                values=product_values,
+                expression=product_expression,
+                profile_score=product_score,
+            ))
+            if len(candidates) > keep:
+                candidates.sort(key=lambda item: (-item.profile_score, item.left, item.right, item.kind, item.weights))
+                del candidates[keep:]
+    candidates.sort(key=lambda item: (-item.profile_score, item.left, item.right, item.kind, item.weights))
     return candidates
 
 
@@ -346,6 +374,7 @@ class CoordinateLiftProposer(ProposerBase):
             searches.append({
                 "pair": [names[coordinate.left], names[coordinate.right]],
                 "weights": list(coordinate.weights),
+                "coordinate_type": coordinate.kind,
                 "profile_score": coordinate.profile_score,
                 "context": [names[index] for index in context],
                 "candidates": len(found.get("candidates", [])),
@@ -378,6 +407,7 @@ class CoordinateLiftProposer(ProposerBase):
                         metadata={
                             "search": "pairwise_coordinate_lift",
                             "coordinate": str(coordinate.expression),
+                            "coordinate_type": coordinate.kind,
                             "coordinate_pair": [names[coordinate.left], names[coordinate.right]],
                             "coordinate_weights": list(coordinate.weights),
                             "coordinate_profile_score": coordinate.profile_score,
