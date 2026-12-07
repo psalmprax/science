@@ -394,7 +394,12 @@ def discover(
     _emit_trace(
         trace, "run_started", search_id=search_id, domain=domain,
         dataset_id=dataset_id, split_id=split_id, dataset_version=dataset_version,
-        source_revision=source_revision, run_budget_cpu_seconds=run_budget_cpu_seconds,
+        source_revision=source_revision,
+        run_budget_policy=(
+            "bounded" if run_budget_cpu_seconds is not None or run_budget_wall_seconds is not None
+            else "caller_unspecified"
+        ),
+        run_budget_cpu_seconds=run_budget_cpu_seconds,
         run_budget_wall_seconds=run_budget_wall_seconds,
         confirmation_pool_sha256=pool_sha256,
         confirmation_pool_row_count=int(pool_array.shape[0]),
