@@ -59,6 +59,49 @@ def test_unresolved_cases_remain_held() -> None:
     assert statuses["SRC-32"] == "held"
 
 
+def test_registry_query_helpers_return_traceable_sources() -> None:
+    from apedp_dyn.research import (
+        get_source_record,
+        sources_by_mapping_status,
+        sources_for_benchmark,
+        sources_for_capability,
+    )
+
+    registry = load_registry()
+    assert get_source_record(registry, "SRC-14")["title"].startswith(
+        "Discovering Faster Matrix Multiplication"
+    )
+    assert "SRC-14" in {
+        item["source_id"] for item in sources_for_capability(registry, "CAP-01")
+    }
+    assert "SRC-27" in {
+        item["source_id"] for item in sources_for_benchmark(registry, "BM-01")
+    }
+    assert all(
+        item["repository_mapping"]["status"] == "not_mapped"
+        for item in sources_by_mapping_status(registry, "not_mapped")
+    )
+
+
+def test_registry_query_helpers_reject_unknown_ids_and_statuses() -> None:
+    from apedp_dyn.research import (
+        get_source_record,
+        sources_by_mapping_status,
+        sources_for_benchmark,
+        sources_for_capability,
+    )
+
+    registry = load_registry()
+    with pytest.raises(KeyError, match="Unknown source ID"):
+        get_source_record(registry, "SRC-UNKNOWN")
+    with pytest.raises(KeyError, match="Unknown capability ID"):
+        sources_for_capability(registry, "CAP-UNKNOWN")
+    with pytest.raises(KeyError, match="Unknown benchmark ID"):
+        sources_for_benchmark(registry, "BM-UNKNOWN")
+    with pytest.raises(ValueError, match="Unknown repository mapping status"):
+        sources_by_mapping_status(registry, "implemented_everything")
+
+
 def test_duplicate_source_ids_are_rejected() -> None:
     registry = load_registry()
     invalid = copy.deepcopy(registry)
