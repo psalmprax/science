@@ -149,9 +149,15 @@ class MainSearchResult:
 
 
 def _emit_trace(trace: SearchTrace | None, event: str, **fields: Any) -> None:
-    """Emit bounded metadata only; SearchTrace rejects raw observation payloads."""
-    if trace is not None:
+    """Best-effort metadata emission that can never abort the scientific search."""
+    if trace is None or trace.recording_error is not None:
+        return
+    try:
         trace.emit(event, **fields)
+    except Exception as exc:
+        # A failed recorder produces an incomplete trace, never a changed search
+        # result or a partially altered confirmation design.
+        trace.recording_error = f"{type(exc).__name__}: trace recording disabled"
 
 
 _TRACE_PROPOSER_METADATA = {
