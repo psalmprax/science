@@ -226,13 +226,14 @@ def _candidate_proposal(
             result = np.asarray(function(*values.T), dtype=float) * np.ones(len(frame))
         return result
 
+    dependencies = tuple(name for name in names if sp.Symbol(name) in expression.free_symbols)
     return CandidateProposal(
         proposer_id="coordinate_lift",
         candidate_id="coordinate_lift:" + hashlib.sha256(formula.encode()).hexdigest()[:16],
         formula=formula,
         strategy_archetype=None,
         declared_scale_invariant=False,
-        declared_nominal_dependencies=tuple(names),
+        declared_nominal_dependencies=dependencies,
         compute_score=compute_score,
         metadata=dict(metadata),
     )
