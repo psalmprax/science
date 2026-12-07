@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Replay a recorded historical candidate pool through today's refined referee path.
 
-This is a candidate-pool replay, not a reproduction of historical candidate
-generation and not a blind/sealed benchmark. The saved formulas are supplied
-to a proposer; the built-in first pass still runs, the polynomial proposer is
-disabled to avoid adding a new candidate source, and ground truth is consulted
-only after adjudication.
+This is a downstream candidate-pool replay for the round-2 drawn curriculum
+set, not a reproduction of historical candidate generation and not a
+blind/sealed benchmark. The saved formulas are supplied to a proposer; the
+built-in first pass still runs, the polynomial proposer is disabled to avoid
+adding a new candidate source. The tool does not calculate new truth labels;
+the historical record's evaluator labels remain separate and the proposer
+receives only formulas and metadata.
 """
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import hashlib
 import json
 import re
@@ -18,6 +21,8 @@ from pathlib import Path
 from typing import Any, Sequence
 
 import numpy as np
+
+from apedp_dyn.recursion import curriculum
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
@@ -29,11 +34,30 @@ from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace 
 from apedp_dyn.grammar.proposer_interface import CandidateProposal, ProposerBase  # noqa: E402
 
 
-def _load_diagnosis():
-    """Load the historical runner lazily; importing this proposer alone stays lightweight."""
-    import run_wrong_report_diagnosis as diagnosis_module
+TAG = "WRONG-REPORT-DIAGNOSIS-2026-12"
+DRAWN2_SEED = 20261202
+DRAWN2_COUNT = 300
+DRAWN2_NOISE = 0.01
 
-    return diagnosis_module
+
+def _problem_for_key(which: str, problem_key: str):
+    """Regenerate only the explicitly supported round-2 development set."""
+    if which != "drawn2":
+        raise ValueError(
+            f"unsupported historical set {which!r}; this replay currently supports only 'drawn2'"
+        )
+    generated = curriculum.Curriculum(DRAWN2_SEED).batch(
+        DRAWN2_COUNT, f"{TAG}|drawn2"
+    )
+    matches = [
+        dataclasses.replace(problem, noise=DRAWN2_NOISE)
+        for problem in generated if problem.key == problem_key
+    ]
+    if len(matches) != 1:
+        raise ValueError(
+            f"expected exactly one regenerated drawn2 problem for {problem_key!r}; found {len(matches)}"
+        )
+    return matches[0]
 
 
 class HistoricalCandidatePoolProposer(ProposerBase):
@@ -91,11 +115,7 @@ class HistoricalCandidatePoolProposer(ProposerBase):
 
 
 def _problem_for_key(which: str, problem_key: str):
-    diagnosis = _load_diagnosis()
-    matches = [problem for problem in diagnosis.problems(which) if problem.key == problem_key]
-    if len(matches) != 1:
-        raise ValueError(f"expected exactly one regenerated problem for key {problem_key!r}; found {len(matches)}")
-    return matches[0]
+    return _problem_for_key(which, problem_key)
 
 
 def run_replay(
@@ -105,12 +125,11 @@ def run_replay(
     source_revision: str,
     trace_path: Path,
 ) -> dict[str, Any]:
-    diagnosis = _load_diagnosis()
     record = json.loads(record_path.read_text(encoding="utf-8"))
     which = record.get("set")
     rows_record = record.get("rows")
-    if not isinstance(which, str) or not isinstance(rows_record, list):
-        raise ValueError("record must contain a set name and rows array")
+    if which != "drawn2" or not isinstance(rows_record, list):
+        raise ValueError("record must be the round-2 drawn2 set and contain a rows array")
     matching_rows = [item for item in rows_record if item.get("problem_key") == problem_key]
     if len(matching_rows) != 1:
         raise ValueError(f"expected exactly one historical row for {problem_key!r}; found {len(matching_rows)}")
@@ -147,7 +166,7 @@ def run_replay(
         route_name=default_route.REFINED,
         proposer=proposer,
         polynomial_library=False,
-        noise=diagnosis.NOISE,
+        noise="relative",
         seed=int(historical_reading.get("seed", 0)),
         trace=trace,
         dataset_id=f"{record.get('tag', diagnosis.TAG)}:{which}",
@@ -156,14 +175,15 @@ def run_replay(
         source_revision=source_revision,
     )
 
-    replay_candidates = []
     main_path = result.get("main_search")
-    for item in list(getattr(main_path, "candidates", []) or []):
-        scored = diagnosis.scored(item.get("formula"), problem, rows, X, False) or {}
-        scored["source"] = item.get("source")
-        replay_candidates.append(scored)
+    replay_candidates = [
+        {
+            "candidate_id": item.get("formula"),
+            "source": item.get("source"),
+        }
+        for item in list(getattr(main_path, "candidates", []) or [])
+    ]
     final_text = result.get("law") or result.get("tentative_law") or result.get("law_as_confirmed")
-    final_scored = diagnosis.scored(final_text, problem, rows, X, False)
     true_candidates_historical = sum(item.get("counted") == "the law" for item in candidates)
 
     audit = audit_search_trace(trace.events)
@@ -190,9 +210,8 @@ def run_replay(
             "reported": result.get("reported"),
             "law": result.get("law"),
             "tentative_law": result.get("tentative_law"),
-            "final_counting": final_scored,
             "candidate_count": len(replay_candidates),
-            "candidate_counting": replay_candidates,
+            "candidate_pool": replay_candidates,
             "proposer_report": proposer.last_run,
         },
         "trace": {
