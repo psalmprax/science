@@ -301,3 +301,27 @@ def test_trace_records_exact_confirmation_without_recording_measurement_values()
     assert "exact_confirmation_started" in names
     assert "exact_confirmation_completed" in names
     assert names[-1] == "search_completed"
+
+
+def test_trace_metadata_keeps_representation_provenance_and_drops_unapproved_fields():
+    metadata = {
+        "search": "pairwise_coordinate_lift",
+        "coordinate_type": "affine",
+        "coordinate_pair": ["a", "b"],
+        "coordinate_profile_score": 0.42,
+        "target_view": "log",
+        "target_values": [1.0, 2.0],
+        "unreviewed_blob": {"anything": "not for trace"},
+    }
+
+    safe = main_search._safe_proposer_metadata(metadata)
+
+    assert safe == {
+        "search": "pairwise_coordinate_lift",
+        "coordinate_type": "affine",
+        "coordinate_pair": ["a", "b"],
+        "coordinate_profile_score": 0.42,
+        "target_view": "log",
+    }
+    assert "target_values" not in safe
+    assert "unreviewed_blob" not in safe
