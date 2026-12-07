@@ -1,0 +1,90 @@
+"""Tests for the experimental pairwise coordinate-lift proposer."""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import sympy as sp
+
+from apedp_dyn.proposers import coordinate_lift as cl
+
+
+def test_profile_search_discovers_a_difference_coordinate() -> None:
+    rng = np.random.default_rng(20261207)
+    X = rng.uniform(-1.0, 1.0, size=(240, 2))
+    difference = X[:, 0] - X[:, 1]
+    y = difference**2 / (1.0 + 0.4 * difference**2)
+
+    candidates = cl._pairwise_coordinates(X, ["x0", "x1"], y)
+
+    assert candidates
+    best = candidates[0]
+    assert (best.left, best.right) == (0, 1)
+    assert best.weights[0] * best.weights[1] < 0
+    assert best.profile_score > 0.05
+    function = sp.lambdify([sp.Symbol("x0"), sp.Symbol("x1")], best.expression, "numpy")
+    np.testing.assert_allclose(function(*X.T), best.values, rtol=1e-10, atol=1e-10)
+
+
+def test_context_selection_finds_a_multiplicative_input() -> None:
+    rng = np.random.default_rng(20261208)
+    X = rng.uniform(-1.0, 1.0, size=(300, 3))
+    difference = X[:, 0] - X[:, 1]
+    y = (0.2 + difference**2) * np.exp(-0.7 * X[:, 2])
+
+    context = cl._context_indices(X, ["x0", "x1", "x2"], y, {0, 1}, limit=1)
+
+    assert context == [2]
+
+
+def test_proposer_maps_lifted_candidates_back_to_original_variables(monkeypatch) -> None:
+    rng = np.random.default_rng(20261209)
+    X = rng.uniform(-1.0, 1.0, size=(180, 2))
+    y = (X[:, 0] - X[:, 1]) ** 2
+    frame = pd.DataFrame({"x0": X[:, 0], "x1": X[:, 1], "target": y})
+    observed: dict[str, object] = {}
+
+    def fake_search(values, target, names, functions):
+        observed["names"] = list(names)
+        observed["shape"] = values.shape
+        observed["functions"] = tuple(functions)
+        return {
+            "candidates": [{
+                "law": f"{names[0]}**2",
+                "table_error": 0.0,
+                "size": 2,
+                "bits": 0.0,
+                "view": "plain",
+            }],
+            "seconds": 0.01,
+            "view_seconds": 0.0,
+        }
+
+    monkeypatch.setattr(cl.view_search, "search", fake_search)
+    proposer = cl.CoordinateLiftProposer(max_coordinates=1, max_context_variables=0)
+    proposals = proposer.fit_and_propose(frame)
+
+    assert proposals
+    assert observed["names"] == ["__mosaic_coordinate_0", "__mosaic_coordinate_0_square"]
+    assert observed["shape"] == (len(frame), 2)
+    assert "x0" in proposals[0].formula and "x1" in proposals[0].formula
+    assert "__mosaic_coordinate" not in proposals[0].formula
+    assert proposals[0].proposer_id == "coordinate_lift"
+    assert proposals[0].metadata["search"] == "pairwise_coordinate_lift"
+    assert proposals[0].metadata["coordinate_pair"] == ["x0", "x1"]
+    prediction = proposals[0].compute_score(frame)
+    assert prediction.shape == (len(frame),)
+    assert np.all(np.isfinite(prediction))
+    assert proposer.last_run["status"] == "proposed"
+
+
+def test_proposer_abstains_when_no_pairwise_coordinate_can_be_formed() -> None:
+    frame = pd.DataFrame({
+        "x0": np.ones(80),
+        "x1": np.ones(80) * 2.0,
+        "target": np.linspace(0.0, 1.0, 80),
+    })
+    proposer = cl.CoordinateLiftProposer()
+
+    assert proposer.fit_and_propose(frame) == ()
+    assert proposer.last_run["status"] == "no_coordinate_signal"
