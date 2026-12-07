@@ -111,6 +111,10 @@ class SearchTrace:
 
     def __init__(self, path: str | Path | None = None, *, run_id: str | None = None) -> None:
         self.path = Path(path) if path is not None else None
+        if self.path is not None and self.path.exists() and self.path.stat().st_size > 0:
+            raise FileExistsError(
+                f"trace path already contains events; use a fresh per-run file: {self.path}"
+            )
         self.run_id = str(run_id) if run_id is not None else None
         self._sequence = 0
         self._previous_event_sha256 = "0" * 64

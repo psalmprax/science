@@ -197,3 +197,13 @@ def test_trace_auditor_marks_unresolved_final_disposition_incomplete():
     assert audit["valid"] and not audit["complete"]
     assert audit["candidate_outcomes_unresolved"] == ["c-1"]
 
+def test_trace_refuses_to_append_a_new_hash_chain_to_an_existing_nonempty_file(tmp_path):
+    path = tmp_path / "existing.jsonl"
+    first = SearchTrace(path, run_id="first-run")
+    first.emit("run_started")
+    with pytest.raises(FileExistsError, match="fresh per-run file"):
+        SearchTrace(path, run_id="second-run")
+    records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    assert len(records) == 1
+    assert records[0]["run_id"] == "first-run"
+

@@ -293,6 +293,7 @@ def test_opt_in_trace_preserves_search_result_and_records_candidate_lifecycle(tm
     assert len(run_event["development_data_sha256"]) == 64
     assert len(run_event["first_pass_grammar_sha256"]) == 64
     assert len(run_event["search_implementation_sha256"]) == 64
+    assert len(run_event["proposer_implementation_sha256"]) == 64
     assert run_event["confirmation_budget_rows"] == 30
     audit = audit_search_trace(events)
     assert audit["status"] == "VALID_COMPLETE"
