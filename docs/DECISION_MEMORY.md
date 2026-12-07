@@ -391,6 +391,39 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
   owner decides otherwise.
 
 
+## D-18 Quality-diversity selection is a proposer-side archive, not a referee
+
+* **Where:** `apedp_dyn/proposers/quality_diversity.py` and
+  `tests/test_quality_diversity_proposer.py`.
+* **Root cause:** a flat candidate cap can let one structural family occupy most
+  of the slots, even when other generated candidates have different forms. The
+  repository's search-recall ledger also shows that increasing candidate recall
+  does not necessarily increase final true-law reports; an archive must therefore
+  remain separate from acceptance and must not be called a discovery engine.
+* **What changed (7 December 2026):** an opt-in wrapper retains one development-fit
+  elite per coarse structural niche (formula size, constants, variable reuse and
+  function family), removes exact/canonical duplicates, and emits bounded
+  proposals with provenance and an explicit `acceptance_authority=false` marker.
+  Invalid or non-finite predictions are recorded and dropped. It does not change
+  a searcher's generated candidate set, the default stage, the referee, any
+  threshold, or any benchmark.
+* **Expected:** within a bounded portfolio, useful structural alternatives are
+  less likely to be crowded out by one repeated form. This is a testable design
+  hypothesis, not a measured improvement.
+* **Observed:** unit and CI results are pending for the introducing commit.
+  No recall, accuracy, false-report, or superiority gain is claimed. The wrapper
+  remains opt-in and experimental until a preregistered equal-compute comparison
+  against the unwrapped portfolio and longer-search control passes on fresh,
+  stratified tables and an independent trap generator.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** do not wire it into the default route or treat its
+  development error as acceptance. A promotion study must freeze candidate
+  budget, CPU budget, niche descriptors, and outcome metrics before drawing
+  any tables; include wrong-report share and upper bound, exact-law retention,
+  abstention, and cost. No search-recall holdout or previously scored Round 3
+  data becomes fresh by rerunning it.
+
+
 ## Proposed, not built
 
 ### P-1 Give the repository's own improvement loops a record like this one
