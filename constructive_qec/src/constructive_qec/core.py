@@ -176,6 +176,7 @@ def _sector_failure(
     return float(np.minimum(bucket[:, 0], bucket[:, 1]).sum())
 
 
+@lru_cache(maxsize=32)
 def code_distances(code: CSSCode) -> tuple[int, int]:
     """Return exact CSS distances by exhaustive Pauli-sector enumeration."""
     validate_css_code(code)
