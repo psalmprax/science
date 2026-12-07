@@ -629,8 +629,14 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "split_id": split_id if isinstance(split_id, str) else None,
         "dataset_version": dataset_version if isinstance(dataset_version, str) else None,
         "source_revision": source_revision if isinstance(source_revision, str) else None,
-        "candidate_proposals_received": len(receipts),
-        "candidate_proposals_with_terminal_event": len(receipts) - len(unresolved_receipts),
+        "candidate_receipts_received": len(receipts),
+        "candidate_receipts_with_terminal_event": len(receipts) - len(unresolved_receipts),
+        "candidate_proposals_received": sum(key[0] != "first_pass" for key in receipts),
+        "candidate_proposals_with_terminal_event": sum(
+            key[0] != "first_pass" and bool(terminals.get(key)) for key in receipts
+        ),
+        "first_pass_candidate_received": ("first_pass", "first_pass") in receipts,
+        "first_pass_candidate_terminal": bool(terminals.get(("first_pass", "first_pass"))),
         "candidate_pool_size": len(reconstructed_pool),
         "candidate_outcomes_recorded": sum(len(labels) == 1 for labels in outcomes.values()),
         "candidate_outcomes_missing": missing_outcomes,
