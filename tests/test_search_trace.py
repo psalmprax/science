@@ -10,6 +10,39 @@ import pytest
 
 from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace
 
+_COMPLETE_PROVENANCE = {
+    "row_count": 100,
+    "input_names": ["a", "b"],
+    "input_count": 2,
+    "noise_model": "relative",
+    "seed": 0,
+    "confirmation_budget_rows": 30,
+    "candidate_limit": 12,
+    "development_data_sha256": "1" * 64,
+    "first_pass_grammar_sha256": "2" * 64,
+    "search_implementation_sha256": "3" * 64,
+    "trace_implementation_sha256": "4" * 64,
+    "confirmation_pool_sha256": "5" * 64,
+    "confirmation_pool_row_count": 100,
+    "confirmation_pool_column_count": 2,
+    "dataset_id": "synthetic-trace-test",
+    "split_id": "dev-pool-v1",
+    "dataset_version": "fixture-v1",
+    "source_revision": "a" * 40,
+    "runtime_python": "3.12.0",
+    "runtime_platform": "linux-test",
+    "runtime_numpy": "2.0.0",
+    "runtime_pandas": "2.2.0",
+    "runtime_scipy": "1.14.0",
+    "runtime_sympy": "1.13.0",
+}
+
+def _emit_complete_run_started(trace, **fields):
+    provenance = dict(_COMPLETE_PROVENANCE)
+    provenance.update(fields)
+    trace.emit("run_started", **provenance)
+
+
 
 def test_trace_sequences_events_and_appends_jsonl(tmp_path):
     path = tmp_path / "nested" / "search.jsonl"
@@ -74,7 +107,7 @@ def test_trace_auditor_reconstructs_ordered_pool_and_requires_terminal_outcomes(
     from apedp_dyn.discovery_l2.search_trace import audit_search_trace
 
     trace = SearchTrace(run_id="audited-run")
-    trace.emit("run_started", search_id="case-1")
+    _emit_complete_run_started(trace, search_id="case-1")
     trace.emit(
         "candidate_received", proposer_id="p", candidate_id="proposal-1",
         source_candidate_id="proposal-1", formula="a + b",
@@ -134,7 +167,8 @@ def test_trace_auditor_rejects_non_reconstructible_candidate_pool():
 
 def test_trace_hash_chain_is_verified_and_detects_payload_mutation():
     trace = SearchTrace(run_id="hash-chain")
-    trace.emit("run_started", seed=3)
+    _emit_complete_run_started(trace, seed=3)
+    trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
     trace.emit("search_completed", action="widen_search")
     audit = audit_search_trace(trace.events)
     assert audit["status"] == "VALID_COMPLETE"
@@ -163,7 +197,7 @@ def test_trace_audit_cli_reports_complete_and_incomplete_statuses(tmp_path):
     script = Path(__file__).resolve().parents[1] / "scripts" / "audit_search_trace.py"
     complete_path = tmp_path / "complete.jsonl"
     complete = SearchTrace(complete_path, run_id="cli-complete")
-    complete.emit("run_started")
+    _emit_complete_run_started(complete)
     complete.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
     complete.emit("search_completed", action="widen_search")
     complete_run = subprocess.run(
@@ -228,7 +262,7 @@ def test_trace_auditor_returns_invalid_for_malformed_event_and_identity_types():
 
 def _valid_pool_trace(*, outcome="survivor_after_contrast"):
     trace = SearchTrace(run_id="pool-audit")
-    trace.emit("run_started")
+    _emit_complete_run_started(trace)
     trace.emit(
         "candidate_received", proposer_id="p", candidate_id="proposal-1",
         source_candidate_id="proposal-1", formula="a + b",
@@ -302,7 +336,7 @@ def test_auditor_reconstructs_exact_confirmation_row_design():
     rows = [2, 4, 9]
     digest = hashlib.sha256(b"".join(row.to_bytes(8, "little", signed=True) for row in rows)).hexdigest()
     trace = SearchTrace(run_id="exact-design")
-    trace.emit("run_started")
+    _emit_complete_run_started(trace)
     trace.emit(
         "exact_confirmation_started", rows_read=len(rows),
         row_indices=rows, design_sha256=digest, candidate_ids=[],
