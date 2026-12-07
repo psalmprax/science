@@ -44,15 +44,15 @@ import numpy as np
 from apedp_dyn.epistemic.active_disambiguation.policy import DEFAULT_DETECTABILITY_K
 
 __all__ = [
-    "closed_loop_order",
-    "DataAcquisitionOrder",
-    "design_experiment_orders",
-    "design_information_orders",
     "DOMAIN_GRID_DEFAULT",
-    "expected_information_gain",
+    "DataAcquisitionOrder",
     "ExperimentOrder",
     "INFO_GAIN_STOP_EPS",
     "OrderRoundResult",
+    "closed_loop_order",
+    "design_experiment_orders",
+    "design_information_orders",
+    "expected_information_gain",
     "record_order_results",
     "referee_handoff",
 ]
