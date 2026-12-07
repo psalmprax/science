@@ -107,8 +107,11 @@ def test_closed_loop_ingests_acquisition_and_counts_rejections():
 
 
 def test_expected_information_gain_is_mutual_information_in_nats():
-    from apedp_dyn.epistemic.active_experimentalist import expected_information_gain
+    from apedp_dyn.epistemic import active_experimentalist as experimentalist
+    expected_information_gain = experimentalist.expected_information_gain
 
+    assert "expected_information_gain" in experimentalist.__all__
+    assert "design_information_orders" in experimentalist.__all__
     identical = {"a": lambda x: 2.0, "b": lambda x: 2.0}
     assert expected_information_gain(identical, 0.0, sigma_noise=0.1) < 1e-10
 

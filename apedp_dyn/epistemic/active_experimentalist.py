@@ -50,6 +50,10 @@ __all__ = [
     "design_experiment_orders",
     "record_order_results",
     "referee_handoff",
+    "INFO_GAIN_STOP_EPS",
+    "ExperimentOrder",
+    "expected_information_gain",
+    "design_information_orders",
 ]
 
 DOMAIN_GRID_DEFAULT = 400  # deterministic divergence grid; documented heuristic
@@ -305,7 +309,9 @@ def expected_information_gain(
         posterior * np.log(np.maximum(n_hypotheses * posterior, np.finfo(float).tiny)),
         axis=0,
     )
-    information = float(np.trapz(information_density, ys))
+    information = float(
+        np.sum((information_density[1:] + information_density[:-1]) * np.diff(ys) * 0.5)
+    )
     if not np.isfinite(information):
         return float("-inf")
     # Numerical quadrature can produce tiny negative values or overshoot log(N).
