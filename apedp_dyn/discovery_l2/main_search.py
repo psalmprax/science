@@ -163,7 +163,7 @@ def discover(
     receives development arrays, pool rows, predictions or measured target
     values. Omitting it preserves the ordinary execution path.
     """
-    run_started = time.perf_counter()
+    run_started = time.perf_counter() if trace is not None else None
     names = list(X)
     dev_X = np.column_stack([np.asarray(X[n], dtype=float) for n in names])
     dev_y = np.asarray(y, dtype=float)
@@ -174,7 +174,7 @@ def discover(
     )
 
     guided = guided or GuidedSearch(structure_bits or size_prior)
-    first_started = time.perf_counter()
+    first_started = time.perf_counter() if trace is not None else None
     _emit_trace(trace, "stage_started", stage="first_pass")
     try:
         first = search_confirmed(guided, dev_X, dev_y, names, 6 if len(names) <= 5 else 5)
@@ -185,7 +185,7 @@ def discover(
     _emit_trace(
         trace, "first_pass_completed", formula=str(first_expr), evaluated=int(first.evaluated),
         candidates=int(first.candidates), stopped_early=bool(first.stopped_early),
-        duration_seconds=round(time.perf_counter() - first_started, 6),
+        duration_seconds=round(time.perf_counter() - first_started, 6) if first_started is not None else None,
     )
 
     sources: list[tuple[str, sp.Expr, dict[str, Any]]] = [
@@ -221,7 +221,7 @@ def discover(
 
     if proposer is not None and (always_search or not settled):
         frame = pd.DataFrame({**{n: dev_X[:, i] for i, n in enumerate(names)}, "__target__": dev_y})
-        proposer_started = time.perf_counter()
+        proposer_started = time.perf_counter() if trace is not None else None
         _emit_trace(trace, "stage_started", stage="proposer", proposer_id=proposer.proposer_id)
         try:
             proposals = proposer.fit_and_propose(frame, target_col="__target__", guesses=[str(first_expr)])
@@ -234,7 +234,7 @@ def discover(
         report = {"ran": True, "proposals": len(proposals), "proposer_id": proposer.proposer_id}
         _emit_trace(
             trace, "proposer_completed", proposer_id=proposer.proposer_id,
-            proposal_count=len(proposals), duration_seconds=round(time.perf_counter() - proposer_started, 6),
+            proposal_count=len(proposals), duration_seconds=round(time.perf_counter() - proposer_started, 6) if proposer_started is not None else None,
         )
         searched: list[tuple[str, sp.Expr, dict[str, Any]]] = []
         known_symbols = {sp.Symbol(n) for n in names}
@@ -262,7 +262,7 @@ def discover(
             unknown_symbols = sorted(str(symbol) for symbol in parsed.free_symbols - known_symbols)
             if not unknown_symbols:
                 before_polish = str(parsed)
-                polish_started = time.perf_counter()
+                polish_started = time.perf_counter() if trace is not None else None
                 try:
                     parsed = polish(parsed, names, dev_X, dev_y)
                 except Exception as exc:
@@ -276,7 +276,7 @@ def discover(
                     proposal_index=int(proposal_index), input_symbols=sorted(str(s) for s in parsed.free_symbols),
                     formula=str(parsed), pre_polish_formula=before_polish,
                     polish_changed=(str(parsed) != before_polish),
-                    duration_seconds=round(time.perf_counter() - polish_started, 6),
+                    duration_seconds=round(time.perf_counter() - polish_started, 6) if polish_started is not None else None,
                 )
             else:
                 _emit_trace(
@@ -320,7 +320,7 @@ def discover(
                 unknown_symbols=unknown_symbols,
             )
             continue
-        fit_started = time.perf_counter()
+        fit_started = time.perf_counter() if trace is not None else None
         try:
             cand = cr.fitted_candidate(expr, names, dev_X, dev_y, noise)
         except Exception as exc:
@@ -332,8 +332,8 @@ def discover(
         candidate_id = str(cand.candidate_id)
         finite = bool(np.all(np.isfinite(cand.coef)) and np.all(np.isfinite(cand.dev_pred)))
         candidate_size = int(sp.count_ops(expr)) + len(expr.atoms(sp.Float))
-        relative_error = _relative(cand.dev_resid, dev_y) if finite else None
-        fit_duration = round(time.perf_counter() - fit_started, 6)
+        relative_error = _relative(cand.dev_resid, dev_y) if finite and trace is not None else None
+        fit_duration = round(time.perf_counter() - fit_started, 6) if fit_started is not None else None
         if not finite:
             _emit_trace(
                 trace, "candidate_excluded", source=source, source_candidate_id=source_candidate_id,
@@ -372,7 +372,7 @@ def discover(
     _emit_trace(trace, "exact_fit_check", exact_candidate_count=len(exact), numeric_floor=NUMERIC_FLOOR)
     if exact:
         rows = np.sort(np.random.default_rng(seed).choice(len(pool), size=min(budget, len(pool)), replace=False))
-        design_sha256 = hashlib.sha256(np.ascontiguousarray(rows, dtype=np.int64).tobytes()).hexdigest()
+        design_sha256 = hashlib.sha256(np.ascontiguousarray(rows, dtype=np.int64).tobytes()).hexdigest() if trace is not None else None
         _emit_trace(
             trace, "exact_confirmation_started", candidate_ids=[str(c.candidate_id) for c in exact],
             rows_read=len(rows), design_sha256=design_sha256,
@@ -468,6 +468,6 @@ def discover(
         selected_candidate_id=str(result.law) if result.law is not None else None,
         rejected_candidate_id=str(result.rejected_law) if result.rejected_law is not None else None,
         candidate_count=len(usable), rows_read=int(result.rows_read),
-        duration_seconds=round(time.perf_counter() - run_started, 6),
+        duration_seconds=round(time.perf_counter() - run_started, 6) if run_started is not None else None,
     )
     return result
