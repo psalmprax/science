@@ -79,7 +79,7 @@ def _canonical_key(expr: sp.Expr) -> str:
         compact = sp.cancel(sp.factor_terms(expr))
     except (TypeError, ValueError, ArithmeticError, RecursionError):
         compact = expr
-    return sp.srepr(compact)
+    return str(sp.srepr(compact))
 
 
 def _descriptor(expr: sp.Expr) -> dict[str, Any]:

@@ -290,7 +290,7 @@ def expected_information_gain(
         raise ValueError("experiment coordinate x must be finite")
 
     try:
-        mus = np.asarray([float(hypotheses[name](float(x))) for name in hypotheses], dtype=float)
+        mus: np.ndarray = np.asarray([float(hypotheses[name](float(x))) for name in hypotheses], dtype=float)
     except (TypeError, ValueError, OverflowError, ArithmeticError):
         return float("-inf")
     if mus.ndim != 1 or not np.all(np.isfinite(mus)):
@@ -371,14 +371,14 @@ def design_information_orders(
         return ()
 
     grid = np.linspace(lo, hi, grid_n)
-    feasible_components = np.full(len(grid), -1, dtype=int)
+    feasible_components: np.ndarray = np.full(len(grid), -1, dtype=int)
     for component, (f_lo, f_hi) in enumerate(feasible_bounds):
         feasible_components[(grid >= f_lo) & (grid <= f_hi)] = component
     feasible = feasible_components >= 0
     if not feasible.any():
         return ()
 
-    mi = np.asarray([
+    mi: np.ndarray = np.asarray([
         expected_information_gain(hypotheses, float(value), sigma_noise)
         for value in grid
     ], dtype=float)
@@ -386,7 +386,7 @@ def design_information_orders(
         raise ValueError("one or more hypotheses produced non-finite predictions in the feasible domain")
 
     if cost_model is not None:
-        costs = np.zeros(len(grid), dtype=float)
+        costs: np.ndarray = np.zeros(len(grid), dtype=float)
         costs[feasible] = np.asarray(
             [float(cost_model(float(grid[index]))) for index in np.where(feasible)[0]],
             dtype=float,
