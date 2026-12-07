@@ -260,7 +260,8 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     run_event = records[0]
     required_provenance = (
         "row_count", "input_names", "input_count", "noise_model", "seed",
-        "confirmation_budget_rows", "candidate_limit", "development_data_sha256",
+        "confirmation_budget_rows", "candidate_limit", "run_budget_policy",
+        "development_data_sha256",
         "first_pass_grammar_sha256", "search_implementation_sha256",
         "trace_implementation_sha256", "confirmation_pool_row_count",
         "confirmation_pool_column_count", "confirmation_pool_sha256",
@@ -290,6 +291,21 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         errors.append("run_started input_count does not match input_names")
     if isinstance(row_count, bool) or not isinstance(row_count, int) or row_count < 1:
         errors.append("run_started row_count must be a positive integer")
+    budget_policy = run_event.get("run_budget_policy")
+    cpu_budget = run_event.get("run_budget_cpu_seconds")
+    wall_budget = run_event.get("run_budget_wall_seconds")
+    if budget_policy not in ("bounded", "caller_unspecified"):
+        errors.append("run_started run_budget_policy must be bounded or caller_unspecified")
+    for field_name, field_value in (("run_budget_cpu_seconds", cpu_budget), ("run_budget_wall_seconds", wall_budget)):
+        if field_value is not None and (
+            isinstance(field_value, bool) or not isinstance(field_value, (int, float))
+            or not math.isfinite(float(field_value)) or field_value <= 0
+        ):
+            errors.append(f"run_started {field_name} must be a finite positive number or null")
+    if budget_policy == "bounded" and cpu_budget is None and wall_budget is None:
+        errors.append("bounded run budget has no CPU or wall-clock limit")
+    if budget_policy == "caller_unspecified" and (cpu_budget is not None or wall_budget is not None):
+        errors.append("caller_unspecified run budget cannot contain explicit limits")
     if isinstance(input_count, int) and not isinstance(input_count, bool) and isinstance(pool_columns, int) and not isinstance(pool_columns, bool) and pool_columns != input_count:
         errors.append("confirmation pool column count does not match input_count")
     for field_name, field_value in (("confirmation_pool_row_count", pool_rows), ("confirmation_pool_column_count", pool_columns)):
