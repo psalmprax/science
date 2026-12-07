@@ -120,6 +120,20 @@ version, and code revision through the refined default route. The runner's
 evaluator record remains a separate object; the trace writer is never passed
 the known law or raw confirmation targets.
 
+`scripts/replay_historical_candidate_pool.py` performs a narrower downstream
+autopsy. It reads a saved development-record candidate list, regenerates the
+corresponding seeded development table, supplies only those saved formulas to
+a proposer, and runs the current refined default route with the polynomial
+candidate proposer disabled. It produces a separate report and SearchTrace
+v4. Ground truth is evaluated only after the current route has completed; it
+is not sent to the proposer or trace writer.
+
+This candidate-pool replay does **not** reproduce historical candidate
+generation, original code/runtime conditions, or equal compute budgets. It is
+not a search-recall measurement, a blind/sealed benchmark, or evidence that a
+new proposer improves discovery. It only helps determine whether the recorded
+pool can be adjudicated differently by the current path.
+
 The trace batch can be inspected with:
 
 ```bash
