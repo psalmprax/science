@@ -30,14 +30,20 @@ concurrency:
 jobs:
   adapter:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
-      - name: Install isolated referee dependencies
-        run: python -m pip install numpy pytest
+      # A job that runs the tests first installs the project with its test extra
+      # (tests/test_ci_quality_contract.py; docs/DECISION_MEMORY.md, D-15). As first written this
+      # job installed numpy and pytest only, which failed that rule and with it stage's whole CI.
+      - name: Install the project and its test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,test]"
       - name: Independently adjudicate NNPS QPhase proposal envelopes
         run: python -m pytest tests/test_vqc_nnps_proposer.py -q

@@ -3126,6 +3126,26 @@ inferred releases.
 
 ### Fixed
 
+- **`stage`'s checks, red from 6 December 02:04 (repaired 7 December, the owner's word: "fix and push").** Three
+  small faults came in with the 13 commits pushed to `stage` on 6 December, and the first hid the other two:
+  - `.github/workflows/nnps-qphase-adapter.yml` installed `numpy pytest` and then ran tests, which the install
+    rule refuses (`tests/test_ci_quality_contract.py`; `docs/DECISION_MEMORY.md` D-15). The Python quality job
+    failed, the test jobs wait for it, and so **no test ran on `stage`'s head**. The workflow now has the standard
+    install, and 15 minutes in place of 5.
+  - The row of `apedp_mmlm/quantum_discovery.py` in `docs/DOCUMENTATION.md` had been rewritten, rightly, from
+    "Universal ZX-calculus" to an experimental circuit-like subset, and lost the measured sentence on graph-state
+    synthesis that `test_mmlm_graph_state_figures_in_the_index_match_the_record` holds. The sentence is back, word
+    for word, in the row of its record, with the two things the rewrite had dropped: that 77% of the saving is one
+    family, and the measured negative result of the plateau walk.
+  - `apedp_dyn/vqc/nnps_proposer.py` was not in `docs/VQC_PHASE0_CAPABILITY_INVENTORY.md`
+    (`tests/test_vqc_phase0_inventory.py`). It has a row.
+  - **Reviewed, and recorded where it will be read** (D-16; `docs/MMLM_ZX_EXTRACTION.md`): the new diagram code
+    replaces a method that always returned an empty circuit, and reads 2,000 random circuits back correctly, but
+    drops a Hadamard edge without a refusal in four places of a hand-built diagram and rounds a fractional phase
+    to zero; the adapter's caller can widen the referee's tolerance until a wrong candidate passes. **None of
+    that code is changed here.**
+  - Run before the push: the 124 test files that touch the changed code or scan the tree, without stopping at a
+    failure: 3 failed before, none after. The suite collects (8,796 tests).
 - **Two frozen video tests that fail depending on which tests share their process (found and fixed
   27 November).** They came to light once stage's suite ran to its end again, and they correct the entry
   below: something *had* gone wrong behind the hidden test. (1) The video comparison module keys its call

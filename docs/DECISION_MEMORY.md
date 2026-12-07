@@ -266,7 +266,16 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
   rerun on `stage`'s tree in an environment with the project installed with its extras (Python 3.13; the
   workflows use 3.12) and each came out the same (`docs/OVERMIND_X_EXPERIMENT_2026-12-05.md`). The cost is two to
   three minutes of installing in each run.
-* **Who:** the check is Copilot's coding agent's (October 2026). Keeping it on integration: Claude Fable 5.2.
+* **Seen again (6 to 7 December 2026):** a tenth workflow, `nnps-qphase-adapter.yml`, was pushed to `stage` with
+  `pip install numpy pytest`. This time the check was left as it is and did its work: the Python quality job
+  failed. The test jobs wait for that job, so they were skipped, and for half a day no test ran on `stage`'s head;
+  two more failing tests stayed out of sight behind it (a row of `docs/DOCUMENTATION.md` rewritten without the
+  figures a test pins, and a new module missing from `docs/VQC_PHASE0_CAPABILITY_INVENTORY.md`). Repaired on the
+  owner's word of 7 December ("fix and push"): the workflow has the standard install, and the two documents say
+  what their tests hold. What to take from it: run `tests/test_ci_quality_contract.py` before pushing a workflow,
+  and after a push read the test jobs, not only the first job that failed.
+* **Who:** the check is Copilot's coding agent's (October 2026). Keeping it on integration, and the repair of 7
+  December: Claude Fable 5.2.
 * **How to change it:** if a job truly cannot install the project (a different interpreter, a container without
   the build tools), exempt that job by name in the test with the reason beside it, as the two jobs of `test.yml`
   already are. Do not widen the pattern to "anything that installs pytest".
@@ -278,6 +287,18 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Root cause:** the former diagram-to-circuit method returned an optimised empty circuit without reading the graph, while the input translator skipped non-gate and unsupported operations. That can turn an unhandled operation into an apparently valid identity candidate. A proposer proof is also not a substitute for the independent circuit referee.
 * **What was built:** explicit input/output boundaries, wire traversal, paired cross-edge recognition, topological event ordering and structural refusal for graphs outside the supported circuit-like H/X/Z/S/Sdg/T/Tdg/CX/CZ subset. Conditional, parameterised, non-unitary and unsupported inputs refuse. The NNPS adapter requires a 64-bit Z3-UNSAT proof envelope and then independently runs APEDP VQC unitary equivalence.
 * **Expected:** a malformed or out-of-scope graph/proposal can never silently become identity or enter the referee as a trusted result. A failed/unknown external proof never yields a proved proposal. The feature remains experimental; no default route or promotion policy is changed.
+* **Observed on review (7 December 2026, Claude Fable 5.2):** for diagrams built from a circuit the expectation
+  holds: 2,000 random circuits of the supported gates (1 to 5 qubits, up to 40 gates) each came back as the same
+  gates and `VALID` by `adjudicate_equivalence`, and the local optimiser kept the unitary on all of them. For a
+  diagram built or edited by hand it does **not** hold yet. `extract_circuit` reads a wire edge's kind only on
+  the way into a phase spider, so a Hadamard edge is dropped without a refusal in four places: straight from an
+  input to an output (extracted as the identity), into an output, into the control or target spider of a CX, and
+  into a spider of a CZ. `add_spider` rounds a fractional phase down, so half an eighth-turn becomes no phase.
+  `from_circuit` never builds any of these, and nothing calls the extractor on another diagram. The adapter
+  rejects a wrong candidate that is labelled proved, as expected; but its caller may pass the referee's
+  `tolerance`, and at 10 a wrong candidate is `VALID`. It also reads targets given as fractions, text or booleans
+  instead of refusing them, and sets no limit on a candidate's length (2 million operations took 112 s). None of
+  this is repaired here.
 * **Not claimed:** this is not general ZX synthesis, scalar calculus, graph-like reduction, ancilla-based extraction, a completeness theorem, or resource optimality. NNPS proof metadata does not override APEDP's own VALID / INVALID / UNRESOLVED verdict.
 * **Who:** GPT-6, 6 December 2026, implementing the owner's request to work on the two stage branches. Test and CI results must be recorded with the implementation commit; this entry does not certify them before they run.
 * **How to change it:** expanding the supported graph or gate language requires new exact translation/extraction rules and independent equivalence tests. Do not restore an identity fallback, silent operation skipping, or automatic promotion. Any default-route change still needs the owner's explicit decision.

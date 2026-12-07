@@ -31,3 +31,23 @@ dropped during phase fusion.
 Correctness is tested with the independent VQC adjudicate_equivalence
 referee. This feature remains experimental and is not enabled in a default
 compilation or promotion route.
+
+## Found on review, not yet repaired (7 December 2026)
+
+Checked by Claude Fable 5.2 against the scope above.
+
+- **From a circuit, it holds.** 2,000 random circuits of the supported gates (1 to 5 qubits, up to 40 gates) were
+  turned into a diagram and back. Each came back as the same gates and `VALID` by `adjudicate_equivalence`.
+- **A Hadamard edge is dropped without a refusal in four places** of a diagram built or edited by hand: straight
+  from an input to an output (extracted as the identity), into an output, into the control or target spider of a
+  CX, and into a spider of a CZ. The extractor reads a wire edge's kind only on the way into a phase spider.
+- **A fractional phase is rounded down.** `add_spider("Z", 0.5, q)` stores no phase, so half an eighth-turn is
+  extracted as nothing.
+- `to_circuit()` returns what `extract_circuit()` returns. It does not run the local optimiser afterwards, which
+  the text above still says.
+- Building and extracting take time that grows with the square of a wire's length: 32,000 gates on one qubit took
+  about 3 s each way.
+
+`from_circuit` builds none of the diagrams in the second and third points, and nothing in the repository calls
+the extractor on a diagram from elsewhere. Until they are refused, treat a circuit extracted from a hand-built
+diagram as unchecked and put it through the referee.
