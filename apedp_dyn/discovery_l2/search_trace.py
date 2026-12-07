@@ -507,6 +507,8 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     if len(contrast_completions) > 1:
         errors.append("trace contains multiple contrast_completed events")
     all_contrast_rows: list[int] = []
+    exact_rows = list(confirmation_designs.get("exact", {}).get("row_indices", []))
+    unique_measurement_rows = list(exact_rows)
     for index, event in batches:
         rows = event.get("row_indices")
         if not isinstance(rows, list) or not rows or any(isinstance(row, bool) or not isinstance(row, int) or row < 0 for row in rows):
@@ -516,8 +518,23 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             errors.append(f"event[{index}] contrast_measurement_batch has duplicate row_indices")
         overlap = set(all_contrast_rows).intersection(rows)
         if overlap:
-            errors.append("contrast confirmation re-requests previously measured rows")
+            errors.append("contrast confirmation re-requests rows already used by its own design")
         all_contrast_rows.extend(rows)
+
+        newly = event.get("newly_measured_row_indices")
+        if not isinstance(newly, list) or any(
+            isinstance(row, bool) or not isinstance(row, int) or row < 0 for row in newly
+        ):
+            errors.append(f"event[{index}] contrast_measurement_batch has invalid newly_measured_row_indices")
+            continue
+        if len(set(newly)) != len(newly):
+            errors.append(f"event[{index}] newly_measured_row_indices contain duplicates")
+        if not set(newly).issubset(set(rows)):
+            errors.append(f"event[{index}] newly measured rows are not a subset of requested design rows")
+        if set(newly).intersection(unique_measurement_rows):
+            errors.append(f"event[{index}] re-measures rows consumed by an earlier confirmation stage")
+        unique_measurement_rows.extend(newly)
+
     if batches:
         packed = b"".join(int(row).to_bytes(8, "little", signed=True) for row in all_contrast_rows)
         calculated = hashlib.sha256(packed).hexdigest()
@@ -561,5 +578,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "reconstructed_pool": reconstructed_pool,
         "candidate_lifecycle": lifecycle,
         "confirmation_designs": confirmation_designs,
+        "unique_measurement_row_indices": unique_measurement_rows,
+        "unique_measurement_row_count": len(unique_measurement_rows),
         "errors": errors, "warnings": warnings,
     }
