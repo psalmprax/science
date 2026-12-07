@@ -85,12 +85,15 @@ def test_constructive_search_improves_dev_and_heldout_profile_over_apedp_arm():
 
     assert arm_a["candidate_evaluations"] == 128
     assert arm_b["candidate_evaluations"] == 128
+    assert arm_a["proposal_evaluations"] == 128
+    assert arm_b["proxy_evaluations"] >= 128
 
     a_dev = evaluate(arm_a["candidate"], px_dev, pz_dev)
     b_dev = evaluate(arm_b["candidate"], px_dev, pz_dev)
     assert b_dev["logical_failure"] < 0.9 * a_dev["logical_failure"]
 
-    # The search engines never see this independently generated profile.
+    # Separate deterministic regression profile; the tournament held-outs are
+    # the fresh, preregistered seeds in task_v1.json.
     px_holdout, pz_holdout = _profile(900)
     a_holdout = evaluate(arm_a["candidate"], px_holdout, pz_holdout)
     b_holdout = evaluate(arm_b["candidate"], px_holdout, pz_holdout)
