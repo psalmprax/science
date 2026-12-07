@@ -536,7 +536,7 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
   owner's word.
 
 
-## D-23 A discriminating-design proposer must not be its own scientific referee
+## D-24 A discriminating-design proposer must not be its own scientific referee
 
 * **Where:** apedp_dyn/experiments/discriminating_design.py and tests/test_discriminating_design.py.
 * **Root cause:** Existing experiment-design components are domain-specific or use posterior predictive variance as an information-gain proxy. A general cross-domain engine needs an explicit measure of how much a proposed observation is expected to reduce uncertainty over competing hypotheses, while preserving the proposer/referee separation required by APEDP.
@@ -545,3 +545,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Focused unit tests are added for three-way discrimination, identical-hypothesis abstention, Bayesian updating, cost/feasibility/diversity handling, deterministic ranking and invalid inputs. Remote CI has not yet run at the time of this entry; no performance gain is claimed.
 * **Who:** GPT-6, 7 December 2026.
 * **How to change it:** Preserve the distinction between predictive uncertainty and observation noise. Keep experiment selection separate from hypothesis adjudication. Any later benchmark must be frozen before its first run and independently reviewed under AGENTS.md §1.6; any route integration remains opt-in pending the owner's explicit decision.
+
+
+## D-25 Discrete outcomes require an exact categorical likelihood path and domain adapters remain proposal-only
+
+* **Where:** apedp_dyn/experiments/categorical_design.py, apedp_dyn/ode/active_design_eig.py and their focused tests.
+* **Root cause:** A Gaussian observation model is not appropriate for every scientific outcome. Reaction classifications, assay outcomes, event detections and quantum measurement results can be naturally finite-valued. Reusing the Gaussian approximation for those cases would obscure the actual likelihood.
+* **Change (7 December 2026):** Added exact finite-outcome mutual information over supplied P(outcome | hypothesis, experiment) tables, cost-aware ranking, feasibility masks, geometric diversity, total-variation diagnostics and a separate categorical Bayesian update. Added an ODE adapter that evaluates supplied rival right-hand sides at candidate states and passes their predictions to the shared Gaussian proposer. Neither component adjudicates, reads confirmation holdouts, or changes a default route.
+* **Expected:** Domain adapters can use a likelihood calculation appropriate to their observation type while sharing a common proposal/referee boundary. This broadens the software interfaces; it does not establish cross-domain discovery performance.
+* **Observed:** Focused tests cover three-hypothesis separation, identical-prediction abstention, categorical posterior updating, cost/feasibility/diversity, ODE prediction adaptation and malformed-input refusal. Remote CI is pending; no performance gain is claimed.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** Keep Gaussian and categorical likelihood assumptions explicit. Do not discretise continuous data without a domain-justified outcome model. Any integration into an in-force route requires a separately reviewed frozen experiment and the owner's explicit decision.

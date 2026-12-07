@@ -92,3 +92,18 @@ The focused tests check:
 6. invalid input rejection.
 
 These are software contract tests, not evidence of better scientific discovery across real domains. A future benchmark requires an independently reviewed frozen protocol, domain-grounded predictive models, held-out tasks and equal total-cost accounting.
+
+
+## Finite categorical outcomes
+
+For experiments with a finite outcome space (for example, classification of a reaction, a binary assay, a quantum measurement result or a discrete event), use apedp_dyn/experiments/categorical_design.py. The domain adapter supplies conditional outcome probabilities P(Y | H_i, a) for each hypothesis and candidate. The module computes the finite sum for mutual information exactly up to floating-point arithmetic; it does not use a Gaussian approximation or quadrature for this path.
+
+The categorical selector also supports priors, cost-normalised ranking, feasibility, geometric diversity and explicit abstention. The separate categorical posterior-update function consumes an observed outcome. If an observation has zero probability under every positive-prior hypothesis, the update raises instead of fabricating a posterior.
+
+## ODE example adapter
+
+apedp_dyn/ode/active_design_eig.py evaluates supplied rival ODE right-hand sides at caller-provided candidate states, then delegates selection to the Gaussian EIG component. With no predictive standard deviations supplied, expressions are treated as deterministic conditional on their formula and the measurement noise remains explicit. This is an opt-in proposer, not a change to the ODE route in force. It demonstrates how another domain can adapt its predictions to the shared design calculation; it does not claim the ODE adapter is superior to the existing ODE active-design selector.
+
+## Likelihood-family boundary
+
+The Gaussian and finite-categorical components are separate because their probability models and numerical integration differ. The Gaussian component must not be used by silently discretising or Gaussianising a multimodal, censored, heavy-tailed or dependent outcome. Such domains need a justified likelihood adapter and a separately tested information calculation.
