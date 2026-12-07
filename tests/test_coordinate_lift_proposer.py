@@ -76,6 +76,12 @@ def test_proposer_maps_lifted_candidates_back_to_original_variables(monkeypatch)
     prediction = proposals[0].compute_score(frame)
     assert prediction.shape == (len(frame),)
     assert np.all(np.isfinite(prediction))
+    coordinate = sp.sympify(
+        proposals[0].metadata["coordinate"],
+        locals={"x0": sp.Symbol("x0"), "x1": sp.Symbol("x1")},
+    )
+    coordinate_fn = sp.lambdify([sp.Symbol("x0"), sp.Symbol("x1")], coordinate, "numpy")
+    np.testing.assert_allclose(prediction, coordinate_fn(*X.T) ** 2, rtol=1e-12, atol=1e-12)
     assert proposer.last_run["status"] == "proposed"
 
 
