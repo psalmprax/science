@@ -9,6 +9,7 @@ The current value-once search builds univariate pieces from supplied input colum
 This leaves a gap for mechanisms that are simple in a transformed coordinate, such as:
 
 - difference mechanisms depending on (x_i-x_j);
+- interaction mechanisms depending on (x_i x_j);
 - nonlinear responses to an affine combination of two variables;
 - a nonlinear coordinate combined with one or two context variables.
 
