@@ -7,9 +7,9 @@ Status: experimental.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import combinations
-from typing import Sequence
 
 import numpy as np
 
@@ -220,9 +220,10 @@ def design_discriminating_experiments(
     if feasible is None:
         feasibility = np.ones(action_count, dtype=bool)
     else:
-        feasibility = np.asarray(feasible, dtype=bool)
-        if feasibility.shape != (action_count,):
+        raw_feasibility = np.asarray(feasible)
+        if raw_feasibility.shape != (action_count,) or raw_feasibility.dtype.kind != "b":
             raise ValueError("feasible must contain one boolean per candidate")
+        feasibility = raw_feasibility
 
     if candidate_ids is None:
         ids = tuple(f"experiment_{index}" for index in range(action_count))

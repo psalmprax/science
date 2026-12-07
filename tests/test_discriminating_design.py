@@ -178,3 +178,32 @@ def test_no_information_when_only_one_hypothesis_has_prior_mass():
         measurement_noise_std=0.1,
     )
     assert result.status == "ABSTAIN_NO_DISCRIMINATING_EXPERIMENT"
+
+
+
+def test_information_gain_is_bounded_by_prior_model_entropy():
+    prior = np.array([0.2, 0.5, 0.3])
+    means = np.array([[-20.0], [0.0], [20.0]])
+    result = design_discriminating_experiments(
+        means,
+        np.zeros_like(means),
+        candidate_points=[0.0],
+        priors=prior,
+        measurement_noise_std=0.1,
+    )
+    prior_entropy = -float(np.sum(prior * np.log(prior)))
+    information_gain = result.selected[0].expected_information_gain_nats
+    assert information_gain <= prior_entropy + 1e-5
+    assert information_gain >= prior_entropy - 1e-3
+
+
+def test_non_boolean_feasibility_mask_is_rejected():
+    with pytest.raises(ValueError, match="feasible"):
+        design_discriminating_experiments(
+            [[-1.0], [1.0]],
+            [[0.1], [0.1]],
+            [0.0],
+            priors=[0.5, 0.5],
+            measurement_noise_std=0.1,
+            feasible=[0, 1],
+        )
