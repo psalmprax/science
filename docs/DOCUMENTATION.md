@@ -3788,7 +3788,7 @@ above.
 
 **Status:** `experimental`
 
-**Description:** A proposer-only experiment that constructs data-adaptive pairwise affine coordinates from robustly scaled inputs, adds a squared coordinate and up to two context variables, then applies the existing value-once and target-view search in that lifted representation. Candidate expressions are mapped back into original variables and refitted on the original training rows. The target-profile score only prioritises coordinates; it is not an acceptance or significance test.
+**Description:** A proposer-only experiment that constructs data-adaptive pairwise affine coordinates from robustly scaled inputs, adds a squared coordinate and up to two context variables, then applies the existing value-once and target-view search in that lifted representation. Constants are fitted by that search against the original response on the lifted training rows; mapped candidates are then evaluated in the original variables without re-optimising the data-derived coordinate. The target-profile score only prioritises coordinates; it is not an acceptance or significance test.
 
 **Boundary:** Not called by the default route; does not modify the referee, grammar, thresholds, canonical specification or holdout policy. It emits `CandidateProposal` records only. Its default function vocabulary is the in-force value-once vocabulary.
 
