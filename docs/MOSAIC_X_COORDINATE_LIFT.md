@@ -19,11 +19,11 @@ This is a repository-specific gap hypothesis, not a claim that coordinate transf
 1. Robustly centre and scale each observed input using its median and interquartile range (falling back to standard deviation when needed).
 2. Enumerate pairwise affine coordinates over a fixed half-circle of directions:
    (z_{ij,	heta}=cos(	heta)(x_i-m_i)/s_i+sin(	heta)(x_j-m_j)/s_j).
-3. Rank coordinates with a cheap, winsorised, quantile-binned profile score across several response views. The score is a search-priority heuristic only; it is not a significance test, a model-selection statistic or an acceptance rule.
-4. Add (z), (z^2), and up to two high-scoring original context variables to a temporary augmented table.
-5. Run the existing value-once / target-view proposer on that temporary representation.
-6. Substitute the discovered coordinate back into the original variables and evaluate the mapped expression on the original input rows. The existing view search has already fitted the candidate against the original response on those same rows expressed in lifted coordinates; the mapped form preserves that data-derived coordinate rather than refitting its scale and direction a second time.
-7. Leave all adjudication, confirmation, holdout and promotion decisions to the existing APEDP referee.
+3. Also construct a centred/scaled pairwise-product coordinate for each input pair.\n4. Rank affine and product coordinates with a cheap, winsorised, quantile-binned profile score across several response views. The score is a search-priority heuristic only; it is not a significance test, a model-selection statistic or an acceptance rule.
+5. Add (z), (z^2), and up to two high-scoring original context variables to a temporary augmented table.
+6. Run the existing value-once / target-view proposer on that temporary representation.
+7. Substitute the discovered coordinate back into the original variables and evaluate the mapped expression on the original input rows. The existing view search has already fitted the candidate against the original response on those same rows expressed in lifted coordinates; the mapped form preserves that data-derived coordinate rather than refitting its scale and direction a second time.
+8. Leave all adjudication, confirmation, holdout and promotion decisions to the existing APEDP referee.
 
 ## Why this is different from the existing S5/S8 path
 
@@ -31,7 +31,7 @@ This is a repository-specific gap hypothesis, not a claim that coordinate transf
 - S8 changes views of the target and searches over existing input leaves.
 - This proposer creates new, data-scaled, multivariate input coordinates *before* applying the existing nonlinear search vocabulary.
 
-It is deliberately modest in v0.1: pairwise affine coordinates plus a square lift, rather than unrestricted symbolic coordinate invention. This keeps the search bounded and makes the contribution measurable.
+It is deliberately modest in v0.1: pairwise affine and multiplicative coordinates plus square lifts, rather than unrestricted symbolic coordinate invention. This keeps the search bounded and makes the contribution measurable.
 
 ## Safety and integration boundary
 
@@ -45,7 +45,7 @@ It is deliberately modest in v0.1: pairwise affine coordinates plus a square lif
 
 ## Known limitations
 
-- Pairwise affine coordinates may miss three-way or nonlinear latent coordinates.
+- Pairwise affine and product coordinates may miss three-way or more complex nonlinear latent coordinates.
 - A profile score can favour spurious correlations; it only prioritises search and must not be used as evidence.
 - The angular grid can miss an optimal direction.
 - The proposer can return longer approximations and can increase the candidate pool; the existing referee still must reject unsupported explanations.
