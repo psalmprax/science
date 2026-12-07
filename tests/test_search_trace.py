@@ -397,14 +397,27 @@ def test_auditor_reconstructs_exact_confirmation_row_design():
     digest = hashlib.sha256(b"".join(row.to_bytes(8, "little", signed=True) for row in rows)).hexdigest()
     trace = SearchTrace(run_id="exact-design")
     _emit_complete_run_started(trace)
-    trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    trace.emit(
+        "candidate_received", proposer_id="first_pass", candidate_id="first_pass",
+        source_candidate_id="first_pass", formula="a + b",
+    )
+    trace.emit(
+        "candidate_selected_for_pool", proposer_id="first_pass",
+        source_candidate_id="first_pass", candidate_id="fit-1",
+        formula="a + b", source="first_pass", pool_rank=0,
+    )
+    trace.emit("candidate_pool_finalized", candidate_count=1, candidate_ids=["fit-1"])
     trace.emit(
         "exact_confirmation_started", rows_read=len(rows),
-        row_indices=rows, design_sha256=digest, candidate_ids=[],
+        row_indices=rows, design_sha256=digest, candidate_ids=["fit-1"],
     )
     trace.emit("exact_confirmation_completed", rows_read=len(rows), design_sha256=digest)
     trace.emit("contrast_skipped", reason="exact_candidate_confirmed")
-    trace.emit("search_completed", action="widen_search")
+    trace.emit(
+        "candidate_final_outcome", candidate_id="fit-1", outcome="selected_exact",
+        method="exact_pool_check", selected=True,
+    )
+    trace.emit("search_completed", action="confirmed", selected_candidate_id="fit-1")
     audit = audit_search_trace(trace.events)
     assert audit["status"] == "VALID_COMPLETE"
     assert audit["confirmation_designs"]["exact"]["row_indices"] == rows
@@ -531,3 +544,22 @@ def test_replayability_requires_nonempty_run_id_and_proposer_fingerprint():
     assert report["status"] == "VALID_INCOMPLETE"
     assert report["replayable"] is False
     assert any("proposer_implementation_sha256" in warning for warning in report["warnings"])
+
+
+
+def test_auditor_rejects_contrast_start_with_candidate_outside_pool():
+    trace = SearchTrace(run_id="foreign-contrast-candidate")
+    _emit_complete_run_started(trace)
+    trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    trace.emit("contrast_started", candidate_ids=["not-in-pool"], candidate_count=1, rows_budget=30)
+    trace.emit(
+        "contrast_completed", verdict="no_survivor", survivor_candidate_id=None,
+        equivalent_candidate_ids=[], not_comparable_candidate_ids=["not-in-pool"],
+        rejected_candidate_id=None, unresolved_equivalent_candidate_ids=[],
+        eliminated_count=0, eliminated_candidates=[], survivor_fit={},
+        rows_read=0, design_sha256=__import__("hashlib").sha256().hexdigest(),
+    )
+    trace.emit("search_completed", action="widen_search")
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "INVALID"
+    assert any("outside the reconstructed pool" in error for error in audit["errors"])
