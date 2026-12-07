@@ -104,3 +104,86 @@ def test_closed_loop_ingests_acquisition_and_counts_rejections():
     assert result.rejected_points == 4  # two injected liars per round
     assert set(result.referee_handoff) >= {"observations", "langmuir", "temkin"}
     assert len(result.referee_handoff["observations"]["x_eval"]) == result.accepted_points
+
+
+def test_expected_information_gain_is_mutual_information_in_nats():
+    from apedp_dyn.epistemic.active_experimentalist import expected_information_gain
+
+    identical = {"a": lambda x: 2.0, "b": lambda x: 2.0}
+    assert expected_information_gain(identical, 0.0, sigma_noise=0.1) < 1e-10
+
+    separated = {"a": lambda x: -5.0, "b": lambda x: 5.0}
+    gain = expected_information_gain(separated, 0.0, sigma_noise=0.2)
+    assert 0.68 < gain <= np.log(2.0)
+
+    uncertain = expected_information_gain(separated, 0.0, sigma_noise=200.0)
+    assert 0.0 <= uncertain < 1e-3
+
+
+def test_information_orders_obey_feasibility_and_only_emit_useful_experiments():
+    from apedp_dyn.epistemic.active_experimentalist import (
+        design_information_orders,
+        expected_information_gain,
+    )
+
+    hypotheses = {"flat": lambda x: 0.0, "rising": lambda x: float(x)}
+    assert expected_information_gain(hypotheses, 4.0, sigma_noise=0.1) > 0.0
+    orders = design_information_orders(
+        hypotheses,
+        (0.0, 10.0),
+        sigma_noise=0.1,
+        feasible_ranges=((0.0, 4.0),),
+        grid_n=100,
+    )
+    assert orders
+    assert all(0.0 <= lo < hi <= 4.0 for order in orders for lo, hi in order.target_ranges)
+    assert orders[0].expected_information_gain > 0.001
+    assert "independent referee" in orders[0].decision_criterion
+
+    assert design_information_orders(
+        {"a": lambda x: 1.0, "b": lambda x: 1.0},
+        (0.0, 10.0),
+        sigma_noise=0.1,
+    ) == ()
+
+
+def test_information_design_rejects_invalid_noise_costs_and_feasible_ranges():
+    from apedp_dyn.epistemic.active_experimentalist import (
+        design_information_orders,
+        expected_information_gain,
+    )
+
+    hypotheses = {"a": lambda x: 0.0, "b": lambda x: x}
+    with pytest.raises(ValueError, match="sigma_noise"):
+        expected_information_gain(hypotheses, 1.0, sigma_noise=0.0)
+    with pytest.raises(ValueError, match="n_quad"):
+        expected_information_gain(hypotheses, 1.0, sigma_noise=0.1, n_quad=1)
+    with pytest.raises(ValueError, match="non-negative costs"):
+        design_information_orders(
+            hypotheses, (0.0, 1.0), sigma_noise=0.1,
+            cost_model=lambda x: -1.0,
+        )
+    with pytest.raises(ValueError, match="invalid feasible range"):
+        design_information_orders(
+            hypotheses, (0.0, 1.0), sigma_noise=0.1,
+            feasible_ranges=((0.8, 0.2),),
+        )
+
+
+def test_information_orders_do_not_bridge_disjoint_feasible_regions():
+    from apedp_dyn.epistemic.active_experimentalist import design_information_orders
+
+    hypotheses = {"flat": lambda x: 0.0, "rising": lambda x: float(x)}
+    orders = design_information_orders(
+        hypotheses,
+        (0.0, 10.0),
+        sigma_noise=0.1,
+        feasible_ranges=((0.0, 4.0), (8.0, 9.0)),
+        grid_n=100,
+    )
+    assert orders
+    assert all(
+        (0.0 <= lo < hi <= 4.0) or (8.0 <= lo < hi <= 9.0)
+        for order in orders
+        for lo, hi in order.target_ranges
+    )

@@ -265,25 +265,51 @@ def expected_information_gain(
     sigma_noise: float,
     n_quad: int = 600,
 ) -> float:
-    """I(H;Y|x) for Gaussian observation noise (nats), by quadrature.
+    """I(H;Y|x) for Gaussian observation noise (nats), by deterministic quadrature.
 
-    Hann-window-free, deterministic: the predictive mixture p(y|x) =
-    (1/N) Σ_h N(μ_h(x), sigma²) is integrated on a fixed grid spanning
-    [min μ − 6σ, max μ + 6σ]; I = Σ_y p(y) · Σ_h P(h|y) log P(h|y).
+    Priors are uniform. The predictive density is the mixture
+    p(y|x) = (1/N) sum_h N(y; mu_h(x), sigma²), and
+    I = integral p(y) sum_h P(h|y) log(N P(h|y)) dy.
+    The posterior is normalized from the component densities (not from the
+    mixture density alone), and trapezoidal integration includes the y-grid
+    spacing. Identical predictions therefore yield zero information, while
+    well-separated predictions approach log(N).
     """
-    names = tuple(hypotheses)
-    mus = np.asarray([float(hypotheses[n](x)) for n in names])
-    if not np.isfinite(mus).all():
-        return float("-inf")
-    lo, hi = float(mus.min() - 6 * sigma_noise), float(mus.max() + 6 * sigma_noise)
-    ys = np.linspace(lo, hi, n_quad)
-    phis = np.exp(-0.5 * ((ys[None, :] - mus[:, None]) / sigma_noise) ** 2) / (
-        sigma_noise * np.sqrt(2 * np.pi))
-    p_y = phis.mean(axis=0)
-    p_h_given_y = phis / np.maximum(p_y[None, :], 1e-300)
-    mi = float(np.sum(p_y * np.sum(p_h_given_y * np.log(np.maximum(p_h_given_y, 1e-300)), axis=0)))
-    return mi
+    if len(hypotheses) < 2:
+        raise ValueError("information gain needs at least two hypotheses")
+    if not (np.isfinite(sigma_noise) and sigma_noise > 0):
+        raise ValueError("sigma_noise must be finite and positive")
+    if isinstance(n_quad, bool) or not isinstance(n_quad, int) or n_quad < 2:
+        raise ValueError("n_quad must be an integer >= 2")
+    if not np.isfinite(x):
+        raise ValueError("experiment coordinate x must be finite")
 
+    try:
+        mus = np.asarray([float(hypotheses[name](float(x))) for name in hypotheses], dtype=float)
+    except (TypeError, ValueError, OverflowError, ArithmeticError):
+        return float("-inf")
+    if mus.ndim != 1 or not np.all(np.isfinite(mus)):
+        return float("-inf")
+
+    lo = float(mus.min() - 6.0 * sigma_noise)
+    hi = float(mus.max() + 6.0 * sigma_noise)
+    ys = np.linspace(lo, hi, n_quad)
+    z = (ys[None, :] - mus[:, None]) / sigma_noise
+    with np.errstate(over="ignore", under="ignore", invalid="ignore"):
+        densities = np.exp(-0.5 * z**2) / (sigma_noise * np.sqrt(2.0 * np.pi))
+    mixture = densities.mean(axis=0)
+    denominator = np.maximum(densities.sum(axis=0), np.finfo(float).tiny)
+    posterior = densities / denominator[None, :]
+    n_hypotheses = len(mus)
+    information_density = mixture * np.sum(
+        posterior * np.log(np.maximum(n_hypotheses * posterior, np.finfo(float).tiny)),
+        axis=0,
+    )
+    information = float(np.trapz(information_density, ys))
+    if not np.isfinite(information):
+        return float("-inf")
+    # Numerical quadrature can produce tiny negative values or overshoot log(N).
+    return float(np.clip(information, 0.0, math.log(n_hypotheses)))
 
 def design_information_orders(
     hypotheses: Mapping[str, Callable[[float], float]],
@@ -296,11 +322,10 @@ def design_information_orders(
 ) -> tuple[ExperimentOrder, ...]:
     """x* = argmax I(H;Y|x) subject to feasible ranges, cost, noise.
 
-    Fail-closed stopping: if the best achievable expected information is
-    below ``INFO_GAIN_STOP_EPS`` anywhere in the feasible domain, NO order
-    is emitted — "no useful experiment" is an honest outcome, and the
-    caller must not loosen the noise model or the feasibility bounds to
-    manufacture one.
+    Orders remain proposer-side acquisition suggestions only. The caller must
+    acquire data, hand it to the independent referee, and apply the separate
+    evidence/promotion policy. Infeasible coordinates are never included in an
+    emitted acquisition range.
     """
     if len(hypotheses) < 2:
         raise ValueError("information design needs >= 2 competing hypotheses")
@@ -308,58 +333,126 @@ def design_information_orders(
         raise ValueError(
             "invalid measurement noise model sigma_noise=" + repr(sigma_noise)
             + " — information-objective design is undefined without a positive"
-            " noise reference; refusing (no silent 1e-30 clown-noise fallback)")
+            " noise reference; refusing a silent fallback"
+        )
+    if isinstance(grid_n, bool) or not isinstance(grid_n, int) or grid_n < 2:
+        raise ValueError("grid_n must be an integer >= 2")
     lo, hi = float(domain[0]), float(domain[1])
     if not (np.isfinite(lo) and np.isfinite(hi) and hi > lo):
         raise ValueError(f"invalid domain {domain}")
+
+    if feasible_ranges:
+        clipped: list[tuple[float, float]] = []
+        for f_lo, f_hi in feasible_ranges:
+            f_lo, f_hi = float(f_lo), float(f_hi)
+            if not (np.isfinite(f_lo) and np.isfinite(f_hi) and f_hi >= f_lo):
+                raise ValueError(f"invalid feasible range {(f_lo, f_hi)}")
+            left, right = max(lo, f_lo), min(hi, f_hi)
+            if left <= right:
+                clipped.append((left, right))
+        clipped.sort()
+        feasible_bounds: list[tuple[float, float]] = []
+        for left, right in clipped:
+            if feasible_bounds and left <= feasible_bounds[-1][1]:
+                previous_left, previous_right = feasible_bounds[-1]
+                feasible_bounds[-1] = (previous_left, max(previous_right, right))
+            else:
+                feasible_bounds.append((left, right))
+    else:
+        feasible_bounds = [(lo, hi)]
+    if not feasible_bounds:
+        return ()
+
     grid = np.linspace(lo, hi, grid_n)
-    mi = np.asarray([expected_information_gain(hypotheses, float(v), sigma_noise) for v in grid])
-    feasible: np.ndarray = np.zeros(len(grid), dtype=bool) if feasible_ranges else np.ones(len(grid), dtype=bool)
-    for f_lo, f_hi in feasible_ranges:
-        feasible |= (grid >= f_lo) & (grid <= f_hi)
+    feasible_components = np.full(len(grid), -1, dtype=int)
+    for component, (f_lo, f_hi) in enumerate(feasible_bounds):
+        feasible_components[(grid >= f_lo) & (grid <= f_hi)] = component
+    feasible = feasible_components >= 0
     if not feasible.any():
         return ()
+
+    mi = np.asarray([
+        expected_information_gain(hypotheses, float(value), sigma_noise)
+        for value in grid
+    ], dtype=float)
+    if not np.all(np.isfinite(mi[feasible])):
+        raise ValueError("one or more hypotheses produced non-finite predictions in the feasible domain")
+
     if cost_model is not None:
-        costs = np.asarray([float(cost_model(float(v))) for v in grid])
-        # Documented utility: I discounted by cost relative to its own scale
-        # (dimensionless discount; no new epistemic threshold is invented).
-        cost_scale = float(np.max(costs)) if float(np.max(costs)) > 0 else 1.0
-        utility = np.where(feasible, mi * (1.0 - 0.5 * costs / max(cost_scale, 1e-30)), float("-inf"))
+        costs = np.zeros(len(grid), dtype=float)
+        costs[feasible] = np.asarray(
+            [float(cost_model(float(grid[index]))) for index in np.where(feasible)[0]],
+            dtype=float,
+        )
+        if not np.all(np.isfinite(costs[feasible])) or np.any(costs[feasible] < 0.0):
+            raise ValueError("cost_model must return finite, non-negative costs throughout the feasible domain")
+        cost_scale = float(np.max(costs[feasible]))
+        if cost_scale > 0.0:
+            discount = 1.0 - 0.5 * costs / cost_scale
+        else:
+            discount = np.ones_like(costs)
+        utility = np.where(feasible, mi * discount, float("-inf"))
     else:
         utility = np.where(feasible, mi, float("-inf"))
+
     x_star = int(np.argmax(utility))
     if not np.isfinite(utility[x_star]) or mi[x_star] <= INFO_GAIN_STOP_EPS:
         return ()
+
     names = tuple(hypotheses)
-    preds = {n: float(np.ravel(hypotheses[n](float(np.ravel(grid)[x_star])))[0]) for n in names}
-    gaps = max(abs(preds[a] - preds[b]) for i, a in enumerate(names) for b in names[i + 1:])
+    x_primary = float(grid[x_star])
+    preds = {name: float(np.ravel(hypotheses[name](x_primary))[0]) for name in names}
+    gaps = max(abs(preds[left] - preds[right])
+               for i, left in enumerate(names) for right in names[i + 1:])
     precision = gaps / DEFAULT_DETECTABILITY_K if gaps > 0 else sigma_noise
-    # Cluster feasible points with information near the optimum into ranges.
+
+    # Keep only near-optimal feasible points, and never bridge an infeasible gap.
     near = feasible & (utility >= utility[x_star] - 1e-12)
-    idx = np.where(near)[0]
+    indices = np.where(near)[0]
     gap_idx = max(1, int(np.ceil(RANGE_MERGE_GAP_FRACTION * grid_n)))
-    clusters: list[list[int]] = [[int(idx[0])]]
-    for i in idx[1:]:
-        if i - clusters[-1][-1] <= gap_idx:
-            clusters[-1].append(int(i))
+    clusters: list[list[int]] = [[int(indices[0])]]
+    for index in indices[1:]:
+        previous = clusters[-1][-1]
+        if (
+            index - previous <= gap_idx
+            and feasible_components[previous] == feasible_components[int(index)]
+        ):
+            clusters[-1].append(int(index))
         else:
-            clusters.append([int(i)])
-    clusters.sort(key=lambda c: -float(utility[c].max()))
+            clusters.append([int(index)])
+    clusters.sort(key=lambda cluster: -float(utility[cluster].max()))
     clusters = clusters[:MAX_RANGES_PER_ORDER]
+
     pad = RANGE_PAD_FRACTION * (hi - lo)
     orders: list[ExperimentOrder] = []
-    for _k_i, c in enumerate(clusters):
-        r_lo, r_hi = max(lo, float(grid[min(c)]) - pad), min(hi, float(grid[max(c)]) + pad)
+    for cluster in clusters:
+        component_id = int(feasible_components[min(cluster)])
+        allowed = (
+            feasible_bounds[component_id]
+            if 0 <= component_id < len(feasible_bounds)
+            and int(feasible_components[max(cluster)]) == component_id
+            else None
+        )
+        if allowed is None:
+            # The cluster is split by a gap between feasible intervals.
+            continue
+        r_lo = max(allowed[0], band_lo - pad)
+        r_hi = min(allowed[1], band_hi + pad)
         orders.append(ExperimentOrder(
-            variable=variable, target_ranges=((r_lo, r_hi),), hypotheses=names,
+            variable=variable,
+            target_ranges=((float(r_lo), float(r_hi)),),
+            hypotheses=names,
             predicted_outcomes=preds,
             expected_information_gain=float(mi[x_star]),
             measurement_precision=float(precision),
-            cost=float(np.ravel(cost_model(float(np.ravel(grid)[x_star])))[0]) if cost_model else 0.0,
-            decision_criterion=("acquire until the referee pair on the incoming residuals "
-                                 f"leaves a unique survivor, or the acquisition budget ends; "
-                                 f"stop honestly if realized gain < {INFO_GAIN_STOP_EPS} nats"),
-            rationale=("argmax of expected information gain over the frozen, feasibility- and "
-                        "cost-discounted grid; primary "
-                        f"x*={float(grid[x_star]):.6g}, I*={float(mi[x_star]):.4f} nats")))
+            cost=float(cost_model(x_primary)) if cost_model else 0.0,
+            decision_criterion=(
+                "acquire until the independent referee adjudicates the incoming residuals, "
+                f"or the acquisition budget ends; stop when realized gain < {INFO_GAIN_STOP_EPS} nats"
+            ),
+            rationale=(
+                "argmax of mutual information over the frozen, feasibility- and cost-discounted grid; "
+                f"primary x*={x_primary:.6g}, I*={float(mi[x_star]):.4f} nats"
+            ),
+        ))
     return tuple(orders)
