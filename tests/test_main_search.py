@@ -314,7 +314,11 @@ def test_opt_in_trace_preserves_search_result_and_records_candidate_lifecycle(tm
 def test_trace_records_exact_confirmation_without_recording_measurement_values():
     X, y, pool, measure, _read = _problem("a/(a + b)", noise=0.0)
     trace = SearchTrace(run_id="exact-confirmation")
-    result = main_search.discover(X, y, pool, measure, trace=trace)
+    result = main_search.discover(
+        X, y, pool, measure, trace=trace,
+        dataset_id="synthetic-main-search", split_id="exact-confirmation-v1",
+        dataset_version="fixture-v1", source_revision="a" * 40,
+    )
 
     assert result.action in ("confirmed", "equivalent_class")
     names = [event["event"] for event in trace.events]
