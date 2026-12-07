@@ -17,6 +17,7 @@ its own candidates.
 
 from __future__ import annotations
 
+import hashlib
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -27,7 +28,6 @@ import pandas as pd
 import sympy as sp
 
 from apedp_dyn.grammar.proposer_interface import CandidateProposal, ProposerBase
-from apedp_dyn.proposers.composed import formula_proposal
 from apedp_dyn.recursion import value_once_search, view_search
 
 
@@ -180,6 +180,34 @@ def _pairwise_coordinates(
                     del candidates[keep:]
     candidates.sort(key=lambda item: (-item.profile_score, item.left, item.right, item.weights))
     return candidates
+
+
+def _candidate_proposal(
+    expression: sp.Expr,
+    names: Sequence[str],
+    metadata: dict[str, Any],
+) -> CandidateProposal:
+    """Emit a scientific candidate without inventing a domain archetype."""
+    formula = str(expression)
+    symbols = [sp.Symbol(name) for name in names]
+    function = sp.lambdify(symbols, expression, "numpy")
+
+    def compute_score(frame: pd.DataFrame) -> np.ndarray:
+        values = frame[list(names)].to_numpy(dtype=float)
+        with np.errstate(all="ignore"):
+            result = np.asarray(function(*values.T), dtype=float) * np.ones(len(frame))
+        return result
+
+    return CandidateProposal(
+        proposer_id="coordinate_lift",
+        candidate_id="coordinate_lift:" + hashlib.sha256(formula.encode()).hexdigest()[:16],
+        formula=formula,
+        strategy_archetype=None,
+        declared_scale_invariant=False,
+        declared_nominal_dependencies=tuple(names),
+        compute_score=compute_score,
+        metadata=dict(metadata),
+    )
 
 
 def _context_indices(
@@ -345,9 +373,8 @@ class CoordinateLiftProposer(ProposerBase):
                     if key in seen:
                         continue
                     seen.add(key)
-                    proposal = formula_proposal(
-                        self.proposer_id,
-                        formula,
+                    proposal = _candidate_proposal(
+                        mapped,
                         names,
                         metadata={
                             "search": "pairwise_coordinate_lift",
