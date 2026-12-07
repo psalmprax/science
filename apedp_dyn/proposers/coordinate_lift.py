@@ -7,8 +7,8 @@ nonlinear functions.
 
 This proposer adds one data-adaptive, pairwise affine coordinate and its square,
 then searches in that lifted space.  The coordinate is selected by a cheap,
-noise-tolerant binned-profile score over several views of the target.  Candidate
-expressions are mapped back to the original variables and refitted there.
+winsorised binned-profile score over several views of the target.  Candidate
+expressions are mapped back to the original variables and checked there.
 
 Status: experimental.  It is an additive proposer only: no production route,
 grammar, threshold, referee or promotion rule calls it.  It does not adjudicate
