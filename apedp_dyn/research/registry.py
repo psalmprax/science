@@ -240,6 +240,58 @@ def validate_registry(
     return errors
 
 
+def get_source_record(registry: dict[str, Any], source_id: str) -> dict[str, Any]:
+    """Return one source by stable ID or raise KeyError."""
+    for record in registry["source_records"]:
+        if record["source_id"] == source_id:
+            return record
+    raise KeyError(f"Unknown source ID: {source_id}")
+
+
+def sources_for_capability(
+    registry: dict[str, Any], capability_id: str
+) -> tuple[dict[str, Any], ...]:
+    """Return sources mapped to a capability, preserving registry order."""
+    known = {item["id"] for item in registry["capabilities"]}
+    if capability_id not in known:
+        raise KeyError(f"Unknown capability ID: {capability_id}")
+    return tuple(
+        record
+        for record in registry["source_records"]
+        if capability_id in record["capability_ids"]
+    )
+
+
+def sources_for_benchmark(
+    registry: dict[str, Any], benchmark_id: str
+) -> tuple[dict[str, Any], ...]:
+    """Return source records referenced by a benchmark family."""
+    matches = [
+        item for item in registry["benchmark_families"]
+        if item["id"] == benchmark_id
+    ]
+    if not matches:
+        raise KeyError(f"Unknown benchmark ID: {benchmark_id}")
+    source_ids = set(matches[0]["references"])
+    return tuple(
+        record for record in registry["source_records"]
+        if record["source_id"] in source_ids
+    )
+
+
+def sources_by_mapping_status(
+    registry: dict[str, Any], status: str
+) -> tuple[dict[str, Any], ...]:
+    """Return sources with one exact repository-mapping status."""
+    if status not in ALLOWED_MAPPING_STATUSES:
+        raise ValueError(f"Unknown repository mapping status: {status}")
+    return tuple(
+        record
+        for record in registry["source_records"]
+        if record["repository_mapping"]["status"] == status
+    )
+
+
 def load_registry(
     path: Path | str | None = None,
     *,
