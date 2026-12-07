@@ -687,10 +687,16 @@ def discover(
                     "outcome": "equivalent_after_contrast",
                     "method": "contrast",
                 }
-            law = outcome.survivor
+            original_survivor = outcome.survivor
+            law = original_survivor
             if law is not None and outcome.verdict == cc.EQUIVALENT_CLASS:
                 members = [m for m in dict.fromkeys([law, *outcome.equivalent]) if m in size]
                 law = min(members, key=lambda m: (size[m], members.index(m)))
+                if original_survivor != law:
+                    confirmation_outcomes[str(original_survivor)] = {
+                        "outcome": "equivalent_after_contrast",
+                        "method": "contrast",
+                    }
             result.action, result.law, result.found_by = cr.ACTIONS[outcome.verdict], law, origin.get(law) if law else None
             result.contrast, result.rows_read = outcome, result.rows_read + outcome.rows_read
             if law is not None:
@@ -734,7 +740,7 @@ def discover(
 
     for candidate_id in pool_candidate_ids:
         outcome = confirmation_outcomes.get(candidate_id, {
-            "outcome": "not_tested",
+            "outcome": "unresolved_missing_outcome",
             "method": "none",
         })
         _emit_trace(

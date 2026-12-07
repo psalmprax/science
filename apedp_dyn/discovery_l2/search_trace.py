@@ -282,13 +282,22 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     pool_ids = [str(item["candidate_id"]) for item in reconstructed_pool if item["candidate_id"] is not None]
     pool_id_set = set(pool_ids)
     missing_outcomes = [candidate_id for candidate_id in pool_ids if candidate_id not in outcomes]
+    unresolved_outcomes = [
+        candidate_id for candidate_id, labels in outcomes.items()
+        if labels == ["unresolved_missing_outcome"]
+    ]
     extra_outcomes = [candidate_id for candidate_id in outcomes if candidate_id not in pool_id_set]
     if extra_outcomes:
         errors.append("final outcomes reference candidates outside the reconstructed pool: " + ", ".join(extra_outcomes))
     if missing_outcomes:
         warnings.append("pool candidates without final confirmation outcome: " + ", ".join(missing_outcomes))
+    if unresolved_outcomes:
+        warnings.append("pool candidates with unresolved final outcome: " + ", ".join(unresolved_outcomes))
 
-    complete = not errors and run_closed and pool_finalized and not unresolved_receipts and not missing_outcomes
+    complete = (
+        not errors and run_closed and pool_finalized and not unresolved_receipts
+        and not missing_outcomes and not unresolved_outcomes
+    )
     valid = not errors
     status = "INVALID" if not valid else ("VALID_COMPLETE" if complete else "VALID_INCOMPLETE")
     return {
@@ -302,6 +311,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "candidate_pool_size": len(reconstructed_pool),
         "candidate_outcomes_recorded": sum(len(labels) == 1 for labels in outcomes.values()),
         "candidate_outcomes_missing": missing_outcomes,
+        "candidate_outcomes_unresolved": unresolved_outcomes,
         "reconstructed_pool": reconstructed_pool,
         "candidate_lifecycle": lifecycle,
         "errors": errors,
