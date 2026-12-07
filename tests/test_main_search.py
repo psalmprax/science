@@ -451,6 +451,38 @@ def test_trace_records_proposer_mapping_failure_as_terminal(monkeypatch):
 
 
 
+def test_first_pass_fit_failure_is_linked_to_candidate_and_stage(monkeypatch):
+    X, y, pool, measure, _read = _problem("a*exp(-0.37*b)", noise=0.01)
+    trace = SearchTrace(run_id="first-pass-fit-failure")
+
+    def fail_fit(*args, **kwargs):
+        raise ArithmeticError("private numerical failure")
+
+    monkeypatch.setattr(main_search.cr, "fitted_candidate", fail_fit)
+    with pytest.raises(ArithmeticError, match="private numerical failure"):
+        main_search.discover(
+            X, y, pool, measure, trace=trace,
+            dataset_id="synthetic-main-search", split_id="fit-failure-v1",
+            dataset_version="fixture-v1", source_revision="a" * 40,
+        )
+
+    failure = next(
+        event for event in trace.events
+        if event["event"] == "candidate_fit_failed"
+    )
+    assert failure["proposer_id"] == "first_pass"
+    assert failure["source_candidate_id"] == "first_pass"
+    assert failure["candidate_id"] == "first_pass"
+    assert failure["error_type"] == "ArithmeticError"
+    audit = audit_search_trace(trace.events)
+    assert audit["valid"] is True
+    assert audit["first_pass_candidate_terminal"] is True
+    assert any(
+        item["stage"] == "first_pass_fit" and item["status"] == "FAILED"
+        for item in audit["stage_lifecycle"]
+    )
+
+
 def test_exact_refutation_and_contrast_share_one_measurement_cache(monkeypatch):
     from types import SimpleNamespace
 
