@@ -107,7 +107,7 @@ class SearchTrace:
     diagnostics are represented as JSON null.
     """
 
-    schema_version = 3
+    schema_version = 4
 
     def __init__(self, path: str | Path | None = None, *, run_id: str | None = None) -> None:
         self.path = Path(path) if path is not None else None
