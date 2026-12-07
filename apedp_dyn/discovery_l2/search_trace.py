@@ -507,7 +507,9 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         warnings.append("pool candidates without final confirmation outcome: " + ", ".join(missing_outcomes))
     unresolved_outcomes = [
         candidate_id for candidate_id, labels in outcomes.items()
-        if len(labels) == 1 and labels[0].startswith("unresolved_")
+        if len(labels) == 1 and (
+            labels[0].startswith("unresolved_") or labels[0] == "confirmation_unavailable"
+        )
     ]
     if unresolved_outcomes:
         warnings.append("pool candidates with unresolved final outcome: " + ", ".join(unresolved_outcomes))
