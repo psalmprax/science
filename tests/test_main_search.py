@@ -266,6 +266,7 @@ def test_opt_in_trace_preserves_search_result_and_records_candidate_lifecycle(tm
     )
     assert traced.candidates == plain.candidates
     assert traced.search == plain.search
+    assert _read2 == _read  # tracing did not change confirmation row selection
     if plain.contrast is not None:
         assert traced.contrast is not None
         assert traced.contrast.verdict == plain.contrast.verdict
@@ -276,6 +277,12 @@ def test_opt_in_trace_preserves_search_result_and_records_candidate_lifecycle(tm
     assert run_event["input_names"] == ["a", "b"]
     assert run_event["first_pass_max_nodes"] == 6
     assert run_event["proposer_type"] == "_Scripted"
+    first_pass_receipts = [
+        event for event in events
+        if event["event"] == "candidate_received" and event.get("proposer_id") == "first_pass"
+    ]
+    assert len(first_pass_receipts) == 1
+    assert first_pass_receipts[0]["candidate_id"] == "first_pass"
     for required in (
         "run_started",
         "first_pass_completed",
@@ -484,5 +491,6 @@ def test_exact_refutation_and_contrast_share_one_measurement_cache(monkeypatch):
     assert contrast_batches[0]["row_indices"] == exact["row_indices"]
     assert contrast_batches[0]["newly_measured_row_indices"] == []
     audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_COMPLETE"
     assert audit["unique_measurement_row_count"] == 30
     assert audit["unique_measurement_row_indices"] == exact["row_indices"]
