@@ -203,7 +203,7 @@ def contrast_confirm(
     def targets(rows: np.ndarray) -> np.ndarray:
         new = np.array([r for r in rows if int(r) not in read], dtype=int)
         if len(new):
-            design.update(new.tobytes())
+            design.update(np.ascontiguousarray(new, dtype="<i8").tobytes())
             for r, value in zip(new, np.asarray(measure(new), dtype=float), strict=True):
                 read[int(r)] = float(value)
         got: np.ndarray = np.array([read[int(r)] for r in rows], dtype=float)
