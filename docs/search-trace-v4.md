@@ -80,17 +80,14 @@ row indices in request order, with the same signed 64-bit little-endian
 encoding. The auditor rebuilds both designs and checks the digests, row counts,
 and row bounds against the recorded confirmation-pool size.
 
-The search path now shares a per-run measurement cache between the exact-fit
-check and contrast confirmation. A pool row is therefore passed to the
-measurement callback at most once in a run, even when both confirmation
-stages request it. Reuse by a later stage is visible as requested rows with an
-empty (or partial) `newly_measured_row_indices` list. The reported
-`rows_read` is the count of distinct rows actually measured.
-
-This one-read rule changes the previous cross-stage behavior only where a row
-would otherwise have been measured more than once. It preserves the row design
-selected by each stage and gives repeated references the same observed value
-rather than taking an unrecorded second measurement.
+The exact-fit and contrast phases preserve the pre-existing independent
+measurement semantics. Each phase's own design avoids duplicate row reads
+within that phase; a row may be read again if it is independently selected by
+the other phase. The trace records the contrast phase's own requested rows and
+per-batch rows passed to its measurement callback. The reported `rows_read`
+remains the sum of phase reads, not the count of distinct row indices across
+the entire run. This matters for stochastic measurement callbacks and avoids
+making observability a change to the measurement protocol.
 
 ## Provenance required for replayability
 
