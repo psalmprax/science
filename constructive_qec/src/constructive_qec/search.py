@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from itertools import combinations
+import time
 from typing import Sequence
 
 from .core import build_product_code, evaluate_code_capacity, fault_witness_proxy
@@ -19,12 +20,14 @@ def _search_one_orientation(
     n = code.n
     starts = [tuple(range(n)), tuple(reversed(range(n)))]
     population: list[tuple[float, tuple[int, ...], float]] = []
+    proxy_evaluations = 0
     seen: set[tuple[int, ...]] = set()
     evaluations = 0
 
     for permutation in starts:
         score = evaluate_code_capacity(code, permutation, p_x, p_z)["logical_failure"]
         proxy = fault_witness_proxy(code, permutation, p_x, p_z)
+        proxy_evaluations += 1
         population.append((float(score), permutation, proxy))
         seen.add(permutation)
         evaluations += 1
@@ -45,6 +48,7 @@ def _search_one_orientation(
                     continue
                 seen.add(permutation)
                 proxy = fault_witness_proxy(code, permutation, p_x, p_z)
+                proxy_evaluations += 1
                 proposals.append((proxy, permutation))
         if not proposals:
             break
@@ -79,6 +83,7 @@ def _search_one_orientation(
         "search_proxy": best[2],
         "internal_logical_failure": best[0],
     }
+    candidate["proxy_evaluations"] = proxy_evaluations
     return candidate, evaluations
 
 
@@ -104,6 +109,7 @@ def search(
     if beam_width < 1:
         raise ValueError("beam_width must be positive")
 
+    started = time.perf_counter()
     orientations = [(3, 5), (5, 3)]
     budgets = [budget // 2, budget - budget // 2]
     outcomes = [
@@ -120,6 +126,8 @@ def search(
         "engine": "constructive-universe",
         "budget": budget,
         "candidate_evaluations": sum(count for _, count in outcomes),
+        "proxy_evaluations": sum(int(candidate["proxy_evaluations"]) for candidate, _ in outcomes),
+        "search_wall_seconds": time.perf_counter() - started,
         "candidate": winner,
         "scope": {
             "code_family": "asymmetric repetition-product CSS",
