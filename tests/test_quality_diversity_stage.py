@@ -9,8 +9,8 @@ from apedp_dyn.grammar.proposer_interface import ProposerBase
 from apedp_dyn.proposers.composed import formula_proposal
 from apedp_dyn.proposers.quality_diversity import QualityDiversityProposer
 from apedp_dyn.proposers.quality_diversity_stage import (
-    ValueOnceSearchProposer,
     quality_diversity_search_stage,
+    ValueOnceSearchProposer,
 )
 
 
