@@ -200,6 +200,58 @@ def _safe_proposer_metadata(metadata: Mapping[str, Any]) -> dict[str, Any]:
     return safe
 
 
+_TRACE_PROPOSER_REPORT_KEYS = {
+    "status", "reason", "ran", "variables", "depth", "fitted", "stopped_early", "seconds",
+    "coordinates_retained", "coordinates_searched", "candidates", "failures", "function_vocabulary",
+}
+_TRACE_COORDINATE_REPORT_KEYS = {
+    "pair", "weights", "coordinate_type", "profile_score", "context", "candidates", "seconds", "view_seconds",
+}
+
+
+def _safe_proposer_report(proposer: ProposerBase) -> dict[str, Any]:
+    """Copy bounded, allowlisted diagnostics exposed by a proposer after its run."""
+    try:
+        raw = getattr(proposer, "last_run", None)
+    except Exception as exc:  # noqa: BLE001 - diagnostics must never change the search result
+        return {"diagnostic_read_error": type(exc).__name__}
+    if not isinstance(raw, Mapping):
+        return {}
+
+    report: dict[str, Any] = {}
+    for key in ("status", "reason", "ran", "variables", "depth", "fitted", "stopped_early",
+                "seconds", "coordinates_retained", "candidates"):
+        value = raw.get(key)
+        if isinstance(value, (str, bool, int, float)) or value is None:
+            report[key] = value
+
+    vocabulary = raw.get("function_vocabulary")
+    if isinstance(vocabulary, (list, tuple)) and all(isinstance(item, str) for item in vocabulary):
+        report["function_vocabulary"] = list(vocabulary[:64])
+
+    failures = raw.get("failures")
+    if isinstance(failures, (list, tuple)) and all(isinstance(item, str) for item in failures):
+        report["failures"] = list(failures[:64])
+
+    coordinates = raw.get("coordinates_searched")
+    if isinstance(coordinates, (list, tuple)):
+        searched = []
+        for coordinate in coordinates[:64]:
+            if not isinstance(coordinate, Mapping):
+                continue
+            item: dict[str, Any] = {}
+            for key in sorted(_TRACE_COORDINATE_REPORT_KEYS):
+                value = coordinate.get(key)
+                if isinstance(value, (str, bool, int, float)) or value is None:
+                    item[key] = value
+                elif isinstance(value, (list, tuple)):
+                    if all(isinstance(part, (str, bool, int, float)) or part is None for part in value):
+                        item[key] = list(value[:32])
+            searched.append(item)
+        report["coordinates_searched"] = searched
+    return report
+
+
 def discover(
     X: Mapping[str, np.ndarray], y: np.ndarray, pool_X: np.ndarray, measure: Callable[[np.ndarray], np.ndarray], *,
     proposer: ProposerBase | None = None, structure_bits: Callable[[es.Node], float] | None = None,
@@ -288,7 +340,9 @@ def discover(
         report = {"ran": True, "proposals": len(proposals), "proposer_id": proposer.proposer_id}
         _emit_trace(
             trace, "proposer_completed", proposer_id=proposer.proposer_id,
-            proposal_count=len(proposals), duration_seconds=round(time.perf_counter() - proposer_started, 6) if proposer_started is not None else None,
+            proposal_count=len(proposals),
+            proposer_report=_safe_proposer_report(proposer) if trace is not None else {},
+            duration_seconds=round(time.perf_counter() - proposer_started, 6) if proposer_started is not None else None,
         )
         searched: list[tuple[str, sp.Expr, dict[str, Any]]] = []
         known_symbols = {sp.Symbol(n) for n in names}
