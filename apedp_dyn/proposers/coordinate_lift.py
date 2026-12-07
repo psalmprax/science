@@ -396,7 +396,7 @@ class CoordinateLiftProposer(ProposerBase):
         result = [proposal for _, proposal in proposals[:self._max_proposals]]
         self._last_run = {
             "status": "proposed" if result else "no_candidates",
-            "pairs_examined": len(coordinates),
+            "coordinates_retained": len(coordinates),
             "coordinates_searched": searches,
             "candidates": len(result),
             "failures": list(self._failures),
