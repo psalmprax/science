@@ -43,10 +43,10 @@ make it `INVALID`.
 
 ## Search-stage lifecycle
 
-The auditor also reconciles the instrumented stages: first-pass search,
-first-pass candidate fitting, and the optional external proposer. Every
-recorded `stage_started` must have exactly one corresponding completion or
-failure event. A closed run with a stage left open remains
+The auditor reconciles the instrumented stages: first-pass search, first-pass
+candidate fitting, the optional external proposer, and experiment-ledger
+recording. Every recorded `stage_started` must have exactly one corresponding
+completion or failure event. A closed run with a stage left open remains
 `VALID_INCOMPLETE`; a terminal stage event without a matching start, duplicate
 terminal events, or an unknown stage is `INVALID`.
 
@@ -59,17 +59,13 @@ stored. The built-in first-pass candidate's fitting failure is also emitted as
 a candidate terminal event, so the first-pass receipt is not left apparently
 unprocessed when settlement fitting raises.
 
-This stage audit is structural evidence only. A `FAILED` stage is not a
-successful search, and its presence cannot make an interrupted run complete.
+Exact-confirmation measurement and contrast-confirmation exceptions are checked
+against their own confirmation start/completion events. They are reported in
+`confirmation_stage_failures` and leave the trace incomplete. A failed stage
+is not a successful search, and its presence cannot make an interrupted run
+complete.
 
-The contrast-confirmation path has its own measurement lifecycle
-(`contrast_started`, then `contrast_completed` or `contrast_unavailable`).
-When an unexpected exception is raised there, the search emits
-`stage_failed(stage="contrast_confirmation")`; the auditor requires a
-preceding contrast start, rejects conflicting terminal events, and surfaces
-the exception class in `confirmation_stage_failures`.
-
-## Confirmation design and one-read rule
+## Confirmation measurement phase semantics
 
 The exact-confirmation event contains the ordered pool-row indices and a
 SHA-256 digest over their signed 64-bit little-endian encoding.
