@@ -7,8 +7,8 @@ threshold result. Syndrome extraction is ideal.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from itertools import combinations
-from typing import Sequence
 
 from apedp_dyn.vqc.fault_tolerant_prep import steane
 
