@@ -624,6 +624,21 @@ def discover(
     }
     listed = [{"source": origin[c.candidate_id], "formula": c.candidate_id} for c in usable]
     pool = np.asarray(pool_X, dtype=float)
+    measurement_cache: dict[int, float] = {}
+
+    def measure_once(rows: np.ndarray) -> np.ndarray:
+        requested = np.asarray(rows, dtype=np.int64).reshape(-1)
+        if len(set(int(row) for row in requested)) != len(requested):
+            raise ValueError("confirmation requested a duplicate row index")
+        new_rows = [int(row) for row in requested if int(row) not in measurement_cache]
+        if new_rows:
+            observed = np.asarray(measure(np.asarray(new_rows, dtype=np.int64)), dtype=float).reshape(-1)
+            if len(observed) != len(new_rows):
+                raise ValueError("measurement callback returned a different number of targets than requested rows")
+            for row, value in zip(new_rows, observed, strict=True):
+                measurement_cache[row] = float(value)
+        return np.asarray([measurement_cache[int(row)] for row in requested], dtype=float)
+
     result = MainSearchResult("widen_search", None, None, listed, first_report, report, None)
     pool_candidate_ids = [str(candidate.candidate_id) for candidate in usable]
     confirmation_outcomes: dict[str, dict[str, Any]] = {}
@@ -642,7 +657,7 @@ def discover(
             rows_read=len(rows), row_indices=[int(row) for row in rows], design_sha256=design_sha256,
         )
         try:
-            targets = np.asarray(measure(rows), dtype=float)
+            targets = measure_once(rows)
         except Exception as exc:
             _emit_trace(trace, "stage_failed", stage="exact_confirmation_measure", error_type=type(exc).__name__)
             raise
@@ -695,15 +710,17 @@ def discover(
 
             def trace_measurement(rows: np.ndarray) -> np.ndarray:
                 nonlocal measurement_batch_index
+                row_indices = [int(row) for row in np.asarray(rows).reshape(-1)]
+                newly_measured = [row for row in row_indices if row not in measurement_cache]
                 if trace is not None:
-                    row_indices = [int(row) for row in np.asarray(rows).reshape(-1)]
                     _emit_trace(
                         trace, "contrast_measurement_batch",
                         batch_index=measurement_batch_index, row_indices=row_indices,
+                        newly_measured_row_indices=newly_measured,
                         row_count=len(row_indices),
                     )
                     measurement_batch_index += 1
-                return measure(rows)
+                return measure_once(rows)
 
             outcome = cc.contrast_confirm(
                 usable, pool, trace_measurement, noise=noise, budget=budget, seed=seed,
@@ -816,6 +833,9 @@ def discover(
             details={key: value for key, value in outcome.items() if key not in {"outcome", "method"}},
             selected=(candidate_id == str(result.law)) if result.law is not None else False,
         )
+
+    # Count distinct external target reads across exact and contrast stages.
+    result.rows_read = len(measurement_cache)
 
     if ledger is not None:
         contrast = result.contrast
