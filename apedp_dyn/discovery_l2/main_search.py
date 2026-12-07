@@ -295,12 +295,13 @@ def discover(
                 "proposal_index": int(proposal_index),
                 "proposal_proposer_id": str(proposal.proposer_id),
             }
-            _emit_trace(
-                trace, "candidate_received", proposer_id=str(proposal.proposer_id),
-                candidate_id=str(proposal.candidate_id), proposal_index=int(proposal_index),
-                formula=raw_formula, declared_dependencies=list(proposal.declared_nominal_dependencies),
-                proposer_metadata=_safe_proposer_metadata(proposal.metadata),
-            )
+            if trace is not None:
+                _emit_trace(
+                    trace, "candidate_received", proposer_id=str(proposal.proposer_id),
+                    candidate_id=str(proposal.candidate_id), proposal_index=int(proposal_index),
+                    formula=raw_formula, declared_dependencies=list(proposal.declared_nominal_dependencies),
+                    proposer_metadata=_safe_proposer_metadata(proposal.metadata),
+                )
             try:
                 parsed = sp.sympify(proposal.formula, locals={n: sp.Symbol(n) for n in names})
             except (sp.SympifyError, TypeError, SyntaxError) as exc:
