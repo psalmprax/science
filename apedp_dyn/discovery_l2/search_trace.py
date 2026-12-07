@@ -394,6 +394,20 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         elif source == "first_pass":
             if event.get("source_candidate_id") != "first_pass":
                 errors.append(f"first-pass candidate at event[{index}] has invalid source_candidate_id")
+            key = ("first_pass", "first_pass")
+            receipt = receipts.get(key)
+            if receipt is None:
+                errors.append(f"first-pass pool candidate at event[{index}] has no candidate_received event")
+            else:
+                matching = [
+                    item for item in terminals.get(key, [])
+                    if item[0] == "candidate_selected_for_pool"
+                    and item[2].get("candidate_id") == event.get("candidate_id")
+                    and item[2].get("pool_rank") == event.get("pool_rank")
+                    and item[1] > receipt[1]
+                ]
+                if len(matching) != 1:
+                    errors.append(f"first-pass pool candidate at event[{index}] has no unique lifecycle terminal")
         else:
             errors.append(f"pool candidate at event[{index}] has unknown source {source!r}")
 
