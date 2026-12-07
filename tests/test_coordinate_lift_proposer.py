@@ -25,6 +25,23 @@ def test_profile_search_discovers_a_difference_coordinate() -> None:
     function = sp.lambdify([sp.Symbol("x0"), sp.Symbol("x1")], best.expression, "numpy")
     np.testing.assert_allclose(function(*X.T), best.values, rtol=1e-10, atol=1e-10)
 
+
+
+def test_profile_search_discovers_a_pairwise_product_coordinate() -> None:
+    rng = np.random.default_rng(20261211)
+    half = rng.uniform(-1.0, 1.0, size=(240, 2))
+    X = np.vstack([half, -half])
+    y = X[:, 0] * X[:, 1]
+
+    candidates = cl._pairwise_coordinates(X, ["x0", "x1"], y, keep=8)
+
+    assert candidates
+    best = candidates[0]
+    assert best.kind == "product"
+    function = sp.lambdify([sp.Symbol("x0"), sp.Symbol("x1")], best.expression, "numpy")
+    np.testing.assert_allclose(function(*X.T), best.values, rtol=1e-10, atol=1e-10)
+    assert best.profile_score > 0.9
+
 def test_context_selection_finds_a_multiplicative_input() -> None:
     rng = np.random.default_rng(20261208)
     X = rng.uniform(-1.0, 1.0, size=(300, 3))
