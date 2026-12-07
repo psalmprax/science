@@ -430,6 +430,12 @@ def discover(
         candidates=int(first.candidates), stopped_early=bool(first.stopped_early),
         duration_seconds=round(time.perf_counter() - first_started, 6) if first_started is not None else None,
     )
+    _emit_trace(
+        trace, "candidate_received", proposer_id="first_pass",
+        candidate_id="first_pass", source_candidate_id="first_pass",
+        proposal_index=0, source="first_pass", formula=str(first_expr),
+        representation="bounded_exhaustive_grammar",
+    )
 
     sources: list[tuple[str, sp.Expr, dict[str, Any]]] = [
         ("first_pass", first_expr, {
