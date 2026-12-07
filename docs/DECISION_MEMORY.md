@@ -316,15 +316,54 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
     gate is read through or quoted in a message. On 3,000 well-formed proposals the verdict is the same as before
     (1,327 `VALID`, 1,673 `INVALID`). The other project's own result format (`QPhaseResult.to_dict()`) passes
     unchanged; its diagnostics beside the fields read are left alone.
-  * *Held by:* `tests/test_mmlm_zx_refusals.py` (the tensor reading as judge, first held to `unitary` itself) and
-    `tests/test_vqc_nnps_proposer_contract.py`. On the extractor as it was, 27 of the first file's 36 tests fail.
-  * *Not done:* the diagram code sets no size limit (it is linear, about 17 microseconds a gate); a Hadamard edge
-    in the refused places is not turned into an H gate, though it could be; `ZXDiagram`'s other messages still
-    quote a value in full; and the other project's own reader (`src/qphase_n.py`) still reads names and targets
-    leniently, which is that repository's to change.
+* **Read wherever it is, bounded, and held to its types (7 December 2026, the owner's word: "address these";
+  Claude Fable 5.2).** The four points the repair above had left open, each closed for its class:
+  * *A Hadamard edge is read, not refused.* The rule above became a reading: a Hadamard edge on a wire is an H
+    gate at that point of the wire, wherever it is (before a phase, before an X, before a spider of a CX or a
+    CZ, straight from an input to an output, last before the output). The H that `from_circuit` writes is the
+    same rule. Against the first repair's code on 24,000 changed diagrams: 6,080 that were refused for a Hadamard
+    edge are read, each to its own map; 3,536 that were read are read as the same gates in the same order;
+    14,384 stay refused; none wrong, none ending in another error. With wire edges alone flipped at random:
+    6,000 of 6,000 diagrams read and right, 18,651 Hadamard edges as 18,651 H gates; and on 600 circuits of up
+    to 5 qubits and 40 gates, too large for the tensor judge, every extraction equals the meaning worked out
+    from the circuit (9,964 edges flipped).
+  * *A diagram has a size.* `MAX_ZX_SPIDERS = 30,000` spiders: two boundaries a qubit, one or two spiders a
+    gate. It is checked where a diagram is made, where it grows, where it is built from a circuit (before one
+    operation is read) and first thing where it is read, together with at most three edges at a spider. Why
+    this number: at the limit each of the three calls takes at most 0.4 s (first call of a fresh process), which
+    leaves room under the 0.75 s that counts as a finding here. Before, ten million gates or a diagram said to
+    have a billion qubits gave no answer in 8 s, and 200,000 gates took 3.4 s.
+  * *The state is held to its types, and a refusal is brief.* 64 hostile inputs, each in its own process. On the
+    first repair's code 33 ended in an error that is not a refusal (`TypeError`, `AttributeError`, `ValueError`,
+    `RuntimeError`), 4 gave no answer in 8 s, four refusals were 3 to 10 million characters long, and a circuit
+    whose operations were a one-shot iterator **came out as the identity** (read once to check them, empty when
+    the diagram was built). Now `validate` holds every field to the type `add_spider` and `add_edge` write
+    before it compares it; the writing methods check what they are handed; `from_circuit` takes operations from
+    a tuple or a list only and holds what it reads of a gate to its type; and a refusal names a value in at
+    most 40 characters without asking the value to print itself. All 64: 62 refused by name, 2 read correctly,
+    the slowest 0.3 s, the longest refusal 138 characters.
+  * *The other project reads as strictly.* `psalmprax/non-neural-program-search`, commit `25b4d64` on its
+    `stage`: one reader (`qphase_n.read_operation`) for its three modules. Of 17 loosely typed operations they
+    had read 11, 11 and 8 as a gate, and its Z3 referee had called X on "qubit 1.9" equivalent to X on qubit 1;
+    all 17 are refused. 20,000 well-formed operation lists read the same before and after; its CI passed (293
+    tests).
+* **Held by:** `tests/test_mmlm_zx_refusals.py` (122 tests; the tensor reading as judge, first held to `unitary`
+  itself) and `tests/test_vqc_nnps_proposer_contract.py`. Of the 121 of the first file that can be run on older
+  code, 72 fail on the first repair and 95 on the extractor as it was (the test of ten million gates is not
+  run there: it holds the machine).
+* **Not done:**
+  * Three forms of spider that `from_circuit` does not write stay refused, though each has a reading in this
+    tier's gates: an X spider with a phase other than a half turn (H, the phase, H), a phase on a spider of a CX
+    or a CZ (the phase gates beside it), and two X spiders joined by a Hadamard edge (a CZ between Hadamards).
+    Of 3,000 changed diagrams, 369 are refused for one of these, and 314 of those are unitary maps. They were
+    the first author's limit, not part of this request.
+  * The writing methods on a diagram whose containers were replaced (`adj = None`) raise Python's own errors;
+    `validate` refuses such a diagram by name.
+  * `Circuit` itself checks no types (`apedp_dyn/vqc/circuit.py`). `from_circuit` checks what it reads and
+    hands the rest to the circuit's own validation.
 * **Not claimed:** this is not general ZX synthesis, scalar calculus, graph-like reduction, ancilla-based extraction, a completeness theorem, or resource optimality. NNPS proof metadata does not override APEDP's own VALID / INVALID / UNRESOLVED verdict.
-* **Who:** GPT-6, 6 December 2026, implementing the owner's request to work on the two stage branches. Test and CI results must be recorded with the implementation commit; this entry does not certify them before they run. The review and the repair of 7 December: Claude Fable 5.2.
-* **How to change it:** expanding the supported graph or gate language requires new exact translation/extraction rules and independent equivalence tests. Do not restore an identity fallback, silent operation skipping, or automatic promotion. Any default-route change still needs the owner's explicit decision. A new form the extractor reads (a Hadamard edge in another place, a new spider pattern) is added together with its case in `tests/test_mmlm_zx_refusals.py`, and the random check there must still find no extraction that differs from the diagram's own map. Do not give the adapter's caller a way to widen the referee's tolerance, and do not make its reading of a field more forgiving.
+* **Who:** GPT-6, 6 December 2026, implementing the owner's request to work on the two stage branches. Test and CI results must be recorded with the implementation commit; this entry does not certify them before they run. The review and both repairs of 7 December: Claude Fable 5.2.
+* **How to change it:** expanding the supported graph or gate language requires new exact translation/extraction rules and independent equivalence tests. Do not restore an identity fallback, silent operation skipping, or automatic promotion. Any default-route change still needs the owner's explicit decision. A new form the extractor reads (a new spider pattern) is added together with its case in `tests/test_mmlm_zx_refusals.py`, and the random check there must still find no extraction that differs from the diagram's own map. Do not give the adapter's caller a way to widen the referee's tolerance, and do not make its reading of a field more forgiving. To change `MAX_ZX_SPIDERS`: time `from_circuit`, `validate` and `extract_circuit` at the new limit, each as the first call of a fresh process, keep the slowest under 0.75 s, and change the test that names the number in the same commit. Whatever a refusal shows of a value goes through `_zx_shown`; a new field of the state is held to its type in `_validate_state` before anything compares it.
 
 ---
 

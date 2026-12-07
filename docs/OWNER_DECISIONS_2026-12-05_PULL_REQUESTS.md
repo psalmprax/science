@@ -107,4 +107,9 @@ git push origin --delete $names
 
 The part of this that selects the names was run here against GitHub and gave 142. The last line was not run.
 
+*Checked again on 7 December 2026, with `stage` at `86c527b`:* all 142 are still on GitHub, each at the commit
+the list gives, and each of those commits is in `stage`. The repository has 161 branches; the 19 not on the list
+are not mine to delete. Still not deleted: both ways open to this session were refused (above), and the owner has
+not yet said which way to take.
+
 *What undoes a deletion:* `git push origin <commit>:refs/heads/<name>` with the commit from the list.

@@ -3126,6 +3126,32 @@ inferred releases.
 
 ### Fixed
 
+- **The diagram extractor reads a Hadamard edge wherever it is, has a size limit and holds its state to its
+  types; the other project's reader is as strict (7 December, the owner's word: "address these").** The four
+  points the repair of a few hours before had left open (the entry below), each closed for its class.
+  - **A Hadamard edge on a wire is an H gate at that point of the wire** (`apedp_mmlm/quantum_discovery.py`,
+    `ZXDiagram.extract_circuit`): before a phase, an X, a spider of a CX or a CZ, straight from an input to an
+    output, or last before the output. The first repair's refusal became a reading. On 24,000 changed diagrams,
+    against the first repair's code: 6,080 that were refused for a Hadamard edge are read, each to its own map by
+    the tensor judge; 3,536 that were read are read as the same gates in the same order; 14,384 stay refused;
+    none wrong, none ending in another error.
+  - **A diagram holds at most `MAX_ZX_SPIDERS` = 30,000 spiders, and at most three edges at a spider.** A circuit
+    of ten million gates, or a diagram said to have a billion qubits, gave no answer in 8 s; each is refused
+    before anything is walked. At the limit each of the three calls takes at most 0.4 s.
+  - **The state is held to its types, and a refusal is brief.** Of 64 hostile inputs, each in its own process, 33
+    ended in an error that is not a refusal, four refusals were 3 to 10 million characters long, and **a circuit
+    whose operations were a one-shot iterator came out as the identity**. Now 62 are refused by name and 2 are
+    read correctly; the longest refusal has 138 characters.
+  - **The other project** (`psalmprax/non-neural-program-search`, `25b4d64` on its `stage`) has one strict
+    reader for its three QPhase modules. Of 17 loosely typed operations they had read 11, 11 and 8 as a gate,
+    and its Z3 referee had called X on "qubit 1.9" equivalent to X on qubit 1; all 17 are refused.
+  - **What it costs.** These were accepted and are refused: a diagram or circuit over 30,000 spiders (200,000
+    gates took 3.4 s), operations given as an iterator, `ZXDiagram(True)`, and `remove_edge` on a spider the
+    diagram does not hold. `add_spider` no longer replaces a record written by hand under the id it would give.
+  - **Not done.** Three forms of spider that `from_circuit` does not write stay refused, though each has a
+    reading in these gates: 369 of 3,000 changed diagrams. `docs/MMLM_ZX_EXTRACTION.md` and decision memory D-16
+    say which.
+  `tests/test_mmlm_zx_refusals.py` (122 tests; 72 of the 121 that can be run on the first repair's code fail there).
 - **The new diagram extractor and the NNPS adapter no longer drop, round or bend what they are given (7 December,
   the owner's word: "close these gaps").** Both gaps were found on review the same day and are closed by class.
   - **`apedp_mmlm/quantum_discovery.py`, `ZXDiagram`.** A diagram was worked out as a tensor network, which

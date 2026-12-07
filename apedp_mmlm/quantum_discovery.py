@@ -56,7 +56,7 @@ import numpy as np
 from apedp_dyn.qed.arms import ABSTAINED, SEARCHED, ArmAbstained, ArmResult
 from apedp_dyn.qed.objective import BudgetExhausted, Fit, SupportObjective
 from apedp_dyn.qed.qaoa import MAX_QUBITS, QuboRefusal, _apply_mixer, mask_to_support, normalised
-from apedp_dyn.vqc.circuit import Circuit, Gate
+from apedp_dyn.vqc.circuit import Circuit, CircuitValidationError, Gate
 from apedp_dyn.vqc.clifford_search import (
     SELF_INVERSE,
     RewriteStep,
@@ -84,6 +84,7 @@ from apedp_dyn.vqc.synthesis import (
 from apedp_mmlm.engines import KoopmanOperatorEngine
 
 __all__ = [
+    "MAX_ZX_SPIDERS",
     "DQIScheduleProposal",
     "DfthcsosBankingProposal",
     "HigherOrderSurrogate",
@@ -1548,9 +1549,54 @@ class UnsupportedZXOperation(ValueError):
     """The circuit or diagram is outside the exact circuit-like ZX tier implemented here."""
 
 
+#: The most spiders one diagram may hold: two boundaries for each qubit and one or two spiders for
+#: each gate. Building, checking and reading a diagram each take time that grows with its spiders,
+#: and nothing bounded them: a circuit of ten million gates, or a diagram said to have a billion
+#: qubits, held its caller for as long as it liked. A diagram at this limit is built, checked or
+#: read in at most 0.4 s each on the machine of the measurement (7 December 2026, the first call
+#: of a fresh process); one over it is refused before anything is walked. Decision memory D-16
+#: says how to change the number.
+MAX_ZX_SPIDERS = 30_000
+
+_SPIDER_KINDS = ("Z", "X", "boundary")
+
+
 def _is_whole_number(value: object) -> bool:
     """A whole number that is not a boolean: ``2`` and ``numpy.int64(2)``, never ``True`` or ``2.0``."""
     return isinstance(value, Integral) and not isinstance(value, bool)
+
+
+def _zx_shown(value: object) -> str:
+    """How a refusal names a value it was handed: short, and without asking the value to print itself.
+
+    Python refuses to print a whole number of more than 4,300 digits, a name of ten million
+    characters makes a message of ten million, and an object's own ``repr`` may raise or take as
+    long as it likes. So ``None``, a boolean, a float, a whole number of at most 12 digits and the
+    first 40 characters of a text are shown, and anything else is named by its type alone.
+    """
+    kind = type(value)
+    if value is None or kind is bool or kind is float:
+        return repr(value)
+    if isinstance(value, int) and kind is int:
+        return repr(value) if -(10**12) < value < 10**12 else "a whole number of more than 12 digits"
+    text = _plain_text(value)
+    if text is not None:
+        return repr(text[:40]) + (" and more" if len(text) > 40 else "")
+    return f"a value of type {kind.__name__[:40]}"
+
+
+def _plain_text(value: object) -> str | None:
+    """The characters of a text as a plain ``str``, or ``None`` for anything that is not a text.
+
+    A text of another type (``numpy.str_``, any subclass of ``str``) is taken, and what is kept is
+    a plain copy made by ``str`` itself, so nothing later asks the value how it compares or prints.
+    """
+    return str.__str__(value) if isinstance(value, str) else None
+
+
+def _is_sequence(value: object) -> bool:
+    """A tuple or a list: the two things a circuit's operations and a gate's fields are held in."""
+    return isinstance(value, (tuple, list))
 
 
 @dataclass
@@ -1576,30 +1622,49 @@ class ZXDiagram:
     parameterised rotations and conditional gates are refused.
 
     Nothing in a diagram is dropped or rounded on the way to a circuit; what this
-    tier cannot read, it refuses. Two rules hold that for the whole class and not
-    case by case (both added on review, 7 December 2026, after 462 of 3,000
-    randomly changed diagrams were extracted to a circuit that was not the
-    diagram's own linear map):
+    tier cannot read, it refuses. These rules hold that for the whole class and not
+    case by case. The first two were added on review (7 December 2026), after 462
+    of 3,000 randomly changed diagrams were extracted to a circuit that was not the
+    diagram's own linear map; the first was widened and the last two added the same
+    day, on the owner's word:
 
-    * A Hadamard edge on a wire is read in one place only: on the way into a
-      zero-phase Z spider with no cross-wire edge, which is how ``from_circuit``
-      writes an H gate. On the way into anything else (an output boundary, a
-      phase spider, an X spider, a spider of a CX or a CZ) it is refused.
+    * A Hadamard edge on a wire is an H gate at that point of the wire, wherever it
+      is: before a phase, before an X, before a spider of a CX or a CZ, straight
+      from an input to an output, or last before the output. ``from_circuit``
+      writes an H gate as such an edge into a zero-phase Z spider, which is the
+      same rule. A spider is still read only in the forms ``from_circuit`` writes.
     * A phase is a whole number of eighth-turns. ``add_spider`` refuses any other
       value instead of rounding it, and ``validate`` refuses one written onto a
       spider afterwards.
+    * A diagram holds at most ``MAX_ZX_SPIDERS`` spiders, and at most three edges
+      at a spider. A circuit or a diagram beyond that is refused before it is
+      walked.
+    * The state is what ``add_spider`` and ``add_edge`` write, or it is refused:
+      ``validate`` holds every field to its type before it compares it, so a
+      state written by hand ends in ``UnsupportedZXOperation`` and not in another
+      error. A refusal names a value briefly and never prints a long one in full.
+      The methods that write (``add_spider``, ``add_edge``, ``remove_edge``)
+      check what they are handed; a diagram whose containers were replaced is
+      for ``validate`` to refuse.
 
-    ``tests/test_mmlm_zx_refusals.py`` checks both against the diagram worked out
-    as a tensor network, which shares no code with the extractor.
+    ``tests/test_mmlm_zx_refusals.py`` checks the readings against the diagram
+    worked out as a tensor network, which shares no code with the extractor.
     """
 
     _EDGE_KINDS = frozenset({"plain", "hadamard"})
     _SINGLE_QUBIT_GATES = frozenset(_GATE_TO_PHASE_EIGHTHS) | {"h", "x"}
 
     def __init__(self, num_qubits: int) -> None:
-        if not isinstance(num_qubits, int) or num_qubits < 1:
-            raise UnsupportedZXOperation(f"num_qubits must be a positive integer, got {num_qubits!r}")
-        self.num_qubits = num_qubits
+        if not _is_whole_number(num_qubits) or num_qubits < 1:
+            raise UnsupportedZXOperation(
+                f"num_qubits must be a positive whole number, got {_zx_shown(num_qubits)}"
+            )
+        if 2 * num_qubits > MAX_ZX_SPIDERS:
+            raise UnsupportedZXOperation(
+                f"num_qubits is {_zx_shown(num_qubits)}, and two boundaries for each qubit are "
+                f"more than the {MAX_ZX_SPIDERS:,} spiders a diagram may hold"
+            )
+        self.num_qubits = int(num_qubits)
         self.nodes: dict[int, ZXSpider] = {}
         self.adj: dict[int, dict[int, str]] = defaultdict(dict)
         self.inputs: dict[int, int] = {}
@@ -1607,22 +1672,28 @@ class ZXDiagram:
         self._next_id = 0
 
     def add_spider(self, kind: str, phase_eighths: int = 0, qubit: int = 0) -> int:
-        if kind not in {"Z", "X", "boundary"}:
-            raise UnsupportedZXOperation(f"unsupported spider kind {kind!r}")
+        kind_text = _plain_text(kind)
+        if kind_text is None or kind_text not in _SPIDER_KINDS:
+            raise UnsupportedZXOperation(f"unsupported spider kind {_zx_shown(kind)}")
+        kind = kind_text
         if not _is_whole_number(qubit) or not 0 <= qubit < self.num_qubits:
             raise UnsupportedZXOperation(
                 f"spider qubit must be a whole number from 0 to {self.num_qubits - 1}, "
-                f"got a {type(qubit).__name__}"
+                f"got {_zx_shown(qubit)}"
             )
         if not _is_whole_number(phase_eighths):
-            shown = repr(phase_eighths) if isinstance(phase_eighths, (bool, float, complex)) else ""
             raise UnsupportedZXOperation(
-                "spider phase must be a whole number of eighth-turns, got "
-                f"a {type(phase_eighths).__name__}{' ' + shown if shown else ''}"
+                f"spider phase must be a whole number of eighth-turns, got {_zx_shown(phase_eighths)}"
             )
         if kind == "boundary" and phase_eighths:
             raise UnsupportedZXOperation("boundary spiders cannot carry a phase")
+        if len(self.nodes) >= MAX_ZX_SPIDERS:
+            raise UnsupportedZXOperation(f"a diagram may hold at most {MAX_ZX_SPIDERS:,} spiders")
         sid = self._next_id
+        if sid in self.nodes:
+            # Only a record written by hand can be here already; replacing it would change the
+            # diagram without a word.
+            raise UnsupportedZXOperation(f"spider id {_zx_shown(sid)} is already in use")
         self._next_id += 1
         self.nodes[sid] = ZXSpider(
             spider_id=sid,
@@ -1633,86 +1704,151 @@ class ZXDiagram:
         self.adj.setdefault(sid, {})
         return sid
 
+    def _refuse_unknown_spiders(self, u: object, v: object) -> None:
+        if not _is_whole_number(u) or not _is_whole_number(v) or u not in self.nodes or v not in self.nodes:
+            raise UnsupportedZXOperation(
+                f"edge references unknown spider: {_zx_shown(u)}, {_zx_shown(v)}"
+            )
+
     def add_edge(self, u: int, v: int, edge_kind: str = "plain") -> None:
-        if u not in self.nodes or v not in self.nodes:
-            raise UnsupportedZXOperation(f"edge references unknown spider: {u}, {v}")
+        self._refuse_unknown_spiders(u, v)
         if u == v:
             raise UnsupportedZXOperation("self-loop edges are outside the circuit-like ZX tier")
-        if edge_kind not in self._EDGE_KINDS:
-            raise UnsupportedZXOperation(f"unsupported edge kind {edge_kind!r}")
-        old = self.adj[u].get(v)
-        if old is not None and old != edge_kind:
-            raise UnsupportedZXOperation(f"edge ({u}, {v}) already exists as {old!r}")
+        kind_text = _plain_text(edge_kind)
+        if kind_text is None or kind_text not in self._EDGE_KINDS:
+            raise UnsupportedZXOperation(f"unsupported edge kind {_zx_shown(edge_kind)}")
+        edge_kind = kind_text
+        old = self.adj.setdefault(u, {}).get(v)
+        if old is not None and not (type(old) is str and old == edge_kind):
+            raise UnsupportedZXOperation(
+                f"edge ({_zx_shown(u)}, {_zx_shown(v)}) already exists as {_zx_shown(old)}"
+            )
         self.adj[u][v] = edge_kind
-        self.adj[v][u] = edge_kind
+        self.adj.setdefault(v, {})[u] = edge_kind
 
     def remove_edge(self, u: int, v: int) -> None:
-        self.adj[u].pop(v, None)
-        self.adj[v].pop(u, None)
+        """Remove the edge between two spiders of this diagram; no edge there is not an error."""
+        self._refuse_unknown_spiders(u, v)
+        self.adj.setdefault(u, {}).pop(v, None)
+        self.adj.setdefault(v, {}).pop(u, None)
 
     @classmethod
     def from_circuit(cls, circuit: Circuit) -> ZXDiagram:
         """Translate the supported unconditional unitary gate subset into a ZX graph.
 
-        Unsupported operations are rejected. Nothing is silently dropped.
+        Unsupported operations are rejected. Nothing is silently dropped. Everything read
+        from the circuit here is held to its type first; what is not read here (bits,
+        ancillas, metadata) is left to the circuit's own validation.
         """
-        if circuit.num_qubits < 1:
-            raise UnsupportedZXOperation("a ZX circuit must have at least one qubit")
+        if not isinstance(circuit, Circuit):
+            raise UnsupportedZXOperation(f"expected a Circuit, got {_zx_shown(circuit)}")
+        num_qubits = circuit.num_qubits
+        if not _is_whole_number(num_qubits) or num_qubits < 1:
+            raise UnsupportedZXOperation(
+                f"a ZX circuit must have at least one qubit, got {_zx_shown(num_qubits)}"
+            )
+        # The operations were read twice, once to check them and once to build, and a one-shot
+        # iterator passed the check and then built a diagram with no gates in it: the identity.
+        # They are taken from a tuple or a list, and each gate is read once, into `gates`.
+        if not _is_sequence(circuit.ops):
+            raise UnsupportedZXOperation(
+                f"a circuit's operations must be a tuple or a list, got {_zx_shown(circuit.ops)}"
+            )
+        # Every gate makes at least one spider, so this refuses ten million gates without reading one.
+        if 2 * num_qubits + len(circuit.ops) > MAX_ZX_SPIDERS:
+            raise UnsupportedZXOperation(
+                f"num_qubits is {_zx_shown(num_qubits)} and there are {len(circuit.ops):,} operations: "
+                f"more than the {MAX_ZX_SPIDERS:,} spiders a diagram may hold"
+            )
 
         supported = cls._SINGLE_QUBIT_GATES | {"cx", "cz"}
-        for index, op in enumerate(circuit.ops):
+        gates: list[tuple[str, tuple[int, ...]]] = []
+        spiders = 2 * num_qubits
+        for index, op in enumerate(tuple(circuit.ops)):
             if not isinstance(op, Gate):
                 raise UnsupportedZXOperation(
-                    f"operation {index} is {type(op).__name__}; measurements, reset and noise "
+                    f"operation {index} is {type(op).__name__[:40]}; measurements, reset and noise "
                     "are not unitary ZX gates"
                 )
-            name = op.name.lower()
-            if op.condition:
-                raise UnsupportedZXOperation(f"conditional gate {name!r} at operation {index}")
-            if op.params:
+            name_text = _plain_text(op.name)
+            if name_text is None:
                 raise UnsupportedZXOperation(
-                    f"parameterised gate {name!r} at operation {index} is not in the eighth-turn tier"
+                    f"operation {index} has a gate name that is not a text: {_zx_shown(op.name)}"
+                )
+            name = name_text.lower()
+            # A condition or a parameter list of another type is not "none": it is refused, not
+            # read as absent.
+            if not _is_sequence(op.condition) or not _is_sequence(op.params):
+                raise UnsupportedZXOperation(
+                    f"operation {index}: a gate's condition and parameters must each be a tuple"
+                )
+            if len(op.condition):
+                raise UnsupportedZXOperation(
+                    f"conditional gate {_zx_shown(name)} at operation {index}"
+                )
+            if len(op.params):
+                raise UnsupportedZXOperation(
+                    f"parameterised gate {_zx_shown(name)} at operation {index} is not in the "
+                    "eighth-turn tier"
                 )
             if name not in supported:
-                raise UnsupportedZXOperation(f"gate {name!r} at operation {index} is unsupported")
+                raise UnsupportedZXOperation(
+                    f"gate {_zx_shown(name)} at operation {index} is unsupported"
+                )
             expected_arity = 2 if name in {"cx", "cz"} else 1
-            if len(op.targets) != expected_arity:
+            if not _is_sequence(op.targets) or len(op.targets) != expected_arity:
                 raise UnsupportedZXOperation(
                     f"gate {name!r} at operation {index} requires {expected_arity} targets"
                 )
-            if any(not 0 <= q < circuit.num_qubits for q in op.targets):
+            targets = tuple(op.targets)
+            if len(targets) != expected_arity or any(
+                not _is_whole_number(q) or not 0 <= q < num_qubits for q in targets
+            ):
                 raise UnsupportedZXOperation(f"gate {name!r} at operation {index} has an invalid target")
-            if expected_arity == 2 and op.targets[0] == op.targets[1]:
+            if expected_arity == 2 and targets[0] == targets[1]:
                 raise UnsupportedZXOperation(f"gate {name!r} cannot target the same qubit twice")
+            gates.append((name, tuple(int(q) for q in targets)))
+            spiders += expected_arity
+        if spiders > MAX_ZX_SPIDERS:
+            raise UnsupportedZXOperation(
+                f"the circuit needs {spiders:,} spiders, more than the {MAX_ZX_SPIDERS:,} a diagram may hold"
+            )
 
-        circuit.validate()
-        diag = cls(circuit.num_qubits)
+        try:
+            circuit.validate()
+        except CircuitValidationError:
+            raise
+        except (TypeError, AttributeError, ValueError) as error:
+            # A field this tier does not read (bits, ancillas, metadata) of a type the circuit's
+            # own validation cannot compare. It is still a refusal, by name.
+            raise UnsupportedZXOperation(
+                f"the circuit's own validation could not read it ({type(error).__name__})"
+            ) from error
+        diag = cls(num_qubits)
         qubit_wires = []
-        for qubit in range(circuit.num_qubits):
+        for qubit in range(diag.num_qubits):
             boundary = diag.add_spider("boundary", 0, qubit)
             diag.inputs[qubit] = boundary
             qubit_wires.append(boundary)
 
-        for op in circuit.ops:
-            assert isinstance(op, Gate)
-            name = op.name.lower()
+        for name, targets in gates:
             if name in _GATE_TO_PHASE_EIGHTHS:
-                qubit = op.targets[0]
+                qubit = targets[0]
                 spider = diag.add_spider("Z", _GATE_TO_PHASE_EIGHTHS[name], qubit)
                 diag.add_edge(qubit_wires[qubit], spider, "plain")
                 qubit_wires[qubit] = spider
             elif name == "x":
-                qubit = op.targets[0]
+                qubit = targets[0]
                 spider = diag.add_spider("X", 4, qubit)
                 diag.add_edge(qubit_wires[qubit], spider, "plain")
                 qubit_wires[qubit] = spider
             elif name == "h":
-                qubit = op.targets[0]
+                qubit = targets[0]
                 spider = diag.add_spider("Z", 0, qubit)
                 diag.add_edge(qubit_wires[qubit], spider, "hadamard")
                 qubit_wires[qubit] = spider
             elif name == "cx":
-                control, target = op.targets
+                control, target = targets
                 control_spider = diag.add_spider("Z", 0, control)
                 target_spider = diag.add_spider("X", 0, target)
                 diag.add_edge(qubit_wires[control], control_spider, "plain")
@@ -1722,7 +1858,7 @@ class ZXDiagram:
                 qubit_wires[control] = control_spider
                 qubit_wires[target] = target_spider
             elif name == "cz":
-                first, second = op.targets
+                first, second = targets
                 first_spider = diag.add_spider("Z", 0, first)
                 second_spider = diag.add_spider("Z", 0, second)
                 diag.add_edge(qubit_wires[first], first_spider, "plain")
@@ -1739,26 +1875,90 @@ class ZXDiagram:
         diag.validate()
         return diag
 
+    def _validate_state(self) -> None:
+        """Hold the diagram's state to what ``add_spider`` and ``add_edge`` write, and to its size.
+
+        Each field is held to its type before it is compared, and the sizes are checked before
+        anything is walked, so that everything after this reads a state of known types whose
+        walk is bounded by ``MAX_ZX_SPIDERS``.
+        """
+        count = self.num_qubits
+        if not _is_whole_number(count) or not 1 <= count <= MAX_ZX_SPIDERS // 2:
+            raise UnsupportedZXOperation(
+                f"the diagram's number of qubits must be a whole number from 1 to "
+                f"{MAX_ZX_SPIDERS // 2:,}, got {_zx_shown(count)}"
+            )
+        for name, container in (
+            ("nodes", self.nodes), ("adj", self.adj), ("inputs", self.inputs), ("outputs", self.outputs),
+        ):
+            if not isinstance(container, dict):
+                raise UnsupportedZXOperation(
+                    f"the diagram's {name} must be a dict, got {_zx_shown(container)}"
+                )
+        if len(self.nodes) > MAX_ZX_SPIDERS:
+            raise UnsupportedZXOperation(
+                f"the diagram holds {len(self.nodes):,} spiders, more than the "
+                f"{MAX_ZX_SPIDERS:,} a diagram may hold"
+            )
+        if len(self.adj) > len(self.nodes) or any(sid not in self.nodes for sid in self.adj):
+            raise UnsupportedZXOperation("the diagram records edges for a spider it does not hold")
+        if len(self.inputs) != count or len(self.outputs) != count:
+            raise UnsupportedZXOperation("diagram must have exactly one input and output boundary per qubit")
+        if not all(_is_whole_number(sid) for sid in (*self.inputs.values(), *self.outputs.values())):
+            raise UnsupportedZXOperation("a boundary is named by something that is not a spider id")
+
+        edge_ends = 0
+        for sid, spider in self.nodes.items():
+            if (
+                not _is_whole_number(sid)
+                or not isinstance(spider, ZXSpider)
+                or not _is_whole_number(spider.spider_id)
+                or spider.spider_id != sid
+                or type(spider.kind) is not str
+                or spider.kind not in _SPIDER_KINDS
+            ):
+                raise UnsupportedZXOperation(f"invalid spider record at id {_zx_shown(sid)}")
+            if not _is_whole_number(spider.qubit) or not _is_whole_number(spider.phase_eighths):
+                raise UnsupportedZXOperation(f"invalid phase or qubit on spider {_zx_shown(sid)}")
+            if not 0 <= spider.qubit < count or not 0 <= spider.phase_eighths < 8:
+                raise UnsupportedZXOperation(f"invalid phase or qubit on spider {_zx_shown(sid)}")
+            neighbours = self.adj.get(sid, {})
+            if not isinstance(neighbours, dict):
+                raise UnsupportedZXOperation(f"invalid edges at spider {_zx_shown(sid)}")
+            edge_ends += len(neighbours)
+        # A boundary has one edge and any other spider two on its wire and at most one across,
+        # so more than three a spider is no circuit-like diagram, whatever the edges are.
+        if edge_ends > 3 * len(self.nodes):
+            raise UnsupportedZXOperation(
+                f"the diagram has {edge_ends:,} edge ends at {len(self.nodes):,} spiders, more "
+                "than three at a spider"
+            )
+        for sid in self.nodes:
+            for neighbour, edge_kind in self.adj.get(sid, {}).items():
+                if (
+                    neighbour not in self.nodes
+                    or neighbour == sid
+                    or type(edge_kind) is not str
+                    or edge_kind not in self._EDGE_KINDS
+                ):
+                    raise UnsupportedZXOperation(
+                        f"invalid edge from spider {_zx_shown(sid)} to {_zx_shown(neighbour)}"
+                    )
+                back = self.adj.get(neighbour, {}).get(sid)
+                if type(back) is not str or back != edge_kind:
+                    raise UnsupportedZXOperation(
+                        f"edge ({_zx_shown(sid)}, {_zx_shown(neighbour)}) is not symmetric"
+                    )
+
     def validate(self) -> None:
-        """Check graph symmetry, boundary completeness and circuit-like wire structure."""
+        """Check the diagram's state, boundary completeness and circuit-like wire structure."""
+        self._validate_state()
         expected_qubits = set(range(self.num_qubits))
         if set(self.inputs) != expected_qubits or set(self.outputs) != expected_qubits:
             raise UnsupportedZXOperation("diagram must have exactly one input and output boundary per qubit")
         boundary_ids = set(self.inputs.values()) | set(self.outputs.values())
         if len(boundary_ids) != 2 * self.num_qubits:
             raise UnsupportedZXOperation("input and output boundaries must be distinct")
-        for sid, spider in self.nodes.items():
-            if spider.spider_id != sid or spider.kind not in {"Z", "X", "boundary"}:
-                raise UnsupportedZXOperation(f"invalid spider record at id {sid}")
-            if not _is_whole_number(spider.qubit) or not _is_whole_number(spider.phase_eighths):
-                raise UnsupportedZXOperation(f"invalid phase or qubit on spider {sid}")
-            if not 0 <= spider.qubit < self.num_qubits or not 0 <= spider.phase_eighths < 8:
-                raise UnsupportedZXOperation(f"invalid phase or qubit on spider {sid}")
-            for neighbour, edge_kind in self.adj.get(sid, {}).items():
-                if neighbour not in self.nodes or edge_kind not in self._EDGE_KINDS:
-                    raise UnsupportedZXOperation(f"invalid edge from spider {sid} to {neighbour}")
-                if self.adj.get(neighbour, {}).get(sid) != edge_kind:
-                    raise UnsupportedZXOperation(f"edge ({sid}, {neighbour}) is not symmetric")
         for qubit in range(self.num_qubits):
             for boundary_id in (self.inputs[qubit], self.outputs[qubit]):
                 boundary = self.nodes.get(boundary_id)
@@ -1766,6 +1966,9 @@ class ZXDiagram:
                     raise UnsupportedZXOperation(f"invalid boundary for qubit {qubit}")
                 if boundary.phase_eighths != 0:
                     raise UnsupportedZXOperation("boundary spiders cannot carry a phase")
+
+        def edges_of(sid: int) -> dict[int, str]:
+            return self.adj.get(sid, {})
 
         seen: set[int] = set()
         for qubit in range(self.num_qubits):
@@ -1775,12 +1978,13 @@ class ZXDiagram:
             while path[-1] != output_id:
                 current = path[-1]
                 same_wire = [
-                    neighbour for neighbour in self.adj[current]
+                    neighbour for neighbour in edges_of(current)
                     if self.nodes[neighbour].qubit == qubit and neighbour != (path[-2] if len(path) > 1 else None)
                 ]
                 if len(same_wire) != 1:
                     raise UnsupportedZXOperation(
-                        f"qubit {qubit} wire at spider {current} has {len(same_wire)} forward neighbours"
+                        f"qubit {qubit} wire at spider {_zx_shown(current)} has {len(same_wire)} "
+                        "forward neighbours"
                     )
                 following = same_wire[0]
                 if following in on_path:
@@ -1790,7 +1994,7 @@ class ZXDiagram:
                 if len(path) > len(self.nodes) + 1:
                     raise UnsupportedZXOperation(f"wire traversal exceeded graph size on qubit {qubit}")
 
-            if len(self.adj[input_id]) != 1 or len(self.adj[output_id]) != 1:
+            if len(edges_of(input_id)) != 1 or len(edges_of(output_id)) != 1:
                 raise UnsupportedZXOperation(f"qubit {qubit} boundary must have exactly one wire edge")
             if path[0] in seen:
                 raise UnsupportedZXOperation("a boundary or spider is shared by multiple wire paths")
@@ -1799,24 +2003,30 @@ class ZXDiagram:
                 sid = path[position]
                 spider = self.nodes[sid]
                 same_wire_neighbours = [
-                    neighbour for neighbour in self.adj[sid]
+                    neighbour for neighbour in edges_of(sid)
                     if self.nodes[neighbour].qubit == qubit
                 ]
                 expected = {path[position - 1], path[position + 1]}
                 if spider.kind == "boundary" or set(same_wire_neighbours) != expected:
                     raise UnsupportedZXOperation(
-                        f"spider {sid} does not have exactly two neighbours on qubit {qubit}"
+                        f"spider {_zx_shown(sid)} does not have exactly two neighbours on qubit {qubit}"
                     )
                 cross = [
-                    neighbour for neighbour in self.adj[sid]
+                    neighbour for neighbour in edges_of(sid)
                     if self.nodes[neighbour].qubit != qubit
                 ]
                 if len(cross) > 1:
-                    raise UnsupportedZXOperation(f"spider {sid} has more than one cross-wire edge")
+                    raise UnsupportedZXOperation(
+                        f"spider {_zx_shown(sid)} has more than one cross-wire edge"
+                    )
 
-        if seen != set(self.nodes):
-            extras = sorted(set(self.nodes) - seen)
-            raise UnsupportedZXOperation(f"diagram contains spiders outside all input-output wires: {extras}")
+        if len(seen) != len(self.nodes):
+            extras = [sid for sid in self.nodes if sid not in seen]
+            shown = ", ".join(_zx_shown(sid) for sid in extras[:3])
+            raise UnsupportedZXOperation(
+                f"diagram contains {len(extras):,} spiders outside all input-output wires, "
+                f"among them {shown}"
+            )
 
     def extract_circuit(self) -> Circuit:
         """Extract a circuit by traversing each input-to-output wire and its cross edges.
@@ -1826,19 +2036,22 @@ class ZXDiagram:
         scalar-bearing graphs and ambiguous two-qubit patterns.
         """
         self.validate()
-        event_gates: dict[tuple[int, ...], tuple[Gate, ...]] = {}
-        event_rank: dict[tuple[int, ...], int] = {}
-        wire_events: dict[int, list[tuple[int, ...]]] = {
+        # An event is one thing read off the diagram: ("edge", u, v) the H of a Hadamard wire
+        # edge from u to v, ("spider", s, s) the gates of a spider alone on its wire, and
+        # ("pair", a, b) the two-qubit gate of two spiders joined across wires.
+        event_gates: dict[tuple[str, int, int], tuple[Gate, ...]] = {}
+        event_rank: dict[tuple[str, int, int], int] = {}
+        wire_events: dict[int, list[tuple[str, int, int]]] = {
             qubit: [] for qubit in range(self.num_qubits)
         }
         cross_edges: dict[int, tuple[int, str]] = {}
 
-        def add_event(event: tuple[int, ...], gates: tuple[Gate, ...], qubit: int) -> None:
+        def add_event(event: tuple[str, int, int], gates: tuple[Gate, ...], qubit: int) -> None:
             if event not in event_rank:
                 event_rank[event] = len(event_rank)
                 event_gates[event] = gates
             elif event_gates[event] != gates and gates:
-                raise UnsupportedZXOperation(f"inconsistent extraction event {event}")
+                raise UnsupportedZXOperation("inconsistent extraction event")
             wire_events[qubit].append(event)
 
         for qubit in range(self.num_qubits):
@@ -1855,59 +2068,48 @@ class ZXDiagram:
                 path.append(following[0])
 
             for position in range(1, len(path)):
-                sid = path[position]
+                before, sid = path[position - 1], path[position]
                 spider = self.nodes[sid]
-                incoming_edge = self.adj[path[position - 1]][sid]
+                # One rule for every wire edge, the last one into the output included: a Hadamard
+                # edge is an H gate at this point of the wire. It comes after everything read so
+                # far on this wire and before whatever the spider it enters is read as.
+                if self.adj[before][sid] == "hadamard":
+                    add_event(("edge", before, sid), (Gate("h", (qubit,)),), qubit)
+                if position == len(path) - 1:
+                    break  # the output boundary: its edge has been read, it emits nothing itself
                 cross = [
                     neighbour for neighbour in self.adj[sid]
                     if self.nodes[neighbour].qubit != qubit
                 ]
-                # One rule for every wire edge, the last one into the output included: a
-                # Hadamard edge is the H gate and nothing else, so it is read only on the way
-                # into a zero-phase Z spider that has no cross-wire edge. Anywhere else there
-                # is no gate here to carry it, and leaving it out would change the map.
-                if incoming_edge == "hadamard" and not (
-                    spider.kind == "Z" and spider.phase_eighths == 0 and not cross
-                ):
-                    raise UnsupportedZXOperation(
-                        f"Hadamard edge into spider {sid} on qubit {qubit}: this tier reads a "
-                        "Hadamard edge only as an H gate, on the way into a zero-phase Z spider "
-                        "with no cross-wire edge"
-                    )
-                if position == len(path) - 1:
-                    break  # the output boundary: its edge has been looked at, it emits nothing
                 if cross:
                     partner = cross[0]
                     cross_edges[sid] = (partner, self.adj[sid][partner])
-                    add_event(tuple(sorted((sid, partner))), (), qubit)
+                    add_event(("pair", min(sid, partner), max(sid, partner)), (), qubit)
                     continue
 
-                gates: tuple[Gate, ...] = ()
+                gates: tuple[Gate, ...]
                 if spider.kind == "Z":
-                    if spider.phase_eighths == 0:
-                        if incoming_edge == "hadamard":
-                            gates = (Gate("h", (qubit,)),)
-                    elif incoming_edge == "plain":
-                        phase_names = _PHASE_EIGHTHS_TO_GATES[spider.phase_eighths]
-                        gates = tuple(Gate(name, (qubit,)) for name in phase_names)
-                    else:
-                        raise UnsupportedZXOperation(
-                            f"Z spider {sid} combines a non-zero phase with a Hadamard wire edge"
-                        )
+                    gates = tuple(
+                        Gate(name, (qubit,)) for name in _PHASE_EIGHTHS_TO_GATES[spider.phase_eighths]
+                    )
                 elif spider.kind == "X":
-                    if spider.phase_eighths != 4 or incoming_edge != "plain":
+                    if spider.phase_eighths != 4:
                         raise UnsupportedZXOperation(
-                            f"X spider {sid} is not the supported Pauli-X generator"
+                            f"X spider {_zx_shown(sid)} is not the supported Pauli-X generator"
                         )
                     gates = (Gate("x", (qubit,)),)
                 else:
-                    raise UnsupportedZXOperation(f"unexpected boundary spider {sid} inside a wire")
+                    raise UnsupportedZXOperation(
+                        f"unexpected boundary spider {_zx_shown(sid)} inside a wire"
+                    )
                 if gates:
-                    add_event((sid,), gates, qubit)
+                    add_event(("spider", sid, sid), gates, qubit)
 
         for sid, (partner, edge_kind) in cross_edges.items():
             if partner not in cross_edges or cross_edges[partner] != (sid, edge_kind):
-                raise UnsupportedZXOperation(f"cross edge from spider {sid} is not a reciprocal gate pair")
+                raise UnsupportedZXOperation(
+                    f"cross edge from spider {_zx_shown(sid)} is not a reciprocal gate pair"
+                )
             if sid > partner:
                 continue
             left, right = self.nodes[sid], self.nodes[partner]
@@ -1924,18 +2126,18 @@ class ZXDiagram:
                     f"unsupported two-qubit spider pair ({left.kind}, {right.kind}) "
                     f"joined by {edge_kind!r}"
                 )
-            event_gates[tuple(sorted((sid, partner)))] = gates
+            event_gates[("pair", sid, partner)] = gates
 
-        dependencies: dict[tuple[int, ...], set[tuple[int, ...]]] = {
+        dependencies: dict[tuple[str, int, int], set[tuple[str, int, int]]] = {
             event: set() for event in event_gates
         }
         indegree = dict.fromkeys(event_gates, 0)
         for sequence in wire_events.values():
-            for before, after in pairwise(sequence):
-                if before == after or after in dependencies[before]:
+            for earlier, later in pairwise(sequence):
+                if earlier == later or later in dependencies[earlier]:
                     continue
-                dependencies[before].add(after)
-                indegree[after] += 1
+                dependencies[earlier].add(later)
+                indegree[later] += 1
 
         import heapq
 
@@ -1945,7 +2147,7 @@ class ZXDiagram:
             if degree == 0
         ]
         heapq.heapify(ready)
-        ordered_events: list[tuple[int, ...]] = []
+        ordered_events: list[tuple[str, int, int]] = []
         while ready:
             _rank, event = heapq.heappop(ready)
             ordered_events.append(event)
@@ -1968,6 +2170,7 @@ class ZXDiagram:
     def to_circuit(self) -> Circuit:
         """Extract the exact wire-traversal circuit; never optimises or substitutes identity."""
         return self.extract_circuit()
+
 
 def mmlm_zx_t_count(circuit: Circuit) -> int:
     """Count non-Clifford T and T^dagger operations in a quantum circuit."""
