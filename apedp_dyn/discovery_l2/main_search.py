@@ -243,6 +243,7 @@ def _safe_proposer_configuration(proposer: ProposerBase | None) -> dict[str, Any
         "max_proposals": "max_proposals",
         "_max_coordinates": "max_coordinates",
         "_max_context_variables": "max_context_variables",
+        "_max_seconds": "wall_cpu_budget_seconds",
         "_seed": "seed",
         "seed": "seed",
         "_functions": "function_vocabulary",
@@ -367,6 +368,9 @@ def discover(
         search_implementation_sha256=implementation_sha256,
         proposer_implementation_sha256=proposer_sha256,
         cpu_count=os.cpu_count(),
+        available_cpu_count=(
+            len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
+        ),
         runtime_python=platform.python_version(),
         runtime_numpy=np.__version__,
         runtime_sympy=sp.__version__,
