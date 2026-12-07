@@ -116,3 +116,87 @@ def steane_code_capacity(p_x: float, p_z: float, *, logical_blocks: int = 1) -> 
 
 
 __all__ = ["steane_code_capacity"]
+
+
+def five_qubit_code_capacity(p_x: float, p_z: float, *, logical_blocks: int = 3) -> dict:
+    """Exact ML code-capacity failure for independent five-qubit perfect-code blocks.
+
+    Uses the repository's Laflamme [[5,1,3]] stabilizers. Each physical qubit
+    receives independent X and Z components, and ideal syndrome measurements
+    are assumed. All 4**5 Pauli component patterns are enumerated per block.
+    """
+    from apedp_dyn.vqc.five_qubit import FIVE_QUBIT_STABILIZERS
+
+    for name, value in (("p_x", p_x), ("p_z", p_z)):
+        if not isinstance(value, (int, float)) or not 0.0 <= float(value) <= 0.5:
+            raise ValueError(f"{name} must be in [0, 0.5]")
+    if isinstance(logical_blocks, bool) or not isinstance(logical_blocks, int) or logical_blocks < 1:
+        raise ValueError("logical_blocks must be a positive integer")
+
+    n = 5
+
+    def pauli_mask(pauli: str) -> int:
+        x = z = 0
+        for q, symbol in enumerate(pauli):
+            if symbol in ("X", "Y"):
+                x |= 1 << q
+            if symbol in ("Z", "Y"):
+                z |= 1 << q
+        return x | (z << n)
+
+    def symplectic(left: int, right: int) -> int:
+        lx, lz = left & ((1 << n) - 1), left >> n
+        rx, rz = right & ((1 << n) - 1), right >> n
+        return _parity(lx & rz) ^ _parity(lz & rx)
+
+    generators = tuple(pauli_mask(g) for g in FIVE_QUBIT_STABILIZERS)
+    stabilizer_basis = _rref(generators, 2 * n)[0]
+    if len(stabilizer_basis) != 4 or any(symplectic(a, b) for a in generators for b in generators):
+        raise ArithmeticError("the five-qubit stabilizer reference failed its commutation/rank checks")
+    logical_class_mass: dict[tuple[tuple[int, ...], int], float] = {}
+    local_error_probabilities = (
+        (1.0 - float(p_x)) * (1.0 - float(p_z)),
+        float(p_x) * (1.0 - float(p_z)),
+        (1.0 - float(p_x)) * float(p_z),
+        float(p_x) * float(p_z),
+    )
+    # Local labels encode I, X, Z, Y as (x,z) bits 00, 10, 01, 11.
+    for pattern in range(1 << (2 * n)):
+        x = pattern & ((1 << n) - 1)
+        z = (pattern >> n) & ((1 << n) - 1)
+        error = x | (z << n)
+        probability = 1.0
+        for q in range(n):
+            local = ((x >> q) & 1) | (((z >> q) & 1) << 1)
+            probability *= local_error_probabilities[local]
+        syndrome = tuple(symplectic(error, g) for g in generators)
+        logical_class = _reduce(error, stabilizer_basis)
+        key = (syndrome, logical_class)
+        logical_class_mass[key] = logical_class_mass.get(key, 0.0) + probability
+
+    totals: dict[tuple[int, ...], float] = {}
+    maxima: dict[tuple[int, ...], float] = {}
+    for (syndrome, _logical_class), probability in logical_class_mass.items():
+        totals[syndrome] = totals.get(syndrome, 0.0) + probability
+        maxima[syndrome] = max(maxima.get(syndrome, 0.0), probability)
+    p_logical = sum(totals[s] - maxima[s] for s in totals)
+    p_total = 1.0 - (1.0 - p_logical) ** logical_blocks
+    return {
+        "system": "APEDP",
+        "code": "Laflamme five-qubit perfect stabilizer [[5,1,3]]",
+        "n_physical": 5 * logical_blocks,
+        "k_logical": logical_blocks,
+        "d_x": 3,
+        "d_z": 3,
+        "logical_blocks": logical_blocks,
+        "p_x": float(p_x),
+        "p_z": float(p_z),
+        "p_logical_per_block": p_logical,
+        "p_logical_total": p_total,
+        "decoder": "exact_maximum_likelihood_code_capacity",
+        "measurement_noise": "none_perfect_syndrome",
+        "scope": "APEDP native five-qubit perfect code; data-only independent X/Z components; perfect syndrome",
+    }
+
+
+__all__.append("five_qubit_code_capacity")
