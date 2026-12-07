@@ -683,8 +683,8 @@
         "BM-03"
       ],
       "primary_source_url": "https://www.atomicarchive.com/resources/documents/beginnings/frisch-peierls.html",
-      "citation_status": "primary_url_pinned_not_reopened",
-      "citation_verification_note": "A museum archive page is linked as a historical-source locator; it is not treated as an independently authenticated scan of the original memorandum.",
+      "citation_status": "verified_historical_archive_locator",
+      "citation_verification_note": "The National Museum of Nuclear Science & History identifies the 1940 memorandum as a primary source and provides a historical archive excerpt; this locator is not treated as an authenticated scan of the full original.",
       "repository_mapping": {
         "status": "historical_only",
         "paths": [],
