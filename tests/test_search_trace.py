@@ -124,8 +124,11 @@ def test_trace_auditor_reconstructs_ordered_pool_and_requires_terminal_outcomes(
         candidate_id="fit-1", formula="a + b", source="search", pool_rank=0,
     )
     trace.emit("candidate_pool_finalized", candidate_count=1, candidate_ids=["fit-1"])
-    trace.emit("candidate_final_outcome", candidate_id="fit-1", outcome="selected", method="contrast")
-    trace.emit("search_completed", action="confirmed")
+    trace.emit(
+        "candidate_final_outcome", candidate_id="fit-1", outcome="selected",
+        method="contrast", selected=True,
+    )
+    trace.emit("search_completed", action="confirmed", selected_candidate_id="fit-1")
 
     audit = audit_search_trace(trace.events)
     assert audit["status"] == "VALID_COMPLETE"
@@ -237,6 +240,7 @@ def test_trace_auditor_marks_unresolved_final_disposition_incomplete():
     trace.emit(
         "candidate_final_outcome", candidate_id="c-1",
         outcome="unresolved_equivalent_after_global_fit_refusal", method="contrast",
+        selected=False,
     )
     trace.emit("search_completed", action="widen_search")
     audit = audit_search_trace(trace.events)
@@ -292,11 +296,16 @@ def _valid_pool_trace(*, outcome="survivor_after_contrast", replay_provenance=Tr
         formula="a + b", source="search", pool_rank=0,
     )
     trace.emit("candidate_pool_finalized", candidate_count=1, candidate_ids=["fit-1"])
+    selected_outcome = outcome in ("selected", "selected_exact", "survivor_after_contrast")
     trace.emit(
         "candidate_final_outcome", candidate_id="fit-1",
-        outcome=outcome, method="contrast", selected=True,
+        outcome=outcome, method="contrast", selected=selected_outcome,
     )
-    trace.emit("search_completed", action="confirmed", selected_candidate_id="fit-1")
+    trace.emit(
+        "search_completed",
+        action="confirmed" if selected_outcome else "widen_search",
+        selected_candidate_id="fit-1" if selected_outcome else None,
+    )
     return trace
 
 
