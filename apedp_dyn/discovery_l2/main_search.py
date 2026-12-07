@@ -367,17 +367,18 @@ def discover(
     dev_y = np.asarray(y, dtype=float)
     first_pass_max_nodes = 6 if len(names) <= 5 else 5
     if trace is not None:
-        grammar_sha256 = _source_sha256(es, GuidedSearch)
+        grammar_sha256 = _source_sha256(es, inspect.getmodule(GuidedSearch), GuidedSearch)
         implementation_sha256 = _source_sha256(
-            discover, _confirmation_pool_sha256, polish, adequacy,
-            cc.contrast_confirm, cr.fitted_candidate,
+            discover, _confirmation_pool_sha256, polish, adequacy, cc, cr,
         )
         proposer_module = inspect.getmodule(proposer.fit_and_propose) if proposer is not None else None
         proposer_sha256 = (
             _source_sha256(proposer_module, proposer.fit_and_propose)
             if proposer is not None else None
         )
-        trace_implementation_sha256 = _source_sha256(SearchTrace, audit_search_trace)
+        trace_implementation_sha256 = _source_sha256(
+            inspect.getmodule(SearchTrace), SearchTrace, audit_search_trace,
+        )
         data_sha256 = _development_data_sha256(names, dev_X, dev_y)
         pool_array = np.asarray(pool_X, dtype=float)
         pool_sha256 = _confirmation_pool_sha256(names, pool_array)
