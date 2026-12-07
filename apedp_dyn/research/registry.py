@@ -28,6 +28,7 @@ ALLOWED_CITATION_STATUSES = {
     "primary_url_pinned_not_reopened",
     "url_not_pinned",
     "user_supplied_reference_only",
+    "verified_bibliographic_catalog",
 }
 ALLOWED_REPLICATION_STATUSES = {
     "historical_only",
