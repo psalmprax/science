@@ -389,3 +389,21 @@ def test_confirmation_unavailable_is_valid_but_not_complete():
     assert audit["valid"] is True
     assert audit["complete"] is False
     assert audit["candidate_outcomes_unresolved"] == ["fit-1"]
+
+
+def test_trace_accepts_bounded_confirmation_index_batches_above_256_rows():
+    import hashlib
+
+    rows = list(range(512))
+    digest = hashlib.sha256(
+        b"".join(row.to_bytes(8, "little", signed=True) for row in rows)
+    ).hexdigest()
+    trace = SearchTrace(run_id="large-design")
+    event = trace.emit(
+        "exact_confirmation_started",
+        row_indices=rows,
+        rows_read=len(rows),
+        design_sha256=digest,
+    )
+    assert event["row_indices"] == rows
+    assert len(trace.events) == 1
