@@ -326,7 +326,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     missing_outcomes = [candidate_id for candidate_id in pool_ids if candidate_id not in outcomes]
     unresolved_outcomes = [
         candidate_id for candidate_id, labels in outcomes.items()
-        if labels == ["unresolved_missing_outcome"]
+        if len(labels) == 1 and labels[0].startswith("unresolved_")
     ]
     extra_outcomes = [candidate_id for candidate_id in outcomes if candidate_id not in pool_id_set]
     if extra_outcomes:

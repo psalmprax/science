@@ -183,3 +183,17 @@ def test_trace_audit_cli_reports_complete_and_incomplete_statuses(tmp_path):
     assert incomplete_run.returncode == 3, incomplete_run.stderr
     assert json.loads(incomplete_run.stdout)["status"] == "VALID_INCOMPLETE"
 
+def test_trace_auditor_marks_unresolved_final_disposition_incomplete():
+    trace = SearchTrace(run_id="unresolved-final")
+    trace.emit("run_started")
+    trace.emit("candidate_pool_finalized", candidate_count=1, candidate_ids=["c-1"])
+    trace.emit(
+        "candidate_final_outcome", candidate_id="c-1",
+        outcome="unresolved_equivalent_after_global_fit_refusal", method="contrast",
+    )
+    trace.emit("search_completed", action="widen_search")
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_INCOMPLETE"
+    assert audit["valid"] and not audit["complete"]
+    assert audit["candidate_outcomes_unresolved"] == ["c-1"]
+

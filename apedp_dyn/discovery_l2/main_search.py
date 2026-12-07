@@ -691,6 +691,22 @@ def discover(
                     "outcome": "equivalent_after_contrast",
                     "method": "contrast",
                 }
+            for candidate_id in outcome.not_compared:
+                confirmation_outcomes[str(candidate_id)] = {
+                    "outcome": "not_comparable_on_pool",
+                    "method": "contrast",
+                }
+            if outcome.rejected_candidate is not None:
+                confirmation_outcomes[str(outcome.rejected_candidate)] = {
+                    "outcome": "rejected_by_global_fit_check",
+                    "method": "contrast",
+                    "survivor_fit": dict(outcome.survivor_fit),
+                }
+            for candidate_id in outcome.unresolved_equivalents:
+                confirmation_outcomes[str(candidate_id)] = {
+                    "outcome": "unresolved_equivalent_after_global_fit_refusal",
+                    "method": "contrast",
+                }
             original_survivor = outcome.survivor
             law = original_survivor
             if law is not None and outcome.verdict == cc.EQUIVALENT_CLASS:
@@ -714,13 +730,16 @@ def discover(
                     candidate_id = str(candidate.candidate_id)
                     if candidate_id not in confirmation_outcomes:
                         confirmation_outcomes[candidate_id] = {
-                            "outcome": "not_surviving_global_fit_check",
+                            "outcome": "unresolved_contrast_disposition",
                             "method": "contrast",
                         }
             _emit_trace(
                 trace, "contrast_completed", verdict=outcome.verdict,
                 survivor_candidate_id=str(law) if law is not None else None,
                 equivalent_candidate_ids=[str(item) for item in outcome.equivalent],
+                not_comparable_candidate_ids=[str(item) for item in outcome.not_compared],
+                rejected_candidate_id=str(outcome.rejected_candidate) if outcome.rejected_candidate is not None else None,
+                unresolved_equivalent_candidate_ids=[str(item) for item in outcome.unresolved_equivalents],
                 eliminated_count=len(outcome.eliminated),
                 eliminated_candidates=[dict(item) for item in outcome.eliminated],
                 survivor_fit=dict(outcome.survivor_fit),
