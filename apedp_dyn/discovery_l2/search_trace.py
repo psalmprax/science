@@ -61,6 +61,17 @@ def _reject_raw_observations(value: Any, path: str = "fields", depth: int = 0) -
             _reject_raw_observations(child, f"{path}[{index}]", depth + 1)
 
 
+def _finite_positive_number(value: Any) -> bool:
+    """Return whether a JSON numeric value is finite and strictly positive."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        numeric = float(value)
+    except (OverflowError, TypeError, ValueError):
+        return False
+    return math.isfinite(numeric) and numeric > 0
+
+
 def _json_safe(value: Any, path: str = "fields", depth: int = 0) -> Any:
     """Normalize scalar metadata for bounded JSON without serializing arrays."""
     if depth > 12:
@@ -297,10 +308,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     if budget_policy not in ("bounded", "caller_unspecified"):
         errors.append("run_started run_budget_policy must be bounded or caller_unspecified")
     for field_name, field_value in (("run_budget_cpu_seconds", cpu_budget), ("run_budget_wall_seconds", wall_budget)):
-        if field_value is not None and (
-            isinstance(field_value, bool) or not isinstance(field_value, (int, float))
-            or not math.isfinite(float(field_value)) or field_value <= 0
-        ):
+        if field_value is not None and not _finite_positive_number(field_value):
             errors.append(f"run_started {field_name} must be a finite positive number or null")
     if budget_policy == "bounded" and cpu_budget is None and wall_budget is None:
         errors.append("bounded run budget has no CPU or wall-clock limit")
