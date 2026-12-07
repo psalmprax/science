@@ -72,7 +72,11 @@ contains all of the following:
   applicable;
 - runtime Python, NumPy, pandas, SciPy, and SymPy versions and platform; and
 - run parameters including input names, seed, noise model, confirmation-row
-  budget, and candidate-pool limit.
+  budget, candidate-pool limit, and an explicit compute-budget policy. A
+  `bounded` policy must include a positive CPU or wall-clock limit;
+  `caller_unspecified` records that no run-level limit was declared. Per-stage
+  timings, CPU availability, and proposer-specific budget configuration are
+  recorded separately.
 
 The fingerprint is an integrity identifier, not a copy of the data. A data
 owner must retain the matching dataset/split separately. The trace reconstructs
