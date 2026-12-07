@@ -37,6 +37,27 @@ known final disposition after confirmation. A structurally unresolved
 candidate keeps the trace at `VALID_INCOMPLETE`; unknown disposition labels
 make it `INVALID`.
 
+## Search-stage lifecycle
+
+The auditor also reconciles the instrumented stages: first-pass search,
+first-pass candidate fitting, and the optional external proposer. Every
+recorded `stage_started` must have exactly one corresponding completion or
+failure event. A closed run with a stage left open remains
+`VALID_INCOMPLETE`; a terminal stage event without a matching start, duplicate
+terminal events, or an unknown stage is `INVALID`.
+
+A proposer exception is recorded twice for different purposes:
+`proposer_failed` carries the proposer identity, exception class and
+allowlisted diagnostic summary; `stage_failed(stage="proposer")` closes the
+stage lifecycle. The auditor verifies that these events pair and agree on
+proposer identity and exception class. Free-form exception messages are not
+stored. The built-in first-pass candidate's fitting failure is also emitted as
+a candidate terminal event, so the first-pass receipt is not left apparently
+unprocessed when settlement fitting raises.
+
+This stage audit is structural evidence only. A `FAILED` stage is not a
+successful search, and its presence cannot make an interrupted run complete.
+
 ## Confirmation design and one-read rule
 
 The exact-confirmation event contains the ordered pool-row indices and a
