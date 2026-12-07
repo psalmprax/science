@@ -24,10 +24,16 @@ SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(SCRIPTS))
 
-import run_wrong_report_diagnosis as diagnosis  # noqa: E402
 from apedp_dyn.discovery_l2 import default_route  # noqa: E402
 from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace  # noqa: E402
 from apedp_dyn.grammar.proposer_interface import CandidateProposal, ProposerBase  # noqa: E402
+
+
+def _load_diagnosis():
+    """Load the historical runner lazily; importing this proposer alone stays lightweight."""
+    import run_wrong_report_diagnosis as diagnosis_module
+
+    return diagnosis_module
 
 
 class HistoricalCandidatePoolProposer(ProposerBase):
@@ -85,6 +91,7 @@ class HistoricalCandidatePoolProposer(ProposerBase):
 
 
 def _problem_for_key(which: str, problem_key: str):
+    diagnosis = _load_diagnosis()
     matches = [problem for problem in diagnosis.problems(which) if problem.key == problem_key]
     if len(matches) != 1:
         raise ValueError(f"expected exactly one regenerated problem for key {problem_key!r}; found {len(matches)}")
@@ -98,6 +105,7 @@ def run_replay(
     source_revision: str,
     trace_path: Path,
 ) -> dict[str, Any]:
+    diagnosis = _load_diagnosis()
     record = json.loads(record_path.read_text(encoding="utf-8"))
     which = record.get("set")
     rows_record = record.get("rows")
