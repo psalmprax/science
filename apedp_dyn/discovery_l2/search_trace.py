@@ -9,6 +9,7 @@ reconstructs the exact ordered candidate pool presented to confirmation.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import math
 import re
@@ -25,7 +26,10 @@ _FORBIDDEN_KEYS = {
     "predictionvector", "inputvalues", "inputmatrix", "samplevalues",
     "samples", "rawdata", "measurementdata", "observationdata",
 }
-_RESERVED_FIELDS = {"schema_version", "run_id", "sequence", "event"}
+_RESERVED_FIELDS = {
+    "schema_version", "run_id", "sequence", "event",
+    "previous_event_sha256", "event_sha256",
+}
 _CANDIDATE_TERMINALS = {
     "candidate_parse_failed",
     "candidate_excluded",
@@ -103,12 +107,13 @@ class SearchTrace:
     diagnostics are represented as JSON null.
     """
 
-    schema_version = 2
+    schema_version = 3
 
     def __init__(self, path: str | Path | None = None, *, run_id: str | None = None) -> None:
         self.path = Path(path) if path is not None else None
         self.run_id = str(run_id) if run_id is not None else None
         self._sequence = 0
+        self._previous_event_sha256 = "0" * 64
         self._events: list[dict[str, Any]] = []
 
     @property
@@ -130,9 +135,13 @@ class SearchTrace:
             "run_id": self.run_id,
             "sequence": self._sequence,
             "event": event,
+            "previous_event_sha256": self._previous_event_sha256,
             **safe_fields,
         }
         try:
+            canonical = json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False)
+            event_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+            record["event_sha256"] = event_hash
             line = json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False)
         except (TypeError, ValueError) as exc:
             raise ValueError(f"search trace event is not JSON-safe: {type(exc).__name__}") from exc
@@ -144,6 +153,7 @@ class SearchTrace:
                 stream.write(line + "\n")
         self._events.append(record)
         self._sequence += 1
+        self._previous_event_sha256 = event_hash
         return copy.deepcopy(record)
 
 
@@ -163,7 +173,18 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         if not isinstance(event, Mapping):
             errors.append(f"event[{index}] is not a mapping")
             continue
-        records.append(dict(event))
+        copied = dict(event)
+        try:
+            _reject_raw_observations(copied, f"event[{index}]")
+        except ValueError as exc:
+            errors.append(str(exc))
+        try:
+            encoded = json.dumps(copied, sort_keys=True, separators=(",", ":"), allow_nan=False)
+            if len(encoded) > 65536:
+                errors.append(f"event[{index}] exceeds 65536-byte limit")
+        except (TypeError, ValueError) as exc:
+            errors.append(f"event[{index}] is not JSON-safe: {type(exc).__name__}")
+        records.append(copied)
 
     if not records:
         return {
@@ -181,6 +202,27 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     run_ids = {event.get("run_id") for event in records}
     if len(run_ids) != 1:
         errors.append("trace contains multiple run_id values")
+
+    expected_previous_hash = "0" * 64
+    chain_verified = True
+    for index, event in enumerate(records):
+        if event.get("previous_event_sha256") != expected_previous_hash:
+            errors.append(f"event[{index}] previous-event hash does not match the chain")
+            chain_verified = False
+        stored_hash = event.get("event_sha256")
+        payload = {key: value for key, value in event.items() if key != "event_sha256"}
+        try:
+            canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
+            calculated_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        except (TypeError, ValueError):
+            calculated_hash = ""
+        if stored_hash != calculated_hash:
+            errors.append(f"event[{index}] event hash does not match its payload")
+            chain_verified = False
+        expected_previous_hash = (
+            stored_hash if isinstance(stored_hash, str) and len(stored_hash) == 64
+            else calculated_hash
+        )
 
     names = [event.get("event") for event in records]
     if names[0] != "run_started":
@@ -305,6 +347,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "valid": valid,
         "complete": complete,
         "event_count": len(records),
+        "chain_verified": chain_verified,
         "run_id": next(iter(run_ids)) if len(run_ids) == 1 else None,
         "candidate_proposals_received": len(receipts),
         "candidate_proposals_with_terminal_event": len(receipts) - len(unresolved_receipts),
