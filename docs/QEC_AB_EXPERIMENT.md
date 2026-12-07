@@ -27,11 +27,17 @@ The baseline is three independent APEDP Steane ([[7,1,3]]) blocks:
 | Per-block Z logical failure | (2.0990202098\times10^{-7}) |
 | Total failure, three blocks | (6.3334984991\times10^{-5}) |
 
-The independent constructive search currently has a verified algebraic candidate with 40 physical qubits, 3 logical qubits, (d_X=5,d_Z=4), and code-capacity failure (7.3953594357\times10^{-6}) under the same idealised channel. It uses 1.90 times as many data qubits and is not yet a demonstrated fault-tolerant improvement. See the parallel QEC-X working branch's `docs/qec_discovery_ab.md`.
+## Independent constructive arm
+
+The independent constructive search (separate repository and PR) found a generalized Bacon–Shor subsystem-code candidate with 32 physical qubits, 3 logical qubits, exact (d_X=5,d_Z=3), and exact code-capacity failure (5.6605426002\times10^{-6}) under the same idealised channel.
+
+This is approximately 11.19 times lower modelled failure at 1.52 times the data-qubit count. A 21-qubit BBS candidate was worse than the APEDP reference under the same channel; therefore no advantage at equal data-qubit overhead has been demonstrated.
+
+The generalized Bacon–Shor family is established prior art. Candidate-instance novelty remains unassessed. The comparison is a code-capacity trade-off, not a circuit-level or threshold advantage.
 
 ## Keep two kinds of evidence separate
 
-APEDP's existing `apedp_dyn/vqc/fault_tolerant_prep.py` search certifies a particular Steane logical-zero preparation circuit against its stated single-/pair-fault model. That is a preparation-circuit result. The code-capacity number above assumes perfect syndrome and is not a repeated-cycle threshold result. One does not imply the other.
+APEDP's existing `apedp_dyn/vqc/fault_tolerant_prep.py` search certifies a particular Steane logical-zero preparation circuit against its stated single-/pair-fault model. That is a preparation-circuit result. The code-capacity number above assumes ideal syndrome. Neither result establishes repeated-cycle fault tolerance or a threshold.
 
 ## Gate before stronger claims
 
