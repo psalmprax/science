@@ -1,0 +1,1555 @@
+{
+  "schema_version": "1.0.0",
+  "registry_id": "SCIENTIFIC-METHODS-DISCOVERY-KB",
+  "registry_updated": "2026-12-07",
+  "collection_basis": "The user-provided 33-source research synthesis in Pasted text(20261207-213033).txt, combined with repository research reviews listed below.",
+  "cohort_expected_size": 33,
+  "curation_notes": [
+    "The 33 records are selected research sources and scientific case studies, not 33 peer-reviewed papers.",
+    "Publication type, evidence level, strategic verdict and repository implementation state are distinct fields.",
+    "A source appearing in a challenge fixture is not a reproduction of the source method.",
+    "A principle that resembles a published method is recorded as conceptual overlap unless the repository directly implements the specified method.",
+    "Company-reported results, preprints and unresolved candidate discoveries are not treated as independently established scientific facts.",
+    "A primary-source URL is not equivalent to an independent replication; citation status and repository replication status are separate."
+  ],
+  "verdicts": [
+    {
+      "name": "Adopt",
+      "meaning": "Incorporate the underlying method into the proposed architecture, subject to a preregistered implementation and evaluation."
+    },
+    {
+      "name": "Adapt",
+      "meaning": "Borrow a useful principle but do not copy the full method or overgeneralise its domain-specific model."
+    },
+    {
+      "name": "Benchmark",
+      "meaning": "Use primarily as a challenge case or measurement target; do not infer implementation from inclusion."
+    },
+    {
+      "name": "Historical",
+      "meaning": "Extract historical lessons only; not operational technology."
+    },
+    {
+      "name": "Hold",
+      "meaning": "Do not treat as a proven result or pass/fail benchmark until independent assessment resolves key open questions."
+    }
+  ],
+  "repository_mapping_statuses": [
+    "principle_present",
+    "partial_conceptual_overlap",
+    "experimental_adaptation",
+    "challenge_fixture_only",
+    "benchmark_reference_only",
+    "not_mapped",
+    "historical_only",
+    "held"
+  ],
+  "capabilities": [
+    {
+      "id": "CAP-01",
+      "name": "Structured mathematical search",
+      "principle": "Search over representations with explicit invariants, symmetries and proof obligations rather than only over surface expressions.",
+      "acceptance_measure": "Valid unseen constructions or proofs per fixed compute budget; verifier acceptance; diversity of independently verified solutions."
+    },
+    {
+      "id": "CAP-02",
+      "name": "Evolutionary code and algorithm discovery",
+      "principle": "Maintain populations and lineage, make bounded mutations, evaluate candidates with an external objective, and retain diverse stepping stones.",
+      "acceptance_measure": "Correctness rate and performance gain under matched total compute; no increase in false acceptance."
+    },
+    {
+      "id": "CAP-03",
+      "name": "Cross-disciplinary hypothesis generation",
+      "principle": "Generate competing explanations by transferring structures and methods across domains, while preserving domain-specific assumptions.",
+      "acceptance_measure": "Expert-rated novelty and testability, followed by independent validation; track useful and false hypotheses separately."
+    },
+    {
+      "id": "CAP-04",
+      "name": "Formal and intermediate-step verification",
+      "principle": "Check derivations, transformations and invariants at each step; separate executable checks from empirical evidence and proof.",
+      "acceptance_measure": "Defect detection, proof/checker success, false-promotion rate and calibrated abstention."
+    },
+    {
+      "id": "CAP-05",
+      "name": "Mechanism-level interpretability",
+      "principle": "Inspect the internal computational mechanisms of neural proposers to diagnose how they produce or fail to produce candidate hypotheses.",
+      "acceptance_measure": "Replicable causal interventions that predict or alter proposer behaviour; explanatory coverage and counterexamples."
+    },
+    {
+      "id": "CAP-06",
+      "name": "Uncertainty and information-driven search",
+      "principle": "Quantify uncertainty and choose measurements or computations by expected information gain, calibration or decision value.",
+      "acceptance_measure": "Information gained per unit cost; calibration; reduction in unresolved hypothesis sets versus random selection."
+    },
+    {
+      "id": "CAP-07",
+      "name": "Adaptive control and online learning",
+      "principle": "Use feedback from observed outcomes to adapt a process while preserving stability, safety bounds and an auditable history.",
+      "acceptance_measure": "Closed-loop improvement against fixed and random-policy controls under drift, with stability and failure constraints."
+    },
+    {
+      "id": "CAP-08",
+      "name": "Active learning and expensive scientific evaluation",
+      "principle": "Use cheap screening for breadth and reserve expensive simulation, computation or experiments for high-value candidates.",
+      "acceptance_measure": "Validated discoveries per unit of total cost; candidate hit rate; calibration of uncertainty before expensive evaluation."
+    },
+    {
+      "id": "CAP-09",
+      "name": "Physical and experimental validation",
+      "principle": "Connect proposals to executable protocols, physical measurements, instrument constraints and independent replication.",
+      "acceptance_measure": "Replicated improvement on blinded material or physical tests; full accounting of failures and human interventions."
+    },
+    {
+      "id": "CAP-10",
+      "name": "Hypothesis separation and counterexample discovery",
+      "principle": "Preserve rival explanations, actively seek falsifying cases and design observations that separate otherwise equivalent hypotheses.",
+      "acceptance_measure": "Correct separation on held-out interventions; counterexample validity; unresolved ambiguity and false-elimination rates."
+    }
+  ],
+  "benchmark_families": [
+    {
+      "id": "BM-01",
+      "name": "Mathematical discovery",
+      "references": [
+        "SRC-02",
+        "SRC-03",
+        "SRC-14",
+        "SRC-27"
+      ],
+      "outcome": "New valid constructions or proofs, independently checked and not present in the training corpus.",
+      "metrics": [
+        "verified_discoveries_per_compute",
+        "proof_checker_pass_rate",
+        "false_promotion_rate",
+        "hypothesis_diversity"
+      ],
+      "controls": [
+        "publication_date_cutoff",
+        "held_out_problem_families",
+        "proof_checker_blinded_to_proposer"
+      ]
+    },
+    {
+      "id": "BM-02",
+      "name": "Algorithm discovery",
+      "references": [
+        "SRC-15",
+        "SRC-16"
+      ],
+      "outcome": "Correct algorithms that are faster or cheaper on held-out workloads and target hardware.",
+      "metrics": [
+        "exact_correctness",
+        "latency_or_resource_gain",
+        "total_search_compute",
+        "regression_rate"
+      ],
+      "controls": [
+        "fixed_compute_budget",
+        "independent_equivalence_checker",
+        "target_hardware_measurement"
+      ]
+    },
+    {
+      "id": "BM-03",
+      "name": "Scientific reasoning",
+      "references": [
+        "SRC-18",
+        "SRC-19",
+        "SRC-28",
+        "SRC-29"
+      ],
+      "outcome": "Better-supported and more testable hypotheses, with intermediate defects found and uncertainty reported.",
+      "metrics": [
+        "expert_blinded_quality",
+        "independent_verification_rate",
+        "false_claim_rate",
+        "calibration",
+        "abstention_quality"
+      ],
+      "controls": [
+        "blind_review",
+        "source_cutoff",
+        "independent_evaluator"
+      ]
+    },
+    {
+      "id": "BM-04",
+      "name": "Dynamical-system modelling",
+      "references": [
+        "SRC-09",
+        "SRC-23",
+        "SRC-24"
+      ],
+      "outcome": "Accurate predictions and calibrated uncertainty on unseen temporal and spatial regimes.",
+      "metrics": [
+        "forecast_error",
+        "CRPS_or_proper_score",
+        "coverage",
+        "drift_robustness"
+      ],
+      "controls": [
+        "time_ordered_holdout",
+        "no_future_leakage",
+        "matched_compute"
+      ]
+    },
+    {
+      "id": "BM-05",
+      "name": "Materials and molecular discovery",
+      "references": [
+        "SRC-20",
+        "SRC-21",
+        "SRC-22",
+        "SRC-30",
+        "SRC-31"
+      ],
+      "outcome": "Novel predictions that survive higher-fidelity computation or independent laboratory measurements.",
+      "metrics": [
+        "candidate_precision",
+        "validated_hit_rate",
+        "cost_per_validated_candidate",
+        "replication_rate"
+      ],
+      "controls": [
+        "frozen_data_versions",
+        "independent_DFT_or_lab_validation",
+        "negative_results_retained"
+      ]
+    },
+    {
+      "id": "BM-06",
+      "name": "Quantum computing",
+      "references": [
+        "SRC-17",
+        "SRC-25",
+        "SRC-26"
+      ],
+      "outcome": "Measure circuit optimisation, decoding and physical control as distinct tasks, not as one blended score.",
+      "metrics": [
+        "verified_T_count_or_depth",
+        "logical_error_rate",
+        "decoder_latency",
+        "control_stability",
+        "resource_overhead"
+      ],
+      "controls": [
+        "same_code_and_noise_model",
+        "hardware_or_trace_holdout",
+        "separate_decoder_and_controller_scores"
+      ]
+    },
+    {
+      "id": "BM-07",
+      "name": "Experimental science",
+      "references": [
+        "SRC-30",
+        "SRC-31"
+      ],
+      "outcome": "Replicated improvements under executable protocols, with failed attempts and human interventions recorded.",
+      "metrics": [
+        "replicated_effect_size",
+        "yield_or_performance",
+        "failure_rate",
+        "cost_and_time",
+        "human_intervention_count"
+      ],
+      "controls": [
+        "preregistered_protocol",
+        "blinded_or_randomized_controls",
+        "independent_lab_replication"
+      ]
+    },
+    {
+      "id": "BM-08",
+      "name": "Engineering optimisation",
+      "references": [
+        "SRC-15",
+        "SRC-33"
+      ],
+      "outcome": "Verified functional improvements under complete feature, timing, power, area and hardware constraints.",
+      "metrics": [
+        "formal_equivalence",
+        "PPA_or_latency_gain",
+        "feature_completeness",
+        "physical_validation"
+      ],
+      "controls": [
+        "frozen_specification",
+        "equivalence_check",
+        "physical_synthesis_and_hardware_test"
+      ]
+    }
+  ],
+  "source_records": [
+    {
+      "source_id": "SRC-01",
+      "group": "A_foundations",
+      "title": "Attention Is All You Need",
+      "year": 2017,
+      "source_kind": "conference_paper",
+      "publication_status": "peer_reviewed_conference_paper",
+      "verdict": "Adapt",
+      "strategic_priority": 2,
+      "contribution_claim": "Introduces the Transformer attention architecture and parallel sequence processing.",
+      "transferable_method": "Treat attention as one possible learned representation or retrieval component around an auditable discovery process, not as the discovery engine itself.",
+      "assumptions_and_scope": "Performance depends on the training objective, data, architecture and deployment regime; attention alone does not provide scientific validity.",
+      "failure_modes_or_limitations": "Attention weights are not automatically faithful explanations; data leakage, distribution shift and model scale can dominate behaviour.",
+      "capability_ids": [
+        "CAP-03",
+        "CAP-05"
+      ],
+      "benchmark_family_ids": [
+        "BM-03"
+      ],
+      "primary_source_url": "https://arxiv.org/abs/1706.03762",
+      "citation_status": "primary_url_pinned_not_reopened",
+      "citation_verification_note": "",
+      "repository_mapping": {
+        "status": "not_mapped",
+        "paths": [],
+        "scope_note": "No specific Transformer architecture or attention-based proposer is mapped as implemented in this repository."
+      },
+      "replication_status": "not_reproduced"
+    },
+    {
+      "source_id": "SRC-02",
+      "group": "A_foundations",
+      "title": "Mastering the Game of Go without Human Knowledge (AlphaGo Zero)",
+      "year": 2017,
+      "source_kind": "journal_article",
+      "publication_status": "peer_reviewed_journal_article",
+      "verdict": "Adopt",
+      "strategic_priority": 1,
+      "contribution_claim": "Demonstrates self-play reinforcement learning with search and feedback without human game examples.",
+      "transferable_method": "Use self-generated experience and guided exploration where the search environment has a reliable simulator and an explicit objective.",
+      "assumptions_and_scope": "A rules-based simulator, well-defined terminal outcomes and enough compute are available.",
+      "failure_modes_or_limitations": "Self-play can optimise the wrong proxy; transfer to empirical science fails when the simulator or reward is inaccurate.",
+      "capability_ids": [
+        "CAP-01",
+        "CAP-02",
+        "CAP-07"
+      ],
+      "benchmark_family_ids": [
+        "BM-01"
+      ],
+      "primary_source_url": "https://www.nature.com/articles/nature24270",
+      "citation_status": "primary_url_pinned_not_reopened",
+      "citation_verification_note": "",
+      "repository_mapping": {
+        "status": "not_mapped",
+        "paths": [],
+        "scope_note": "No AlphaZero-style self-play learner or MCTS-guided neural policy is currently mapped."
+      },
+      "replication_status": "not_reproduced"
+    },
+    {
+      "source_id": "SRC-03",
+      "group": "A_foundations",
+      "title": "Mastering Atari, Go, Chess and Shogi by Planning with a Learned Model (MuZero)",
+      "year": 2020,
+      "source_kind": "journal_article",
+      "publication_status": "peer_reviewed_journal_article",
+      "verdict": "Adapt",
+      "strategic_priority": 2,
+      "contribution_claim": "Learns a compact predictive model useful for planning when environment dynamics are not fully supplied.",
+      "transferable_method": "Use learned surrogate models to prioritise simulations or experiments, while keeping confirmed physical laws and the independent referee outside the learned model.",
+      "assumptions_and_scope": "The learned latent model captures reward-, value- and policy-relevant dynamics for the environment and planning horizon.",
+      "failure_modes_or_limitations": "Model exploitation, latent-state misspecification, compounding rollout error and poor transfer under distribution shift.",
+      "capability_ids": [
+        "CAP-01",
+        "CAP-06",
+        "CAP-07"
+      ],
+      "benchmark_family_ids": [
+        "BM-04"
+      ],
+      "primary_source_url": "https://www.nature.com/articles/s41586-020-03051-4",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Nature article and abstract verified.",
+      "repository_mapping": {
+        "status": "not_mapped",
+        "paths": [],
+        "scope_note": "No MuZero-style learned latent dynamics and planning subsystem is mapped."
+      },
+      "replication_status": "not_reproduced"
+    },
+    {
+      "source_id": "SRC-04",
+      "group": "A_foundations",
+      "title": "A Mathematical Framework for Transformer Circuits",
+      "year": 2021,
+      "source_kind": "technical_research_report",
+      "publication_status": "technical_research_report",
+      "verdict": "Adopt",
+      "strategic_priority": 2,
+      "contribution_claim": "Develops a mechanistic framework for analysing attention heads and circuits inside Transformer models.",
+      "transferable_method": "Use interpretability as a diagnostic and intervention programme for neural proposers, especially when they recite, overfit or systematically omit candidate classes.",
+      "assumptions_and_scope": "The analysed model components and tasks permit meaningful circuit-level decomposition and controlled interventions.",
+      "failure_modes_or_limitations": "Circuit explanations may be incomplete, model- and task-specific, or correlational rather than causal.",
+      "capability_ids": [
+        "CAP-05"
+      ],
+      "benchmark_family_ids": [
+        "BM-03"
+      ],
+      "primary_source_url": "https://www.transformer-circuits.pub/2021/framework/index.html",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Anthropic's original 2021 research write-up verified.",
+      "repository_mapping": {
+        "status": "not_mapped",
+        "paths": [],
+        "scope_note": "The repository has neural proposer experiments but no mapped mechanistic circuit tracing or intervention module."
+      },
+      "replication_status": "not_reproduced"
+    },
+    {
+      "source_id": "SRC-05",
+      "group": "A_foundations",
+      "title": "Constitutional AI: Harmlessness from AI Feedback",
+      "year": 2022,
+      "source_kind": "arxiv_preprint",
+      "publication_status": "preprint",
+      "verdict": "Adapt",
+      "strategic_priority": 3,
+      "contribution_claim": "Uses explicit principles and critique/revision loops to shape model behaviour.",
+      "transferable_method": "Adapt critique and revision protocols for procedural discipline, disclosure and tool-use constraints—not for judging scientific truth.",
+      "assumptions_and_scope": "Constitutional principles are explicit and the AI feedback signal is useful for the targeted behaviour.",
+      "failure_modes_or_limitations": "Constitutional feedback can encode the wrong principles, inherit model bias and reward fluent but unsupported critiques.",
+      "capability_ids": [
+        "CAP-03",
+        "CAP-04"
+      ],
+      "benchmark_family_ids": [
+        "BM-03"
+      ],
+      "primary_source_url": "https://arxiv.org/abs/2212.08073",
+      "citation_status": "primary_url_pinned_not_reopened",
+      "citation_verification_note": "",
+      "repository_mapping": {
+        "status": "not_mapped",
+        "paths": [],
+        "scope_note": "No Constitutional-AI training or principle-feedback pipeline is mapped."
+      },
+      "replication_status": "not_reproduced"
+    },
+    {
+      "source_id": "SRC-06",
+      "group": "A_foundations",
+      "title": "Scaling Laws for Neural Language Models",
+      "year": 2020,
+      "source_kind": "arxiv_preprint",
+      "publication_status": "preprint",
+      "verdict": "Adopt",
+      "strategic_priority": 1,
+      "contribution_claim": "Measures empirical power-law relationships between model size, data and training compute.",
+      "transferable_method": "Use controlled scaling experiments to allocate model, data and inference budgets by measured marginal returns.",
+      "assumptions_and_scope": "Power-law fits are empirical and valid only over the measured model/data/compute regime.",
+      "failure_modes_or_limitations": "Extrapolation outside measured regimes, confounding changes in data quality or training setup, and confusing loss scaling with scientific discovery.",
+      "capability_ids": [
+        "CAP-02",
+        "CAP-06"
+      ],
+      "benchmark_family_ids": [
+        "BM-03"
+      ],
+      "primary_source_url": "https://arxiv.org/abs/2001.08361",
+      "citation_status": "primary_url_pinned_not_reopened",
+      "citation_verification_note": "",
+      "repository_mapping": {
+        "status": "benchmark_reference_only",
+        "paths": [
+          "docs/IDEAS_FROM_OUTSIDE_2026-11-25.md",
+          "docs/COMPETITIVE_RESEARCH_2026-11.md"
+        ],
+        "scope_note": "The repository discusses compute budgets and evaluation ladders, but has no registered neural scaling-law study."
+      },
+      "replication_status": "benchmark_candidate"
+    },
+    {
+      "source_id": "SRC-07",
+      "group": "A_foundations",
+      "title": "On Computable Numbers, with an Application to the Entscheidungsproblem",
+      "year": 1936,
+      "source_kind": "journal_article",
+      "publication_status": "historical_foundational_journal_article",
+      "verdict": "Adopt",
+      "strategic_priority": 1,
+      "contribution_claim": "Defines a formal model of computation and establishes limits on what procedures can decide.",
+      "transferable_method": "Use executable representations, explicit state transitions and machine-checkable proof obligations for scientific search.",
+      "assumptions_and_scope": "A scientific claim can be represented in a formal system with defined semantics and a tractable verification problem.",
+      "failure_modes_or_limitations": "Computability does not imply practical tractability; undecidability and complexity limits remain.",
+      "capability_ids": [
+        "CAP-01",
+        "CAP-04"
+      ],
+      "benchmark_family_ids": [
+        "BM-01",
+        "BM-02"
+      ],
+      "primary_source_url": "https://doi.org/10.1112/plms/s2-42.1.230",
+      "citation_status": "primary_url_pinned_not_reopened",
+      "citation_verification_note": "",
+      "repository_mapping": {
+        "status": "partial_conceptual_overlap",
+        "paths": [
+          "apedp_dyn/recursion/egraph.py",
+          "apedp_dyn/recursion/smt.py",
+          "apedp_dyn/epistemic/claim_ladder.py"
+        ],
+        "scope_note": "Formal representations and SMT/e-graph checks are present, but this is a conceptual lineage—not a Turing-paper implementation."
+      },
+      "replication_status": "not_a_source_replication"
+    },
+    {
+      "source_id": "SRC-08",
+      "group": "A_foundations",
+      "title": "Communication Theory of Secrecy Systems",
+      "year": 1949,
+      "source_kind": "journal_article",
+      "publication_status": "peer_reviewed_journal_article",
+      "verdict": "Adopt",
+      "strategic_priority": 1,
+      "contribution_claim": "The selected source addresses information-theoretic analysis of secrecy systems and uncertainty.",
+      "transferable_method": "Use entropy, mutual information and information gain to quantify uncertainty and the value of measurements.",
+      "assumptions_and_scope": "The relevant random variables and probability model are specified; likelihoods are sufficiently calibrated for the task.",
+      "failure_modes_or_limitations": "The selected paper is specifically about secrecy systems. It should not be treated as the sole or most direct source for general information theory; Shannon's 1948 Mathematical Theory of Communication is a more direct companion source to register.",
+      "capability_ids": [
+        "CAP-06",
+        "CAP-10"
+      ],
+      "benchmark_family_ids": [
+        "BM-03",
+        "BM-04"
+      ],
+      "primary_source_url": "https://doi.org/10.1002/j.1538-7305.1949.tb00928.x",
+      "citation_status": "primary_url_pinned_not_reopened",
+      "citation_verification_note": "",
+      "repository_mapping": {
+        "status": "principle_present",
+        "paths": [
+          "apedp_dyn/experiments/discriminating_design.py",
+          "apedp_dyn/experiments/categorical_design.py",
+          "apedp_dyn/experiments/categorical_batch_design.py",
+          "apedp_dyn/experiments/sequential_session.py"
+        ],
+        "scope_note": "Expected-information-gain and Bayesian update code is present as a transferable information-theoretic principle, not as a replication of this secrecy paper."
+      },
+      "replication_status": "partial_adaptation"
+    },
+    {
+      "source_id": "SRC-09",
+      "group": "A_foundations",
+      "title": "Extrapolation, Interpolation, and Smoothing of Stationary Time Series",
+      "year": 1949,
+      "source_kind": "book",
+      "publication_status": "book",
+      "verdict": "Adopt",
+      "strategic_priority": 2,
+      "contribution_claim": "Provides a foundational treatment of prediction and filtering for stationary stochastic time series.",
+      "transferable_method": "Use filtering and state estimation for noisy observations when the stationarity and signal assumptions are appropriate.",
+      "assumptions_and_scope": "The observed process is adequately modelled as stationary or locally stationary under the chosen linear estimator.",
+      "failure_modes_or_limitations": "Nonstationarity, model misspecification and unmodelled structural breaks can make a filter confidently wrong.",
+      "capability_ids": [
+        "CAP-06",
+        "CAP-07"
+      ],
+      "benchmark_family_ids": [
+        "BM-04"
+      ],
+      "primary_source_url": "",
+      "citation_status": "url_not_pinned",
+      "citation_verification_note": "Title and year are retained from the source collection; a stable publisher or library landing page was not pinned in this registry pass.",
+      "repository_mapping": {
+        "status": "not_mapped",
+        "paths": [],
+        "scope_note": "No Wiener-filter or equivalent state-estimation implementation is mapped in this source review."
+      },
+      "replication_status": "not_reproduced"
+    },
+    {
+      "source_id": "SRC-10",
+      "group": "A_foundations",
+      "title": "The Monte Carlo Method",
+      "year": 1949,
+      "source_kind": "journal_article",
+      "publication_status": "peer_reviewed_journal_article",
+      "verdict": "Adopt",
+      "strategic_priority": 1,
+      "contribution_claim": "Introduces Monte Carlo sampling as a method for difficult mathematical and physical calculations.",
+      "transferable_method": "Use stochastic sampling to explore large spaces and estimate uncertainty, with explicit seeds, estimators and error bars.",
+      "assumptions_and_scope": "The target expectation or distribution is defined and samples are generated under a valid sampling scheme.",
+      "failure_modes_or_limitations": "High variance, rare-event undercoverage, biased sampling and insufficient effective sample size.",
+      "capability_ids": [
+        "CAP-01",
+        "CAP-06"
+      ],
+      "benchmark_family_ids": [
+        "BM-01",
+        "BM-04"
+      ],
+      "primary_source_url": "https://doi.org/10.1080/01621459.1949.10483310",
+      "citation_status": "primary_url_pinned_not_reopened",
+      "citation_verification_note": "",
+      "repository_mapping": {
+        "status": "not_mapped",
+        "paths": [],
+        "scope_note": "Stochastic search appears in the wider system, but no implementation is attributed to or validated against this source."
+      },
+      "replication_status": "not_reproduced"
+    },
+    {
+      "source_id": "SRC-11",
+      "group": "A_foundations",
+      "title": "Engineering Cybernetics",
+      "year": 1954,
+      "source_kind": "book",
+      "publication_status": "book",
+      "verdict": "Adopt",
+      "strategic_priority": 1,
+      "contribution_claim": "Develops system-level ideas about feedback, control, stability and engineered adaptation.",
+      "transferable_method": "Use measured feedback loops with explicit system state, stability constraints and a rollback path.",
+      "assumptions_and_scope": "Relevant state variables are observable and actions can influence the system in a controlled way.",
+      "failure_modes_or_limitations": "Delayed feedback, unobservable state, unstable controllers and adaptation that optimises a short-term proxy.",
+      "capability_ids": [
+        "CAP-07",
+        "CAP-08"
+      ],
+      "benchmark_family_ids": [
+        "BM-04",
+        "BM-07"
+      ],
+      "primary_source_url": "",
+      "citation_status": "url_not_pinned",
+      "citation_verification_note": "Book title and publication year are retained from the supplied curation; publisher bibliographic metadata still needs pinning.",
+      "repository_mapping": {
+        "status": "partial_conceptual_overlap",
+        "paths": [
+          "apedp_dyn/experiments/sequential_session.py",
+          "apedp_dyn/experiments/discriminating_design.py"
+        ],
+        "scope_note": "Sequential design sessions are a limited software analogue; there is no physical control stack or cybernetic controller implementation."
+      },
+      "replication_status": "not_a_source_replication"
+    },
+    {
+      "source_id": "SRC-12",
+      "group": "A_foundations",
+      "title": "The Los Alamos Primer",
+      "year": 1943,
+      "source_kind": "historical_technical_document",
+      "publication_status": "historical_declassified_document",
+      "verdict": "Historical",
+      "strategic_priority": 4,
+      "contribution_claim": "Historical example of communicating difficult research to a multidisciplinary technical team.",
+      "transferable_method": "Extract lessons about concise technical exposition, assumptions, review structure and coordination only.",
+      "assumptions_and_scope": "This is a historical document with a specific wartime context.",
+      "failure_modes_or_limitations": "Not an operational technology source for the discovery engine; the registry intentionally excludes weapon-design details.",
+      "capability_ids": [
+        "CAP-03"
+      ],
+      "benchmark_family_ids": [
+        "BM-03"
+      ],
+      "primary_source_url": "https://www.osti.gov/biblio/6710177",
+      "citation_status": "primary_url_pinned_not_reopened",
+      "citation_verification_note": "OSTI bibliographic landing-page URL pinned; no weapon-related content is imported.",
+      "repository_mapping": {
+        "status": "historical_only",
+        "paths": [],
+        "scope_note": "Historical/documentation lessons only; no technical implementation is proposed."
+      },
+      "replication_status": "historical_only"
+    },
+    {
+      "source_id": "SRC-13",
+      "group": "A_foundations",
+      "title": "Frisch–Peierls Memorandum",
+      "year": 1940,
+      "source_kind": "historical_memorandum",
+      "publication_status": "historical_declassified_document",
+      "verdict": "Historical",
+      "strategic_priority": 4,
+      "contribution_claim": "Historical example of quantitative feasibility analysis and explicit assessment of uncertainty and risk.",
+      "transferable_method": "Study the structure of feasibility reasoning and documentation only.",
+      "assumptions_and_scope": "Historical analysis is interpreted within its own context and not as current engineering guidance.",
+      "failure_modes_or_limitations": "Not an operational technology source; registry excludes weapon-design details.",
+      "capability_ids": [
+        "CAP-03",
+        "CAP-04"
+      ],
+      "benchmark_family_ids": [
+        "BM-03"
+      ],
+      "primary_source_url": "https://www.atomicarchive.com/resources/documents/beginnings/frisch-peierls.html",
+      "citation_status": "primary_url_pinned_not_reopened",
+      "citation_verification_note": "",
+      "repository_mapping": {
+        "status": "historical_only",
+        "paths": [],
+        "scope_note": "Historical methodology and documentation only."
+      },
+      "replication_status": "historical_only"
+    },
+    {
+      "source_id": "SRC-14",
+      "group": "B_algorithm_discovery",
+      "title": "Discovering Faster Matrix Multiplication Algorithms with Reinforcement Learning (AlphaTensor)",
+      "year": 2022,
+      "source_kind": "journal_article",
+      "publication_status": "peer_reviewed_journal_article",
+      "verdict": "Adopt",
+      "strategic_priority": 1,
+      "contribution_claim": "Frames tensor decomposition as a search game and discovers provably correct matrix multiplication algorithms using reinforcement learning, symmetries and structured representations.",
+      "transferable_method": "Adapt problem-specific state/action representations, symmetry reduction, search guidance and exact algebraic verification to mathematical construction discovery.",
+      "assumptions_and_scope": "The target admits a finite or structured action space, a verifiable objective and a proof/checker for candidate decompositions.",
+      "failure_modes_or_limitations": "Very large search cost, domain-specific representation engineering, and gains that may not transfer to unrelated mathematical objects.",
+      "capability_ids": [
+        "CAP-01",
+        "CAP-02",
+        "CAP-04",
+        "CAP-10"
+      ],
+      "benchmark_family_ids": [
+        "BM-01",
+        "BM-02"
+      ],
+      "primary_source_url": "https://www.nature.com/articles/s41586-022-05172-4",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Nature paper and its task framing verified.",
+      "repository_mapping": {
+        "status": "challenge_fixture_only",
+        "paths": [
+          "apedp_dyn/sandbox/deepmind_challenge_suite.py",
+          "tests/test_dyn_deepmind_challenge.py"
+        ],
+        "scope_note": "The challenge suite includes a 4x4 matrix multiplication case; it is a referee fixture, not an AlphaTensor search/training reproduction."
+      },
+      "replication_status": "challenge_fixture_only"
+    },
+    {
+      "source_id": "SRC-15",
+      "group": "B_algorithm_discovery",
+      "title": "Faster Sorting Algorithms Discovered Using Deep Reinforcement Learning (AlphaDev)",
+      "year": 2023,
+      "source_kind": "journal_article",
+      "publication_status": "peer_reviewed_journal_article",
+      "verdict": "Adopt",
+      "strategic_priority": 1,
+      "contribution_claim": "Uses a game representation and guided search to discover low-level algorithms, followed by exhaustive correctness checks and hardware benchmarking.",
+      "transferable_method": "Use correctness-preserving mutations or constrained program search with separate correctness and real latency evaluation.",
+      "assumptions_and_scope": "The candidate program can be executed and checked exhaustively or against a sufficiently strong independent correctness oracle.",
+      "failure_modes_or_limitations": "Proxy objectives can diverge from real latency; results depend on compiler, architecture, input distributions and measurement noise.",
+      "capability_ids": [
+        "CAP-02",
+        "CAP-04"
+      ],
+      "benchmark_family_ids": [
+        "BM-02",
+        "BM-08"
+      ],
+      "primary_source_url": "https://www.nature.com/articles/s41586-023-06004-9",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Nature paper verified.",
+      "repository_mapping": {
+        "status": "challenge_fixture_only",
+        "paths": [
+          "apedp_dyn/sandbox/deepmind_challenge_suite.py",
+          "tests/test_dyn_deepmind_challenge.py"
+        ],
+        "scope_note": "The repository contains an AlphaDev-style sort-3 challenge case only; no low-level instruction-game learner is implemented."
+      },
+      "replication_status": "challenge_fixture_only"
+    },
+    {
+      "source_id": "SRC-16",
+      "group": "B_algorithm_discovery",
+      "title": "AlphaEvolve: A Coding Agent for Scientific and Algorithmic Discovery",
+      "year": 2025,
+      "source_kind": "technical_white_paper",
+      "publication_status": "arxiv_white_paper",
+      "verdict": "Adopt",
+      "strategic_priority": 1,
+      "contribution_claim": "Combines LLM-generated code changes, an evolutionary population and one or more automated evaluators for iterative algorithm improvement.",
+      "transferable_method": "Adapt lineage-aware proposal, diverse candidate populations, cheap-to-expensive evaluation cascades and protected evaluators.",
+      "assumptions_and_scope": "A candidate's score can be computed reliably and improvements can be compared on a stable objective.",
+      "failure_modes_or_limitations": "Binary or noisy rewards can be hard to optimise; evaluator exploitation, overfitting, weak model quality and no-improvement runs remain possible. The paper is a technical white paper, not proof of a universal scientific discovery engine.",
+      "capability_ids": [
+        "CAP-02",
+        "CAP-03",
+        "CAP-04",
+        "CAP-08"
+      ],
+      "benchmark_family_ids": [
+        "BM-02",
+        "BM-03",
+        "BM-08"
+      ],
+      "primary_source_url": "https://arxiv.org/abs/2506.13131",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "arXiv white paper and its 16 June 2025 submission date verified.",
+      "repository_mapping": {
+        "status": "experimental_adaptation",
+        "paths": [
+          "apedp_dyn/proposers/agentic_variation.py",
+          "docs/IDEAS_FROM_OUTSIDE_2026-11-25.md"
+        ],
+        "scope_note": "Agentic variation is a related experimental adaptation with separate design and provenance; it is not an AlphaEvolve reproduction. Its own doc says gains over search alone remain unmeasured."
+      },
+      "replication_status": "partial_adaptation"
+    },
+    {
+      "source_id": "SRC-17",
+      "group": "B_algorithm_discovery",
+      "title": "Quantum Circuit Optimization with AlphaTensor (AlphaTensor-Quantum)",
+      "year": 2024,
+      "source_kind": "arxiv_preprint",
+      "publication_status": "arxiv_preprint",
+      "verdict": "Adopt",
+      "strategic_priority": 2,
+      "contribution_claim": "Uses deep reinforcement learning and tensor decompositions, with quantum-specific gadgets, to reduce T-count in fault-tolerant circuits.",
+      "transferable_method": "Adapt structured circuit rewriting and tensor-decomposition search with exact equivalence checking and resource-aware objectives.",
+      "assumptions_and_scope": "The circuit can be mapped to the relevant algebraic/tensor representation and candidate rewrites preserve the exact unitary or required equivalence class.",
+      "failure_modes_or_limitations": "Preprint evidence level; T-count alone may not capture total architecture cost, qubit count, depth, routing or hardware noise.",
+      "capability_ids": [
+        "CAP-01",
+        "CAP-02",
+        "CAP-04"
+      ],
+      "benchmark_family_ids": [
+        "BM-06"
+      ],
+      "primary_source_url": "https://arxiv.org/abs/2402.14396",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Google DeepMind publication record and arXiv preprint verified; source is not classified as a peer-reviewed Nature paper.",
+      "repository_mapping": {
+        "status": "benchmark_reference_only",
+        "paths": [
+          "docs/BENCHMARK_BREAKING_LITERATURE.md"
+        ],
+        "scope_note": "The repository has a separate quantum benchmark literature audit, but no AlphaTensor-Quantum implementation is mapped."
+      },
+      "replication_status": "benchmark_candidate"
+    },
+    {
+      "source_id": "SRC-18",
+      "group": "B_algorithm_discovery",
+      "title": "Let's Verify Step by Step",
+      "year": 2023,
+      "source_kind": "conference_paper",
+      "publication_status": "peer_reviewed_conference_paper",
+      "verdict": "Adopt",
+      "strategic_priority": 1,
+      "contribution_claim": "Studies process supervision and reward signals on intermediate reasoning steps rather than relying solely on final-answer outcome feedback.",
+      "transferable_method": "Check intermediate derivation steps and retain verifier-readable evidence instead of trusting a fluent final result.",
+      "assumptions_and_scope": "Intermediate steps can be represented and judged with an evaluator that is sufficiently reliable for the task.",
+      "failure_modes_or_limitations": "Step-level judgments can themselves be wrong or reward-hacked; process supervision does not replace proof checking or empirical validation.",
+      "capability_ids": [
+        "CAP-04",
+        "CAP-10"
+      ],
+      "benchmark_family_ids": [
+        "BM-01",
+        "BM-03"
+      ],
+      "primary_source_url": "https://arxiv.org/abs/2305.20050",
+      "citation_status": "primary_url_pinned_not_reopened",
+      "citation_verification_note": "",
+      "repository_mapping": {
+        "status": "partial_conceptual_overlap",
+        "paths": [
+          "apedp_dyn/epistemic/claim_ladder.py",
+          "apedp_dyn/epistemic/eedr.py",
+          "apedp_dyn/sandbox/deepmind_challenge_suite.py"
+        ],
+        "scope_note": "The epistemic referee checks claim evidence and challenge cases, but no direct process-reward-model reproduction is mapped."
+      },
+      "replication_status": "not_a_source_replication"
+    },
+    {
+      "source_id": "SRC-19",
+      "group": "B_algorithm_discovery",
+      "title": "Accelerating Scientific Discovery with Co-Scientist",
+      "year": 2026,
+      "source_kind": "journal_article",
+      "publication_status": "peer_reviewed_journal_article",
+      "verdict": "Adopt",
+      "strategic_priority": 1,
+      "contribution_claim": "Presents a Gemini-based multi-agent system for generating, critiquing and refining scientific hypotheses with increased test-time computation.",
+      "transferable_method": "Adapt hypothesis diversity, independent critique, tournament-style refinement and research planning, while making experiments and external verifiers decisive.",
+      "assumptions_and_scope": "Scientific objectives and relevant evidence can be supplied; humans and instruments can assess promising hypotheses.",
+      "failure_modes_or_limitations": "Agent agreement is not truth; literature coverage, benchmark selection and human confirmation constrain reported successes.",
+      "capability_ids": [
+        "CAP-03",
+        "CAP-04",
+        "CAP-08",
+        "CAP-09",
+        "CAP-10"
+      ],
+      "benchmark_family_ids": [
+        "BM-03",
+        "BM-05",
+        "BM-07"
+      ],
+      "primary_source_url": "https://www.nature.com/articles/s41586-026-10644-y",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Nature page confirms publication on 19 May 2026.",
+      "repository_mapping": {
+        "status": "challenge_fixture_only",
+        "paths": [
+          "apedp_dyn/sandbox/deepmind_challenge_suite.py",
+          "tests/test_dyn_deepmind_challenge.py"
+        ],
+        "scope_note": "The suite includes multiple Co-Scientist-inspired challenge cases; this is not a reproduction of Google's multi-agent architecture."
+      },
+      "replication_status": "challenge_fixture_only"
+    },
+    {
+      "source_id": "SRC-20",
+      "group": "B_algorithm_discovery",
+      "title": "Accurate Structure Prediction of Biomolecular Interactions with AlphaFold 3",
+      "year": 2024,
+      "source_kind": "journal_article",
+      "publication_status": "peer_reviewed_journal_article",
+      "verdict": "Adapt",
+      "strategic_priority": 2,
+      "contribution_claim": "Introduces a diffusion-based model for joint structures of biomolecular complexes spanning proteins, nucleic acids, small molecules and ions.",
+      "transferable_method": "Use specialist structure-prediction services or outputs as one source of hypotheses in a biological workflow; do not generalise the model into a universal discovery architecture.",
+      "assumptions_and_scope": "Inputs and target complex types are within model scope and predictions are validated against suitable structural or experimental evidence.",
+      "failure_modes_or_limitations": "The paper notes stereochemical violations, atom clashes, hallucinated order and inability to represent a solution-state dynamic ensemble; code/weights are not fully released for general reuse.",
+      "capability_ids": [
+        "CAP-03",
+        "CAP-08",
+        "CAP-09"
+      ],
+      "benchmark_family_ids": [
+        "BM-05",
+        "BM-07"
+      ],
+      "primary_source_url": "https://www.nature.com/articles/s41586-024-07487-w",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Nature paper and stated model limitations verified.",
+      "repository_mapping": {
+        "status": "challenge_fixture_only",
+        "paths": [
+          "apedp_dyn/sandbox/deepmind_challenge_suite.py",
+          "tests/test_dyn_deepmind_challenge.py"
+        ],
+        "scope_note": "The repository has one AlphaFold3-labelled protein/ligand challenge representation, not an AlphaFold3 model integration or replication."
+      },
+      "replication_status": "challenge_fixture_only"
+    },
+    {
+      "source_id": "SRC-21",
+      "group": "B_algorithm_discovery",
+      "title": "Advancing Regulatory Variant Effect Prediction with AlphaGenome",
+      "year": 2026,
+      "source_kind": "journal_article",
+      "publication_status": "peer_reviewed_journal_article",
+      "verdict": "Adapt",
+      "strategic_priority": 2,
+      "contribution_claim": "Models one megabase of DNA sequence and predicts many functional genomic tracks at high resolution to support variant-effect analysis.",
+      "transferable_method": "Treat as a specialist genomics model/service and benchmark; combine its outputs with independent biological evidence.",
+      "assumptions_and_scope": "Task remains within the training and evaluation distribution of sequence length, cell types and available genomic assays.",
+      "failure_modes_or_limitations": "Generalist predictions can lag specialist models on some tasks and predicted effects are not equivalent to causal experimental confirmation.",
+      "capability_ids": [
+        "CAP-03",
+        "CAP-08",
+        "CAP-09"
+      ],
+      "benchmark_family_ids": [
+        "BM-05",
+        "BM-07"
+      ],
+      "primary_source_url": "https://www.nature.com/articles/s41586-025-10014-0",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Nature confirms publication on 28 January 2026.",
+      "repository_mapping": {
+        "status": "not_mapped",
+        "paths": [],
+        "scope_note": "No genomics-specific model, dataset or adapter is mapped in the repository review."
+      },
+      "replication_status": "not_reproduced"
+    },
+    {
+      "source_id": "SRC-22",
+      "group": "B_algorithm_discovery",
+      "title": "Scaling Deep Learning for Materials Discovery (GNoME)",
+      "year": 2023,
+      "source_kind": "journal_article",
+      "publication_status": "peer_reviewed_journal_article",
+      "verdict": "Adopt",
+      "strategic_priority": 1,
+      "contribution_claim": "Combines candidate generation, graph neural networks, active-learning rounds and DFT calculations to filter and verify material-stability candidates.",
+      "transferable_method": "Adapt the staged-evaluation pattern: broad proposals, calibrated filtering, expensive high-fidelity tests and feedback into the next cycle.",
+      "assumptions_and_scope": "DFT energy and convex-hull stability are useful computational criteria for the target materials problem.",
+      "failure_modes_or_limitations": "Computed stability is not the same as synthesizability, dynamic stability or useful properties; DFT and dataset assumptions can miss experimental barriers.",
+      "capability_ids": [
+        "CAP-02",
+        "CAP-06",
+        "CAP-08",
+        "CAP-09"
+      ],
+      "benchmark_family_ids": [
+        "BM-05"
+      ],
+      "primary_source_url": "https://www.nature.com/articles/s41586-023-06735-9",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Nature article and its DFT/active-learning loop verified.",
+      "repository_mapping": {
+        "status": "partial_conceptual_overlap",
+        "paths": [
+          "apedp_dyn/experiments/discriminating_design.py",
+          "apedp_dyn/experiments/categorical_design.py",
+          "apedp_dyn/experiments/categorical_batch_design.py"
+        ],
+        "scope_note": "The repo implements general experiment-selection primitives but has no materials graph model, DFT workflow or GNoME reproduction."
+      },
+      "replication_status": "not_a_source_replication"
+    },
+    {
+      "source_id": "SRC-23",
+      "group": "B_algorithm_discovery",
+      "title": "Learning Skillful Medium-Range Global Weather Forecasting (GraphCast)",
+      "year": 2023,
+      "source_kind": "journal_article",
+      "publication_status": "peer_reviewed_journal_article",
+      "verdict": "Adapt",
+      "strategic_priority": 3,
+      "contribution_claim": "Learns global medium-range deterministic weather forecasts from reanalysis data using a graph-based model.",
+      "transferable_method": "Use as a domain-specific learned dynamical simulator reference where an appropriate reanalysis corpus and physical diagnostics exist.",
+      "assumptions_and_scope": "Historical reanalysis is sufficiently representative and evaluation follows time-respecting forecast protocols.",
+      "failure_modes_or_limitations": "Distribution shift, rare extremes, data assimilation dependencies and physical consistency need separate checks.",
+      "capability_ids": [
+        "CAP-06",
+        "CAP-07"
+      ],
+      "benchmark_family_ids": [
+        "BM-04"
+      ],
+      "primary_source_url": "https://doi.org/10.1126/science.adi2336",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Science article bibliographic record and DOI verified.",
+      "repository_mapping": {
+        "status": "challenge_fixture_only",
+        "paths": [
+          "apedp_dyn/sandbox/deepmind_challenge_suite.py",
+          "tests/test_dyn_deepmind_challenge.py"
+        ],
+        "scope_note": "The challenge suite contains a GraphCast-inspired forecast hypothesis; no GraphCast architecture or weather data pipeline is implemented."
+      },
+      "replication_status": "challenge_fixture_only"
+    },
+    {
+      "source_id": "SRC-24",
+      "group": "B_algorithm_discovery",
+      "title": "Probabilistic Weather Forecasting with Machine Learning (GenCast)",
+      "year": 2024,
+      "source_kind": "journal_article",
+      "publication_status": "peer_reviewed_journal_article",
+      "verdict": "Adopt",
+      "strategic_priority": 2,
+      "contribution_claim": "Uses a conditional diffusion model to generate probabilistic 15-day weather ensembles and evaluate skill and calibration.",
+      "transferable_method": "Adapt ensemble prediction, calibrated uncertainty and proper scoring rules to domains where meaningful predictive distributions can be built.",
+      "assumptions_and_scope": "A useful probabilistic forecast distribution can be learned from historical data and compared to strong operational ensembles.",
+      "failure_modes_or_limitations": "Model calibration and forecast skill depend on target resolution, data distribution and weather regimes; reported comparative performance is not automatically transferable.",
+      "capability_ids": [
+        "CAP-06",
+        "CAP-07"
+      ],
+      "benchmark_family_ids": [
+        "BM-04"
+      ],
+      "primary_source_url": "https://doi.org/10.1038/s41586-024-08252-9",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Nature DOI and article details verified; online publication in December 2024 and issue in 2025.",
+      "repository_mapping": {
+        "status": "not_mapped",
+        "paths": [],
+        "scope_note": "No probabilistic weather model or forecast-calibration benchmark is mapped."
+      },
+      "replication_status": "not_reproduced"
+    },
+    {
+      "source_id": "SRC-25",
+      "group": "B_algorithm_discovery",
+      "title": "Learning High-Accuracy Error Decoding for Quantum Processors (AlphaQubit)",
+      "year": 2024,
+      "source_kind": "journal_article",
+      "publication_status": "peer_reviewed_journal_article",
+      "verdict": "Adapt",
+      "strategic_priority": 2,
+      "contribution_claim": "Presents a recurrent Transformer-based surface-code decoder evaluated on real Sycamore processor data.",
+      "transferable_method": "Use as a specialist neural-decoder benchmark and compare against classical decoders on matched syndromes and noise conditions.",
+      "assumptions_and_scope": "Training and test traces reflect the target code, device and noise regime.",
+      "failure_modes_or_limitations": "The paper reports training challenges at larger distance and growing data requirements; AlphaQubit is a decoder, not a code-discovery engine.",
+      "capability_ids": [
+        "CAP-04",
+        "CAP-06"
+      ],
+      "benchmark_family_ids": [
+        "BM-06"
+      ],
+      "primary_source_url": "https://www.nature.com/articles/s41586-024-08148-8",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Nature confirms publication on 20 November 2024.",
+      "repository_mapping": {
+        "status": "benchmark_reference_only",
+        "paths": [
+          "docs/BENCHMARK_BREAKING_LITERATURE.md"
+        ],
+        "scope_note": "The repository's QEC work is not an AlphaQubit neural decoder; the literature audit is a benchmark reference only."
+      },
+      "replication_status": "benchmark_candidate"
+    },
+    {
+      "source_id": "SRC-26",
+      "group": "B_algorithm_discovery",
+      "title": "Reinforcement Learning Control of Quantum Error Correction",
+      "year": 2026,
+      "source_kind": "journal_article",
+      "publication_status": "peer_reviewed_journal_article",
+      "verdict": "Adopt",
+      "strategic_priority": 2,
+      "contribution_claim": "Uses QEC error-detection events as a learning signal for online control-parameter adaptation and demonstrates the method on a Willow processor.",
+      "transferable_method": "Study closed-loop control as a separate layer from decoding; adapt only with a safe simulator or hardware sandbox and independently logged calibration drift.",
+      "assumptions_and_scope": "The controller receives valid error signals and has safe, physically meaningful control knobs.",
+      "failure_modes_or_limitations": "Published experimental code is proprietary; hardware-specific control parameters and a physical testbed are required for reproduction.",
+      "capability_ids": [
+        "CAP-07",
+        "CAP-09"
+      ],
+      "benchmark_family_ids": [
+        "BM-06",
+        "BM-07"
+      ],
+      "primary_source_url": "https://www.nature.com/articles/s41586-026-10759-2",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Nature confirms publication on 8 July 2026 and proprietary code status.",
+      "repository_mapping": {
+        "status": "benchmark_reference_only",
+        "paths": [
+          "docs/BENCHMARK_BREAKING_LITERATURE.md"
+        ],
+        "scope_note": "The repository's quantum circuit/QEC components do not implement the Willow RL controller; the paper is a benchmark/design reference."
+      },
+      "replication_status": "benchmark_candidate"
+    },
+    {
+      "source_id": "SRC-27",
+      "group": "C_scientific_challenges",
+      "title": "OpenAI model result on the Erdős unit-distance problem",
+      "year": 2026,
+      "source_kind": "company_research_report_and_companion_paper",
+      "publication_status": "company_report_with_external_mathematical_check",
+      "verdict": "Benchmark",
+      "strategic_priority": 3,
+      "contribution_claim": "Reports an infinite family of configurations improving on the prevailing unit-distance construction, with external mathematicians checking the proof and a companion explanation.",
+      "transferable_method": "Use as a challenge in counterexample search, representation changes and proof development; assess novelty relative to the model's training exposure.",
+      "assumptions_and_scope": "The mathematical statement and the held-out variant are precisely specified and proofs can be checked independently.",
+      "failure_modes_or_limitations": "A reproduced known result is not discovery; one successful case cannot establish broad mathematical competence, and the proof must be independently checked.",
+      "capability_ids": [
+        "CAP-01",
+        "CAP-04",
+        "CAP-10"
+      ],
+      "benchmark_family_ids": [
+        "BM-01",
+        "BM-03"
+      ],
+      "primary_source_url": "https://openai.com/index/model-disproves-discrete-geometry-conjecture/",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "OpenAI states the proof was externally checked by mathematicians; this registry records it as a case study, not independent engine validation.",
+      "repository_mapping": {
+        "status": "not_mapped",
+        "paths": [],
+        "scope_note": "No Erdős unit-distance challenge or solver implementation was found in the repository mapping."
+      },
+      "replication_status": "not_reproduced"
+    },
+    {
+      "source_id": "SRC-28",
+      "group": "C_scientific_challenges",
+      "title": "Anthropic's 2026 black-hole physics research (two separate problems)",
+      "year": 2026,
+      "source_kind": "company_research_report_and_companion_research_notes",
+      "publication_status": "company_research_report",
+      "verdict": "Benchmark",
+      "strategic_priority": 3,
+      "contribution_claim": "Describes work on the Hawking–Page transition and an exact modular-bootstrap bound using a spectral-curve argument; the reported proof was checked with Lean and physicists.",
+      "transferable_method": "Use the two problems as separate cross-domain-transfer and mathematical-reasoning challenges, with blinded physicist assessment and independent proof checking.",
+      "assumptions_and_scope": "Problem statements, simplifications and proof obligations are fixed before the engine runs.",
+      "failure_modes_or_limitations": "The reported results concern specific simplified/bootstrap settings and do not solve quantum gravity generally; the company report is not itself a broad benchmark protocol.",
+      "capability_ids": [
+        "CAP-01",
+        "CAP-03",
+        "CAP-04",
+        "CAP-10"
+      ],
+      "benchmark_family_ids": [
+        "BM-01",
+        "BM-03"
+      ],
+      "primary_source_url": "https://www.anthropic.com/research/claude-black-hole-physics",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Anthropic's own report and its stated two-problem scope inspected.",
+      "repository_mapping": {
+        "status": "not_mapped",
+        "paths": [],
+        "scope_note": "No black-hole or modular-bootstrap benchmark implementation is mapped in the repository."
+      },
+      "replication_status": "not_reproduced"
+    },
+    {
+      "source_id": "SRC-29",
+      "group": "C_scientific_challenges",
+      "title": "A step toward defining the Standard Model on a lattice (Nathaniel Craig and GPT-6 Astra)",
+      "year": 2026,
+      "source_kind": "company_research_report_and_preprint",
+      "publication_status": "company_report_linking_to_preprint",
+      "verdict": "Hold",
+      "strategic_priority": 4,
+      "contribution_claim": "Reports a candidate lattice definition of the Standard Model developed with assistance from GPT-6 Astra and a physicist; further work is explicitly left open.",
+      "transferable_method": "Track as an emerging theoretical-physics proposal and design an expert review checklist; do not turn it into a pass/fail benchmark until the construction is independently assessed.",
+      "assumptions_and_scope": "The preprint's assumptions, lattice constraints and continuum-limit claims must be independently examined.",
+      "failure_modes_or_limitations": "Open questions include reflection positivity at finite lattice spacing and the practical continuum construction; the report characterises the result as a beginning rather than a completed practical theory.",
+      "capability_ids": [
+        "CAP-01",
+        "CAP-03",
+        "CAP-04"
+      ],
+      "benchmark_family_ids": [
+        "BM-01",
+        "BM-03"
+      ],
+      "primary_source_url": "https://openai.com/index/step-toward-defining-the-standard-model/",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "OpenAI's 15 November 2026 report and its explicit unresolved questions verified.",
+      "repository_mapping": {
+        "status": "held",
+        "paths": [],
+        "scope_note": "Held for independent expert review; no implementation or benchmark promotion."
+      },
+      "replication_status": "held"
+    },
+    {
+      "source_id": "SRC-30",
+      "group": "C_scientific_challenges",
+      "title": "TEMPO Improves Generality and Decreases Oxidative Deboronation in Chan–Lam Couplings of Primary Sulfonamides (Molecule.one/OpenAI)",
+      "year": 2026,
+      "source_kind": "company_joint_research_preprint",
+      "publication_status": "company_research_preprint",
+      "verdict": "Benchmark",
+      "strategic_priority": 3,
+      "contribution_claim": "Reports two high-throughput campaigns totalling 10,080 reactions; TEMPO improved mean estimated yield from 16.6% to 25.2%, with bench-scale validation in 11 of 14 representative substrate pairs.",
+      "transferable_method": "Use as a closed-loop experiment-design case: hypothesis generation, reaction selection, high-throughput measurement, analysis and bench validation, with failures retained.",
+      "assumptions_and_scope": "Reaction identity, yields, assay quality and bench-scale transfer are reported with suitable controls.",
+      "failure_modes_or_limitations": "The result is a particular chemistry workflow and reaction family; the contribution of the model, lab automation and human scientists must be separated. Independent laboratory replication remains necessary.",
+      "capability_ids": [
+        "CAP-03",
+        "CAP-06",
+        "CAP-08",
+        "CAP-09",
+        "CAP-10"
+      ],
+      "benchmark_family_ids": [
+        "BM-05",
+        "BM-07"
+      ],
+      "primary_source_url": "https://cdn.openai.com/pdf/4934b0ed-3de2-4ac5-835c-97604d52dea7/tempo-improves-generality-and-decreases-oxidative-deboronation.pdf",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Primary PDF reports 10,080 reactions and the stated yield comparison.",
+      "repository_mapping": {
+        "status": "not_mapped",
+        "paths": [],
+        "scope_note": "No chemistry lab, reaction-planning system or physical validation workflow is mapped in the repository."
+      },
+      "replication_status": "not_reproduced"
+    },
+    {
+      "source_id": "SRC-31",
+      "group": "C_scientific_challenges",
+      "title": "Prokaryotic Homologs of the Major Vault Protein Form Engineerable Vault Nanocapsules",
+      "year": 2026,
+      "source_kind": "company_affiliated_preprint_and_research_report",
+      "publication_status": "preprint_and_company_report",
+      "verdict": "Adapt",
+      "strategic_priority": 3,
+      "contribution_claim": "Reports a search across roughly 15 billion predicted proteins, experiments on prokaryotic vault homologues and cryo-EM structure determination of a bacteriophage vault.",
+      "transferable_method": "Use as a workflow study of literature/sequence search, candidate triage, protein design, executable protocols, structural-data processing and human error detection.",
+      "assumptions_and_scope": "Sequence hits must be tested for expression, particle assembly and structural identity rather than accepted from prediction alone.",
+      "failure_modes_or_limitations": "The biological function remains unknown; the researchers report protocol and cryo-EM processing errors, and a preprint/research report is not independent proof of downstream biological utility.",
+      "capability_ids": [
+        "CAP-03",
+        "CAP-08",
+        "CAP-09"
+      ],
+      "benchmark_family_ids": [
+        "BM-05",
+        "BM-07"
+      ],
+      "primary_source_url": "https://www.anthropic.com/research/investigating-vault-particles-with-claude",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "Anthropic's report and linked preprint summary inspected; unknown biological function retained as an explicit limitation.",
+      "repository_mapping": {
+        "status": "not_mapped",
+        "paths": [],
+        "scope_note": "No protein design, cryo-EM or laboratory workflow is mapped in the repository."
+      },
+      "replication_status": "not_reproduced"
+    },
+    {
+      "source_id": "SRC-32",
+      "group": "C_scientific_challenges",
+      "title": "Searching for Distant Planets with Astra",
+      "year": 2026,
+      "source_kind": "company_case_study",
+      "publication_status": "company_research_report",
+      "verdict": "Hold",
+      "strategic_priority": 4,
+      "contribution_claim": "Describes two amateur-astronomer pipelines searching public Kepler/TESS data and surfacing possible transit signals for professional follow-up.",
+      "transferable_method": "Use as a rare-signal detection and observation-prioritisation task, with known positives, false-positive traps and external astronomy review.",
+      "assumptions_and_scope": "Candidate signals are evaluated against known instrumental and astrophysical false positives and follow-up observations are available.",
+      "failure_modes_or_limitations": "Candidates are not confirmed exoplanets; confirmation can take months or years and requires independent observation or publication.",
+      "capability_ids": [
+        "CAP-03",
+        "CAP-06",
+        "CAP-08",
+        "CAP-10"
+      ],
+      "benchmark_family_ids": [
+        "BM-03"
+      ],
+      "primary_source_url": "https://openai.com/index/searching-for-distant-planets-with-astra/",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "OpenAI's 24 November 2026 report states that signals await further independent assessment.",
+      "repository_mapping": {
+        "status": "held",
+        "paths": [],
+        "scope_note": "Hold as candidate-finding workflow only; no exoplanet candidate is promoted to a discovery benchmark."
+      },
+      "replication_status": "held"
+    },
+    {
+      "source_id": "SRC-33",
+      "group": "C_scientific_challenges",
+      "title": "Advancing Chip Design with OpenAI Models",
+      "year": 2026,
+      "source_kind": "company_case_study",
+      "publication_status": "company_research_report",
+      "verdict": "Benchmark",
+      "strategic_priority": 3,
+      "contribution_claim": "Reports model-assisted RTL transformations, formal behavioural verification and power/performance/area improvements, including silicon and AMD-related work.",
+      "transferable_method": "Use as an engineering optimisation benchmark only after requiring full feature preservation, formal equivalence and realistic synthesis/timing/area limits.",
+      "assumptions_and_scope": "RTL transformations can be checked against a complete specification and run through independent EDA and hardware tools.",
+      "failure_modes_or_limitations": "A benchmark that permits dropped features or generous area limits can overstate gains; company-reported outcomes need independent matched evaluation.",
+      "capability_ids": [
+        "CAP-02",
+        "CAP-04",
+        "CAP-08"
+      ],
+      "benchmark_family_ids": [
+        "BM-02",
+        "BM-08"
+      ],
+      "primary_source_url": "https://openai.com/index/advancing-chip-design-with-our-models/",
+      "citation_status": "verified_primary_source",
+      "citation_verification_note": "OpenAI's 18 November 2026 report and its stated benchmark caveats inspected.",
+      "repository_mapping": {
+        "status": "not_mapped",
+        "paths": [],
+        "scope_note": "No SystemVerilog RTL, EDA flow or chip-design benchmark is mapped in the repository."
+      },
+      "replication_status": "not_reproduced"
+    }
+  ],
+  "supplementary_reviews": [
+    {
+      "id": "REV-01",
+      "path": "docs/IDEAS_FROM_OUTSIDE_2026-11-25.md",
+      "role": "curated_methods_review",
+      "scope": "Sections A–E convert external papers, talks and internal measurements into proposals with explicit tests and pass marks.",
+      "coverage": "linked_not_fully_atomized",
+      "caveat": "This review itself says proposals are not in force and are not results. Its additional references require individual bibliographic normalization before they can be counted as fully registered source records."
+    },
+    {
+      "id": "REV-02",
+      "path": "docs/COMPETITIVE_RESEARCH_2026-11.md",
+      "role": "field_comparison_review",
+      "scope": "Equation-discovery systems, AI scientists, literature auditing, active ODE discovery and reliability methods.",
+      "coverage": "linked_not_fully_atomized",
+      "caveat": "External reported scores are explicitly not re-measured and may use different protocols; do not compare them as matched leaderboard results."
+    },
+    {
+      "id": "REV-03",
+      "path": "docs/BENCHMARK_BREAKING_LITERATURE.md",
+      "role": "quantum_benchmark_literature_audit",
+      "scope": "Audit-only comparison of techniques against measured invsqrt, DQI and DFTHC-SOS resource exchange rates.",
+      "coverage": "domain_specific_review",
+      "caveat": "The document explicitly says the surveyed constructions are not built; some source details still need pinned primary citations."
+    },
+    {
+      "id": "REV-04",
+      "path": "docs/apedp_x_scientific_evaluation_whitepaper.md",
+      "role": "internal_architecture_and_evaluation_whitepaper",
+      "scope": "APEDP-X epistemic referee, discovery-engine boundaries and representative external challenge literature.",
+      "coverage": "architecture_synthesis_not_source_registry",
+      "caveat": "An internal whitepaper is not independent evidence that the external methods are reproduced or that the architecture is superior."
+    },
+    {
+      "id": "REV-05",
+      "path": "apedp/ingestion/ingestion_academic_apis.py",
+      "role": "literature_ingestion_implementation",
+      "scope": "A bounded Crossref metadata lookup with explicit provenance; other listed institutional endpoints are configuration only.",
+      "coverage": "code_and_contract",
+      "caveat": "The module explicitly says CONNECTS_TO_SERVICES is false and Crossref is the one implemented source; search results are not a complete corpus or novelty determination."
+    },
+    {
+      "id": "REV-06",
+      "path": "apedp_dyn/sandbox/deepmind_challenge_suite.py",
+      "role": "published_case_challenge_fixtures",
+      "scope": "Twelve representative challenge cases based on AlphaTensor, FunSearch, GraphCast, AlphaFold 3, AlphaDev and Co-Scientist-style claims.",
+      "coverage": "challenge_fixture_not_method_replication",
+      "caveat": "The fixtures test the referee's claim handling. They do not reproduce the original models or proprietary systems."
+    }
+  ],
+  "additional_references_pending_normalization": [
+    {
+      "title": "Darwin Gödel Machine",
+      "identifier": "arXiv:2505.22954",
+      "source_review": "REV-01",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "MAP-Elites",
+      "identifier": "arXiv:1504.04909",
+      "source_review": "REV-01",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "Hyperband",
+      "identifier": "arXiv:1603.06560",
+      "source_review": "REV-01",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "ShinkaEvolve",
+      "identifier": "arXiv:2509.19349",
+      "source_review": "REV-01",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "EGG-SR",
+      "identifier": "arXiv:2511.05849",
+      "source_review": "REV-01",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "AI Feynman",
+      "identifier": "arXiv:1905.11481; arXiv:2006.10782",
+      "source_review": "REV-01",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "Neural symbolic regression / laws from neural networks (Cranmer et al.)",
+      "identifier": "arXiv:2006.11287",
+      "source_review": "REV-01",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "Bayesian experimental design for symbolic discovery",
+      "identifier": "arXiv:2211.15860",
+      "source_review": "REV-01",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "Query by committee for symbolic discovery",
+      "identifier": "arXiv:2305.10379",
+      "source_review": "REV-01",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "AI-Descartes",
+      "identifier": "Nature Communications (2023)",
+      "source_review": "REV-01",
+      "status": "bibliographic_identifier_to_pin"
+    },
+    {
+      "title": "AI-Hilbert",
+      "identifier": "Nature Communications (2024)",
+      "source_review": "REV-01",
+      "status": "bibliographic_identifier_to_pin"
+    },
+    {
+      "title": "POPPER",
+      "identifier": "arXiv:2502.09858",
+      "source_review": "REV-01",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "Anytime-valid inference",
+      "identifier": "arXiv:2210.01948",
+      "source_review": "REV-01",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "ALMA",
+      "identifier": "arXiv:2602.07755",
+      "source_review": "REV-01",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "HyperAgents",
+      "identifier": "arXiv:2603.19461",
+      "source_review": "REV-01",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "Agentic Variation Operators",
+      "identifier": "arXiv:2603.24517",
+      "source_review": "REV-01",
+      "status": "implemented_as_experimental_adaptation_needs_full_registry_record"
+    },
+    {
+      "title": "LLM-SRBench",
+      "identifier": "arXiv:2504.10415",
+      "source_review": "REV-02",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "SR-Scientist",
+      "identifier": "arXiv:2510.11661",
+      "source_review": "REV-02",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "InsightSR",
+      "identifier": "arXiv:2608.25291",
+      "source_review": "REV-02",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "Kosmos",
+      "identifier": "arXiv:2511.02824",
+      "source_review": "REV-02",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "ReplicatorBench",
+      "identifier": "arXiv:2602.11354",
+      "source_review": "REV-02",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "ALDER",
+      "identifier": "arXiv:2609.33728",
+      "source_review": "REV-02",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    },
+    {
+      "title": "KO-PDE-IDENT",
+      "identifier": "arXiv:2605.26631",
+      "source_review": "REV-02",
+      "status": "mentioned_in_prior_review_not_yet_normalized"
+    }
+  ]
+}
