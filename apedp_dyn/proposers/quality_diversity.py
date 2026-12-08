@@ -196,8 +196,10 @@ class QualityDiversityProposer(ProposerBase):
                 raw_prediction.shape != y.shape
                 or not np.all(np.isfinite(raw_prediction.real))
                 or not np.all(np.isfinite(raw_prediction.imag))
-                or np.any(np.abs(raw_prediction.imag) > 1e-12)
             ):
+                dropped.append({"candidate_id": candidate_id, "reason": "prediction has wrong shape or non-finite values"})
+                continue
+            if np.any(np.abs(raw_prediction.imag) > 1e-12):
                 dropped.append({"candidate_id": candidate_id, "reason": "prediction has wrong shape or is not finite-real"})
                 continue
             prediction = raw_prediction.real
