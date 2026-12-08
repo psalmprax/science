@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -143,7 +144,7 @@ def test_batch_runner_writes_case_reports_and_aggregates_evaluator_outcomes(
     record_path = tmp_path / "round2.json"
     output_dir = tmp_path / "batch"
     record_path.write_text(
-        __import__("json").dumps({
+        json.dumps({
             "set": "drawn2",
             "development_not_a_result": True,
             "rows": [
@@ -168,6 +169,8 @@ def test_batch_runner_writes_case_reports_and_aggregates_evaluator_outcomes(
         assert record_data["set"] == "drawn2"
         trace_path.parent.mkdir(parents=True, exist_ok=True)
         trace_path.write_text("controlled test trace\n", encoding="utf-8")
+        if problem_key == "problem-1":
+            raise RuntimeError("controlled replay failure")
         law_label = (
             "the law" if problem_key == "problem-0" else "accurate beyond its table"
         )
@@ -201,24 +204,30 @@ def test_batch_runner_writes_case_reports_and_aggregates_evaluator_outcomes(
         sample_size=2,
     )
 
-    assert report["sample_size_completed"] == 2
+    assert report["sample_size_processed"] == 2
+    assert report["sample_size_completed"] == 1
+    assert report["sample_size_failed"] == 1
     assert report["population_readings"] == 4
     assert report["record_sha256"]
-    assert report["summary"]["case_statuses"] == {"REPLAYED": 2}
-    assert report["summary"]["trace_statuses"] == {"VALID_COMPLETE": 2}
-    assert report["summary"]["attribution_categories"] == {"RECOVERED": 2}
+    assert report["summary"]["case_statuses"] == {"ERROR": 1, "REPLAYED": 1}
+    assert report["summary"]["trace_statuses"] == {
+        "MISSING": 1,
+        "VALID_COMPLETE": 1,
+    }
+    assert report["summary"]["attribution_categories"] == {"RECOVERED": 1}
     assert report["summary"]["historical_candidate_labels"] == {
         "the law": 2,
         "wrong": 4,
     }
+    assert report["summary"]["historical_route_labels"] == {"wrong": 2}
     assert report["summary"]["readings_with_historical_true_candidate"] == 2
-    assert report["summary"]["historical_candidate_recall_rate"] == 1.0
+    assert report["summary"]["historical_candidate_pool_recall_rate"] == 1.0
     assert report["summary"]["current_true_law_reports"] == 1
     assert report["summary"]["current_accurate_but_not_law_reports"] == 1
     assert report["summary"]["current_wrong_reports"] == 0
     assert report["summary"]["current_refusals"] == 0
-    assert report["summary"]["valid_complete_traces"] == 2
-    assert len(list(output_dir.glob("*.json"))) == 2
+    assert report["summary"]["valid_complete_traces"] == 1
+    assert len(list(output_dir.glob("*.json"))) == 1
     assert len(list(output_dir.glob("*.jsonl"))) == 2
 
 

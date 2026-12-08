@@ -3832,6 +3832,8 @@ above.
 **Status:** development diagnostic
 
 **Batch report checks:** `tests/test_historical_candidate_pool_replay.py` also exercises output-file creation and the aggregate evaluator categories with a controlled replay stub, and verifies that non-development records are refused.
+**Failure accounting:** Historical candidate labels are preserved for every selected reading, including cases whose downstream replay errors. The report distinguishes processed, successfully replayed and failed cases; current-route labels apply only to successful replays.
+
 
 
 **Description:** Selects a deterministic midpoint-spaced sample from the saved round-2 `drawn2` development readings and replays the recorded candidate pools through the current refined route. It records per-case SearchTrace audits, evaluator-side miss attribution, original candidate labels, historical route labels and current replay outcomes. After the route returns, it applies the repository's existing `run_no_switch_blind.counted` evaluator to classify the final law as the law, accurate beyond its table, wrong, nothing, or unscored. The run can be partitioned into non-overlapping shards.

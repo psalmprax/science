@@ -150,6 +150,23 @@ def run_batch(
         report_path = output_dir / f"{stem}.json"
         if trace_path.exists() or report_path.exists():
             raise FileExistsError(f"refusing to overwrite existing batch case {stem}")
+        historical_row = record["rows"][int(case["row_index"])]
+        historical_reading = historical_row["readings"][reading_index]
+        historical_candidates = historical_reading.get("candidates", [])
+        historical_candidate_labels = Counter(
+            str(candidate.get("counted") or "UNLABELLED")
+            for candidate in historical_candidates
+            if isinstance(candidate, dict)
+        )
+        historical_case_fields = {
+            "historical_route_label": (
+                historical_reading.get("route_law") or {}
+            ).get("counted"),
+            "historical_candidate_labels": dict(
+                sorted(historical_candidate_labels.items())
+            ),
+            "historical_candidate_count": len(historical_candidates),
+        }
         try:
             report = run_replay(
                 record_path,
@@ -166,19 +183,13 @@ def run_batch(
             attribution = report.get("evaluator_miss_attribution", {}).get("result", {})
             results.append({
                 **case,
+                **historical_case_fields,
                 "status": "REPLAYED",
                 "report_path": str(report_path),
                 "trace_path": str(trace_path),
                 "trace_status": report.get("trace", {}).get("status"),
                 "trace_valid": report.get("trace", {}).get("valid"),
                 "trace_complete": report.get("trace", {}).get("complete"),
-                "historical_route_label": report.get("historical", {}).get("route_label"),
-                "historical_candidate_labels": report.get("historical", {}).get(
-                    "candidate_label_counts", {}
-                ),
-                "historical_candidate_count": report.get("historical", {}).get(
-                    "candidate_count", 0
-                ),
                 "attribution_category": attribution.get("category", "MISSING"),
                 "current_replay_action": report.get("current_replay", {}).get("action"),
                 "current_replay_reported": report.get("current_replay", {}).get("reported"),
@@ -191,6 +202,7 @@ def run_batch(
             partial_trace = _audit_partial_trace(trace_path)
             results.append({
                 **case,
+                **historical_case_fields,
                 "status": "ERROR",
                 "error_type": type(exc).__name__,
                 "error": str(exc)[:500],
@@ -205,7 +217,7 @@ def run_batch(
     )
     historical_route_labels = Counter(
         str(item.get("historical_route_label") or "NONE")
-        for item in results if item.get("status") == "REPLAYED"
+        for item in results
     )
     current_actions = Counter(
         str(item.get("current_replay_action") or "NONE")
@@ -221,11 +233,12 @@ def run_batch(
         if isinstance(labels, dict):
             candidate_labels.update({str(key): int(value) for key, value in labels.items()})
 
+    processed_case_count = len(results)
     replayed_case_count = sum(item.get("status") == "REPLAYED" for item in results)
+    failed_case_count = sum(item.get("status") == "ERROR" for item in results)
     historical_true_candidate_readings = sum(
         item.get("historical_candidate_labels", {}).get("the law", 0) > 0
         for item in results
-        if item.get("status") == "REPLAYED"
     )
     current_refusals = sum(
         item.get("current_replay_reported") is False
@@ -243,7 +256,9 @@ def run_batch(
             len(row.get("readings", [])) for row in record.get("rows", [])
         ),
         "sample_size_requested": sample_size,
-        "sample_size_completed": len(results),
+        "sample_size_processed": processed_case_count,
+        "sample_size_completed": replayed_case_count,
+        "sample_size_failed": failed_case_count,
         "shard": shard,
         "shards": shards,
         "development_not_a_result": True,
@@ -259,9 +274,9 @@ def run_batch(
             "current_replay_actions": dict(sorted(current_actions.items())),
             "current_replay_law_labels": dict(sorted(current_law_labels.items())),
             "readings_with_historical_true_candidate": historical_true_candidate_readings,
-            "historical_candidate_recall_rate": round(
-                historical_true_candidate_readings / replayed_case_count, 4
-            ) if replayed_case_count else None,
+            "historical_candidate_pool_recall_rate": round(
+                historical_true_candidate_readings / processed_case_count, 4
+            ) if processed_case_count else None,
             "current_true_law_reports": current_law_labels.get("the law", 0),
             "current_accurate_but_not_law_reports": current_law_labels.get(
                 "accurate beyond its table", 0

@@ -706,3 +706,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Regression tests are committed; the hosted MOSAIC-X workflow remains the runtime verification gate.
 * **Who:** GPT-6, 8 December 2026.
 * **How to change it:** Keep test stubs restricted to reporting mechanics. Scientific outcome claims still require actual batch replay artifacts and independent review.
+
+
+## D-36 Preserve historical candidate labels for failed replay cases in the batch denominator
+
+* **Where:** scripts/run_historical_candidate_pool_batch.py and tests/test_historical_candidate_pool_replay.py.
+* **Root cause:** The batch summary originally aggregated historical route and candidate labels only for successfully replayed cases. A replay error could silently remove a selected reading from the candidate-pool recall denominator, making the cohort appear better than the full selected sample.
+* **Change (8 December 2026):** The batch coordinator now reads each selected reading's historical evaluator labels into a coordinator-only record before replay, never into the proposer. It preserves those labels for both successful and failed cases, and reports processed, successfully replayed and failed counts separately. Candidate-pool recall is measured against all selected readings, while current-route outcome labels remain limited to successful replays.
+* **Expected:** Failed replay cases remain visible in historical candidate-pool accounting and cannot inflate recall by disappearing from the denominator.
+* **Observed:** A controlled regression now injects a replay failure and checks that historical labels remain counted, current outcomes exclude the failed replay, and success/failure/trace metrics remain separate. Hosted CI is still the execution gate.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Keep cohort denominators tied to all selected readings. Never condition historical candidate recall on successful downstream replay.
