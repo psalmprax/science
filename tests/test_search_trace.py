@@ -227,7 +227,7 @@ def test_trace_audit_cli_reports_complete_and_incomplete_statuses(tmp_path):
 
     incomplete_path = tmp_path / "incomplete.jsonl"
     incomplete = SearchTrace(incomplete_path, run_id="cli-incomplete")
-    incomplete.emit("run_started")
+    _emit_complete_run_started(incomplete)
     incomplete_run = subprocess.run(
         [sys.executable, str(script), str(incomplete_path)],
         capture_output=True, text=True, check=False,
