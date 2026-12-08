@@ -501,7 +501,7 @@ def test_first_pass_fit_failure_is_linked_to_candidate_and_stage(monkeypatch):
     )
 
 
-def test_exact_refutation_and_contrast_share_one_measurement_cache(monkeypatch):
+def test_exact_refutation_and_contrast_keep_independent_measurement_phases(monkeypatch):
     from types import SimpleNamespace
 
     rng = np.random.default_rng(20261207)
@@ -542,13 +542,16 @@ def test_exact_refutation_and_contrast_share_one_measurement_cache(monkeypatch):
     contrast_batches = [
         event for event in trace.events if event["event"] == "contrast_measurement_batch"
     ]
-    assert len(calls) == 1
-    assert len(read_rows) == len(set(read_rows)) == result.rows_read == 30
+    assert len(calls) == 2
     assert len(exact["row_indices"]) == 30
     assert contrast_batches
     assert exact["row_indices"] == [int(row) for row in exact_rows]
+    assert set(calls[0]) == set(exact["row_indices"])
+    assert set(calls[1]) == set(contrast_batches[0]["row_indices"])
     assert set(contrast_batches[0]["row_indices"]) == set(exact["row_indices"])
-    assert contrast_batches[0]["newly_measured_row_indices"] == []
+    assert contrast_batches[0]["newly_measured_row_indices"] == exact["row_indices"]
+    assert len(read_rows) == result.rows_read == 60
+    assert len(set(read_rows)) == 30
     audit = audit_search_trace(trace.events)
     assert audit["status"] == "VALID_COMPLETE"
     assert audit["unique_measurement_row_count"] == 30
