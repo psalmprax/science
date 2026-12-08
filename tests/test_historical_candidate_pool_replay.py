@@ -4,6 +4,11 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
+
+from apedp_dyn.discovery_l2 import main_search
+from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
@@ -48,6 +53,78 @@ def test_historical_candidate_pool_proposer_emits_only_the_supplied_formulas():
         "proposal_count": 2,
         "invalid_formula_records": 1,
     }
+
+
+
+def test_historical_candidate_pool_manifest_fingerprints_archive_without_copying_formulas():
+    candidates = [
+        {"given": "a + b", "source": "search", "counted": "the law"},
+        {"given": "a*b", "source": "value_once", "counted": "wrong"},
+        {"given": "", "source": "broken"},
+    ]
+    proposer = HistoricalCandidatePoolProposer(candidates)
+    manifest = main_search._proposer_component_manifest(proposer)
+
+    assert manifest is not None
+    assert manifest["complete"] is True
+    component = manifest["components"][0]
+    configuration = component["configuration"]
+    assert configuration["candidate_archive_count"] == 3
+    assert len(configuration["candidate_archive_sha256"]) == 64
+    assert "a + b" not in repr(configuration)
+    assert "a*b" not in repr(configuration)
+    assert "counted" not in repr(configuration)
+
+    changed = HistoricalCandidatePoolProposer([
+        {"given": "a + b", "source": "different-source"},
+        {"given": "a*b", "source": "value_once"},
+        {"given": "", "source": "broken"},
+    ])
+    changed_manifest = main_search._proposer_component_manifest(changed)
+    assert changed_manifest is not None
+    assert changed_manifest["complete"] is True
+    assert (
+        changed_manifest["components"][0]["configuration"]["candidate_archive_sha256"]
+        != configuration["candidate_archive_sha256"]
+    )
+
+
+def test_historical_candidate_pool_replay_produces_a_complete_search_trace():
+    rng = np.random.default_rng(20261208)
+    development = rng.uniform(1.0, 5.0, (120, 2))
+    pool = rng.uniform(1.0, 5.0, (300, 2))
+    development_target = development[:, 0] + development[:, 1]
+
+    def measure(indices):
+        rows = np.asarray(indices, dtype=int)
+        return pool[rows, 0] + pool[rows, 1]
+
+    proposer = HistoricalCandidatePoolProposer([
+        {"given": "a + b", "source": "historical-search"},
+        {"given": "a*b", "source": "historical-value-once"},
+    ])
+    trace = SearchTrace(run_id="historical-candidate-pool-integration")
+    result = main_search.discover(
+        {"a": development[:, 0], "b": development[:, 1]},
+        development_target,
+        pool,
+        measure,
+        proposer=proposer,
+        always_search=True,
+        noise="absolute",
+        seed=17,
+        trace=trace,
+        dataset_id="historical-pool-provenance-test",
+        split_id="development-confirmation-v1",
+        dataset_version="fixture-v1",
+        source_revision="a" * 40,
+    )
+
+    assert result.action in {"confirmed", "equivalent_class"}
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_COMPLETE"
+    assert audit["replayable"] is True
+    assert audit["stage_lifecycle"]
 
 
 def test_historical_candidate_pool_provenance_distinguishes_missing_from_empty():
