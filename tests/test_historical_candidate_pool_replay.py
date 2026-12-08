@@ -27,6 +27,109 @@ from run_historical_candidate_pool_batch import (
 )
 
 
+def _write_complete_batch_trace(trace_path: Path, source_revision: str):
+    """Write a real, audit-complete JSONL trace for a successful mocked replay."""
+    trace = SearchTrace(trace_path, run_id="historical-batch-fixture")
+    trace.emit(
+        "run_started",
+        row_count=100,
+        input_names=["a", "b"],
+        input_count=2,
+        noise_model="absolute",
+        seed=0,
+        confirmation_budget_rows=30,
+        candidate_limit=12,
+        run_budget_policy="caller_unspecified",
+        run_budget_cpu_seconds=None,
+        run_budget_wall_seconds=None,
+        development_data_sha256="1" * 64,
+        first_pass_grammar_sha256="2" * 64,
+        first_pass_grammar={
+            "binary_operators": ["*", "+", "-", "/"],
+            "unary_operators": ["cos", "exp", "inv", "log", "sin", "sq", "sqrt"],
+            "max_complexity": 6,
+            "implementation_sha256": "2" * 64,
+        },
+        search_implementation_sha256="3" * 64,
+        trace_implementation_sha256="4" * 64,
+        confirmation_pool_sha256="5" * 64,
+        confirmation_pool_row_count=100,
+        confirmation_pool_column_count=2,
+        dataset_id="historical-batch-test",
+        split_id="development-confirmation-v1",
+        dataset_version="fixture-v1",
+        source_revision=source_revision,
+        runtime_python="3.12.0",
+        runtime_platform="linux-test",
+        runtime_numpy="2.0.0",
+        runtime_pandas="2.2.0",
+        runtime_scipy="1.14.0",
+        runtime_sympy="1.13.0",
+    )
+    trace.emit(
+        "candidate_received",
+        proposer_id="fixture",
+        candidate_id="proposal-1",
+        source_candidate_id="proposal-1",
+        formula="a + b",
+    )
+    trace.emit(
+        "candidate_mapped_and_polished",
+        proposer_id="fixture",
+        candidate_id="proposal-1",
+        source_candidate_id="proposal-1",
+        formula="a + b",
+    )
+    trace.emit(
+        "candidate_selected_for_pool",
+        proposer_id="fixture",
+        source_candidate_id="proposal-1",
+        candidate_id="fit-1",
+        formula="a + b",
+        source="search",
+        pool_rank=0,
+    )
+    trace.emit("candidate_pool_finalized", candidate_count=1, candidate_ids=["fit-1"])
+    trace.emit("contrast_started", candidate_ids=["fit-1"], candidate_count=1, rows_budget=30)
+    trace.emit(
+        "contrast_completed",
+        verdict="unique",
+        survivor_candidate_id="fit-1",
+        equivalent_candidate_ids=[],
+        not_comparable_candidate_ids=[],
+        rejected_candidate_id=None,
+        unresolved_equivalent_candidate_ids=[],
+        eliminated_count=0,
+        eliminated_candidates=[],
+        survivor_fit={},
+        rows_read=0,
+        design_sha256="6" * 64,
+    )
+    trace.emit(
+        "candidate_final_outcome",
+        candidate_id="fit-1",
+        outcome="selected",
+        method="contrast",
+        selected=True,
+    )
+    trace.emit("search_completed", action="confirmed", selected_candidate_id="fit-1")
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_COMPLETE", audit["errors"]
+    return {
+        "path": str(trace_path),
+        "status": audit["status"],
+        "valid": audit["valid"],
+        "complete": audit["complete"],
+        "event_count": audit["event_count"],
+        "reconstructed_pool": audit["reconstructed_pool"],
+        "candidate_lifecycle": audit["candidate_lifecycle"],
+        "stage_lifecycle": audit["stage_lifecycle"],
+        "confirmation_stage_failures": audit["confirmation_stage_failures"],
+        "errors": audit["errors"],
+        "warnings": audit["warnings"],
+    }
+
+
 def test_historical_candidate_pool_proposer_emits_only_the_supplied_formulas():
     source = [
         {"given": "a + b", "source": "search", "counted": "the law"},
@@ -295,19 +398,15 @@ def test_batch_runner_writes_case_reports_and_aggregates_evaluator_outcomes(
         assert source_revision == "a" * 40
         assert record_data["set"] == "drawn2"
         trace_path.parent.mkdir(parents=True, exist_ok=True)
-        trace_path.write_text("controlled test trace\n", encoding="utf-8")
         if problem_key == "problem-1":
+            trace_path.write_text("controlled test trace\n", encoding="utf-8")
             raise RuntimeError("controlled replay failure")
+        trace_report = _write_complete_batch_trace(trace_path, source_revision)
         law_label = (
             "the law" if problem_key == "problem-0" else "accurate beyond its table"
         )
         return {
-            "trace": {
-                "path": str(trace_path),
-                "status": "VALID_COMPLETE",
-                "valid": True,
-                "complete": True,
-            },
+            "trace": trace_report,
             "historical": {
                 "route_label": "wrong",
                 "candidate_count": 2,
