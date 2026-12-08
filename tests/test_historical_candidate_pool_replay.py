@@ -7,15 +7,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import run_historical_candidate_pool_batch as batch_runner  # noqa: E402
-import replay_historical_candidate_pool as replay_runner  # noqa: E402
-from replay_historical_candidate_pool import (  # noqa: E402
+import replay_historical_candidate_pool as replay_runner
+import run_historical_candidate_pool_batch as batch_runner
+from replay_historical_candidate_pool import (
     HistoricalCandidatePoolProposer,
     _problem_for_key,
-    evaluator_truth_source_candidate_ids,
     evaluator_trace_truth_source_candidate_ids,
+    evaluator_truth_source_candidate_ids,
 )
-from run_historical_candidate_pool_batch import (  # noqa: E402
+from run_historical_candidate_pool_batch import (
     select_batch_cases,
     systematic_sample_indices,
 )
