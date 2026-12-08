@@ -312,6 +312,32 @@ def summarise(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
             "errors": sum(len(item.get("errors", [])) for item in trace_readings),
             "warnings": sum(len(item.get("warnings", [])) for item in trace_readings),
         }
+    attribution_results = [
+        reading["evaluator_miss_attribution"]
+        for row in rows
+        for reading in row.get("readings", [])
+        if isinstance(reading.get("evaluator_miss_attribution"), dict)
+    ]
+    if attribution_results:
+        attribution_categories = Counter(
+            str(item.get("category", "MISSING"))
+            for item in attribution_results
+        )
+        candidate_categories = Counter(
+            str(candidate.get("category", "MISSING"))
+            for item in attribution_results
+            for candidate in item.get("candidate_results", [])
+            if isinstance(candidate, dict)
+        )
+        out["search_miss_attribution"] = {
+            "readings": len(attribution_results),
+            "categories": dict(sorted(attribution_categories.items())),
+            "candidate_categories": dict(sorted(candidate_categories.items())),
+            "evaluator_scoring_failures": sum(
+                int(item.get("evaluator_scoring_failures", 0))
+                for item in attribution_results
+            ),
+        }
     for step in ("in_force", "no_switch"):
         for index in range(max((len(row["readings"]) for row in rows), default=0)):
             got = Counter(((row["readings"][index].get(step) or {}).get("law") or {}).get("counted", nsb.NOTHING)
