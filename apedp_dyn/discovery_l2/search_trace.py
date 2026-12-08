@@ -6,7 +6,7 @@ metadata is emitted; the recorder enforces a second boundary against accidental
 raw-observation fields. audit_search_trace checks lifecycle completeness and
 reconstructs the exact ordered candidate pool presented to confirmation.
 """
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001 - preserve the explicit standard-library import grouping below
 
 import copy
 import hashlib
