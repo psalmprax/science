@@ -10,8 +10,9 @@ import argparse
 import hashlib
 import json
 from collections import Counter
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
 BATCH_SCHEMA = "apedp.mosaicx.historical-candidate-pool-autopsy/v1"
 AGGREGATE_SCHEMA = "apedp.mosaicx.historical-candidate-pool-autopsy-aggregate/v1"
