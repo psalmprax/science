@@ -323,6 +323,7 @@ def test_aggregate_reopens_and_reaudits_persisted_trace_files(tmp_path):
     assert any("persisted trace file is missing" in failure for failure in invalid["failures"])
     assert any("persisted trace bytes do not match" in failure for failure in invalid["failures"])
 
+
 def test_aggregate_cannot_pass_without_a_persisted_trace_directory():
     result = AGGREGATOR.aggregate_batch_reports(
         [_report(0), _report(1)],
@@ -331,4 +332,4 @@ def test_aggregate_cannot_pass_without_a_persisted_trace_directory():
     )
     assert result["status"] == "FAIL"
     assert any("trace_directory is required" in failure for failure in result["failures"])
-\n
+
