@@ -55,7 +55,12 @@ def test_a_law_missing_from_the_candidates_is_reported_as_no_survivor():
     refuted = 0
     for seed in range(10):
         dev, y, pool, measure, _ = _world(seed, truth)
-        refuted += cc.contrast_confirm(_fit(["x**2", "x**2 + y", "x**3"], dev, y), pool, measure).verdict == cc.NO_SURVIVOR
+        result = cc.contrast_confirm(_fit(["x**2", "x**2 + y", "x**3"], dev, y), pool, measure)
+        refuted += result.verdict == cc.NO_SURVIVOR
+        if result.verdict == cc.NO_SURVIVOR:
+            assert result.rejected_candidate is not None
+            assert result.not_compared == []
+            assert isinstance(result.unresolved_equivalents, list)
     assert refuted >= 9
 
 
@@ -118,3 +123,50 @@ def test_bad_inputs_are_refused():
     dev, y, pool, measure, _ = _world(3, truth)
     with pytest.raises(ValueError, match="noise must be"):
         cc.contrast_confirm(_fit(["x**2"], dev, y), pool, measure, noise="lognormal")
+
+def test_candidates_filtered_from_pool_comparison_are_explicitly_returned():
+    truth = lambda X: 3 * X[:, 0] ** 2
+    dev, y, pool, measure, _ = _world(4, truth)
+    valid = cc.fit_candidate("x**2", BASES["x**2"], dev, y)
+
+    def pool_invalid_basis(X):
+        if len(X) > len(dev):
+            return np.full((len(X), 1), np.nan)
+        return X[:, :1]
+
+    non_comparable = cc.FittedCandidate(
+        "pool-invalid", pool_invalid_basis, np.array([3.0]), dev[:, :1], y,
+    )
+    result = cc.contrast_confirm([valid, non_comparable], pool, measure)
+    assert result.survivor == "x**2"
+    assert result.not_compared == ["pool-invalid"]
+    assert result.rejected_candidate is None
+    assert result.unresolved_equivalents == []
+
+def test_all_candidates_unusable_on_pool_refuse_without_reading_targets():
+    truth = lambda X: 3 * X[:, 0] ** 2
+    dev, y, pool, _measure, _ = _world(5, truth)
+    calls = []
+
+    def pool_invalid_basis(X):
+        if len(X) > len(dev):
+            return np.full((len(X), 1), np.nan)
+        return X[:, :1]
+
+    candidate = cc.FittedCandidate(
+        "pool-invalid", pool_invalid_basis, np.array([3.0]), dev[:, :1], y,
+    )
+
+    def measure(rows):
+        calls.append(np.array(rows))
+        return truth(pool[rows])
+
+    result = cc.contrast_confirm([candidate], pool, measure)
+    assert result.verdict == cc.NO_SURVIVOR
+    assert result.survivor is None
+    assert result.not_compared == ["pool-invalid"]
+    assert result.rejected_candidate is None
+    assert result.rows_read == 0
+    assert result.survivor_fit["status"] == "no_comparable_candidates"
+    assert calls == []
+

@@ -104,7 +104,10 @@ def _back(view: str, form: sp.Expr, sign: int) -> sp.Expr | None:
     return sign * v._c(math.exp(constant)) * powers * (sp.exp(rest) if rest != 0 else sp.Integer(1))
 
 
-def _fitted(expr: sp.Expr, names: Sequence[str], X: np.ndarray, y: np.ndarray) -> sp.Expr | None:
+def _fitted(
+    expr: sp.Expr, names: Sequence[str], X: np.ndarray, y: np.ndarray,
+    deadline: float | None = None,
+) -> sp.Expr | None:
     """The formula with every constant that is not an exponent fitted to ``y`` by least squares."""
     exponents = {e for power in expr.atoms(sp.Pow) for e in power.exp.atoms(sp.Float)}
     floats = sorted(set(expr.atoms(sp.Float)) - exponents, key=str)
@@ -115,6 +118,7 @@ def _fitted(expr: sp.Expr, names: Sequence[str], X: np.ndarray, y: np.ndarray) -
     scale = max(float(np.sqrt(np.mean(y ** 2))), 1e-300)
 
     def residual(theta: np.ndarray) -> np.ndarray:
+        v._check_deadline(deadline)
         with np.errstate(all="ignore"):
             value = np.asarray(function(*theta, *X.T), dtype=complex) * np.ones(len(y))
         real = np.where(np.isfinite(value.real) & (np.abs(value.imag) == 0), value.real, 1e6 * scale)
@@ -127,12 +131,17 @@ def _fitted(expr: sp.Expr, names: Sequence[str], X: np.ndarray, y: np.ndarray) -
         fit = least_squares(residual, start, method="lm" if len(start) < len(y) else "trf", max_nfev=REFIT_STEPS)
         if np.all(np.isfinite(fit.x)) and float(np.sum(fit.fun ** 2)) <= float(np.sum(residual(start) ** 2)):
             theta = fit.x
+    except v._BudgetExpired:
+        raise
     except Exception:  # noqa: BLE001 - a fit that fails leaves the constants as the view gave them
         theta = start
     return expr.xreplace({old: v._c(float(new)) for old, new in zip(floats, theta, strict=True)})
 
 
-def _from_views(X: np.ndarray, y: np.ndarray, names: Sequence[str], functions: Sequence[str]) -> tuple[list[dict[str, Any]], dict[str, int]]:
+def _from_views(
+    X: np.ndarray, y: np.ndarray, names: Sequence[str], functions: Sequence[str],
+    deadline: float | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """Candidates for ``y`` found as sums of leaves in a view of it, shortest description first."""
     usual = _rows(y)
     if usual is None:
@@ -140,21 +149,24 @@ def _from_views(X: np.ndarray, y: np.ndarray, names: Sequence[str], functions: S
     rows, sign = usual
     inside, there = X[rows], y[rows]
     bank = v._Bank(len(there))
-    v._leaves(bank, inside, names, functions)
+    v._leaves(bank, inside, names, functions, deadline)
     if not bank.exprs:
         return [], {}
     Z = bank.matrix()
     found: dict[str, dict[str, Any]] = {}
     applied: dict[str, int] = {}
     for view in VIEWS:
+        v._check_deadline(deadline)
         target = _forward(view, there)
         applied[view] = 0
-        models = v._beam(Z, target - target.mean())
+        models = v._beam(Z, target - target.mean(), deadline)
         for terms in range(1, v.TERMS + 1):
+            v._check_deadline(deadline)
             for idx, _ in sorted((m for m in models if len(m[0]) == terms), key=lambda m: m[1])[:PER_TERMS]:
-                form = v._refined([bank.formula(i) for i in idx], names, inside, target)
+                v._check_deadline(deadline)
+                form = v._refined([bank.formula(i) for i in idx], names, inside, target, deadline)
                 expr = None if form is None else _back(view, form, sign)
-                expr = None if expr is None else _fitted(expr, names, X, y)
+                expr = None if expr is None else _fitted(expr, names, X, y, deadline)
                 error = None if expr is None else v._table_error(expr, names, X, y)
                 if expr is None or error is None or str(expr) in found:
                     continue
@@ -165,14 +177,47 @@ def _from_views(X: np.ndarray, y: np.ndarray, names: Sequence[str], functions: S
     return sorted(found.values(), key=lambda item: item["bits"]), applied
 
 
-def search(X: np.ndarray, y: np.ndarray, names: Sequence[str], functions: Sequence[str] = v.IN_FORCE_FUNCTIONS) -> dict[str, Any]:
-    """S5's candidates for the table, then the best the views add, with the time each part took."""
+def search(
+    X: np.ndarray, y: np.ndarray, names: Sequence[str],
+    functions: Sequence[str] = v.IN_FORCE_FUNCTIONS, *, max_seconds: float | None = None,
+) -> dict[str, Any]:
+    """S5 candidates plus target views, optionally sharing a cooperative CPU budget.
+
+    The plain search receives at most 60% of the requested CPU budget; any
+    unused budget is available to the views. The overall deadline is checked
+    between search/refit units, not inside non-preemptible numerical kernels.
+    """
+    if max_seconds is not None and (not math.isfinite(float(max_seconds)) or max_seconds < 0):
+        raise ValueError("max_seconds must be finite and non-negative")
     X, y = np.asarray(X, dtype=float), np.asarray(y, dtype=float)
-    plain = v.search(X, y, names, functions)
     started = time.process_time()
-    viewed, applied = _from_views(X, y, names, functions)
+    deadline = None if max_seconds is None else started + float(max_seconds)
+    plain_budget = None if max_seconds is None else float(max_seconds) * 0.60
+    plain = v.search(X, y, names, functions, max_seconds=plain_budget)
+    view_started = time.process_time()
+    viewed: list[dict[str, Any]] = []
+    applied: dict[str, int] = {}
+    view_budget_exhausted = False
+    try:
+        v._check_deadline(deadline)
+        viewed, applied = _from_views(X, y, names, functions, deadline)
+    except v._BudgetExpired:
+        view_budget_exhausted = True
     known = {c["law"] for c in plain["candidates"]}
     added = [c for c in viewed if c["law"] not in known][:VIEW_KEEP]
-    return {"candidates": [dict(c, view="plain") for c in plain["candidates"]] + added,
-            "seconds": plain["seconds"], "view_seconds": round(time.process_time() - started, 2),
-            "leaves": plain["leaves"], "bank": plain["bank"], "views": applied}
+    plain_budget_exhausted = bool(plain.get("budget_exhausted", False))
+    budget_exhausted = view_budget_exhausted
+    if deadline is not None and time.process_time() >= deadline:
+        budget_exhausted = True
+    return {
+        "candidates": [dict(c, view="plain") for c in plain["candidates"]] + added,
+        "seconds": plain["seconds"],
+        "view_seconds": round(time.process_time() - view_started, 2),
+        "total_seconds": round(time.process_time() - started, 2),
+        "leaves": plain["leaves"],
+        "bank": plain["bank"],
+        "views": applied,
+        "plain_budget_exhausted": plain_budget_exhausted,
+        "view_budget_exhausted": view_budget_exhausted,
+        "budget_exhausted": budget_exhausted,
+    }

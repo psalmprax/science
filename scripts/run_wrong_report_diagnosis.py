@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 import time
 from collections import Counter
@@ -48,6 +49,7 @@ from apedp_dyn.discovery_l2 import (  # noqa: E402
     vouched_route_v2,
 )
 from apedp_dyn.recursion import curriculum, trap_laws, trap_laws_2  # noqa: E402
+from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace  # noqa: E402
 
 TAG = "WRONG-REPORT-DIAGNOSIS-2026-12"
 SEED = 20261201                   #: not the rehearsal's (20261130) and not the frozen plan's (its digest)
@@ -128,7 +130,10 @@ def scored(text: str | None, problem: curriculum.Problem, rows: dict[str, np.nda
     return out
 
 
-def reading(problem: curriculum.Problem, rows: dict[str, np.ndarray], seed: int, stub: bool) -> dict[str, Any]:
+def reading(
+    problem: curriculum.Problem, rows: dict[str, np.ndarray], seed: int, stub: bool, *,
+    which: str = "drawn", trace_dir: Path | None = None, source_revision: str | None = None,
+) -> dict[str, Any]:
     X_named = {name: rows["X"][:, i] for i, name in enumerate(problem.names)}
     X = np.column_stack([X_named[n] for n in problem.names])
     pool_y = rows["pool_y"]
@@ -138,14 +143,47 @@ def reading(problem: curriculum.Problem, rows: dict[str, np.ndarray], seed: int,
         from apedp_dyn.proposers import hard_exit
 
         stage, _ = hard_exit.stage_in_force_that_cannot_hang(SECONDS, seed=seed)
+    trace = None
+    trace_path: Path | None = None
+    if trace_dir is not None:
+        if not isinstance(source_revision, str) or not source_revision.strip():
+            raise ValueError("--trace-dir requires --source-revision so traces identify the code under test")
+        identity = hashlib.sha256(f"{problem.key}|{seed}|{source_revision}".encode()).hexdigest()[:16]
+        trace_path = trace_dir / f"{which}-{identity}-seed-{seed}.jsonl"
+        run_id = f"wrong-report-replay-{which}-{identity}-seed-{seed}"
+        trace = SearchTrace(trace_path, run_id=run_id)
     started = time.perf_counter()
     try:
-        record = default_route.discover_law(X_named, rows["y"], rows["pool_X"],
-                                            lambda asked: pool_y[np.asarray(asked, dtype=int)],
-                                            proposer=stage, noise=NOISE, seed=seed)
+        record = default_route.discover_law(
+            X_named, rows["y"], rows["pool_X"],
+            lambda asked: pool_y[np.asarray(asked, dtype=int)],
+            proposer=stage, noise=NOISE, seed=seed,
+            trace=trace,
+            dataset_id=f"{TAG}:{which}",
+            split_id=f"{which}-development-and-confirmation-pool-v1",
+            dataset_version=f"{which}-seeded-generator-v1",
+            source_revision=source_revision,
+        )
     except Exception as exc:  # noqa: BLE001 - a reading that ends in an error reports nothing
-        return {"seed": seed, "error": f"{type(exc).__name__}: {exc}"[:200]}
+        failed: dict[str, Any] = {"seed": seed, "error": f"{type(exc).__name__}: {exc}"[:200]}
+        if trace is not None and trace_path is not None:
+            audit = audit_search_trace(trace.events)
+            failed["trace"] = {
+                "path": str(trace_path), "status": audit["status"],
+                "valid": audit["valid"], "complete": audit["complete"],
+                "event_count": audit["event_count"],
+                "errors": audit["errors"], "warnings": audit["warnings"],
+            }
+        return failed
     out: dict[str, Any] = {"seed": seed, "seconds": round(time.perf_counter() - started, 1), "action": record.get("action")}
+    if trace is not None and trace_path is not None:
+        audit = audit_search_trace(trace.events)
+        out["trace"] = {
+            "path": str(trace_path), "status": audit["status"],
+            "valid": audit["valid"], "complete": audit["complete"],
+            "event_count": audit["event_count"],
+            "errors": audit["errors"], "warnings": audit["warnings"],
+        }
     in_force = vouched_route_v2.checked(record, X_named, rows["y"], rows["pool_X"])
     mine = no_switch_route.checked(record, X_named, rows["y"], rows["pool_X"])
     vouching = in_force.get("vouching") or {}
@@ -167,16 +205,42 @@ def reading(problem: curriculum.Problem, rows: dict[str, np.ndarray], seed: int,
     return out
 
 
-def read(problem: curriculum.Problem, stub: bool) -> dict[str, Any]:
+def read(
+    problem: curriculum.Problem, stub: bool, *, trace_dir: Path | None = None,
+    source_revision: str | None = None,
+) -> dict[str, Any]:
     rows = problem.rows()
+    which = set_of(problem)
     return {"key": hashlib.sha256(problem.key.encode()).hexdigest()[:16], "problem_key": problem.key, "truth": problem.text,
             "inputs": problem.inputs, "noise": problem.noise, "level": problem.level,
-            "set": set_of(problem), "readings": [reading(problem, rows, seed, stub) for seed in readings_of(set_of(problem))]}
+            "set": which, "readings": [
+                reading(
+                    problem, rows, seed, stub, which=which,
+                    trace_dir=trace_dir, source_revision=source_revision,
+                )
+                for seed in readings_of(which)
+            ]}
 
 
 def summarise(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
     """Counts per step and reading, and how often the two readings agree on what they report."""
     out: dict[str, Any] = {"tables": len(rows), "errors": sum(any("error" in r for r in row["readings"]) for row in rows)}
+    trace_readings = [
+        reading["trace"]
+        for row in rows for reading in row.get("readings", [])
+        if isinstance(reading.get("trace"), dict)
+    ]
+    if trace_readings:
+        statuses = Counter(item.get("status", "MISSING_STATUS") for item in trace_readings)
+        out["search_trace_audit"] = {
+            "readings": len(trace_readings),
+            "statuses": dict(sorted(statuses.items())),
+            "valid_complete": statuses.get("VALID_COMPLETE", 0),
+            "valid_incomplete": statuses.get("VALID_INCOMPLETE", 0),
+            "invalid": statuses.get("INVALID", 0),
+            "errors": sum(len(item.get("errors", [])) for item in trace_readings),
+            "warnings": sum(len(item.get("warnings", [])) for item in trace_readings),
+        }
     for step in ("in_force", "no_switch"):
         for index in range(max((len(row["readings"]) for row in rows), default=0)):
             got = Counter(((row["readings"][index].get(step) or {}).get("law") or {}).get("counted", nsb.NOTHING)
@@ -206,14 +270,29 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--limit", type=int)
     parser.add_argument("--stub", action="store_true", help="replay three fixed laws in place of the search stage")
     parser.add_argument("--set", choices=SETS, default="drawn", dest="which")
+    parser.add_argument("--trace-dir", type=Path, help="write one opt-in SearchTrace JSONL file per reading")
+    parser.add_argument("--source-revision", help="Git revision of the code being replayed; required with --trace-dir")
     args = parser.parse_args(argv)
+    if args.trace_dir is not None:
+        if not args.source_revision:
+            parser.error("--trace-dir requires --source-revision")
+        if not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", args.source_revision):
+            parser.error("--source-revision must be a full 40- or 64-character lowercase Git SHA")
+        if default_route.default_route() != default_route.REFINED:
+            parser.error("--trace-dir currently requires APEDP_LAW_DISCOVERY_ROUTE=refined (or the default)")
     args.out.mkdir(parents=True, exist_ok=True)
+    if args.trace_dir is not None:
+        args.trace_dir.mkdir(parents=True, exist_ok=True)
     if args.command == "run":
         mine = problems(args.which)[args.shard::args.shards][: args.limit]
         path = args.out / f"rows_{args.shard}.jsonl"
         with path.open("w", encoding="utf-8") as handle:
             for k, problem in enumerate(mine, 1):
-                row = read(problem, args.stub)
+                row = read(
+                    problem, args.stub,
+                    trace_dir=args.trace_dir,
+                    source_revision=args.source_revision,
+                )
                 handle.write(json.dumps(row, default=str) + "\n")
                 handle.flush()
                 print(f"{k} of {len(mine)}: " + " | ".join(

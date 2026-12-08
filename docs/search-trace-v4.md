@@ -1,0 +1,198 @@
+# SearchTrace schema v4
+
+**Status:** opt-in implementation on the MOSAIC-X P0-B draft branch; not yet adopted as a production-route default.
+
+## What v4 records
+
+SearchTrace v4 is an opt-in metadata ledger for
+`discovery_l2.main_search.discover`. The refined public wrapper,
+`default_route.discover_law`, forwards it to that path without changing the
+ordinary no-trace call. Explicit legacy `main_search` and `l2` selections
+through the wrapper currently reject a trace argument rather than silently
+ignoring it. Other scientific routes remain uninstrumented. It records the run identity,
+dataset/split/version identifiers, source revision, runtime versions, CPU
+availability, algorithm/proposer source fingerprints, proposer configuration,
+development-data fingerprint, confirmation-feature-pool fingerprint, budgets,
+stage timings, candidate receipts/transitions, final candidate dispositions,
+and confirmation row designs.
+
+The recorder does not receive feature arrays, target arrays, measured target
+values, predictions, or the measurement callback. The call site passes only
+bounded metadata. The metadata guard rejects common raw-observation field
+names at every nesting level. This is a guardrail, not a proof against a
+malicious caller deliberately disguising data as an innocuous scalar field.
+
+## Candidate lifecycle
+
+Every proposal emitted by an external proposer and the built-in exhaustive
+first-pass candidate receives a `candidate_received` event. It then needs
+exactly one terminal lifecycle event:
+
+- parse or mapping failure;
+- fit failure;
+- exclusion (constant, unmapped, non-finite, or pool limit);
+- deduplication; or
+- admission to the confirmation pool.
+
+The auditor checks that admitted candidates map back to a receipt, that pool
+ranks are contiguous and unique, that the pool-finalization event reproduces
+the exact ordered candidate IDs, and that every pool member has exactly one
+known final disposition after confirmation. A structurally unresolved
+candidate keeps the trace at `VALID_INCOMPLETE`; unknown disposition labels
+make it `INVALID`.
+
+## Search-stage lifecycle
+
+The auditor reconciles the instrumented stages: first-pass search, first-pass
+candidate fitting, the optional external proposer, and experiment-ledger
+recording. Every recorded `stage_started` must have exactly one corresponding
+completion or failure event. A closed run with a stage left open remains
+`VALID_INCOMPLETE`; a terminal stage event without a matching start, duplicate
+terminal events, or an unknown stage is `INVALID`.
+
+A proposer exception is recorded twice for different purposes:
+`proposer_failed` carries the proposer identity, exception class and
+allowlisted diagnostic summary; `stage_failed(stage="proposer")` closes the
+stage lifecycle. The auditor verifies that these events pair and agree on
+proposer identity and exception class. Free-form exception messages are not
+stored. The built-in first-pass candidate's fitting failure is also emitted as
+a candidate terminal event, so the first-pass receipt is not left apparently
+unprocessed when settlement fitting raises.
+
+Exact-confirmation measurement and contrast-confirmation exceptions are checked
+against their own confirmation start/completion events. They are reported in
+`confirmation_stage_failures` and leave the trace incomplete. A failed stage
+is not a successful search, and its presence cannot make an interrupted run
+complete.
+
+## Confirmation measurement phase semantics
+
+The exact-confirmation event contains the ordered pool-row indices and a
+SHA-256 digest over their signed 64-bit little-endian encoding.
+
+Contrast confirmation records each requested row batch and the subset newly
+measured by the outer run. The contrast digest is calculated over requested
+row indices in request order, with the same signed 64-bit little-endian
+encoding. The auditor rebuilds both designs and checks the digests, row counts,
+and row bounds against the recorded confirmation-pool size.
+
+The exact-fit and contrast phases preserve the pre-existing independent
+measurement semantics. Each phase's own design avoids duplicate row reads
+within that phase; a row may be read again if it is independently selected by
+the other phase. The trace records the contrast phase's own requested rows and
+per-batch rows passed to its measurement callback. The reported `rows_read`
+remains the sum of phase reads, not the count of distinct row indices across
+the entire run. This matters for stochastic measurement callbacks and avoids
+making observability a change to the measurement protocol.
+
+## Provenance required for replayability
+
+A trace may be structurally valid but is not called replayable unless it
+contains all of the following:
+
+- named `dataset_id`, `split_id`, and `dataset_version`;
+- a hexadecimal Git `source_revision`;
+- the development-data and confirmation-pool fingerprints and pool dimensions;
+- grammar, search, trace, and active-proposer source fingerprints where
+  applicable;
+- runtime Python, NumPy, pandas, SciPy, and SymPy versions and platform; and
+- run parameters including input names, seed, noise model, confirmation-row
+  budget, candidate-pool limit, and an explicit compute-budget policy. A
+  `bounded` policy must include a positive CPU or wall-clock limit;
+  `caller_unspecified` records that no run-level limit was declared. Per-stage
+  timings, CPU availability, and proposer-specific budget configuration are
+  recorded separately.
+
+The fingerprint is an integrity identifier, not a copy of the data. A data
+owner must retain the matching dataset/split separately. The trace reconstructs
+candidate-pool membership and the confirmation row design; it does not contain
+the hidden confirmation targets and cannot independently recompute the
+scientific verdict without access to those separately held observations.
+
+
+
+## Historical seeded replay integration
+
+`scripts/run_wrong_report_diagnosis.py` accepts `--trace-dir` and
+`--source-revision`. With these options it emits a separate JSONL trace for
+each seeded problem/reading and forwards the dataset, split, generator
+version, and code revision through the refined default route. The runner's
+evaluator record remains a separate object; the trace writer is never passed
+the known law or raw confirmation targets.
+
+`scripts/replay_historical_candidate_pool.py` performs a narrower downstream
+autopsy. It reads a saved development-record candidate list, regenerates the
+corresponding seeded development table, supplies only those saved formulas to
+a proposer, and runs the current refined default route with the polynomial
+candidate proposer disabled. It produces a separate report and SearchTrace
+v4. Ground truth is evaluated only after the current route has completed; it
+is not sent to the proposer or trace writer.
+
+This candidate-pool replay does **not** reproduce historical candidate
+generation, original code/runtime conditions, or equal compute budgets. It is
+not a search-recall measurement, a blind/sealed benchmark, or evidence that a
+new proposer improves discovery. It only helps determine whether the recorded
+pool can be adjudicated differently by the current path.
+
+The trace batch can be inspected with:
+
+```bash
+python scripts/audit_search_trace.py /path/to/one-trace.jsonl
+```
+
+A complete trace demonstrates structural and provenance completeness, not
+that the selected formula is true. Re-running a seeded development generator
+with the current code is a current-code replay of historical inputs, not an
+exact reproduction of a past software version or a blind/sealed benchmark.
+The `--stub` mode is a development smoke path only and must not be used to
+claim search recall.
+
+## Audit statuses
+
+- `VALID_COMPLETE`: hash chain and lifecycle checks pass, the run closed,
+  pool and dispositions reconcile, confirmation designs validate, and
+  replay-grade provenance is present.
+- `VALID_INCOMPLETE`: the recorded events are structurally valid, but the run
+  did not close, a candidate/stage remains unresolved, or replay-grade
+  provenance is missing.
+- `INVALID`: malformed events, bad hash links, impossible lifecycle
+  transitions, contradictory pool membership, invalid outcomes, or invalid
+  confirmation designs were found.
+
+A valid trace does not establish that the selected equation is true, unique,
+novel, identifiable, or scientifically supported. The referee and blind
+evaluation remain responsible for those conclusions.
+
+## Integrity boundary
+
+The event hash chain detects accidental mutation and inconsistent ordering.
+It is not a digital signature or trusted timestamp: a party able to rewrite
+the entire file can also recompute the chain. For tamper evidence against an
+active attacker, an external signing key or append-only trusted store is
+required.
+
+Schema v4 adds replay-critical provenance and confirmation row indices. It is
+not byte-compatible with pre-v4 confirmation traces; old traces must not be
+silently relabelled as v4.
+
+
+## Replayability and confirmation chronology
+
+A non-empty run ID is required for replayability. When a proposer was configured
+for a run, its proposer ID and implementation fingerprint are also required.
+A missing identity does not make an otherwise well-formed trace structurally
+invalid; it makes the trace incomplete for replay.
+
+The auditor enforces the event order used by the search path: candidate-pool
+finalization precedes exact or contrast confirmation; exact confirmation
+completion follows its start; contrast starts only after exact confirmation has
+completed (when exact confirmation ran); and each candidate's final
+disposition follows either a terminal contrast result or an explicit
+contrast-skipped event. A closed run with a premature disposition is invalid,
+not complete.
+
+
+The candidate IDs declared at exact- and contrast-confirmation start must be
+non-empty subsets of the reconstructed candidate pool. This prevents a trace
+from claiming a confirmation experiment over hypotheses that were never
+actually admitted to the referee's pool.

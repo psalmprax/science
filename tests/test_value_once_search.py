@@ -62,3 +62,17 @@ def test_without_tanh_no_piece_uses_it() -> None:
     bank = v._Bank(60)
     v._leaves(bank, X, ["x0"], v.IN_FORCE_FUNCTIONS)
     assert bank.exprs and not any(e.has(sp.tanh) for e in bank.exprs if not isinstance(e, tuple))
+
+def test_zero_cpu_budget_returns_no_candidates_and_marks_exhaustion():
+    X = np.linspace(-1.0, 1.0, 80)[:, None]
+    result = v.search(X, X[:, 0] ** 2, ["x0"], max_seconds=0.0)
+    assert result["candidates"] == []
+    assert result["budget_exhausted"] is True
+    assert result["seconds"] >= 0.0
+
+
+def test_invalid_cpu_budget_is_rejected():
+    X = np.linspace(-1.0, 1.0, 80)[:, None]
+    with pytest.raises(ValueError, match="max_seconds"):
+        v.search(X, X[:, 0] ** 2, ["x0"], max_seconds=-1.0)
+
