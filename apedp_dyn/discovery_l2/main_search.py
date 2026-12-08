@@ -258,6 +258,8 @@ def _confirmation_pool_sha256(names: list[str], pool_X: np.ndarray) -> str:
 _PROPOSER_COMPONENT_CONFIGURATION_FIELDS = {
     "_budget": "wall_budget_seconds",
     "budget_seconds": "wall_budget_seconds",
+    "binary": "binary_operators",
+    "unary": "unary_operators",
     "_max_proposals": "max_proposals",
     "max_proposals": "max_proposals",
     "_max_coordinates": "max_coordinates",
