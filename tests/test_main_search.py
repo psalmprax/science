@@ -281,6 +281,9 @@ def test_opt_in_trace_preserves_search_result_and_records_candidate_lifecycle(tm
     run_event = next(event for event in events if event["event"] == "run_started")
     assert run_event["input_names"] == ["a", "b"]
     assert run_event["first_pass_max_nodes"] == 6
+    assert run_event["first_pass_grammar"]["max_complexity"] == 6
+    assert {"*", "+", "-", "/"} == set(run_event["first_pass_grammar"]["binary_operators"])
+    assert "sqrt" in run_event["first_pass_grammar"]["unary_operators"]
     assert run_event["proposer_type"] == "_Scripted"
     first_pass_receipts = [
         event for event in events
