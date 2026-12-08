@@ -9,6 +9,7 @@ import pytest
 import sympy as sp
 
 from apedp_dyn.discovery_l2 import refined_search
+from apedp_dyn.discovery_l2.evolved_stage import SideBySide
 from apedp_dyn.proposers import composed, llm_controller
 
 
@@ -90,6 +91,27 @@ def test_a_failing_member_does_not_cost_the_others_their_candidates():
     assert [p.formula for p in proposals] == ["a", "a**2", "a**3"]          # round-robin, no duplicates
     assert len(composite.failures) == 1 and composite.failures[0].startswith("broken: ValueError")
 
+
+
+def test_side_by_side_preserves_its_read_only_composite_report() -> None:
+    searches = Fixed(["a"], "searches")
+    generator = Fixed(["a**2"], "generator")
+    searches.last_run = {"ran": True, "proposed": 1}
+    generator.last_run = {"ran": True, "proposed": 1}
+
+    stage = SideBySide(searches, generator)
+
+    assert stage.last_run == {
+        "generator": {"ran": True, "proposed": 1},
+        "generator_dropped_by_fit_guard": [],
+        "searches": {"ran": True, "proposed": 1},
+    }
+    proposals = stage.fit_and_propose(
+        _frame({"a": np.linspace(1.0, 2.0, 20)}, np.linspace(1.0, 2.0, 20)),
+        target_col="target",
+    )
+    assert [proposal.formula for proposal in proposals] == ["a", "a**2"]
+    assert stage.last_run["searches"] == {"ran": True, "proposed": 1}
 
 def test_the_confirmed_form_drops_terms_the_data_do_not_notice():
     rng = np.random.default_rng(4)

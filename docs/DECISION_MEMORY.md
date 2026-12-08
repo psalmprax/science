@@ -794,3 +794,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** The workflow change is committed; exact-head checks were queued at inspection time. Actionlint and the hosted APEDP/MOSAIC-X/QEC checks remain the verification gate. This change is not yet recorded as CI-validated.
 * **Who:** GPT-6, 8 December 2026.
 * **How to change it:** Preserve separate workflow/event/ref groups and the MOSAIC-X shard dimensions. Do not remove required gates or cancel distinct manual shards. Reassess the queue behaviour from actual run histories before changing the group keys.
+
+
+## D-44 Composite proposer initialization must respect subclass report properties
+
+* **Where:** `apedp_dyn/proposers/composed.py` (`CompositeProposer`), `apedp_dyn/discovery_l2/evolved_stage.py` (`SideBySide.last_run`), and `tests/test_composed_proposers.py`.
+* **Root cause:** `CompositeProposer.__init__` assigned an empty dictionary to the public `self.last_run` attribute. `SideBySide` subclasses it and exposes `last_run` as a read-only computed property combining the search and generator reports. The parent initializer therefore raised `AttributeError` before the memory-augmented stage could be constructed; the full historical traced-search shards all stopped at this point, and the collectors correctly rejected the absent shard evidence.
+* **Change (8 December 2026):** `CompositeProposer` now stores its state in `_last_run` and exposes a property with a setter for ordinary composite instances. The subclass can continue to override the getter with its read-only combined report. Added a regression which constructs `SideBySide`, checks its delegated member reports, and executes the composition.
+* **Expected:** Both plain composite proposers and subclasses with computed report properties can initialize; the memory-augmented stage starts without altering which members it composes or how their proposals are ordered.
+* **Observed:** Implementation and regression are committed; hosted APEDP and full 600-reading MOSAIC-X reruns are pending.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Parent initializers must not assign through public properties that subclasses may override. Keep mutable parent state private and expose the existing report contract via a property; preserve subclasses' right to calculate their own aggregate reports.

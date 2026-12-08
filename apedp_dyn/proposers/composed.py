@@ -267,7 +267,16 @@ class CompositeProposer(ProposerBase):
     def __init__(self, members: Sequence[ProposerBase], max_proposals: int = 11) -> None:
         self._members, self._max = list(members), max_proposals
         self.failures: list[str] = []
-        self.last_run: dict[str, Any] = {}
+        self._last_run: dict[str, Any] = {}
+
+    @property
+    def last_run(self) -> dict[str, Any]:
+        """The last run report; subclasses may expose a composed read-only view."""
+        return self._last_run
+
+    @last_run.setter
+    def last_run(self, value: dict[str, Any]) -> None:
+        self._last_run = dict(value)
 
     @property
     def proposer_id(self) -> str:
