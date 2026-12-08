@@ -723,8 +723,9 @@ def test_incomplete_nested_proposer_inventory_prevents_replayability_but_not_tra
     trace.emit("search_completed", action="widen_search")
 
     audit = audit_search_trace(trace.events)
-    assert audit["status"] == "VALID_COMPLETE"
+    assert audit["status"] == "VALID_INCOMPLETE"
     assert audit["valid"] is True
+    assert audit["complete"] is False
     assert audit["replayable"] is False
     assert any("proposer_component_manifest.complete" in warning for warning in audit["warnings"])
 
