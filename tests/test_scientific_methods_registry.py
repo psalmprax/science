@@ -177,6 +177,15 @@ def test_missing_repository_path_is_rejected(tmp_path: Path) -> None:
     assert any("missing repository file" in error for error in errors)
 
 
+
+def test_load_registry_rejects_non_object_root_with_validation_error(tmp_path: Path) -> None:
+    malformed = tmp_path / "registry.json"
+    malformed.write_text("[]", encoding="utf-8")
+
+    with pytest.raises(RegistryValidationError, match="Registry root must be a JSON object"):
+        load_registry(malformed)
+
+
 def test_validation_can_be_run_without_resolving_local_paths() -> None:
     registry = load_registry(check_repository_paths=False)
     assert registry["registry_id"] == "SCIENTIFIC-METHODS-DISCOVERY-KB"
