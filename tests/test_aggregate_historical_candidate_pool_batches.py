@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,6 +39,12 @@ def _case(index: int, *, pool_status: str = "RECORDED", trace_status: str = "VAL
 def _report(shard: int, *, sample_size: int = 4, cases=None, source_revision: str = "b" * 40):
     indices = list(range(shard, sample_size, 2))
     case_rows = list(cases) if cases is not None else [_case(index) for index in indices]
+    summary = {
+        "case_statuses": dict(sorted(Counter(case["status"] for case in case_rows).items())),
+        "trace_statuses": dict(sorted(Counter(case["trace_status"] for case in case_rows).items())),
+        "attribution_categories": dict(sorted(Counter(case["attribution_category"] for case in case_rows).items())),
+        "valid_complete_traces": sum(case["trace_status"] == "VALID_COMPLETE" for case in case_rows),
+    }
     return {
         "schema": AGGREGATOR.BATCH_SCHEMA,
         "mode": "systematic_historical_candidate_pool_replay",
@@ -54,6 +61,7 @@ def _report(shard: int, *, sample_size: int = 4, cases=None, source_revision: st
         "population_readings": sample_size,
         "source_revision": source_revision,
         "record_sha256": "a" * 64,
+        "summary": summary,
         "cases": case_rows,
     }
 
