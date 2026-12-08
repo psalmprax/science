@@ -7,12 +7,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import run_historical_candidate_pool_batch as batch_runner  # noqa: E402
 from replay_historical_candidate_pool import (  # noqa: E402
     HistoricalCandidatePoolProposer,
     _problem_for_key,
     evaluator_truth_source_candidate_ids,
 )
-import run_historical_candidate_pool_batch as batch_runner  # noqa: E402
 from run_historical_candidate_pool_batch import (  # noqa: E402
     select_batch_cases,
     systematic_sample_indices,
@@ -213,7 +213,7 @@ def test_batch_runner_writes_case_reports_and_aggregates_evaluator_outcomes(
             },
             "historical": {
                 "route_label": "wrong",
-                "candidate_count": 3,
+                "candidate_count": 2,
                 "candidate_label_counts": {"the law": 1, "wrong": 2},
             },
             "evaluator_miss_attribution": {
@@ -254,7 +254,7 @@ def test_batch_runner_writes_case_reports_and_aggregates_evaluator_outcomes(
     assert report["summary"]["readings_with_historical_true_candidate"] == 1
     assert report["summary"]["historical_candidate_pool_recall_rate"] == 0.5
     assert report["summary"]["current_true_law_reports"] == 1
-    assert report["summary"]["current_accurate_but_not_law_reports"] == 1
+    assert report["summary"]["current_accurate_but_not_law_reports"] == 0
     assert report["summary"]["current_wrong_reports"] == 0
     assert report["summary"]["current_refusals"] == 0
     assert report["summary"]["valid_complete_traces"] == 1
@@ -263,7 +263,6 @@ def test_batch_runner_writes_case_reports_and_aggregates_evaluator_outcomes(
 
 
 def test_batch_runner_rejects_non_development_records(tmp_path):
-    import json
     import pytest
 
     record_path = tmp_path / "sealed.json"

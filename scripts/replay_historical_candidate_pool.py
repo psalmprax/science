@@ -30,9 +30,9 @@ sys.path.insert(0, str(SCRIPTS))
 
 import run_no_switch_blind as nsb  # noqa: E402 - reuse the repository's existing evaluator counting
 from apedp_dyn.discovery_l2 import default_route, miss_attribution  # noqa: E402
-from apedp_dyn.recursion import curriculum  # noqa: E402
 from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace  # noqa: E402
 from apedp_dyn.grammar.proposer_interface import CandidateProposal, ProposerBase  # noqa: E402
+from apedp_dyn.recursion import curriculum  # noqa: E402
 
 
 TAG = "WRONG-REPORT-DIAGNOSIS-2026-12"
