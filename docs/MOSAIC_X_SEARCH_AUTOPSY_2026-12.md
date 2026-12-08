@@ -289,3 +289,15 @@ checks the file digest and size, reruns the trace auditor over the persisted
 events, and compares that result with the per-reading summary. A missing,
 modified, malformed or summary-mismatched trace fails the 600-reading
 acceptance gate even when the in-memory run summary said it was complete.
+
+
+The saved-pool replay has its own aggregate collector:
+`scripts/aggregate_historical_candidate_pool_batches.py`. It requires all
+ten shard reports, verifies their common source revision and source-record
+SHA-256, checks each shard's exact non-overlapping population-index slice,
+reconciles per-case status counts and complete-trace totals, and checks that
+all 600 selected readings occur exactly once. The workflow also supplies the
+frozen `round2.json` record so the aggregate independently recomputes its
+digest and population size. Missing, duplicated, failed, incomplete, or
+source-mismatched batches fail the collector. The resulting saved-pool
+aggregate is retained separately from the full-search autopsy.
