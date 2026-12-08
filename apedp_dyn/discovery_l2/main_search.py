@@ -452,6 +452,37 @@ def _proposer_component_manifest(
                     elif isinstance(value, int) and not isinstance(value, bool):
                         raw_configuration[output_name] = value
 
+                # Memory contributes generator reachability: capture only the
+                # operator vocabulary of stored motifs/law skeletons, never
+                # the formulas themselves.
+                remembered_operators: set[str] = set()
+                memory_inventory_complete = True
+                for source_name in ("motifs", "skeletons"):
+                    values = memory_state.get(source_name)
+                    if not isinstance(values, Mapping) or len(values) > 10000:
+                        memory_inventory_complete = False
+                        continue
+                    for expression_text in values:
+                        try:
+                            expression = sp.sympify(str(expression_text))
+                        except (sp.SympifyError, TypeError, SyntaxError, ValueError):
+                            memory_inventory_complete = False
+                            continue
+                        for node in sp.preorder_traversal(expression):
+                            if node.func is sp.Add:
+                                remembered_operators.add("+")
+                            elif node.func is sp.Mul:
+                                remembered_operators.add("*")
+                            elif node.func is sp.Pow:
+                                remembered_operators.add("**")
+                            elif isinstance(node, sp.Function):
+                                remembered_operators.add(str(node.func.__name__))
+                raw_configuration["remembered_operator_vocabulary"] = sorted(
+                    remembered_operators
+                )
+                if not memory_inventory_complete:
+                    complete = False
+
             known_state_fields = set(_PROPOSER_COMPONENT_CONFIGURATION_FIELDS) | {
                 "_inner", "_members", "_factory", "_searches", "_generator",
                 "_memory", "last_run", "_last_run", "failures", "_failures",
