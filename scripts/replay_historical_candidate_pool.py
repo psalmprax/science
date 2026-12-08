@@ -17,6 +17,7 @@ import hashlib
 import json
 import re
 import sys
+from collections.abc import Mapping
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Sequence
@@ -66,6 +67,27 @@ def _problem_for_key(which: str, problem_key: str):
         raise ValueError(
             f"expected exactly one regenerated drawn2 problem for {problem_key!r}; found 0"
         ) from exc
+
+
+def historical_candidates_from_reading(
+    reading: Mapping[str, Any],
+) -> tuple[list[dict[str, Any]], str]:
+    """Return proposal records plus an explicit status for the stored pool.
+
+    Missing, null, malformed and genuinely empty pools are distinct evidence
+    states. In particular, a missing field must never be silently reported as
+    an empty historical search result.
+    """
+    if "candidates" not in reading:
+        return [], "MISSING"
+    raw = reading.get("candidates")
+    if raw is None:
+        return [], "NULL"
+    if not isinstance(raw, list):
+        return [], "INVALID_TYPE"
+    if any(not isinstance(item, dict) for item in raw):
+        return [], "INVALID_ITEMS"
+    return raw, ("RECORDED_EMPTY" if not raw else "RECORDED")
 
 
 class HistoricalCandidatePoolProposer(ProposerBase):
@@ -213,9 +235,9 @@ def run_replay(
     if not isinstance(readings, list) or not 0 <= reading_index < len(readings):
         raise ValueError("reading index is outside the historical row's readings")
     historical_reading = readings[reading_index]
-    candidates = historical_reading.get("candidates")
-    if not isinstance(candidates, list):
-        raise ValueError("selected historical reading candidates must be a list")
+    candidates, candidate_pool_status = historical_candidates_from_reading(
+        historical_reading
+    )
 
     problem = _problem_for_key(which, problem_key)
     rows = problem.rows()
@@ -308,6 +330,7 @@ def run_replay(
         "historical": {
             "action": historical_reading.get("action"),
             "route_label": (historical_reading.get("route_law") or {}).get("counted"),
+            "candidate_pool_status": candidate_pool_status,
             "candidate_count": len(candidates),
             "candidates_counted_as_true_law": true_candidates_historical,
             "candidate_label_counts": dict(sorted(candidate_label_counts.items())),
