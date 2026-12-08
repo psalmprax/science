@@ -343,7 +343,9 @@ def _safe_proposer_report(proposer: ProposerBase) -> dict[str, Any]:
                 continue
             item: dict[str, Any] = {}
             for key in sorted(_TRACE_COORDINATE_REPORT_KEYS):
-                value = coordinate.get(key)
+                if key not in coordinate:
+                    continue
+                value = coordinate[key]
                 if isinstance(value, (str, bool, int, float)) or value is None:
                     item[key] = value
                 elif isinstance(value, (list, tuple)):
