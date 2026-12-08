@@ -11,7 +11,7 @@ from replay_historical_candidate_pool import (  # noqa: E402
     _problem_for_key,
     evaluator_truth_source_candidate_ids,
 )
-from run_historical_candidate_pool_batch import (
+from run_historical_candidate_pool_batch import (  # noqa: E402
     select_batch_cases,
     systematic_sample_indices,
 )
@@ -71,7 +71,6 @@ def test_replay_rejects_unimplemented_historical_sets():
         _problem_for_key("drawn3", "not-a-drawn2-key")
 
 
-
 def test_evaluator_labels_are_mapped_after_search_without_entering_the_proposer():
     historical = [
         {"given": "a + b", "counted": "the law", "source": "search"},
@@ -83,7 +82,6 @@ def test_evaluator_labels_are_mapped_after_search_without_entering_the_proposer(
     assert evaluator_truth_source_candidate_ids(historical, proposer.proposer_id) == [
         ("historical_candidate_pool_replay", "historical:0000")
     ]
-
 
 
 def test_systematic_sample_indices_are_midpoint_spaced_and_repeatable():
