@@ -624,8 +624,8 @@ def test_declared_but_unenforced_run_budget_is_valid_but_not_replayable():
     assert any("does not enforce it" in warning for warning in audit["warnings"])
 
 
-def test_auditor_rejects_the_retired_bounded_label_without_enforcement():
-    trace = SearchTrace(run_id="unproven-bounded-budget")
+def test_legacy_bounded_label_is_valid_but_not_replayable_without_enforcement():
+    trace = SearchTrace(run_id="legacy-bounded-budget")
     _emit_complete_run_started(
         trace,
         run_budget_policy="bounded",
@@ -636,8 +636,10 @@ def test_auditor_rejects_the_retired_bounded_label_without_enforcement():
     trace.emit("search_completed", action="widen_search")
 
     audit = audit_search_trace(trace.events)
-    assert audit["status"] == "INVALID"
-    assert any("bounded is reserved" in error for error in audit["errors"])
+    assert audit["status"] == "VALID_INCOMPLETE"
+    assert audit["valid"] is True
+    assert audit["replayable"] is False
+    assert any("no enforcement evidence" in warning for warning in audit["warnings"])
 
 
 def test_auditor_rejects_final_outcome_before_contrast_finishes():

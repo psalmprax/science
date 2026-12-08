@@ -99,11 +99,11 @@ contains all of the following:
 - runtime Python, NumPy, pandas, SciPy, and SymPy versions and platform; and
 - run parameters including input names, seed, noise model, confirmation-row
   budget, candidate-pool limit, and an explicit compute-budget policy. A
-  `caller_unspecified` records that no run-level limit was declared.
-  `declared_unenforced` records caller-supplied CPU/wall limits that the
-  current `main_search` path does not enforce; such a trace remains structurally
-  valid but is not replayable as a bounded run. The `bounded` label is reserved
-  until an enforcing runner can prove that its deadline covers the proposer
+  caller_unspecified records that no run-level limit was declared.
+  declared_unenforced is emitted by the current main_search path when CPU/wall
+  limits are supplied but not enforced. Legacy bounded traces remain
+  structurally readable, but either declared-limit label is non-replayable
+  without independently verifiable enforcement evidence covering the proposer
   tree and confirmation stages. Per-stage timings, CPU availability, and
   proposer-specific budget configuration are recorded separately.
 
