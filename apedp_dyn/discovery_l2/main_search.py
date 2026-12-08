@@ -377,7 +377,10 @@ def _proposer_component_manifest(
         source_objects.append(target)
         method_owner = target if inspect.isclass(target) or inspect.isfunction(target) or inspect.ismethod(target) else type(component)
         fit_method = getattr(method_owner, "fit_and_propose", None)
-        call_method = getattr(method_owner, "__call__", None)
+        call_method = (
+            None if inspect.isfunction(method_owner) or inspect.ismethod(method_owner)
+            else getattr(method_owner, "__call__", None)
+        )
         if callable(fit_method):
             source_objects.append(fit_method)
         elif callable(call_method) and getattr(call_method, "__module__", "") != "builtins":
