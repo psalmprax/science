@@ -3825,6 +3825,9 @@ above.
 
 **Unknown-by-design:** OUT_OF_VOCABULARY, REPRESENTATION_NOT_CONSTRUCTED, and NOT_GENERATED_WITHIN_BUDGET are not inferred from absence. They require complete, independently checked grammar, representation, and generator-budget accounting that the current trace does not yet provide. Any unsupported or absent cause remains UNKNOWN.
 
+**Equivalence safeguard:** The classifier uses both per-candidate terminal outcomes and the run-level terminal verdict. A candidate marked `selected_exact` in a run ending `equivalent_class` is observationally non-identifiable, not a unique recovery.
+
+
 **Verification:** tests/test_miss_attribution.py covers trace-supported outcomes and fail-closed behaviour. This is an evaluator diagnostic, not an acceptance referee or a production search component.
 
 ### 5.29 scripts/run_historical_candidate_pool_batch.py — Systematic Historical Pool Replay

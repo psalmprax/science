@@ -717,3 +717,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** A controlled regression now injects a replay failure and checks that historical labels remain counted, current outcomes exclude the failed replay, and success/failure/trace metrics remain separate. Hosted CI is still the execution gate.
 * **Who:** GPT-6, 8 December 2026.
 * **How to change it:** Keep cohort denominators tied to all selected readings. Never condition historical candidate recall on successful downstream replay.
+
+
+## D-37 Exact-fit equivalence must also block a unique-recovery attribution
+
+* **Where:** apedp_dyn/discovery_l2/miss_attribution.py and tests/test_miss_attribution.py.
+* **Root cause:** The exact-confirmation path can select one representative with outcome selected_exact while recording another equally exact candidate as equivalent_exact. The previous miss classifier recognized the equivalent member but could incorrectly mark the selected representative as uniquely recovered because exact-confirmation equivalence is represented by search_completed.action, not contrast_completed.verdict.
+* **Change (8 December 2026):** The classifier now checks the terminal search action. When the run ends in equivalent_class, selected_exact and survivor_after_contrast are classified as OBSERVATIONALLY_NON_IDENTIFIABLE, as are the equivalent members.
+* **Expected:** Neither exact-confirmation nor contrast-confirmation equivalence can be reported as a unique recovery.
+* **Observed:** Added exact-confirmation regression cases for selected representative and genuinely unique exact selection. The hosted CI remains the runtime gate.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Treat the run-level verdict and candidate-level dispositions together. A selected canonical representative does not establish a unique mathematical explanation when the terminal verdict is an equivalence class.

@@ -383,3 +383,105 @@ def test_invalid_trace_fails_closed():
     )
     assert result["category"] == miss_attribution.INSUFFICIENT_OR_INVALID_EVALUATION
     assert result["evaluation_complete"] is False
+
+
+
+def _exact_trace_with(events, *, pool, outcomes):
+    trace = SearchTrace(run_id="miss-attribution-exact")
+    trace.emit("run_started", **_PROVENANCE)
+    for event, fields in events:
+        trace.emit(event, **fields)
+    pool = list(pool)
+    candidate_ids = [candidate_id for _source, candidate_id, _formula in pool]
+    trace.emit(
+        "candidate_pool_finalized",
+        candidate_count=len(pool),
+        candidate_ids=candidate_ids,
+    )
+    row_indices = list(range(10))
+    row_payload = b"".join(
+        index.to_bytes(8, "little", signed=True) for index in row_indices
+    )
+    design_sha256 = hashlib.sha256(row_payload).hexdigest()
+    trace.emit(
+        "exact_confirmation_started",
+        candidate_ids=candidate_ids,
+        rows_read=len(row_indices),
+        row_indices=row_indices,
+        design_sha256=design_sha256,
+    )
+    trace.emit(
+        "exact_confirmation_completed",
+        candidates_checked=len(candidate_ids),
+        survivors=sum(
+            item["outcome"] in {"selected_exact", "equivalent_exact"}
+            for item in outcomes
+        ),
+        candidate_relative_errors={candidate_id: 0.0 for candidate_id in candidate_ids},
+        rows_read=len(row_indices),
+        design_sha256=design_sha256,
+    )
+    trace.emit("contrast_skipped", reason="exact_candidate_confirmed")
+    for item in outcomes:
+        trace.emit(
+            "candidate_final_outcome",
+            candidate_id=item["candidate_id"],
+            outcome=item["outcome"],
+            method="exact_pool_check",
+            selected=item.get("selected", False),
+        )
+    selected = next(
+        (item["candidate_id"] for item in outcomes if item.get("selected") is True),
+        None,
+    )
+    trace.emit(
+        "search_completed",
+        action=(
+            "equivalent_class"
+            if any(item["outcome"] == "equivalent_exact" for item in outcomes)
+            else ("confirmed" if selected else "widen_search")
+        ),
+        selected_candidate_id=selected,
+    )
+    return trace
+
+
+
+def test_selected_exact_candidate_in_exact_equivalence_class_is_not_unique_recovery():
+    events = _proposal() + _pool_events("truth-src", "fit-truth")
+    events += _proposal("rival-src")
+    events += _pool_events("rival-src", "fit-rival", "a - b", rank=1)
+    outcomes = [
+        {"candidate_id": "fit-truth", "outcome": "selected_exact", "selected": True},
+        {"candidate_id": "fit-rival", "outcome": "equivalent_exact"},
+    ]
+    trace = _exact_trace_with(
+        events,
+        pool=[
+            ("truth-src", "fit-truth", "a + b"),
+            ("rival-src", "fit-rival", "a - b"),
+        ],
+        outcomes=outcomes,
+    )
+    result = miss_attribution.attribute_search_miss(
+        trace.events, truth_source_candidate_ids=["truth-src"]
+    )
+    assert result["trace_status"] == "VALID_COMPLETE"
+    assert result["category"] == miss_attribution.OBSERVATIONALLY_NON_IDENTIFIABLE
+
+
+def test_unique_exact_selected_candidate_is_recovered():
+    events = _proposal() + _pool_events("truth-src", "fit-truth")
+    outcomes = [
+        {"candidate_id": "fit-truth", "outcome": "selected_exact", "selected": True},
+    ]
+    trace = _exact_trace_with(
+        events,
+        pool=[("truth-src", "fit-truth", "a + b")],
+        outcomes=outcomes,
+    )
+    result = miss_attribution.attribute_search_miss(
+        trace.events, truth_source_candidate_ids=["truth-src"]
+    )
+    assert result["trace_status"] == "VALID_COMPLETE"
+    assert result["category"] == miss_attribution.RECOVERED

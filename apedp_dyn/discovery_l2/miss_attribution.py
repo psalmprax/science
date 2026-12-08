@@ -169,6 +169,11 @@ def attribute_search_miss(
         and event.get("event") == "candidate_final_outcome"
         and event.get("candidate_id") is not None
     }
+    non_unique_search = any(
+        event.get("event") == "search_completed"
+        and event.get("action") == "equivalent_class"
+        for event in records
+    )
     contrast_equivalents: set[str] = set()
     for event in records:
         if not isinstance(event, Mapping) or event.get("event") != "contrast_completed":
@@ -229,6 +234,13 @@ def attribute_search_miss(
                     and (
                         outcome.get("outcome") in _EQUIVALENCE_OUTCOMES
                         or candidate_id in contrast_equivalents
+                        or (
+                            non_unique_search
+                            and outcome.get("outcome") in {
+                                "selected_exact",
+                                "survivor_after_contrast",
+                            }
+                        )
                     )
                     for candidate_id, outcome in zip(pool_ids, outcomes, strict=True)
                 ):
