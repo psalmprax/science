@@ -15,6 +15,7 @@ import argparse
 import dataclasses
 import hashlib
 import json
+import logging
 import re
 import sys
 from collections.abc import Mapping, Sequence
@@ -24,16 +25,18 @@ from typing import Any
 
 import numpy as np
 
+logger = logging.getLogger(__name__)
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(SCRIPTS))
 
-import run_no_switch_blind as nsb  # noqa: E402 - reuse the repository's existing evaluator counting
-from apedp_dyn.discovery_l2 import default_route, miss_attribution  # noqa: E402
-from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace  # noqa: E402
-from apedp_dyn.grammar.proposer_interface import CandidateProposal, ProposerBase  # noqa: E402
-from apedp_dyn.recursion import curriculum  # noqa: E402
+import run_no_switch_blind as nsb  # noqa: E402, I001 - reuse the repository's existing evaluator counting
+from apedp_dyn.discovery_l2 import default_route, miss_attribution  # noqa: E402, I001
+from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace  # noqa: E402, I001
+from apedp_dyn.grammar.proposer_interface import CandidateProposal, ProposerBase  # noqa: E402, I001
+from apedp_dyn.recursion import curriculum  # noqa: E402, I001
 
 
 TAG = "WRONG-REPORT-DIAGNOSIS-2026-12"
@@ -201,6 +204,12 @@ def evaluator_trace_truth_source_candidate_ids(
         try:
             label = nsb.counted(formula, problem, rows)
         except Exception:  # noqa: BLE001 - evaluator failure must not invent a match
+            logger.warning(
+                "Post-search evaluator could not score candidate %s from proposer %s",
+                source_id,
+                proposer_id,
+                exc_info=True,
+            )
             continue
         if label == "the law":
             identity = (proposer_id, str(source_id))
