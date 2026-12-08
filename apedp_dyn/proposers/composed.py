@@ -32,6 +32,7 @@ from __future__ import annotations
 import hashlib
 import itertools
 import math
+import time
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -58,6 +59,36 @@ def formula_proposal(proposer_id: str, formula: str, features: Sequence[str], me
         values = df[names].to_numpy(dtype=float)
         with np.errstate(all="ignore"):
             out: np.ndarray = np.asarray(fn(*values.T), dtype=float) * np.ones(len(df))
+        member_runs: list[dict[str, Any]] = []
+        for index, (member, proposals) in enumerate(zip(self._members, per_member, strict=True)):
+            record: dict[str, Any] = {
+                "member_index": index,
+                "proposer_id": str(member.proposer_id),
+                "component_type": f"{type(member).__module__}.{type(member).__qualname__}",
+                "proposal_count": len(proposals),
+                "seconds": member_seconds[index],
+            }
+            failure_type = member_failure_types[index]
+            if failure_type is not None:
+                record["failure_type"] = failure_type
+            try:
+                member_report = getattr(member, "last_run", None)
+            except Exception as exc:  # noqa: BLE001 - diagnostics must never change generated candidates
+                record["diagnostic_read_error_type"] = type(exc).__name__
+            else:
+                if isinstance(member_report, Mapping):
+                    record["run"] = dict(member_report)
+            member_runs.append(record)
+        self.last_run = {
+            "members": len(self._members),
+            "proposed": [len(proposals) for proposals in per_member],
+            "distinct": len({proposal.formula for proposals in per_member for proposal in proposals}),
+            "merged": len(out),
+            "parallel": False,
+            "seconds": round(time.perf_counter() - started, 6),
+            "member_runs": member_runs,
+            "failures": list(self.failures),
+        }
         return out
 
     return CandidateProposal(
@@ -235,6 +266,7 @@ class CompositeProposer(ProposerBase):
     def __init__(self, members: Sequence[ProposerBase], max_proposals: int = 11) -> None:
         self._members, self._max = list(members), max_proposals
         self.failures: list[str] = []
+        self.last_run: dict[str, Any] = {}
 
     @property
     def proposer_id(self) -> str:
@@ -244,12 +276,20 @@ class CompositeProposer(ProposerBase):
                         **kwargs: Any) -> Sequence[CandidateProposal]:
         self.failures = []
         per_member: list[list[CandidateProposal]] = []
+        member_seconds: list[float] = []
+        member_failure_types: list[str | None] = []
+        started = time.perf_counter()
         for member in self._members:
+            member_started = time.perf_counter()
             try:
                 per_member.append(list(member.fit_and_propose(train_data, target_col=target_col, guesses=guesses, **kwargs)))
+                member_failure_types.append(None)
             except Exception as exc:  # noqa: BLE001 - one search stage failing must not cost the others their candidates
                 self.failures.append(f"{member.proposer_id}: {type(exc).__name__}: {exc}"[:200])
                 per_member.append([])
+                member_failure_types.append(type(exc).__name__)
+            finally:
+                member_seconds.append(round(time.perf_counter() - member_started, 6))
         out: list[CandidateProposal] = []
         seen: set[str] = set()
         for rank in range(max((len(p) for p in per_member), default=0)):  # round-robin: every member's best comes first
