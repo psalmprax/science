@@ -193,6 +193,7 @@ jobs:
           python -m pip install "numpy>=1.24" "scipy>=1.10" "pandas>=2.0" "sympy>=1.12" "pint>=0.21" "scikit-learn>=1.3"
       - name: Download all full-search shard evidence
         uses: actions/download-artifact@v7
+        continue-on-error: true
         with:
           pattern: mosaic-x-search-trace-shard-${{ github.sha }}-*
           path: ${{ runner.temp }}/mosaicx-search-autopsy
