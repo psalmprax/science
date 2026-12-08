@@ -49,8 +49,13 @@ def test_python_test_jobs_install_test_dependencies_before_pytest():
             installed_commands = ""
             for step in job.get("steps", []):
                 script = step.get("run", "")
-                if "pip install -e" in script and "test]" in script:
-                    dependencies_installed = True
+                if "pip install -e" in script:
+                    extras_start = script.find(".[")
+                    extras_end = script.find("]", extras_start) if extras_start >= 0 else -1
+                    if extras_end > extras_start:
+                        extras = {item.strip() for item in script[extras_start + 2:extras_end].split(",")}
+                        if "test" in extras:
+                            dependencies_installed = True
                 required = isolated_test_dependencies.get(path.name)
                 prior_and_current = installed_commands + "\\n" + script
                 if required and all(package in prior_and_current for package in required):
