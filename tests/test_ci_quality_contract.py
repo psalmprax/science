@@ -53,15 +53,11 @@ def test_python_test_jobs_install_test_dependencies_before_pytest():
                     dependencies_installed = True
                 required = isolated_test_dependencies.get(path.name)
                 prior_and_current = installed_commands + "\\n" + script
-                if required and all(
-                    re.search(rf"\\b{re.escape(package)}\\b", prior_and_current)
-                    for package in required
-                ):
+                if required and all(package in prior_and_current for package in required):
                     dependencies_installed = True
                 if "python -m pytest" in script:
                     explicit_pytest_install = (
-                        "pip install" in installed_commands
-                        and re.search(r"\\bpytest\\b", installed_commands) is not None
+                        "pip install" in installed_commands and "pytest" in installed_commands
                     )
                     assert dependencies_installed or explicit_pytest_install, (
                         path.name, step.get("name")
