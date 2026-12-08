@@ -144,6 +144,8 @@ def test_trace_auditor_reconstructs_ordered_pool_and_requires_terminal_outcomes(
     assert audit["reconstructed_pool"] == [{
         "pool_rank": 0, "candidate_id": "fit-1", "source": "search",
         "source_candidate_id": "proposal-1", "proposer_id": "p", "formula": "a + b",
+        "formula_size": None, "parameter_count": None,
+        "development_relative_error": None,
     }]
     assert audit["candidate_proposals_received"] == 1
     assert audit["candidate_proposals_with_terminal_event"] == 1
