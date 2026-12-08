@@ -94,3 +94,52 @@ def test_round_three_is_read_once_on_structures_no_earlier_round_had_and_on_the_
     row = record["rows"][0]
     assert (row["set"], len(row["readings"]), record["readings"]) == ("traps3", 1, [0])
     assert "in_force_agreement" in record["summary"] and record["summary"]["in_force_agreement"] == {}
+
+
+
+def test_trace_batch_gate_requires_every_expected_reading_to_be_complete() -> None:
+    run = _runner()
+    complete = {
+        "readings": [
+            {"trace": {"status": "VALID_COMPLETE", "valid": True, "complete": True}},
+            {"trace": {"status": "VALID_COMPLETE", "valid": True, "complete": True}},
+        ]
+    }
+    gate = run.trace_batch_gate([complete], expected_readings=2)
+    assert gate == {
+        "status": "PASS",
+        "expected_readings": 2,
+        "recorded_readings": 2,
+        "valid_complete_traces": 2,
+        "failed_readings": 0,
+        "trace_statuses": {"VALID_COMPLETE": 2},
+    }
+
+    incomplete = {
+        "readings": [
+            {"trace": {"status": "VALID_COMPLETE", "valid": True, "complete": True}},
+            {"trace": {"status": "VALID_INCOMPLETE", "valid": True, "complete": False}},
+        ]
+    }
+    gate = run.trace_batch_gate([incomplete], expected_readings=2)
+    assert gate["status"] == "FAIL"
+    assert gate["valid_complete_traces"] == 1
+    assert gate["failed_readings"] == 1
+    assert gate["trace_statuses"] == {"VALID_COMPLETE": 1, "VALID_INCOMPLETE": 1}
+
+    assert run.trace_batch_gate([complete], expected_readings=3)["status"] == "FAIL"
+    assert run.trace_batch_gate([], expected_readings=0)["status"] == "PASS"
+
+
+def test_trace_batch_gate_rejects_a_reading_with_an_execution_error() -> None:
+    run = _runner()
+    rows = [{
+        "readings": [{
+            "error": "RuntimeError",
+            "trace": {"status": "VALID_COMPLETE", "valid": True, "complete": True},
+        }]
+    }]
+    gate = run.trace_batch_gate(rows, expected_readings=1)
+    assert gate["status"] == "FAIL"
+    assert gate["valid_complete_traces"] == 0
+    assert gate["failed_readings"] == 1
