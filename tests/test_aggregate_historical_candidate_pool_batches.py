@@ -109,3 +109,45 @@ def test_aggregate_rejects_missing_shard_reports_and_wrong_population_size():
     assert result["status"] == "FAIL"
     assert result["missing_shards"] == [1]
     assert any("expected 2 shard reports" in failure for failure in result["failures"])
+
+
+
+def test_aggregate_binds_shard_reports_to_exact_historical_source_record(tmp_path):
+    import hashlib
+    import json
+
+    record = {
+        "set": "drawn2",
+        "development_not_a_result": True,
+        "rows": [
+            {"problem_key": f"problem-{index}", "readings": [{"seed": 0}, {"seed": 1}]}
+            for index in range(2)
+        ],
+    }
+    record_path = tmp_path / "round2.json"
+    payload = json.dumps(record, sort_keys=True).encode("utf-8")
+    record_path.write_bytes(payload)
+    record_digest = hashlib.sha256(payload).hexdigest()
+
+    first = _report(0)
+    second = _report(1)
+    first["record_sha256"] = second["record_sha256"] = record_digest
+    result = AGGREGATOR.aggregate_batch_reports(
+        [first, second],
+        expected_sample_size=4,
+        expected_shards=2,
+        record_path=record_path,
+    )
+    assert result["status"] == "PASS"
+    assert result["record_sha256"] == record_digest
+    assert result["population_readings"] == 4
+
+    second["record_sha256"] = "f" * 64
+    bad = AGGREGATOR.aggregate_batch_reports(
+        [first, second],
+        expected_sample_size=4,
+        expected_shards=2,
+        record_path=record_path,
+    )
+    assert bad["status"] == "FAIL"
+    assert any("different historical source record" in item for item in bad["failures"])
