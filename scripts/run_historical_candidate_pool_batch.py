@@ -238,6 +238,7 @@ def run_batch(
                 "partial_trace_audit": partial_trace,
             })
 
+    replayed_statuses = {"REPLAYED", "REPLAYED_POOL_UNAVAILABLE"}
     trace_statuses = Counter(str(item.get("trace_status") or "MISSING") for item in results)
     attribution_categories = Counter(
         str(item.get("attribution_category") or "MISSING")
@@ -253,7 +254,7 @@ def run_batch(
     )
     current_law_labels = Counter(
         str(item.get("current_replay_law_label") or "UNSCORED")
-        for item in results if item.get("status") == "REPLAYED"
+        for item in results if item.get("status") in replayed_statuses
     )
     candidate_labels: Counter[str] = Counter()
     for item in results:
@@ -262,7 +263,6 @@ def run_batch(
             candidate_labels.update({str(key): int(value) for key, value in labels.items()})
 
     processed_case_count = len(results)
-    replayed_statuses = {"REPLAYED", "REPLAYED_POOL_UNAVAILABLE"}
     replayed_case_count = sum(item.get("status") in replayed_statuses for item in results)
     failed_case_count = sum(item.get("status") == "ERROR" for item in results)
     pool_available_cases = [
