@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+"""Aggregate and fail-closed validate sharded historical candidate-pool replays.
+
+This is a downstream candidate-pool autopsy, not a reproduction of historical
+search generation and not a blind or independent benchmark.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+from typing import Any, Sequence
+
+BATCH_SCHEMA = "apedp.mosaicx.historical-candidate-pool-autopsy/v1"
+AGGREGATE_SCHEMA = "apedp.mosaicx.historical-candidate-pool-autopsy-aggregate/v1"
+LIMITATION = (
+    "This aggregate combines current-route replays of saved development candidate pools. "
+    "It does not reproduce historical candidate generation, original runtime conditions, "
+    "equal search budgets, or constitute blind, sealed, or independent validation."
+)
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def aggregate_batch_reports(
+    reports: Sequence[dict[str, Any]],
+    *,
+    expected_sample_size: int = 600,
+    expected_shards: int = 10,
+) -> dict[str, Any]:
+    """Validate all expected shards and return one evidence-preserving aggregate."""
+    failures: list[str] = []
+    if not _is_int(expected_sample_size) or expected_sample_size < 0:
+        raise ValueError("expected_sample_size must be a non-negative integer")
+    if not _is_int(expected_shards) or expected_shards < 1:
+        raise ValueError("expected_shards must be a positive integer")
+    if len(reports) != expected_shards:
+        failures.append(
+            f"expected {expected_shards} shard reports, received {len(reports)}"
+        )
+
+    by_shard: dict[int, dict[str, Any]] = {}
+    expected_source_revision: str | None = None
+    expected_record_sha256: str | None = None
+    expected_population: int | None = None
+    all_cases: list[dict[str, Any]] = []
+    shard_metadata: list[dict[str, Any]] = []
+
+    for report_index, report in enumerate(reports):
+        if not isinstance(report, dict):
+            failures.append(f"report {report_index} is not a JSON object")
+            continue
+        shard = report.get("shard")
+        if not _is_int(shard) or not 0 <= shard < expected_shards:
+            failures.append(f"report {report_index} has an invalid shard index")
+            continue
+        if shard in by_shard:
+            failures.append(f"duplicate report for shard {shard}")
+            continue
+        by_shard[shard] = report
+
+        if report.get("schema") != BATCH_SCHEMA:
+            failures.append(f"shard {shard} has an unknown batch schema")
+        if report.get("mode") != "systematic_historical_candidate_pool_replay":
+            failures.append(f"shard {shard} has an unexpected replay mode")
+        if report.get("development_not_a_result") is not True:
+            failures.append(f"shard {shard} is not marked development-only")
+        if report.get("sample_size_requested") != expected_sample_size:
+            failures.append(f"shard {shard} requested a different sample size")
+        if report.get("shards") != expected_shards:
+            failures.append(f"shard {shard} declares a different shard count")
+
+        source_revision = report.get("source_revision")
+        if (
+            not isinstance(source_revision, str)
+            or len(source_revision) not in (40, 64)
+            or any(char not in "0123456789abcdef" for char in source_revision)
+        ):
+            failures.append(f"shard {shard} has an invalid source revision")
+        elif expected_source_revision is None:
+            expected_source_revision = source_revision
+        elif source_revision != expected_source_revision:
+            failures.append(f"shard {shard} was generated from a different source revision")
+
+        record_sha = report.get("record_sha256")
+        if (
+            not isinstance(record_sha, str)
+            or len(record_sha) != 64
+            or any(char not in "0123456789abcdef" for char in record_sha)
+        ):
+            failures.append(f"shard {shard} has an invalid source-record digest")
+        elif expected_record_sha256 is None:
+            expected_record_sha256 = record_sha
+        elif record_sha != expected_record_sha256:
+            failures.append(f"shard {shard} used a different historical source record")
+
+        population = report.get("population_readings")
+        if not _is_int(population) or population < expected_sample_size:
+            failures.append(f"shard {shard} has an invalid historical population size")
+        elif expected_population is None:
+            expected_population = population
+        elif population != expected_population:
+            failures.append(f"shard {shard} declares a different population size")
+
+        cases = report.get("cases")
+        if not isinstance(cases, list):
+            failures.append(f"shard {shard} has no cases array")
+            cases = []
+        processed = report.get("sample_size_processed")
+        completed = report.get("sample_size_completed")
+        failed = report.get("sample_size_failed")
+        if not _is_int(processed) or processed != len(cases):
+            failures.append(f"shard {shard} processed count does not match its cases")
+        if not _is_int(completed) or not _is_int(failed):
+            failures.append(f"shard {shard} has invalid completed/failed counts")
+        elif completed + failed != len(cases):
+            failures.append(f"shard {shard} completed and failed counts do not reconcile")
+
+        case_ids: list[int] = []
+        for case_index, case in enumerate(cases):
+            if not isinstance(case, dict):
+                failures.append(f"shard {shard} case {case_index} is not an object")
+                continue
+            population_index = case.get("population_index")
+            if not _is_int(population_index) or not 0 <= population_index < expected_sample_size:
+                failures.append(f"shard {shard} case {case_index} has an invalid population index")
+            else:
+                case_ids.append(population_index)
+
+            if case.get("status") not in {"REPLAYED", "REPLAYED_POOL_UNAVAILABLE"}:
+                failures.append(f"shard {shard} case {case_index} did not replay successfully")
+            if case.get("trace_status") != "VALID_COMPLETE" or case.get("trace_valid") is not True or case.get("trace_complete") is not True:
+                failures.append(f"shard {shard} case {case_index} lacks a VALID_COMPLETE trace")
+            pool_status = case.get("historical_candidate_pool_status")
+            expected_case_status = (
+                "REPLAYED" if pool_status in {"RECORDED", "RECORDED_EMPTY"}
+                else "REPLAYED_POOL_UNAVAILABLE"
+            )
+            if case.get("status") != expected_case_status:
+                failures.append(f"shard {shard} case {case_index} misstates historical pool availability")
+        if len(case_ids) != len(set(case_ids)):
+            failures.append(f"shard {shard} contains duplicate population indices")
+
+        expected_shard_indices = list(range(shard, expected_sample_size, expected_shards))
+        if sorted(case_ids) != expected_shard_indices:
+            failures.append(f"shard {shard} does not contain its exact non-overlapping population slice")
+        all_cases.extend(case for case in cases if isinstance(case, dict))
+        shard_metadata.append({
+            "shard": shard,
+            "processed": processed,
+            "completed": completed,
+            "failed": failed,
+            "historical_pool_unavailable": report.get("sample_size_historical_pool_unavailable"),
+        })
+
+    missing_shards = sorted(set(range(expected_shards)) - set(by_shard))
+    if missing_shards:
+        failures.append(f"missing shard reports: {missing_shards}")
+
+    population_indices = [
+        case["population_index"]
+        for case in all_cases
+        if _is_int(case.get("population_index"))
+    ]
+    duplicate_indices = len(population_indices) - len(set(population_indices))
+    missing_indices = sorted(set(range(expected_sample_size)) - set(population_indices))
+    unexpected_indices = sorted(set(population_indices) - set(range(expected_sample_size)))
+    if duplicate_indices:
+        failures.append(f"aggregate has {duplicate_indices} duplicate population indices")
+    if missing_indices:
+        failures.append(f"aggregate is missing {len(missing_indices)} population indices")
+    if unexpected_indices:
+        failures.append(f"aggregate has {len(unexpected_indices)} unexpected population indices")
+
+    case_statuses = Counter(str(case.get("status", "MISSING")) for case in all_cases)
+    trace_statuses = Counter(str(case.get("trace_status", "MISSING")) for case in all_cases)
+    attribution_categories = Counter(
+        str(case.get("attribution_category", "MISSING")) for case in all_cases
+    )
+    route_labels = Counter(str(case.get("historical_route_label") or "NONE") for case in all_cases)
+    current_actions = Counter(str(case.get("current_replay_action") or "NONE") for case in all_cases)
+    current_law_labels = Counter(str(case.get("current_replay_law_label") or "UNSCORED") for case in all_cases)
+    candidate_labels: Counter[str] = Counter()
+    for case in all_cases:
+        labels = case.get("historical_candidate_labels", {})
+        if isinstance(labels, dict):
+            for label, count in labels.items():
+                if _is_int(count) and count >= 0:
+                    candidate_labels[str(label)] += count
+                else:
+                    failures.append(f"case {case.get('population_index')} has an invalid candidate-label count")
+
+    pool_available = [
+        case for case in all_cases
+        if case.get("historical_candidate_pool_status") in {"RECORDED", "RECORDED_EMPTY"}
+    ]
+    true_candidate_readings = sum(
+        case.get("historical_candidate_labels", {}).get("the law", 0) > 0
+        for case in pool_available
+        if isinstance(case.get("historical_candidate_labels"), dict)
+    )
+    current_refusals = sum(case.get("current_replay_reported") is False for case in all_cases)
+    valid_complete_traces = sum(case.get("trace_status") == "VALID_COMPLETE" for case in all_cases)
+    completed_total = sum(
+        report.get("sample_size_completed", 0)
+        for report in by_shard.values()
+        if _is_int(report.get("sample_size_completed"))
+    )
+    failed_total = sum(
+        report.get("sample_size_failed", 0)
+        for report in by_shard.values()
+        if _is_int(report.get("sample_size_failed"))
+    )
+    processed_total = sum(
+        report.get("sample_size_processed", 0)
+        for report in by_shard.values()
+        if _is_int(report.get("sample_size_processed"))
+    )
+    status = "PASS" if not failures and processed_total == expected_sample_size and completed_total == expected_sample_size and valid_complete_traces == expected_sample_size else "FAIL"
+
+    return {
+        "schema": AGGREGATE_SCHEMA,
+        "mode": "aggregated_systematic_historical_candidate_pool_autopsy",
+        "status": status,
+        "development_not_a_result": True,
+        "limitation": LIMITATION,
+        "sample_size_requested": expected_sample_size,
+        "sample_size_processed": processed_total,
+        "sample_size_completed": completed_total,
+        "sample_size_failed": failed_total,
+        "shards_expected": expected_shards,
+        "shards_received": len(by_shard),
+        "missing_shards": missing_shards,
+        "population_readings": expected_population,
+        "source_revision": expected_source_revision,
+        "record_sha256": expected_record_sha256,
+        "coverage": {
+            "unique_population_indices": len(set(population_indices)),
+            "duplicate_population_indices": duplicate_indices,
+            "missing_population_indices": len(missing_indices),
+            "unexpected_population_indices": len(unexpected_indices),
+        },
+        "summary": {
+            "case_statuses": dict(sorted(case_statuses.items())),
+            "trace_statuses": dict(sorted(trace_statuses.items())),
+            "valid_complete_traces": valid_complete_traces,
+            "attribution_categories": dict(sorted(attribution_categories.items())),
+            "historical_route_labels": dict(sorted(route_labels.items())),
+            "historical_candidate_labels": dict(sorted(candidate_labels.items())),
+            "historical_pool_available_cases": len(pool_available),
+            "historical_pool_unavailable_cases": sum(
+                case.get("historical_candidate_pool_status") not in {"RECORDED", "RECORDED_EMPTY"}
+                for case in all_cases
+            ),
+            "readings_with_historical_true_candidate": true_candidate_readings,
+            "historical_candidate_pool_recall_rate": (
+                round(true_candidate_readings / len(pool_available), 4) if pool_available else None
+            ),
+            "current_replay_actions": dict(sorted(current_actions.items())),
+            "current_replay_law_labels": dict(sorted(current_law_labels.items())),
+            "current_true_law_reports": current_law_labels.get("the law", 0),
+            "current_accurate_but_not_law_reports": current_law_labels.get("accurate beyond its table", 0),
+            "current_wrong_reports": current_law_labels.get("wrong", 0),
+            "current_refusals": current_refusals,
+        },
+        "shards": sorted(shard_metadata, key=lambda item: item["shard"]),
+        "failures": failures,
+        "cases": sorted(
+            all_cases,
+            key=lambda case: case.get("population_index", -1)
+            if _is_int(case.get("population_index")) else -1,
+        ),
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--input-dir", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--sample-size", type=int, default=600)
+    parser.add_argument("--shards", type=int, default=10)
+    args = parser.parse_args(argv)
+    reports: list[dict[str, Any]] = []
+    load_failures: list[str] = []
+    paths = sorted(args.input_dir.glob("batch-*-of-*.json"))
+    for path in paths:
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+            load_failures.append(f"{path.name}: {type(exc).__name__}: {exc}")
+            continue
+        if not isinstance(payload, dict):
+            load_failures.append(f"{path.name}: report is not a JSON object")
+            continue
+        reports.append(payload)
+    try:
+        result = aggregate_batch_reports(
+            reports, expected_sample_size=args.sample_size, expected_shards=args.shards
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
+    if load_failures:
+        result["status"] = "FAIL"
+        result["failures"].extend(load_failures)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(json.dumps({key: value for key, value in result.items() if key != "cases"}, indent=2))
+    return 0 if result["status"] == "PASS" else 3
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
