@@ -656,7 +656,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
                 str(event.get("proposer_id") or ""),
                 str(event.get("source_candidate_id") or ""),
             )
-            receipt = receipts.get(candidate_identity)
+            candidate_receipt_entry = receipts.get(candidate_identity)
             if receipt is None:
                 errors.append(
                     f"pool candidate at event[{index}] has no matching received proposal: "
@@ -668,7 +668,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
                     if item[0] == "candidate_selected_for_pool"
                     and item[2].get("candidate_id") == event.get("candidate_id")
                     and item[2].get("pool_rank") == event.get("pool_rank")
-                    and item[1] > receipt[1]
+                    and item[1] > candidate_receipt_entry[1]
                 ]
                 if len(matching) != 1:
                     errors.append(f"pool candidate at event[{index}] has no unique matching lifecycle terminal")
@@ -676,7 +676,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             if event.get("source_candidate_id") != "first_pass":
                 errors.append(f"first-pass candidate at event[{index}] has invalid source_candidate_id")
             candidate_identity = ("first_pass", "first_pass")
-            receipt = receipts.get(candidate_identity)
+            candidate_receipt_entry = receipts.get(candidate_identity)
             if receipt is None:
                 errors.append(f"first-pass pool candidate at event[{index}] has no candidate_received event")
             else:
@@ -685,7 +685,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
                     if item[0] == "candidate_selected_for_pool"
                     and item[2].get("candidate_id") == event.get("candidate_id")
                     and item[2].get("pool_rank") == event.get("pool_rank")
-                    and item[1] > receipt[1]
+                    and item[1] > candidate_receipt_entry[1]
                 ]
                 if len(matching) != 1:
                     errors.append(f"first-pass pool candidate at event[{index}] has no unique lifecycle terminal")

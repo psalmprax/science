@@ -13,6 +13,7 @@ from itertools import combinations
 
 import numpy as np
 from numpy.typing import NDArray
+from typing import cast
 
 
 @dataclass(frozen=True)
@@ -73,7 +74,7 @@ def _logsumexp(values: np.ndarray, axis: int) -> np.ndarray:
     total = np.sum(np.exp(values - safe_maximum), axis=axis, keepdims=True)
     result: NDArray[np.float64] = safe_maximum + np.log(np.maximum(total, np.finfo(float).tiny))
     result = np.where(np.isfinite(maximum), result, -np.inf)
-    return np.asarray(np.squeeze(result, axis=axis), dtype=float)
+    return cast(NDArray[np.float64], np.squeeze(result, axis=axis))
 
 
 def _gaussian_eig_nats(
