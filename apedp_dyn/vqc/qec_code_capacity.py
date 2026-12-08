@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from itertools import combinations
+from typing import Any
 
 from apedp_dyn.vqc.fault_tolerant_prep import steane
 
@@ -75,7 +76,7 @@ def _exact_css_axis_failure(n: int, stabilizers: Sequence[int],
     return sum(totals[s] - maxima[s] for s in totals)
 
 
-def steane_code_capacity(p_x: float, p_z: float, *, logical_blocks: int = 1) -> dict:
+def steane_code_capacity(p_x: float, p_z: float, *, logical_blocks: int = 1) -> dict[str, Any]:
     """Exact ML code-capacity rate for one or more independent Steane blocks."""
     for name, value in (("p_x", p_x), ("p_z", p_z)):
         if not isinstance(value, (int, float)) or not 0.0 <= float(value) <= 0.5:
@@ -118,7 +119,7 @@ def steane_code_capacity(p_x: float, p_z: float, *, logical_blocks: int = 1) -> 
 __all__ = ["steane_code_capacity"]
 
 
-def five_qubit_code_capacity(p_x: float, p_z: float, *, logical_blocks: int = 3) -> dict:
+def five_qubit_code_capacity(p_x: float, p_z: float, *, logical_blocks: int = 3) -> dict[str, Any]:
     """Exact ML code-capacity failure for independent five-qubit perfect-code blocks.
 
     Uses the repository's Laflamme [[5,1,3]] stabilizers. Each physical qubit
@@ -150,7 +151,7 @@ def five_qubit_code_capacity(p_x: float, p_z: float, *, logical_blocks: int = 3)
         return _parity(lx & rz) ^ _parity(lz & rx)
 
     generators = tuple(pauli_mask(g) for g in FIVE_QUBIT_STABILIZERS)
-    stabilizer_basis = _rref(generators, 2 * n)[0]
+    stabilizer_basis = _rref(generators, 2 * n)
     if len(stabilizer_basis) != 4 or any(symplectic(a, b) for a in generators for b in generators):
         raise ArithmeticError("the five-qubit stabilizer reference failed its commutation/rank checks")
     logical_class_mass: dict[tuple[tuple[int, ...], int], float] = {}

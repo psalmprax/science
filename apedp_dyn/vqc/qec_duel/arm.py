@@ -16,6 +16,7 @@ import random
 import time
 from collections.abc import Sequence
 from functools import lru_cache
+from typing import Any
 
 import numpy as np
 
@@ -70,9 +71,9 @@ def _sector_structure(
     n: int, checks: tuple[int, ...], stabilizers: tuple[int, ...]
 ) -> tuple[np.ndarray, np.ndarray, int, np.ndarray]:
     count = 1 << n
-    syndromes = np.zeros(count, dtype=np.uint32)
+    syndromes: np.ndarray = np.zeros(count, dtype=np.uint32)
     for check_index, check in enumerate(checks):
-        parity = np.fromiter(
+        parity: np.ndarray = np.fromiter(
             (((int(error) & check).bit_count() & 1) for error in range(count)),
             dtype=np.uint8,
             count=count,
@@ -80,7 +81,7 @@ def _sector_structure(
         syndromes |= parity.astype(np.uint32) << check_index
     stabilizer_space = _rowspace(stabilizers)
     representatives: dict[int, int] = {}
-    logical_class = np.zeros(count, dtype=np.uint8)
+    logical_class: np.ndarray = np.zeros(count, dtype=np.uint8)
     for error, raw_syndrome in enumerate(syndromes):
         syndrome = int(raw_syndrome)
         representative = representatives.get(syndrome)
@@ -101,7 +102,7 @@ def _sector_failure(
     stabilizers: tuple[int, ...],
     rates: Sequence[float],
 ) -> float:
-    p = np.asarray(rates, dtype=float)
+    p: np.ndarray = np.asarray(rates, dtype=float)
     if p.shape != (n,) or not np.all(np.isfinite(p)):
         raise ValueError("one finite probability is required per code qubit")
     if np.any(p < 0.0) or np.any(p >= 0.5):
@@ -127,14 +128,14 @@ def score_candidate(
     permutation = tuple(int(site) for site in code_to_site)
     if len(permutation) != code.n or sorted(permutation) != list(range(code.n)):
         raise ValueError("code_to_site must be a permutation")
-    px_site = np.asarray(p_x_by_site, dtype=float)
-    pz_site = np.asarray(p_z_by_site, dtype=float)
+    px_site: np.ndarray = np.asarray(p_x_by_site, dtype=float)
+    pz_site: np.ndarray = np.asarray(p_z_by_site, dtype=float)
     if px_site.shape != (code.n,) or pz_site.shape != (code.n,):
         raise ValueError("noise profiles must contain n rates")
     px = px_site[list(permutation)]
     pz = pz_site[list(permutation)]
-    logical_x = _sector_failure(code.n, code.hz, code.hx, px)
-    logical_z = _sector_failure(code.n, code.hx, code.hz, pz)
+    logical_x = _sector_failure(code.n, code.hz, code.hx, px.tolist())
+    logical_z = _sector_failure(code.n, code.hx, code.hz, pz.tolist())
     return logical_x + logical_z - logical_x * logical_z
 
 
@@ -144,7 +145,7 @@ def search(
     *,
     budget: int = 128,
     seed: int = 21,
-) -> dict:
+) -> dict[str, Any]:
     """Randomized baseline in APEDP's explicit product-code template family."""
     if len(p_x_by_site) != 15 or len(p_z_by_site) != 15:
         raise ValueError("the first experiment is fixed to 15 physical sites")
@@ -153,7 +154,7 @@ def search(
     started = time.perf_counter()
     rng = random.Random(seed)
     orientations = [(3, 5), (5, 3)]
-    best: tuple[float, dict] | None = None
+    best: tuple[float, dict[str, Any]] | None = None
 
     for evaluation in range(budget):
         a, b = orientations[evaluation % len(orientations)]
@@ -161,7 +162,7 @@ def search(
         permutation = list(range(code.n))
         rng.shuffle(permutation)
         score = score_candidate(code, permutation, p_x_by_site, p_z_by_site)
-        candidate = {
+        candidate: dict[str, Any] = {
             "schema_version": 1,
             "family": code.name,
             "a": a,

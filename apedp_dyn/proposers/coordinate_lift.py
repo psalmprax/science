@@ -52,7 +52,7 @@ def _robust_center_scale(values: np.ndarray) -> tuple[float, float] | None:
     center = float(np.median(values))
     q25, q75 = np.quantile(values, [0.25, 0.75])
     scale = float(q75 - q25)
-    magnitude = max(float(np.max(np.abs(values))), abs(center), np.finfo(float).tiny)
+    magnitude = float(max(float(np.max(np.abs(values))), abs(center), float(np.finfo(float).tiny)))
     resolution_floor = 64.0 * np.finfo(float).eps * magnitude
     if not np.isfinite(scale) or scale <= resolution_floor:
         scale = float(np.std(values))
@@ -110,7 +110,7 @@ def _profile_score(
         order = np.argsort(x, kind="stable")
     else:
         valid_indices = np.flatnonzero(finite)
-        compressed_positions = np.full(len(finite), -1, dtype=int)
+        compressed_positions: np.ndarray = np.full(len(finite), -1, dtype=int)
         compressed_positions[valid_indices] = np.arange(len(valid_indices))
         ordered_original = coordinate_order[finite[coordinate_order]]
         order = compressed_positions[ordered_original]
@@ -246,7 +246,7 @@ def _candidate_proposal(
     def compute_score(frame: pd.DataFrame) -> np.ndarray:
         values = frame[list(names)].to_numpy(dtype=float)
         with np.errstate(all="ignore"):
-            result = np.asarray(function(*values.T), dtype=float) * np.ones(len(frame))
+            result: np.ndarray = np.asarray(function(*values.T), dtype=float) * np.ones(len(frame))
         return result
 
     dependencies = tuple(name for name in names if sp.Symbol(name) in expression.free_symbols)

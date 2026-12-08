@@ -12,6 +12,7 @@ from collections.abc import Sequence
 
 import numpy as np
 import sympy as sp
+from numpy.typing import NDArray
 
 from apedp_dyn.discovery_l2 import deciding_measurement as dm
 from apedp_dyn.experiments.discriminating_design import (
@@ -50,7 +51,7 @@ def design_ode_discriminating_measurements(
     if not variable_names or len(set(variable_names)) != len(variable_names):
         raise ValueError("variable_names must be non-empty and unique")
 
-    states = np.asarray(candidate_states, dtype=float)
+    states: NDArray[np.float64] = np.asarray(candidate_states, dtype=float)
     if states.ndim == 1:
         if len(variable_names) == 1:
             states = states.reshape(-1, 1)
@@ -63,20 +64,20 @@ def design_ode_discriminating_measurements(
     if not np.all(np.isfinite(states)):
         raise ValueError("candidate_states must contain only finite values")
 
-    predictions = np.asarray(dm.predictions(rivals, variable_names, states), dtype=float)
+    predictions: NDArray[np.float64] = np.asarray(dm.predictions(rivals, variable_names, states), dtype=float)
     expected_shape = (len(rivals), len(states))
     if predictions.shape != expected_shape:
         raise ValueError(f"rival prediction matrix must have shape {expected_shape}")
     if not np.all(np.isfinite(predictions)):
         raise ValueError("rival ODE predictions must be finite at every candidate state")
 
-    uncertainty = (
+    uncertainty: NDArray[np.float64] = (
         np.zeros_like(predictions)
         if predictive_stds is None
         else np.asarray(predictive_stds, dtype=float)
     )
     if priors is None:
-        model_priors = np.full(len(rivals), 1.0 / len(rivals), dtype=float)
+        model_priors: Sequence[float] = tuple(1.0 / len(rivals) for _ in rivals)
     else:
         model_priors = priors
 
