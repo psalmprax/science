@@ -33,6 +33,12 @@ def test_quality_jobs_block_tests_and_run_parity_commands():
 
 
 def test_python_test_jobs_install_test_dependencies_before_pytest():
+    # Broad package tests use the project test extra. Isolated research workflows
+    # may use a smaller declared stack, but must install pytest before invoking it.
+    isolated_test_dependencies = {
+        "mosaic-x-smoke.yml": ("numpy", "scipy", "pandas", "sympy", "pint", "scikit-learn", "pytest"),
+        "qec-duel.yml": ("numpy", "pytest"),
+    }
     for path in sorted(WORKFLOWS.glob("*.yml")):
         for job_name, job in _workflow(path.name)["jobs"].items():
             if job_name == "python-quality" and path.name == "test.yml":
@@ -40,17 +46,32 @@ def test_python_test_jobs_install_test_dependencies_before_pytest():
             if job_name == "research-models" and path.name == "test.yml":
                 continue
             dependencies_installed = False
+            installed_commands = ""
             for step in job.get("steps", []):
                 script = step.get("run", "")
-                if re.search(r'pip install -e "\.\[[^"]*\btest\b[^"]*\]"', script):
+                if "pip install -e" in script:
+                    extras_start = script.find(".[")
+                    extras_end = script.find("]", extras_start) if extras_start >= 0 else -1
+                    if extras_end > extras_start:
+                        extras = {item.strip() for item in script[extras_start + 2:extras_end].split(",")}
+                        if "test" in extras:
+                            dependencies_installed = True
+                required = isolated_test_dependencies.get(path.name)
+                prior_and_current = installed_commands + "\\n" + script
+                if required and all(package in prior_and_current for package in required):
                     dependencies_installed = True
                 if "python -m pytest" in script:
-                    assert dependencies_installed, (path.name, step.get("name"))
-    script = "\n".join(
+                    explicit_pytest_install = (
+                        "pip install" in installed_commands and "pytest" in installed_commands
+                    )
+                    assert dependencies_installed or explicit_pytest_install, (
+                        path.name, step.get("name")
+                    )
+                installed_commands += "\\n" + script
+    script = "\\n".join(
         step.get("run", "") for step in _workflow("test.yml")["jobs"]["test"]["steps"]
     )
     assert "pip install -e packages/jetflow-video" in script
-
 
 def test_python_quality_job_avoids_scientific_test_extras():
     script = "\n".join(

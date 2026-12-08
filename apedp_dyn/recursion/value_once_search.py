@@ -67,6 +67,15 @@ BITS_PER_SIZE = 4
 ERROR_FLOOR = 1e-9
 
 
+class _BudgetExpired(TimeoutError):
+    """Cooperative CPU deadline reached inside the value-once search."""
+
+
+def _check_deadline(deadline: float | None) -> None:
+    if deadline is not None and time.process_time() >= deadline:
+        raise _BudgetExpired("value-once CPU budget exhausted")
+
+
 def size_of(expr: sp.Expr) -> int:
     """Operations plus constants: the size every ledger of this repository uses."""
     return int(sp.count_ops(expr)) + len(expr.atoms(sp.Float))
@@ -129,44 +138,56 @@ class _Bank:
         return entry
 
 
-def _leaves(bank: _Bank, X: np.ndarray, names: Sequence[str], functions: Sequence[str]) -> None:
+def _leaves(
+    bank: _Bank, X: np.ndarray, names: Sequence[str], functions: Sequence[str],
+    deadline: float | None = None,
+) -> None:
     for j, name in enumerate(names):
+        _check_deadline(deadline)
         x, s = X[:, j], sp.Symbol(name)
         low, high = float(x.min()), float(x.max())
         span = max(high - low, 1e-9)
         with np.errstate(all="ignore"):
             for p in POWERS:
+                _check_deadline(deadline)
                 if (p.q != 1 and low <= 0) or (p < 0 and float(np.min(np.abs(x))) < 1e-12):
                     continue
                 bank.add(s ** p, x ** float(p), 0 if p == 1 else 2)
             below = [round(low - span * t, 6) for t in OUTSIDE]
             above = [round(high + span * t, 6) for t in OUTSIDE]
             for c in below + above if "inverse" in functions else ():
+                _check_deadline(deadline)
                 bank.add(1 / (s - _c(c)), 1 / (x - c), 3)
             for c in below + ([0.0] if low > 0 else []):
+                _check_deadline(deadline)
                 if "sqrt" in functions:
                     bank.add(sp.sqrt(s - _c(c)), np.sqrt(x - c), 3)
                 if "log" in functions:
                     bank.add(sp.log(s - _c(c)), np.log(x - c), 3)
             for c in above:
+                _check_deadline(deadline)
                 if "sqrt" in functions:
                     bank.add(sp.sqrt(_c(c) - s), np.sqrt(c - x), 3)
                 if "log" in functions:
                     bank.add(sp.log(_c(c) - s), np.log(c - x), 3)
             for rate in RATES if "exp" in functions else ():
+                _check_deadline(deadline)
                 for sign in (1.0, -1.0):
                     b = round(sign * rate / span, 6)
                     bank.add(sp.exp(_c(b) * s), np.exp(b * x), 3)
             for wave in WAVES if "sin" in functions else ():
+                _check_deadline(deadline)
                 b = round(wave / span, 6)
                 for phase in PHASES:
                     phase = round(phase, 6)
                     expr = sp.sin(_c(b) * s + _c(phase)) if phase else sp.sin(_c(b) * s)
                     bank.add(expr, np.sin(b * x + phase), 4 if phase else 3)
             for steep in STEEPNESS if "tanh" in functions else ():
+                _check_deadline(deadline)
                 b = round(steep / span, 6)
                 bank.add(sp.tanh(_c(b) * s), np.tanh(b * x), 3)
                 for t in CENTRES:
+                    _check_deadline(deadline)
                     c = round(low + span * t, 6)
                     bank.add(sp.tanh(_c(b) * (s - _c(c))), np.tanh(b * (x - c)), 5)
 
@@ -195,11 +216,12 @@ def _promising(Z: np.ndarray, relations: np.ndarray, count: int) -> np.ndarray:
     return order
 
 
-def _compose(bank: _Bank, y: np.ndarray, leaves: int) -> int:
+def _compose(bank: _Bank, y: np.ndarray, leaves: int, deadline: float | None = None) -> int:
     """Add shifted inverses and products; return where the shifted inverses end."""
     Z = bank.matrix()
     relations = _relations(y)
     for i in _promising(Z, relations, SCREENED):
+        _check_deadline(deadline)
         v, expr, cost = bank.raw[i], bank.formula(int(i)), bank.cost[i]
         low, high = float(v.min()), float(v.max())
         span = max(high - low, 1e-12)
@@ -212,20 +234,26 @@ def _compose(bank: _Bank, y: np.ndarray, leaves: int) -> int:
     chosen = [int(i) for i in _promising(Z, relations, COMPOSED)]
     before = len(bank.exprs)
     for i in chosen:
+        _check_deadline(deadline)
         for k in range(leaves):
+            _check_deadline(deadline)
             with np.errstate(all="ignore"):
                 bank.add((i, k), bank.raw[i] * bank.raw[k], bank.cost[i] + bank.cost[k] + 1)
     products = np.arange(before, len(bank.exprs))
     if len(products):
         Z = bank.matrix()
         for i in products[_promising(Z[:, products], relations, TRIPLED)]:
+            _check_deadline(deadline)
             for k in range(leaves):
+                _check_deadline(deadline)
                 with np.errstate(all="ignore"):
                     bank.add((int(i), k), bank.raw[int(i)] * bank.raw[k], bank.cost[int(i)] + bank.cost[k] + 1)
     return inverses
 
 
-def _beam(Z: np.ndarray, yc: np.ndarray) -> list[tuple[tuple[int, ...], float]]:
+def _beam(
+    Z: np.ndarray, yc: np.ndarray, deadline: float | None = None,
+) -> list[tuple[tuple[int, ...], float]]:
     """Sums of up to ``TERMS`` columns: a forward beam, each next column judged after removing the ones chosen."""
     r = Z.T @ yc
     total = float(yc @ yc)
@@ -252,8 +280,10 @@ def _beam(Z: np.ndarray, yc: np.ndarray) -> list[tuple[tuple[int, ...], float]]:
         Q, _r = np.linalg.qr(Z[:, list(idx)])
         states.append((idx, Q, yc - Q @ (Q.T @ yc)))
     for _ in range(TERMS - 1):
+        _check_deadline(deadline)
         found: dict[frozenset[int], tuple[tuple[int, ...], float]] = {}
         for idx, Q, e in states:
+            _check_deadline(deadline)
             if len(idx) >= TERMS:
                 continue
             numerator = (Z.T @ e) ** 2
@@ -276,7 +306,10 @@ def _beam(Z: np.ndarray, yc: np.ndarray) -> list[tuple[tuple[int, ...], float]]:
     return models
 
 
-def _refined(terms: Sequence[sp.Expr], names: Sequence[str], X: np.ndarray, y: np.ndarray) -> sp.Expr | None:
+def _refined(
+    terms: Sequence[sp.Expr], names: Sequence[str], X: np.ndarray, y: np.ndarray,
+    deadline: float | None = None,
+) -> sp.Expr | None:
     """The model ``c + sum(a_i * term_i)``: inner constants refitted together, outer ones solved exactly at each step.
 
     Variable projection: only the constants inside the terms are searched; for each trial the outer coefficients are
@@ -290,6 +323,7 @@ def _refined(terms: Sequence[sp.Expr], names: Sequence[str], X: np.ndarray, y: n
     scale = max(float(np.sqrt(np.mean(y ** 2))), 1e-300)
 
     def design(theta: np.ndarray) -> np.ndarray:
+        _check_deadline(deadline)
         with np.errstate(all="ignore"):
             columns = [np.asarray(f(*theta, *X.T), dtype=float) * np.ones(len(y)) for f in functions]
         stacked: np.ndarray = np.column_stack([np.ones(len(y)), *columns])
@@ -310,6 +344,8 @@ def _refined(terms: Sequence[sp.Expr], names: Sequence[str], X: np.ndarray, y: n
                                 max_nfev=REFIT_STEPS)
             if np.all(np.isfinite(fit.x)) and float(np.sum(fit.fun ** 2)) <= float(np.sum(solve(start)[0] ** 2)):
                 theta = fit.x
+        except _BudgetExpired:
+            raise
         except Exception:  # noqa: BLE001 - a refit that fails leaves the inner constants as found
             theta = start
     _, coef = solve(theta)
@@ -332,44 +368,86 @@ def _table_error(expr: sp.Expr, names: Sequence[str], X: np.ndarray, y: np.ndarr
     return error if np.isfinite(error) else None
 
 
-def search(X: np.ndarray, y: np.ndarray, names: Sequence[str], functions: Sequence[str] = FUNCTIONS) -> dict[str, Any]:
-    """Candidates for the table, shortest description first, with the time spent and the bank's size."""
+def search(
+    X: np.ndarray, y: np.ndarray, names: Sequence[str], functions: Sequence[str] = FUNCTIONS,
+    *, max_seconds: float | None = None,
+) -> dict[str, Any]:
+    """Candidates for the table, shortest description first, with an optional cooperative CPU budget.
+
+    The default unbounded behavior is retained when max_seconds is None. A
+    finite budget is checked between generation/refinement units and inside
+    least-squares residual evaluation. A single NumPy/SciPy kernel call is not
+    preempted, so this is a cooperative CPU bound rather than a hard deadline.
+    """
+    if max_seconds is not None and (not math.isfinite(float(max_seconds)) or max_seconds < 0):
+        raise ValueError("max_seconds must be finite and non-negative")
     started = time.process_time()
+    deadline = None if max_seconds is None else started + float(max_seconds)
     X, y = np.asarray(X, dtype=float), np.asarray(y, dtype=float)
     bank = _Bank(len(y))
-    _leaves(bank, X, names, functions)
-    leaves = len(bank.exprs)
-    inverses = _compose(bank, y, leaves)
-    Z = bank.matrix()
-    yc = y - y.mean()
-    rms = max(float(np.sqrt(np.mean(y ** 2))), 1e-300)
+    leaves = 0
+    inverses = 0
     chosen: dict[frozenset[int], tuple[int, ...]] = {}
-    # Lanes: leaves alone, with shifted inverses, everything. A simple sum is not crowded out by products that fit
-    # the grid better before refinement.
-    for lane in (leaves, inverses, len(bank.exprs)):
-        quick = []
-        for idx, sse in _beam(Z[:, :lane], yc):
-            error = math.sqrt(max(sse, 0.0) / len(y)) / rms
-            quick.append((description_bits(error, sum(bank.cost[i] + 2 for i in idx) + 1, len(y)), sse, idx))
-        for terms in range(1, TERMS + 1):
-            same = sorted((q for q in quick if len(q[2]) == terms), key=lambda q: q[1])[:REFINED]
-            for q in same:
-                chosen.setdefault(frozenset(q[2]), q[2])
-        for q in sorted(quick, key=lambda q: q[0])[:REFINED]:
-            chosen.setdefault(frozenset(q[2]), q[2])
     seen: set[str] = set()
     out: list[dict[str, Any]] = []
-    for idx in chosen.values():
-        form = _refined([bank.formula(i) for i in idx], names, X, y)
-        if form is None:
-            continue
-        text = str(form)
-        fitted = _table_error(form, names, X, y)
-        if text in seen or fitted is None:
-            continue
-        seen.add(text)
-        size = size_of(form)
-        out.append({"law": text, "table_error": fitted, "size": size, "bits": description_bits(fitted, size, len(y))})
+    budget_exhausted = False
+    try:
+        _check_deadline(deadline)
+        _leaves(bank, X, names, functions, deadline)
+        leaves = len(bank.exprs)
+        if bank.exprs:
+            inverses = _compose(bank, y, leaves, deadline)
+            Z = bank.matrix()
+            yc = y - y.mean()
+            rms = max(float(np.sqrt(np.mean(y ** 2))), 1e-300)
+            # Lanes keep a simple sum from being crowded out by products.
+            for lane in (leaves, inverses, len(bank.exprs)):
+                _check_deadline(deadline)
+                if lane <= 0:
+                    continue
+                try:
+                    quick = []
+                    for idx, sse in _beam(Z[:, :lane], yc, deadline):
+                        _check_deadline(deadline)
+                        error = math.sqrt(max(sse, 0.0) / len(y)) / rms
+                        quick.append((description_bits(error, sum(bank.cost[i] + 2 for i in idx) + 1, len(y)), sse, idx))
+                except _BudgetExpired:
+                    budget_exhausted = True
+                    break
+                for terms in range(1, TERMS + 1):
+                    _check_deadline(deadline)
+                    same = sorted((q for q in quick if len(q[2]) == terms), key=lambda q: q[1])[:REFINED]
+                    for q in same:
+                        chosen.setdefault(frozenset(q[2]), q[2])
+                for q in sorted(quick, key=lambda q: q[0])[:REFINED]:
+                    chosen.setdefault(frozenset(q[2]), q[2])
+    except _BudgetExpired:
+        budget_exhausted = True
+
+    if bank.exprs:
+        for idx in chosen.values():
+            try:
+                _check_deadline(deadline)
+                form = _refined([bank.formula(i) for i in idx], names, X, y, deadline)
+                if form is None:
+                    continue
+                text = str(form)
+                fitted = _table_error(form, names, X, y)
+                if text in seen or fitted is None:
+                    continue
+                seen.add(text)
+                size = size_of(form)
+                out.append({"law": text, "table_error": fitted, "size": size, "bits": description_bits(fitted, size, len(y))})
+            except _BudgetExpired:
+                budget_exhausted = True
+                break
+    if deadline is not None and time.process_time() >= deadline:
+        budget_exhausted = True
     out.sort(key=lambda item: item["bits"])
-    return {"candidates": out[:KEEP], "seconds": round(time.process_time() - started, 2), "leaves": leaves,
-            "bank": len(bank.exprs)}
+    return {
+        "candidates": out[:KEEP],
+        "seconds": round(time.process_time() - started, 2),
+        "leaves": leaves,
+        "bank": len(bank.exprs),
+        "budget_exhausted": budget_exhausted,
+    }

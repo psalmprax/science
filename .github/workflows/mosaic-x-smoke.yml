@@ -1,0 +1,221 @@
+name: MOSAIC-X focused regressions
+
+on:
+  push:
+    branches:
+      - "mosaic-x-run-*"
+  pull_request:
+    branches: [stage]
+    paths:
+      - "apedp_dyn/discovery_l2/**"
+      - "apedp_dyn/proposers/coordinate_lift.py"
+      - "apedp_dyn/recursion/value_once_search.py"
+      - "apedp_dyn/recursion/view_search.py"
+      - "tests/test_search_trace.py"
+      - "tests/test_wrong_report_diagnosis.py"
+      - "tests/test_miss_attribution.py"
+      - "tests/test_main_search.py"
+      - "tests/test_default_route.py"
+      - "scripts/run_wrong_report_diagnosis.py"
+      - "scripts/replay_historical_candidate_pool.py"
+      - "scripts/run_historical_candidate_pool_batch.py"
+      - "scripts/aggregate_historical_candidate_pool_batches.py"
+      - "tests/test_aggregate_historical_candidate_pool_batches.py"
+      - "scripts/run_no_switch_blind.py"
+      - "scripts/study_family_stream.py"
+      - "scripts/run_srbench_baseline.py"
+      - "scripts/fetch_srbench_ground_truth.py"
+      - "scripts/notebook_support.py"
+      - "apedp_dyn/recursion/curriculum.py"
+      - "apedp_dyn/grammar/proposer_interface.py"
+      - "apedp_dyn/conf/**"
+      - "apedp_dyn/ode/**"
+      - "apedp_dyn/proposers/**"
+      - "tests/test_historical_candidate_pool_replay.py"
+      - "tests/test_contrast_confirmation.py"
+      - "tests/test_coordinate_lift_proposer.py"
+      - "tests/test_value_once_search.py"
+      - "tests/test_view_search.py"
+      - "scripts/audit_search_trace.py"
+      - ".github/workflows/mosaic-x-smoke.yml"
+  workflow_dispatch:
+    inputs:
+      sample_size:
+        description: "Number of readings selected from the 600-reading round-2 development set"
+        required: true
+        default: "8"
+      shard:
+        description: "Zero-based shard index"
+        required: true
+        default: "0"
+      shards:
+        description: "Number of non-overlapping shards"
+        required: true
+        default: "1"
+
+# Manual shards are independent; only reruns of the same shard supersede it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event.inputs.shard || 'all' }}-${{ github.event.inputs.shards || 'all' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  focused-regressions:
+    name: MOSAIC-X Python regressions (shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ github.event_name == 'push' && fromJSON('[0,1,2,3,4,5,6,7,8,9]') || fromJSON('[0]') }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install the numerical stack used by these paths
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "numpy>=1.24" "scipy>=1.10" "pandas>=2.0" "sympy>=1.12" "pint>=0.21" "scikit-learn>=1.3" "pytest>=8.0"
+      - name: Install the declared PySR search extra for full-search replay
+        if: github.event_name == 'push'
+        run: python -m pip install "pysr>=2.7"
+      - name: Rerun the full seeded historical development set through the current traced search
+        if: github.event_name == 'push'
+        env:
+          SOURCE_REVISION: ${{ github.sha }}
+        run: |
+          python scripts/run_wrong_report_diagnosis.py run \
+            --out "$RUNNER_TEMP/mosaicx-search-replay" \
+            --set drawn2 \
+            --shard "${{ matrix.shard }}" \
+            --shards 10 \
+            --trace-dir "$RUNNER_TEMP/mosaicx-search-replay" \
+            --source-revision "$SOURCE_REVISION"
+      - name: Upload full-search replay shard
+        if: always() && github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: mosaic-x-search-trace-shard-${{ github.sha }}-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/mosaicx-search-replay/*
+          if-no-files-found: warn
+      - name: Replay a stored historical candidate pool through the current refined route
+        env:
+          SOURCE_REVISION: ${{ github.sha }}
+          BATCH_SAMPLE_SIZE: ${{ github.event_name == 'push' && '600' || github.event.inputs.sample_size || '8' }}
+          BATCH_SHARD: ${{ github.event_name == 'push' && matrix.shard || github.event.inputs.shard || '0' }}
+          BATCH_SHARDS: ${{ github.event_name == 'push' && '10' || github.event.inputs.shards || '1' }}
+        run: |
+          python scripts/replay_historical_candidate_pool.py \
+            --record benchmarks/wrong_reports/round2.json \
+            --problem-key '20261202|WRONG-REPORT-DIAGNOSIS-2026-12|drawn2|160|292' \
+            --reading 0 \
+            --source-revision "$SOURCE_REVISION" \
+            --trace "$RUNNER_TEMP/mosaicx-traces/round2-drawn2-160-seed0.jsonl" \
+            --output "$RUNNER_TEMP/mosaicx-historical-replay.json"
+          python scripts/audit_search_trace.py "$RUNNER_TEMP/mosaicx-traces/round2-drawn2-160-seed0.jsonl"
+          python scripts/run_historical_candidate_pool_batch.py \
+            --record benchmarks/wrong_reports/round2.json \
+            --source-revision "$SOURCE_REVISION" \
+            --out-dir "$RUNNER_TEMP/mosaicx-batch" \
+            --sample-size "$BATCH_SAMPLE_SIZE" \
+            --shard "$BATCH_SHARD" \
+            --shards "$BATCH_SHARDS"
+      - name: Upload historical replay evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mosaic-x-historical-replay-${{ github.sha }}-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/mosaicx-traces/*.jsonl
+            ${{ runner.temp }}/mosaicx-historical-replay.json
+            ${{ runner.temp }}/mosaicx-batch/*
+          if-no-files-found: warn
+      - name: Run trace, referee, coordinate-lift and budget regressions
+        run: |
+          python -m pytest -q -x \
+            tests/test_search_trace.py \
+            tests/test_miss_attribution.py \
+            tests/test_wrong_report_diagnosis.py \
+            tests/test_aggregate_historical_candidate_pool_batches.py \
+            tests/test_main_search.py \
+            tests/test_default_route.py \
+            tests/test_historical_candidate_pool_replay.py \
+            tests/test_contrast_confirmation.py \
+            tests/test_coordinate_lift_proposer.py \
+            tests/test_value_once_search.py \
+            tests/test_view_search.py
+
+
+  collect-candidate-pool-autopsy:
+    name: Collect and validate all 600 saved-pool replay readings
+    if: always() && github.event_name == 'push'
+    needs: focused-regressions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Download all candidate-pool replay shard evidence
+        uses: actions/download-artifact@v7
+        continue-on-error: true
+        with:
+          pattern: mosaic-x-historical-replay-${{ github.sha }}-*
+          path: ${{ runner.temp }}/mosaicx-candidate-pool-artifacts
+          merge-multiple: true
+      - name: Aggregate and fail closed on missing or invalid saved-pool replay shards
+        run: |
+          python scripts/aggregate_historical_candidate_pool_batches.py \
+            --input-dir "$RUNNER_TEMP/mosaicx-candidate-pool-artifacts/mosaicx-batch" \
+            --output "$RUNNER_TEMP/mosaicx-candidate-pool-artifacts/candidate-pool-autopsy-600.json" \
+            --sample-size 600 \
+            --shards 10 \
+            --record benchmarks/wrong_reports/round2.json \
+            --trace-dir "$RUNNER_TEMP/mosaicx-candidate-pool-artifacts/mosaicx-batch"
+      - name: Retain the consolidated candidate-pool autopsy
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mosaic-x-candidate-pool-autopsy-${{ github.sha }}
+          path: ${{ runner.temp }}/mosaicx-candidate-pool-artifacts/candidate-pool-autopsy-600.json
+          if-no-files-found: warn
+
+  collect-full-search-autopsy:
+    name: Collect and validate all 600 traced search readings
+    if: always() && github.event_name == 'push'
+    needs: focused-regressions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install the numerical stack for independent collection
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "numpy>=1.24" "scipy>=1.10" "pandas>=2.0" "sympy>=1.12" "pint>=0.21" "scikit-learn>=1.3"
+      - name: Download all full-search shard evidence
+        uses: actions/download-artifact@v7
+        continue-on-error: true
+        with:
+          pattern: mosaic-x-search-trace-shard-${{ github.sha }}-*
+          path: ${{ runner.temp }}/mosaicx-search-autopsy
+          merge-multiple: true
+      - name: Collect and require all 600 complete traces
+        run: |
+          python scripts/run_wrong_report_diagnosis.py collect \
+            --out "$RUNNER_TEMP/mosaicx-search-autopsy" \
+            --set drawn2 \
+            --require-complete-traces
+      - name: Retain the consolidated 600-reading autopsy
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mosaic-x-full-search-autopsy-${{ github.sha }}
+          path: ${{ runner.temp }}/mosaicx-search-autopsy/wrong_report_diagnosis.json
+          if-no-files-found: warn

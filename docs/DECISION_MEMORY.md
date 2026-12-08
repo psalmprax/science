@@ -520,6 +520,46 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
   confirmation and referee stages.
 
 
+## D-23 Search-trace completeness follows actual stage failure paths
+
+* **Where:** `apedp_dyn/discovery_l2/main_search.py`,
+  `apedp_dyn/discovery_l2/search_trace.py`,
+  `tests/test_search_trace.py`, and `tests/test_main_search.py`.
+* **Root cause:** the first P0-B stage auditor reconciled first-pass, first-pass-fit,
+  and proposer events, but the search implementation also emits failures from
+  exact-confirmation measurement, contrast confirmation, and experiment-ledger
+  recording. Treating a known failure as an unknown stage made a truthful
+  interrupted trace structurally invalid; not pairing its start and terminal
+  events could also hide an incomplete stage.
+* **What changed (7 December 2026):** the auditor now has explicit contracts for
+  first pass, first-pass fit, proposer, and experiment-ledger stages. Exact
+  measurement and contrast exceptions are checked against their own confirmation
+  start/completion events. Proposer failure records must pair with exactly one
+  later proposer-stage failure of the same identity and exception type. First-pass
+  fitting failures also close the first-pass candidate lifecycle. A started stage
+  without a terminal record leaves the trace `VALID_INCOMPLETE`; unknown,
+  duplicated, out-of-order, or unpaired stage events remain `INVALID`.
+* **Expected:** every failure path actually emitted by the instrumented search is
+  auditable without falsely labelling an interrupted run complete or invalidating
+  a known failure event. No proposer, referee, grammar, threshold or default
+  route behavior is promoted by this change.
+* **Observed:** focused regressions now cover normal and unresolved stage closure,
+  paired and unpaired proposer failures, first-pass fit failure, exact-measurement
+  failure, contrast failure, experiment-ledger failure, and trace/no-trace
+  measurement-phase parity. GitHub Actions for the latest branch head must pass
+  before these tests are called validated. No test result or discovery gain is
+  claimed while checks remain queued.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** when a new stage can fail, add its start, exactly one
+  success/failure terminal event, an auditor rule, and a regression in the same
+  change. Do not let an exception create a complete trace. Do not classify a
+  known stage as an unknown stage merely to avoid writing its lifecycle test.
+  Preserve the baseline's separate exact and contrast measurement phases:
+  per-phase deduplication is allowed, but do not add a per-run shared target
+  cache as a tracing convenience. A different measurement protocol requires
+  a separately reviewed, explicitly specified change.
+
+
 ## Proposed, not built
 
 ### P-1 Give the repository's own improvement loops a record like this one
@@ -534,3 +574,305 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Prediction before any data:** a small gain at most on curriculum laws, since neither loop's failure was shown to
   come from repeating failed changes. Proposed by Claude Opus 5.5, 1 December 2026. Not built: it waits for the
   owner's word.
+
+
+## D-24 A discriminating-design proposer must not be its own scientific referee
+
+* **Where:** apedp_dyn/experiments/discriminating_design.py and tests/test_discriminating_design.py.
+* **Root cause:** Existing experiment-design components are domain-specific or use posterior predictive variance as an information-gain proxy. A general cross-domain engine needs an explicit measure of how much a proposed observation is expected to reduce uncertainty over competing hypotheses, while preserving the proposer/referee separation required by APEDP.
+* **Change (7 December 2026):** Added deterministic Gauss-Hermite evaluation of Gaussian-mixture mutual information for H competing hypotheses and A candidate experiments. The result includes expected information gain in nats, cost-normalised utility, feasibility filtering, geometric diversity, a diagnostic pair-separation statistic, and explicit abstention when no candidate exceeds the configured minimum. A separate Bayesian update consumes an actual scalar observation. The module receives predictive summaries from domain adapters; it does not fit models, inspect holdouts, declare a hypothesis true, or change any discovery route.
+* **Expected:** Physics, chemistry, biology, materials, QEC and other domain adapters can share one experiment-selection calculation while retaining their own predictive models and independent validators. This is a general mathematical utility, not evidence that the full cross-domain discovery system is effective.
+* **Observed:** Focused unit tests are added for three-way discrimination, identical-hypothesis abstention, Bayesian updating, cost/feasibility/diversity handling, deterministic ranking and invalid inputs. Remote CI has not yet run at the time of this entry; no performance gain is claimed.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** Preserve the distinction between predictive uncertainty and observation noise. Keep experiment selection separate from hypothesis adjudication. Any later benchmark must be frozen before its first run and independently reviewed under AGENTS.md §1.6; any route integration remains opt-in pending the owner's explicit decision.
+
+
+## D-25 Discrete outcomes require an exact categorical likelihood path and domain adapters remain proposal-only
+
+* **Where:** apedp_dyn/experiments/categorical_design.py, apedp_dyn/ode/active_design_eig.py and their focused tests.
+* **Root cause:** A Gaussian observation model is not appropriate for every scientific outcome. Reaction classifications, assay outcomes, event detections and quantum measurement results can be naturally finite-valued. Reusing the Gaussian approximation for those cases would obscure the actual likelihood.
+* **Change (7 December 2026):** Added exact finite-outcome mutual information over supplied P(outcome | hypothesis, experiment) tables, cost-aware ranking, feasibility masks, geometric diversity, total-variation diagnostics and a separate categorical Bayesian update. Added an ODE adapter that evaluates supplied rival right-hand sides at candidate states and passes their predictions to the shared Gaussian proposer. Neither component adjudicates, reads confirmation holdouts, or changes a default route.
+* **Expected:** Domain adapters can use a likelihood calculation appropriate to their observation type while sharing a common proposal/referee boundary. This broadens the software interfaces; it does not establish cross-domain discovery performance.
+* **Observed:** Focused tests cover three-hypothesis separation, identical-prediction abstention, categorical posterior updating, cost/feasibility/diversity, ODE prediction adaptation and malformed-input refusal. Remote CI is pending; no performance gain is claimed.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** Keep Gaussian and categorical likelihood assumptions explicit. Do not discretise continuous data without a domain-justified outcome model. Any integration into an in-force route requires a separately reviewed frozen experiment and the owner's explicit decision.
+
+
+## D-26 Non-finite information and posterior calculations must fail closed
+
+* **Where:** apedp_dyn/experiments/discriminating_design.py and tests/test_discriminating_design.py.
+* **Root cause:** Finite inputs can still overflow intermediate Gaussian residuals, mixture variances or pair-separation calculations. A non-finite result must not be serialised as a plausible EIG score or posterior.
+* **Change (7 December 2026):** The Gaussian EIG, predictive mixture variance, pair-separation diagnostic and posterior log-evidence paths now reject non-finite results with explicit errors. The experiment package description now covers both design methods and controlled experiment sweeps.
+* **Expected:** Extreme or poorly scaled numeric inputs become visible failures rather than silently propagating NaN or infinity into a downstream proposal record.
+* **Observed:** Added a regression test for an observation whose Gaussian log-likelihoods overflow. Remote CI is pending; no claim of broad numerical certification is made.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** Preserve fail-closed behaviour. If support for a new likelihood or wider numeric range is needed, add scale-aware tests and define an explicit numerical domain instead of suppressing non-finite values.
+
+
+## D-27 Sequential experiment sessions must update only from actual observations and enforce budgets
+
+* **Where:** apedp_dyn/experiments/sequential_session.py and tests/test_sequential_discriminating_design.py.
+* **Root cause:** A one-shot experiment selector is not a closed-loop scientific process. Repeated calls without session state can accidentally reuse an action, propose again before the previous measurement is observed, exceed a declared experiment budget, or update model weights from a simulated/guessed value.
+* **Change (7 December 2026):** Added Gaussian and categorical sequential sessions. Each session proposes one action, requires that action to be observed before another proposal, updates model probabilities only from the caller-supplied actual observation, consumes the action only after a valid posterior update, and enforces optional observation-count and total relative-cost budgets. Invalid or impossible observations leave the pending action and posterior unchanged. The event history is immutable to callers but in-memory only; the existing full-lineage ledger remains the durable provenance mechanism.
+* **Expected:** Domain-specific systems can run sequential experiment loops without bypassing the proposer/referee boundary or silently exceeding a declared resource budget. The session assumes fixed predictive distributions during the session; parameter-learning adapters must rebuild it after updating model predictions.
+* **Observed:** Focused tests cover Gaussian and categorical updates, pending-action enforcement, consumption, cost and count budgets, impossible observations and fail-closed state invariance. Remote CI is pending; no scientific performance gain is claimed.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** Preserve the rule that an action is consumed only after a valid actual observation. Keep budgets explicit. Do not treat in-memory event records as a replacement for FullLineageExperimentLedger, and do not integrate sessions into an in-force route without a separately reviewed frozen experiment.
+
+
+## D-28 Joint batch design must score joint outcomes, not add single-test scores
+
+* **Where:** apedp_dyn/experiments/categorical_batch_design.py and tests/test_categorical_batch_discriminating_design.py.
+* **Root cause:** Greedy per-experiment expected information gain does not evaluate the joint outcome of a batch. It can select redundant measurements and miss complementary combinations; summing marginal EIG values would double-count shared information.
+* **Change (7 December 2026):** Added exact finite-categorical joint-batch enumeration and log-space posterior updating after a batch is observed. Batch likelihoods are formed as products of per-experiment likelihoods, so the API explicitly assumes conditional independence given each hypothesis. Candidate-combination and joint-outcome limits fail closed instead of silently truncating search. Cost, feasibility and pairwise geometric separation are enforced. No default route, threshold, referee or confirmation path is changed.
+* **Expected:** On finite categorical tasks satisfying the stated likelihood assumption, joint EIG should distinguish complementary batches from redundant ones and posterior updates should remain stable for small likelihoods. This is a mathematical/software property, not evidence of improved discovery in a real scientific domain.
+* **Observed:** Focused tests cover complementarity versus redundancy, a four-hypothesis joint update, abstention, budgets, feasibility, geometric separation, impossible observations and fail-closed search caps. Hosted CI must still execute the new commit; no scientific performance gain is claimed.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** Preserve the conditional-independence caveat and the hard caps. For correlated observations, add an explicit full joint-likelihood interface with its own validation; do not silently reuse the product model. Keep the module experimental and proposal-only until a separately reviewed benchmark justifies more.
+
+
+## D-29 QEC proposer comparisons must consume the frozen exact-score budget without result-conditioned tests
+
+* **Where:** `constructive_qec/src/constructive_qec/search.py`, `benchmarks/qec_duel/task_v1.json`, `scripts/run_qec_duel.py`, and `tests/test_qec_duel.py`.
+* **Root cause:** The independent QEC search could exhaust its reachable pair-swap frontier before consuming the declared 128 exact-score evaluations (122 were observed on the PR #84 CI run). The associated test also required the challenger to outperform the baseline on fixed development and held-out examples. That made CI success depend on a desired scientific outcome rather than on correctness and protocol compliance.
+* **Change (7 December 2026):** The search now uses a task-recorded random seed and deterministic random restarts when the pair-swap frontier cannot fill the next batch. It scores unique layouts within each orientation, asserts that the total exact-score count equals the frozen budget, and records the number of restart proposals separately. CI now checks exact budget consumption, determinism, independent CSS validity and declared code parameters; it does not assert which engine wins. Comparative performance remains an observed benchmark result in the runner output.
+* **Expected:** The engine consumes the full declared budget reproducibly; failed or inferior search results remain measurable rather than turning a benchmark into a test that presupposes a winner.
+* **Observed:** Initial PR #84 CI failed with 122 rather than 128 exact candidate evaluations. The correction is pending a fresh remote CI run. No comparative performance gain is claimed by this change.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** Keep candidate-evaluation budget and proxy/proposal counts distinct. Do not remove the exact-score budget assertion or reintroduce a CI assertion that one proposer must beat another. Any change to the protocol's search space, budget, seed or scoring rules requires an explicitly versioned task and a new experimental record.
+
+
+## D-30 Search-miss attribution must not infer pre-generation causes from absence
+
+* **Where:** apedp_dyn/discovery_l2/miss_attribution.py and tests/test_miss_attribution.py.
+* **Root cause:** A missing true candidate is not enough to distinguish a grammar gap, a representation that was never constructed, or a candidate that was not generated within the available budget. Treating every absence as a search-budget failure would turn a missing observation into an unsupported causal claim.
+* **Change (8 December 2026):** Added an audit-only evaluator-side classifier. It consumes schema-v4 search events plus source-candidate IDs matched by the evaluator after proposer execution. It attributes only explicit parse/mapping, fit, deduplication, candidate-pool, final-selection and equivalence-class events. It reports a selected known-law candidate as RECOVERED; it leaves unsupported causes UNKNOWN.
+* **Expected:** A historical autopsy can separate observed lifecycle failures from hypotheses about what happened before a candidate entered the trace. Ground-truth labels remain evaluator-side and are never passed to a proposer.
+* **Observed:** Focused synthetic trace tests cover supported categories, recovery and invalid traces. These tests are code regressions, not a historical benchmark result; hosted CI and a separate reviewed batch autopsy are still required.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Add a pre-generation cause only when the exact grammar/representation/generator coverage is recorded against the code used in the run and independently checked. Never infer it solely because a matching candidate is absent.
+
+
+## D-31 An unmapped parsed proposal is a terminal candidate lifecycle event
+
+* **Where:** apedp_dyn/discovery_l2/search_trace.py and tests/test_miss_attribution.py.
+* **Root cause:** A proposal can parse successfully but reference a symbol outside the declared inputs. The search records candidate_parse_succeeded_but_unmapped and skips the candidate; the trace auditor did not count that event as a terminal lifecycle disposition, leaving an otherwise closed trace incomplete.
+* **Change (8 December 2026):** Added candidate_parse_succeeded_but_unmapped to the auditor's candidate terminal-event contract and made the focused evaluator-attribution regression require a VALID_COMPLETE trace for this path.
+* **Expected:** A known, deliberately excluded unmapped proposal is auditable as a completed candidate lifecycle without being confused with an interrupted search.
+* **Observed:** Covered by the focused miss-attribution test. Hosted CI must still pass before the repair is considered validated.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Any new candidate terminal event emitted by main_search must be added to the auditor contract and exercised in a trace test in the same change.
+
+
+## D-32 Historical replay proposers must not retain evaluator labels
+
+* **Where:** scripts/replay_historical_candidate_pool.py and tests/test_historical_candidate_pool_replay.py.
+* **Root cause:** The historical replay proposer received dictionaries that included the benchmark evaluator's counted label, even though its proposal method did not read that field. Keeping truth labels inside the proposer object weakens the separation guarantee and makes future accidental leakage easier.
+* **Change (8 December 2026):** The proposer now copies only formula and source metadata. After the search returns, an evaluator-only helper maps the separate historical labels to proposer/source candidate identities and passes those identities to the miss-attribution diagnostic. The focused MOSAIC-X workflow now runs the attribution tests as well.
+* **Expected:** Historical truth labels stay outside the proposer object and are used only after search to identify which source candidates represented the known law.
+* **Observed:** Unit tests cover sanitization and identity mapping. The one-case smoke replay remains a downstream candidate-pool replay, not a batch search autopsy or blind benchmark; hosted CI is pending.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Keep evaluator outcomes in a separate record. Do not pass labels, truth formulas or correctness flags into a proposer constructor, configuration, metadata or callback.
+
+
+## D-33 Systematic replay cohort is a diagnostic sample, not a historical-generation reproduction
+
+* **Where:** scripts/run_historical_candidate_pool_batch.py and scripts/replay_historical_candidate_pool.py.
+* **Root cause:** A single historical candidate-pool replay verifies only one downstream path. It cannot characterize all recorded readings, and replaying saved candidates does not reproduce the original candidate generator.
+* **Change (8 December 2026):** Added deterministic midpoint-spaced sampling over the 600 round-2 drawn2 readings, repeatable sharding, per-case trace/report files, aggregate candidate-label/route/attribution counts, and a source-record digest. The historical replay now caches the pinned curriculum regeneration and accepts an already-loaded record to avoid reparsing the 4.6 MB source for every case.
+* **Expected:** A reproducible development screening cohort that can be expanded to all readings or partitioned across runners. Historical evaluator labels are read only after each proposer execution and do not enter proposer objects.
+* **Observed:** Sampling and shard partition tests are added. The eight-reading workflow cohort is pending hosted CI; no batch result is claimed until it runs and every trace is valid/complete. This remains a downstream candidate-pool replay, not a reproduction of historical generation or blind validation.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Preserve the selected case indices, record digest, source revision, trace artifacts and explicit scope. A different sample design or full-population run must be separately recorded rather than silently replacing this cohort.
+
+
+## D-34 Score the replayed final law only after the route returns
+
+* **Where:** scripts/replay_historical_candidate_pool.py and scripts/run_historical_candidate_pool_batch.py.
+* **Root cause:** A trace and candidate attribution report alone did not state whether the route's final output was the exact law, accurate beyond the table, wrong, unscored, or a refusal. A raw formula in JSON is not a measured outcome.
+* **Change (8 December 2026):** The replay now calls the repository's existing run_no_switch_blind.counted evaluator after discover_law returns. The counting function uses the development problem's evaluator rows and wider-domain check; those rows and truth labels are not passed to the proposer or search route. The batch report aggregates historical candidate recall, attribution categories, current final-law labels, and refusals separately.
+* **Expected:** A per-case and cohort summary with candidate recall, form recovery, accurate-but-not-law, wrong, unscored, and refusal outcomes using the existing owner counting.
+* **Observed:** The code path and aggregation are implemented. The eight-reading run remains pending hosted CI; no measured outcome is claimed before artifacts are produced and reviewed.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Preserve the evaluator boundary. Any new scoring rule requires separate approval and a pinned scoring implementation; do not make a proposer or referee consume the post-search evaluator labels.
+
+
+## D-35 Batch replay aggregation has an independently tested reporting contract
+
+* **Where:** tests/test_historical_candidate_pool_replay.py and scripts/run_historical_candidate_pool_batch.py.
+* **Root cause:** Deterministic sample selection alone does not test the per-case output and aggregate outcome accounting. A batch could select the right readings yet silently omit, miscount or overwrite the result categories needed for review.
+* **Change (8 December 2026):** Added a controlled replay-stub test that exercises the batch runner's record digest, per-case trace/report files, historical candidate label aggregation, trace status, attribution categories, current final-law categories, refusals and completion count. Added a refusal test for records not marked development-only.
+* **Expected:** The batch reporting contract is tested without executing a full symbolic search inside the unit suite.
+* **Observed:** Regression tests are committed; the hosted MOSAIC-X workflow remains the runtime verification gate.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Keep test stubs restricted to reporting mechanics. Scientific outcome claims still require actual batch replay artifacts and independent review.
+
+
+## D-36 Preserve historical candidate labels for failed replay cases in the batch denominator
+
+* **Where:** scripts/run_historical_candidate_pool_batch.py and tests/test_historical_candidate_pool_replay.py.
+* **Root cause:** The batch summary originally aggregated historical route and candidate labels only for successfully replayed cases. A replay error could silently remove a selected reading from the candidate-pool recall denominator, making the cohort appear better than the full selected sample.
+* **Change (8 December 2026):** The batch coordinator now reads each selected reading's historical evaluator labels into a coordinator-only record before replay, never into the proposer. It preserves those labels for both successful and failed cases, and reports processed, successfully replayed and failed counts separately. Candidate-pool recall is measured against all selected readings, while current-route outcome labels remain limited to successful replays.
+* **Expected:** Failed replay cases remain visible in historical candidate-pool accounting and cannot inflate recall by disappearing from the denominator.
+* **Observed:** A controlled regression now injects a replay failure and checks that historical labels remain counted, current outcomes exclude the failed replay, and success/failure/trace metrics remain separate. Hosted CI is still the execution gate.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Keep cohort denominators tied to all selected readings. Never condition historical candidate recall on successful downstream replay.
+
+
+## D-37 Exact-fit equivalence must also block a unique-recovery attribution
+
+* **Where:** apedp_dyn/discovery_l2/miss_attribution.py and tests/test_miss_attribution.py.
+* **Root cause:** The exact-confirmation path can select one representative with outcome selected_exact while recording another equally exact candidate as equivalent_exact. The previous miss classifier recognized the equivalent member but could incorrectly mark the selected representative as uniquely recovered because exact-confirmation equivalence is represented by search_completed.action, not contrast_completed.verdict.
+* **Change (8 December 2026):** The classifier now checks the terminal search action. When the run ends in equivalent_class, selected_exact and survivor_after_contrast are classified as OBSERVATIONALLY_NON_IDENTIFIABLE, as are the equivalent members.
+* **Expected:** Neither exact-confirmation nor contrast-confirmation equivalence can be reported as a unique recovery.
+* **Observed:** Added exact-confirmation regression cases for selected representative and genuinely unique exact selection. The hosted CI remains the runtime gate.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Treat the run-level verdict and candidate-level dispositions together. A selected canonical representative does not establish a unique mathematical explanation when the terminal verdict is an equivalence class.
+
+
+## D-38 Empty historical candidate pools are valid evidence, not replay exceptions
+
+* **Where:** scripts/replay_historical_candidate_pool.py, scripts/run_historical_candidate_pool_batch.py and tests/test_historical_candidate_pool_replay.py.
+* **Root cause:** A selected development reading with an empty recorded candidate list was rejected before the current route could be run. This would turn an observed historical no-candidate result into a batch error and risk excluding the reading from the candidate-pool denominator.
+* **Change (8 December 2026):** The replay accepts an empty candidate list and supplies a proposer that returns zero proposals. The route still runs with its ordinary first-pass candidate, and the post-search evaluator scores the final result. The batch summary counts empty historical candidate pools explicitly. Missing source-candidate attribution remains UNKNOWN; no pre-generation cause is inferred.
+* **Expected:** Empty, non-empty and failed historical pools are all represented in the same fixed cohort. The current route can be assessed without pretending the original search generated a candidate.
+* **Observed:** Added a zero-proposal proposer test and changed the batch aggregation test to include one empty candidate pool while keeping its reading in the recall denominator.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Preserve zero-candidate observations as a first-class historical outcome. Do not silently drop them or assign a cause unsupported by trace data.
+
+
+## D-39 Expose reproducible full-population replay through manual workflow inputs
+
+* **Where:** .github/workflows/mosaic-x-smoke.yml and scripts/run_historical_candidate_pool_batch.py.
+* **Root cause:** Routine pull-request regression needs a bounded sample, but the repository also needs an explicit path for a complete 600-reading development autopsy. Hard-coding the eight-reading smoke sample made the larger run less discoverable and required workflow edits to expand it.
+* **Change (8 December 2026):** Added manual workflow inputs for sample_size, shard and shards, preserving the eight-reading pull-request default. Increased the focused job timeout to 120 minutes so larger shards can run without changing the source or sample design.
+* **Expected:** The complete round-2 development population can be processed using sample_size=600 and non-overlapping shard indices, with source digest, fixed sample ordering and per-case evidence retained.
+* **Observed:** Workflow and CLI are wired; actual workflow execution remains pending because current GitHub Actions jobs have not left queued state.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Keep pull-request smoke runs small. Full-population work must use explicit sample/shard inputs, the same source revision, and all shard artifacts must be reviewed together.
+
+
+## D-40 Post-search evaluator matching includes the built-in first-pass source
+
+* **Where:** scripts/replay_historical_candidate_pool.py and tests/test_historical_candidate_pool_replay.py.
+* **Root cause:** Historical truth IDs were initially derived only from the saved candidate-pool proposer. The refined route also generates a built-in first-pass candidate, which can independently recover the known law. Omitting that source could make evaluator-side attribution report UNKNOWN or a miss despite a true first-pass candidate entering the search.
+* **Change (8 December 2026):** Added a post-search evaluator pass over every candidate_received trace event. It scores the formula using the repository's existing counted evaluator only after discover_law returns, then adds proposer-qualified (proposer_id, source_candidate_id) identities for exact-law proposals. Historical saved-label matches and trace-scored matches are reported separately and combined for miss attribution.
+* **Expected:** Candidate lifecycle attribution covers the built-in first-pass candidate and external proposers without leaking evaluator labels into the search.
+* **Observed:** Added a test showing that a first-pass exact-law source is matched, an accurate-but-not-law source is not, and an evaluator exception is ignored rather than interpreted as a match. Hosted CI/runtime test evidence is still pending.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Keep all evaluator matching after route completion. Preserve proposer-qualified identities and do not infer a cause when a trace or evaluator fails.
+
+
+## D-41 Historical replay candidate archives need bounded provenance fingerprints
+
+* **Where:** `apedp_dyn/discovery_l2/main_search.py` (`_proposer_component_manifest`), `scripts/replay_historical_candidate_pool.py`, and `tests/test_historical_candidate_pool_replay.py`.
+* **Root cause:** A historical replay proposer stores its immutable input archive in `_candidates`. The trace manifest treated that state as unknown, so a structurally valid run with completed candidate lifecycle events was marked `VALID_INCOMPLETE` and refused by the replay exit gate. The archive is genuine search input and cannot simply be ignored.
+* **Change (8 December 2026):** The manifest now accepts only bounded JSON-safe candidate archives, records their item count and canonical SHA-256 digest, and does not duplicate formulas or evaluator labels in proposer configuration. Emitted candidate formulas remain in their normal candidate lifecycle events. An unsupported, malformed or oversized archive still marks provenance incomplete. Added tests for archive identity, formula non-duplication and a complete traced historical-proposer run. Also corrected the stale regression that expected exact and contrast phases to share target reads; the phases are independently measured.
+* **Expected:** The historical replay trace becomes `VALID_COMPLETE` only when the archive and every other lifecycle/provenance requirement are accounted for. A changed archive changes its digest. Exact and contrast measurement phases remain independent.
+* **Observed:** Source and tests are committed; hosted validation is pending. The canonical-spec trustee-manifest warning is separate and remains unresolved; no canonical spec hash or trustee signature was changed.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Preserve the archive count/digest and bounds. Do not mark an unknown state complete merely by adding its field name to an allowlist, and do not weaken the trace completeness or governance checks.
+
+
+## D-42 Trace auditing distinguishes measurement operations from unique row identities
+
+* **Where:** apedp_dyn/discovery_l2/search_trace.py, apedp_dyn/discovery_l2/main_search.py, docs/search-trace-v4.md, and tests/test_search_trace.py.
+* **Root cause:** Exact-fit and contrast confirmation intentionally read independently. The auditor nevertheless rejected any contrast-phase row whose index had appeared in exact confirmation. That contradicted the documented and measured phase contract and would turn correctly restored cross-phase reads into an invalid trace.
+* **Change (8 December 2026):** The auditor now rejects duplicate row requests within exact confirmation and within the contrast design, but permits the same pool index to be read once in each independent phase. It reports per-phase read counts and total row-read operations separately from the union of unique row indices, and reconciles search_completed.rows_read to the phase-read sum when present. Added a positive trace regression for a row read once in each phase.
+* **Expected:** A legitimate independent-phase replay remains VALID_COMPLETE; repeated reads are counted as operations, while unique-row coverage is not inflated. Repeated reads within one phase remain invalid.
+* **Observed:** Code, documentation and regression are committed; hosted validation is pending.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Preserve the boundary between per-phase duplicate detection and cross-phase overlap. Never substitute unique row count for actual read operations or weaken the measurement design's own duplicate checks.
+
+
+## D-43 Bound CI execution to the current branch/PR revision
+
+* **Where:** .github/workflows/test.yml, .github/workflows/workflow-lint.yml, .github/workflows/qec-duel.yml, .github/workflows/codeql.yml, and .github/workflows/mosaic-x-smoke.yml.
+* **Root cause:** Each branch push and pull-request update created another independent workflow run. During the consolidated PR's rapid commit sequence, the branch accumulated a large queue of checks for obsolete revisions, delaying validation of the current head. At the time of this change, the current PR head had 44 queued check runs and the branch query reported 284 queued workflow runs.
+* **Change (8 December 2026):** Added workflow-level concurrency groups keyed by workflow, event type and ref, with `cancel-in-progress: true`, so a newer revision supersedes older checks for the same branch or pull request. The MOSAIC-X workflow additionally keys manual dispatches by shard and shard-count inputs, preserving independent manually launched shards. Triggers, test commands, budgets, scientific acceptance rules and adjudication behaviour are unchanged.
+* **Expected:** Only the newest revision for each workflow/event/ref consumes ongoing CI capacity, while distinct manual MOSAIC-X shards remain independently executable.
+* **Observed:** The workflow change is committed; exact-head checks were queued at inspection time. Actionlint and the hosted APEDP/MOSAIC-X/QEC checks remain the verification gate. This change is not yet recorded as CI-validated.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Preserve separate workflow/event/ref groups and the MOSAIC-X shard dimensions. Do not remove required gates or cancel distinct manual shards. Reassess the queue behaviour from actual run histories before changing the group keys.
+
+
+## D-44 Composite proposer initialization must respect subclass report properties
+
+* **Where:** `apedp_dyn/proposers/composed.py` (`CompositeProposer`), `apedp_dyn/discovery_l2/evolved_stage.py` (`SideBySide.last_run`), and `tests/test_composed_proposers.py`.
+* **Root cause:** `CompositeProposer.__init__` assigned an empty dictionary to the public `self.last_run` attribute. `SideBySide` subclasses it and exposes `last_run` as a read-only computed property combining the search and generator reports. The parent initializer therefore raised `AttributeError` before the memory-augmented stage could be constructed; the full historical traced-search shards all stopped at this point, and the collectors correctly rejected the absent shard evidence.
+* **Change (8 December 2026):** `CompositeProposer` stores mutable state in `_last_run` and exposes a getter-only `last_run` property, allowing subclasses such as `SideBySide` to expose their own read-only combined report. Bounded per-member runtime/proposal diagnostics are stored directly in `_last_run`, never assigned through the public property. Added regressions for `SideBySide` construction/reporting and stale member diagnostics. Composite proposals are returned as a tuple, preserving the immutable empty-sequence contract.
+* **Expected:** Both plain composite proposers and subclasses with computed report properties can initialize; the memory-augmented stage starts without altering which members it composes or how their proposals are ordered. Each member's proposal count, duration, failure type and bounded run report remain available on a normal composite proposer.
+* **Observed:** Hosted execution first exposed a misplacement of per-member report aggregation, which has been restored to `CompositeProposer.fit_and_propose`; `compute_score` again returns only numeric predictions. A subsequent regression showed the composite must return `()` when no candidates survive; the method now returns a tuple. The read-only property is regression-tested on `SideBySide`. Hosted full-suite and full-cohort verification remain in progress.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Parent initializers must not assign through public properties that subclasses may override. Keep mutable parent state private and expose the existing report contract via a property; preserve subclasses' right to calculate their own aggregate reports.
+
+
+## D-45 Keep newly introduced array and receipt types within the pinned mypy baseline
+
+* **Where:** `apedp_dyn/discovery_l2/search_trace.py`, `apedp_dyn/experiments/discriminating_design.py`, and the typed experiment/QEC/ODE adapters changed in this PR.
+* **Root cause:** The first full-package type-baseline run after the new discovery and experiment modules were added reported 27 findings against the existing limit of 25. Four were caused by reusing the name `receipt` for two different mappings in the candidate lifecycle audit. One was an `Any` return from the Gaussian design helper despite its numeric-array contract. The other 22 findings were reported in untouched modules and were not part of this PR's type regressions.
+* **Change (8 December 2026):** The candidate-pool loop now uses the distinct name `candidate_receipt_entry` for the received-proposal record, keeping it distinct from the lifecycle event dictionaries. The log-sum-exp helper uses an explicit `NDArray[np.float64]` cast after a float64 numerical computation. This follows the earlier explicit ndarray/sequence boundary annotations in Gaussian, categorical, sequential, QEC and ODE design adapters. No threshold, budget, algorithm or baseline limit was changed.
+* **Expected:** The PR adds no new findings to the pinned full-package baseline; the count returns to at most 25 and remains governed by the unchanged ratchet.
+* **Observed:** The hosted 3.12 type-baseline run reported 27 findings (limit 25), including five findings in PR-touched modules. The two mypy issues were corrected, but the first focused runtime rerun caught two stale `if receipt is None` guards after the candidate receipt mapping was renamed; both guards now use `candidate_receipt_entry`. A fresh hosted type-baseline and trace regression run is required to confirm the corrections. The other 22 listed findings originate in modules not changed by this correction.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Keep candidate-receipt maps and event payloads distinct in local variable names. Preserve concrete NumPy dtype contracts through array helpers; use explicit casts only where the runtime expression has already established the declared dtype. Do not increase the baseline limit to absorb PR regressions.
+
+
+
+## D-46 Validate feasibility masks before dtype conversion
+
+* **Where:** apedp_dyn/experiments/categorical_batch_design.py and tests/test_categorical_batch_discriminating_design.py.
+* **Root cause:** The batch designer converted the caller's `feasible` input to boolean before checking its dtype. The subsequent dtype check therefore inspected the converted array, not the supplied value, and accepted integer masks such as `[0, 1]` despite the API requiring one boolean per candidate.
+* **Change (9 December 2026):** The validator now checks the original array shape and dtype kind before conversion, then makes a private boolean copy. Existing boolean-list masks remain valid; integer, string and otherwise non-boolean masks fail closed. No selection, ranking, cost, feasibility or referee rule has been changed.
+* **Expected:** Only explicitly boolean feasibility masks can exclude candidates; numeric truthiness cannot be silently reinterpreted as a caller's feasibility declaration.
+* **Observed:** The hosted APEDP regression run on the preceding PR head failed exactly at `test_invalid_batch_controls_fail_closed[kwargs4-feasible]`. The correction is committed with the documentation-index repair; hosted regression validation is pending.
+* **Who:** GPT-6, 9 December 2026.
+* **How to change it:** Preserve validation of the original dtype. Do not coerce untrusted control inputs before validating their declared type.
+
+
+
+## D-47 A declared run budget is not an enforced search budget
+
+* **Where:** apedp_dyn/discovery_l2/main_search.py, apedp_dyn/discovery_l2/search_trace.py, docs/search-trace-v4.md, and tests/test_search_trace.py / tests/test_main_search.py.
+* **Root cause:** `main_search.discover` accepted optional CPU/wall seconds and wrote `run_budget_policy="bounded"`, but those limits were only copied into `run_started`. The path measured total CPU/wall duration for the trace but had no shared deadline or cancellation contract across the first pass, nested proposers, measurement callbacks and confirmation stages. A trace could therefore claim a bounded run without the code enforcing that claim.
+* **Change (9 December 2026):** The producer now emits `declared_unenforced` whenever caller-supplied run limits are present. The auditor accepts it as structurally valid but forces `replayable=false` and `VALID_INCOMPLETE`; legacy traces with the old `bounded` label remain structurally readable but receive the same replayability downgrade until enforcement evidence exists. Added producer and auditor regressions, and corrected the SearchTrace v4 documentation. No search algorithm, route, threshold, holdout or confirmation behavior is changed.
+* **Expected:** No current `main_search` trace can be mistaken for proof of enforced CPU/wall limits. A future bounded mode must supply a real enforcement mechanism covering the proposer tree and confirmation stages, and must be independently tested for normal completion, expiration and holdout-row accounting.
+* **Observed:** Source and tests are committed; exact-head hosted APEDP/MOSAIC-X validation is pending. The full 600-reading MOSAIC-X experiment is still running and is not affected by this trace-policy change because its calls do not declare a run-wide CPU/wall limit.
+* **Who:** GPT-6, 9 December 2026.
+* **How to change it:** Do not restore `bounded` based on a configuration field or a duration measurement alone. Add the enforcement first, prove the scope and cleanup behavior, preserve pre-measurement row-request traces when interrupted, and only then allow the auditor to accept `bounded`.
+
+
+
+## D-48 Saved-pool autopsy must re-audit persisted per-case traces after artifact collection
+
+* **Where:** scripts/run_historical_candidate_pool_batch.py, scripts/aggregate_historical_candidate_pool_batches.py, tests/test_aggregate_historical_candidate_pool_batches.py, and .github/workflows/mosaic-x-smoke.yml.
+* **Root cause:** The batch runner audited the in-memory SearchTrace before writing JSONL, and its shard report copied the audit status into each case. The 600-reading aggregator checked that reported status and reconciled all shard/case counters, but it did not reopen the uploaded per-case JSONL trace files. A trace file missing or changed after batch completion could therefore leave an otherwise consistent shard JSON summary eligible for PASS.
+* **Change (9 December 2026):** The batch runner now records each successful persisted trace's basename, byte count and SHA-256 receipt alongside the original audit summary. The collector requires `--trace-dir`, verifies every expected filename/receipt, checks the downloaded bytes, parses the persisted JSONL, reruns `audit_search_trace`, and compares the audit fields and source revision before accepting the shard. The workflow passes the downloaded `mosaicx-batch` directory as both report and trace input. Added a positive end-to-end collector test and negative missing/tampered file cases.
+* **Expected:** The saved-pool aggregate can pass only when all 600 cases and all 600 persisted traces are present, match their receipts and independently audit as VALID_COMPLETE against the same source revision.
+* **Observed:** Source and tests are committed; the hosted focused regression and the full 600-reading run remain the execution gates. The active 600-reading run began before this collector strengthening, so its outputs cannot retroactively validate D-48; the next full run must execute the revised collector.
+* **Who:** GPT-6, 9 December 2026.
+* **How to change it:** Preserve the independent post-download hash and audit check. Do not equate an in-memory trace result or shard JSON summary with the persisted evidence. A collector lacking the trace directory must not return PASS.
+
+
+
+## D-49 The saved-pool aggregate API must not pass without persisted trace files
+
+* **Where:** scripts/aggregate_historical_candidate_pool_batches.py and tests/test_aggregate_historical_candidate_pool_batches.py.
+* **Root cause:** The first D-48 implementation required `--trace-dir` at the CLI, but the callable aggregation function still permitted direct callers to omit `trace_directory` and receive `PASS` using only shard summaries and receipt metadata. That left a second entry point with weaker acceptance semantics.
+* **Change (9 December 2026):** The aggregation function now fails closed when `trace_directory` is absent and can return `PASS` only after checking exactly the expected number of persisted traces. Positive unit tests now write and audit actual JSONL traces; a dedicated regression asserts that omitting the directory cannot pass.
+* **Expected:** CLI and programmatic callers share one acceptance rule: shard summaries alone can never certify a saved-pool aggregate.
+* **Observed:** Source and tests are committed; hosted MOSAIC-X and APEDP CI are pending.
+* **Who:** GPT-6, 9 December 2026.
+* **How to change it:** Keep the trace directory mandatory for every path that can return `PASS`. Do not add a summary-only bypass for tests or downstream callers.
+
+
+## D-50 Historical batch replay fixtures must satisfy persisted-trace receipts
+
+* **Where:** `tests/test_historical_candidate_pool_replay.py` and the D-48 contract in `scripts/run_historical_candidate_pool_batch.py`.
+* **Root cause:** D-48 made a successful batch case carry a receipt for the exact persisted JSONL bytes and the complete audit summary. The earlier mocked replay fixture still wrote plain text and returned only `path/status/valid/complete`; the production runner correctly rejected that fixture because it could not verify the required receipt fields or re-audit the persisted trace.
+* **Change (9 December 2026):** The successful fixture now writes an actual hash-chained SearchTrace with complete run provenance, a complete candidate lifecycle, a contrast outcome and terminal search event. It derives the mocked report's audit fields from `audit_search_trace`. The deliberately failed case continues to leave an unreadable partial trace, preserving coverage of the failure-report path. No production receipt or collector check is relaxed.
+* **Expected:** The test distinguishes a valid successful replay from an interrupted replay using the same persisted-evidence contract as production.
+* **Observed:** Focused hosted regression validation is pending on the updated PR head; no scientific or route-performance claim is made.
+* **Who:** GPT-6, 9 December 2026.
+* **How to change it:** Keep successful mocked traces genuinely JSONL, hash-chained and audit-complete. Do not stub the receipt validator or substitute arbitrary non-empty bytes for a trace.
+

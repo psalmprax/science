@@ -54,6 +54,7 @@ from typing import Any
 import numpy as np
 
 from apedp_dyn.discovery_l2 import refined_search, route
+from apedp_dyn.discovery_l2.search_trace import SearchTrace
 from apedp_dyn.grammar.proposer_interface import ProposerBase
 
 REFINED = "refined"
@@ -79,7 +80,11 @@ def discover_law(
     proposer: ProposerBase | None = None, units: Mapping[str, Mapping[str, Any]] | None = None,
     target_units: Mapping[str, Any] | None = None, dimensions: Mapping[str, Any] | None = None,
     target_dimension: Any = None, noise: str = "relative", seed: int = 0, domain: str | None = None,
-    dataset_id: str | None = None,
+    dataset_id: str | None = None, polynomial_library: bool = True,
+    trace: SearchTrace | None = None, split_id: str | None = None,
+    dataset_version: str | None = None,
+    source_revision: str | None = None,
+    run_budget_cpu_seconds: float | None = None, run_budget_wall_seconds: float | None = None,
 ) -> dict[str, Any]:
     """Discover a law by the chosen route; the refined path unless another is named or set in the environment.
 
@@ -103,6 +108,8 @@ def discover_law(
     if chosen not in ROUTES:
         raise ValueError(f"route must be one of {ROUTES}, not {chosen!r}")
     if chosen != REFINED:
+        if trace is not None:
+            raise ValueError("search tracing is currently supported on the refined default route only")
         out: dict[str, Any] = route.discover_law(X, Y, pool_X, measure, ledger=ledger, search_id=search_id or "", route=chosen,
                                  proposer=proposer, dimensions=dimensions, target_dimension=target_dimension,
                                  noise=noise, seed=seed, domain=domain, dataset_id=dataset_id)
@@ -112,8 +119,13 @@ def discover_law(
                     "complete": proposer is not None})
         return out
     result = refined_search.discover_refined(X, np.asarray(Y, dtype=float), pool_X, measure, proposer=proposer,
-                                             units=units, target_units=target_units, noise=noise, seed=seed,
-                                             ledger=ledger, search_id=search_id, domain=domain)
+                                             units=units, target_units=target_units,
+                                             polynomial_library=polynomial_library, noise=noise, seed=seed,
+                                             ledger=ledger, search_id=search_id, domain=domain,
+                                             trace=trace, dataset_id=dataset_id, split_id=split_id,
+                                             dataset_version=dataset_version, source_revision=source_revision,
+                                             run_budget_cpu_seconds=run_budget_cpu_seconds,
+                                             run_budget_wall_seconds=run_budget_wall_seconds)
     complete = proposer is not None
     law = result.law if complete else None
     tentative = result.tentative_law if result.law is None or complete else result.law
