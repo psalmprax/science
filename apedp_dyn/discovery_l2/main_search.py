@@ -282,34 +282,39 @@ _PROPOSER_COMPONENT_CONFIGURATION_FIELDS = {
 }
 
 
-def _safe_manifest_value(value: Any) -> Any:
+def _safe_manifest_value(value: Any, depth: int = 0) -> Any:
     """Return small JSON-safe configuration values without serializing learned data."""
+    if depth > 3:
+        return None
     if value is None or isinstance(value, (str, bool, int)):
         return value
     if isinstance(value, float):
         return value if np.isfinite(value) else None
+    if isinstance(value, sp.Number):
+        return str(value)
+    item = getattr(value, "item", None)
+    if callable(item):
+        try:
+            scalar = item()
+        except (TypeError, ValueError):
+            scalar = value
+        if scalar is not value:
+            return _safe_manifest_value(scalar, depth + 1)
     if isinstance(value, (list, tuple)) and len(value) <= 64:
-        if all(item is None or isinstance(item, (str, bool, int)) for item in value):
-            return list(value)
-        if all(
-            item is None or isinstance(item, (str, bool, int, float))
-            for item in value
-        ):
-            return [
-                item if not isinstance(item, float) or np.isfinite(item) else None
-                for item in value
-            ]
+        result = [_safe_manifest_value(element, depth + 1) for element in value]
+        return result if all(
+            element is None or isinstance(element, (str, bool, int, float, list, dict))
+            for element in result
+        ) else None
     if isinstance(value, Mapping) and len(value) <= 64:
         output: dict[str, Any] = {}
-        for key, item in value.items():
+        for key, element in value.items():
             if not isinstance(key, (str, int)):
                 return None
-            if item is None or isinstance(item, (str, bool, int)):
-                output[str(key)] = item
-            elif isinstance(item, float):
-                output[str(key)] = item if np.isfinite(item) else None
-            else:
+            safe_element = _safe_manifest_value(element, depth + 1)
+            if safe_element is None and element is not None:
                 return None
+            output[str(key)] = safe_element
         return dict(sorted(output.items()))
     return None
 
@@ -391,6 +396,8 @@ def _proposer_component_manifest(
                     value = _safe_manifest_value(keywords[key])
                     if value is not None or keywords[key] is None:
                         raw_configuration[output_name] = value
+                    else:
+                        complete = False
             raw_configuration["partial_positional_argument_count"] = len(component.args)
         else:
             try:
@@ -402,6 +409,8 @@ def _proposer_component_manifest(
                     value = _safe_manifest_value(state[attribute])
                     if value is not None or state[attribute] is None:
                         raw_configuration[output_name] = value
+                    else:
+                        complete = False
             remembered = state.get("_memory")
             if remembered is not None:
                 try:
