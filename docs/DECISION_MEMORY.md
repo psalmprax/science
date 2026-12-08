@@ -772,3 +772,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Source and tests are committed; hosted validation is pending. The canonical-spec trustee-manifest warning is separate and remains unresolved; no canonical spec hash or trustee signature was changed.
 * **Who:** GPT-6, 8 December 2026.
 * **How to change it:** Preserve the archive count/digest and bounds. Do not mark an unknown state complete merely by adding its field name to an allowlist, and do not weaken the trace completeness or governance checks.
+
+
+## D-42 Trace auditing distinguishes measurement operations from unique row identities
+
+* **Where:** apedp_dyn/discovery_l2/search_trace.py, apedp_dyn/discovery_l2/main_search.py, docs/search-trace-v4.md, and tests/test_search_trace.py.
+* **Root cause:** Exact-fit and contrast confirmation intentionally read independently. The auditor nevertheless rejected any contrast-phase row whose index had appeared in exact confirmation. That contradicted the documented and measured phase contract and would turn correctly restored cross-phase reads into an invalid trace.
+* **Change (8 December 2026):** The auditor now rejects duplicate row requests within exact confirmation and within the contrast design, but permits the same pool index to be read once in each independent phase. It reports per-phase read counts and total row-read operations separately from the union of unique row indices, and reconciles search_completed.rows_read to the phase-read sum when present. Added a positive trace regression for a row read once in each phase.
+* **Expected:** A legitimate independent-phase replay remains VALID_COMPLETE; repeated reads are counted as operations, while unique-row coverage is not inflated. Repeated reads within one phase remain invalid.
+* **Observed:** Code, documentation and regression are committed; hosted validation is pending.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Preserve the boundary between per-phase duplicate detection and cross-phase overlap. Never substitute unique row count for actual read operations or weaken the measurement design's own duplicate checks.
