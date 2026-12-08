@@ -411,6 +411,18 @@ def _proposer_component_manifest(
                     elif isinstance(value, int) and not isinstance(value, bool):
                         raw_configuration[output_name] = value
 
+            known_state_fields = set(_PROPOSER_COMPONENT_CONFIGURATION_FIELDS) | {
+                "_inner", "_members", "_factory", "_searches", "_generator",
+                "_memory", "last_run", "failures", "dropped", "calls", "formulas",
+            }
+            for attribute, value in state.items():
+                if attribute in known_state_fields:
+                    continue
+                # Unknown nested objects/callables could hide another search
+                # engine. Do not silently call that component inventory complete.
+                if callable(value) or hasattr(value, "fit_and_propose") or hasattr(value, "__dict__"):
+                    complete = False
+
         descriptor: dict[str, Any] = {
             "path": path,
             "component_type": target_name,
