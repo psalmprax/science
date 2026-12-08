@@ -11,6 +11,7 @@ from replay_historical_candidate_pool import (  # noqa: E402
     _problem_for_key,
     evaluator_truth_source_candidate_ids,
 )
+import run_historical_candidate_pool_batch as batch_runner  # noqa: E402
 from run_historical_candidate_pool_batch import (  # noqa: E402
     select_batch_cases,
     systematic_sample_indices,
@@ -133,3 +134,111 @@ def test_batch_case_selection_requires_valid_record_and_shard():
         select_batch_cases({"rows": []}, sample_size=0, shards=0)
     with pytest.raises(ValueError, match="shard"):
         select_batch_cases({"rows": []}, sample_size=0, shard=1, shards=1)
+
+
+
+def test_batch_runner_writes_case_reports_and_aggregates_evaluator_outcomes(
+    tmp_path, monkeypatch
+):
+    record_path = tmp_path / "round2.json"
+    output_dir = tmp_path / "batch"
+    record_path.write_text(
+        __import__("json").dumps({
+            "set": "drawn2",
+            "development_not_a_result": True,
+            "rows": [
+                {"problem_key": "problem-0", "readings": [{"seed": 0}, {"seed": 1}]},
+                {"problem_key": "problem-1", "readings": [{"seed": 0}, {"seed": 1}]},
+            ],
+        }),
+        encoding="utf-8",
+    )
+
+    def fake_replay(
+        source_path,
+        problem_key,
+        reading_index,
+        source_revision,
+        trace_path,
+        *,
+        record_data=None,
+    ):
+        assert source_path == record_path
+        assert source_revision == "a" * 40
+        assert record_data["set"] == "drawn2"
+        trace_path.parent.mkdir(parents=True, exist_ok=True)
+        trace_path.write_text("controlled test trace\n", encoding="utf-8")
+        law_label = (
+            "the law" if problem_key == "problem-0" else "accurate beyond its table"
+        )
+        return {
+            "trace": {
+                "path": str(trace_path),
+                "status": "VALID_COMPLETE",
+                "valid": True,
+                "complete": True,
+            },
+            "historical": {
+                "route_label": "wrong",
+                "candidate_count": 3,
+                "candidate_label_counts": {"the law": 1, "wrong": 2},
+            },
+            "evaluator_miss_attribution": {
+                "result": {"category": "RECOVERED"},
+            },
+            "current_replay": {
+                "action": "confirmed",
+                "reported": True,
+                "law_label": law_label,
+            },
+        }
+
+    monkeypatch.setattr(batch_runner, "run_replay", fake_replay)
+    report = batch_runner.run_batch(
+        record_path,
+        source_revision="a" * 40,
+        output_dir=output_dir,
+        sample_size=2,
+    )
+
+    assert report["sample_size_completed"] == 2
+    assert report["population_readings"] == 4
+    assert report["record_sha256"]
+    assert report["summary"]["case_statuses"] == {"REPLAYED": 2}
+    assert report["summary"]["trace_statuses"] == {"VALID_COMPLETE": 2}
+    assert report["summary"]["attribution_categories"] == {"RECOVERED": 2}
+    assert report["summary"]["historical_candidate_labels"] == {
+        "the law": 2,
+        "wrong": 4,
+    }
+    assert report["summary"]["readings_with_historical_true_candidate"] == 2
+    assert report["summary"]["historical_candidate_recall_rate"] == 1.0
+    assert report["summary"]["current_true_law_reports"] == 1
+    assert report["summary"]["current_accurate_but_not_law_reports"] == 1
+    assert report["summary"]["current_wrong_reports"] == 0
+    assert report["summary"]["current_refusals"] == 0
+    assert report["summary"]["valid_complete_traces"] == 2
+    assert len(list(output_dir.glob("*.json"))) == 2
+    assert len(list(output_dir.glob("*.jsonl"))) == 2
+
+
+def test_batch_runner_rejects_non_development_records(tmp_path):
+    import json
+    import pytest
+
+    record_path = tmp_path / "sealed.json"
+    record_path.write_text(
+        json.dumps({
+            "set": "drawn2",
+            "development_not_a_result": False,
+            "rows": [],
+        }),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="development-only"):
+        batch_runner.run_batch(
+            record_path,
+            source_revision="a" * 40,
+            output_dir=tmp_path / "batch",
+            sample_size=0,
+        )

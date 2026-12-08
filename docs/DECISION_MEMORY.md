@@ -695,3 +695,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** The code path and aggregation are implemented. The eight-reading run remains pending hosted CI; no measured outcome is claimed before artifacts are produced and reviewed.
 * **Who:** GPT-6, 8 December 2026.
 * **How to change it:** Preserve the evaluator boundary. Any new scoring rule requires separate approval and a pinned scoring implementation; do not make a proposer or referee consume the post-search evaluator labels.
+
+
+## D-35 Batch replay aggregation has an independently tested reporting contract
+
+* **Where:** tests/test_historical_candidate_pool_replay.py and scripts/run_historical_candidate_pool_batch.py.
+* **Root cause:** Deterministic sample selection alone does not test the per-case output and aggregate outcome accounting. A batch could select the right readings yet silently omit, miscount or overwrite the result categories needed for review.
+* **Change (8 December 2026):** Added a controlled replay-stub test that exercises the batch runner's record digest, per-case trace/report files, historical candidate label aggregation, trace status, attribution categories, current final-law categories, refusals and completion count. Added a refusal test for records not marked development-only.
+* **Expected:** The batch reporting contract is tested without executing a full symbolic search inside the unit suite.
+* **Observed:** Regression tests are committed; the hosted MOSAIC-X workflow remains the runtime verification gate.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Keep test stubs restricted to reporting mechanics. Scientific outcome claims still require actual batch replay artifacts and independent review.
