@@ -71,7 +71,9 @@ def test_round_two_is_a_fresh_draw_all_at_one_percent_noise() -> None:
     assert all("|drawn2" in p.key for p in second)
 
 
-def test_round_three_is_read_once_on_structures_no_earlier_round_had_and_on_the_second_trap_generator(tmp_path: Path) -> None:
+def test_round_three_is_read_once_on_structures_no_earlier_round_had_and_on_the_second_trap_generator(
+    tmp_path: Path, monkeypatch
+) -> None:
     run = _runner()
     from apedp_dyn.recursion import curriculum, trap_laws_2
 

@@ -18,8 +18,8 @@ from apedp_dyn.proposers.composed import CompositeProposer
 from apedp_dyn.proposers.fit_guard import FitGuardProposer
 from apedp_dyn.proposers.hard_exit import HardExit
 from apedp_dyn.proposers.portfolio import PortfolioProposer
-from apedp_dyn.proposers.structure_memory import Memory, StructureMemoryProposer
 from apedp_dyn.proposers.pysr_proposer import PySRProposer, PySRUnavailableError, hall_of_fame
+from apedp_dyn.proposers.structure_memory import Memory, StructureMemoryProposer
 
 
 class FakeRegressor:
