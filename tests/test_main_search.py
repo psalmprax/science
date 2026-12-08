@@ -720,12 +720,30 @@ def test_proposer_manifest_fingerprints_callable_regressor_factories():
     manifest = main_search._proposer_component_manifest(proposer)
 
     assert manifest is not None
-    assert manifest["complete"] is True
-    assert any(
-        item.get("path") == "root._factory"
+    assert manifest["complete"] is False
+    factory_component = next(
+        item for item in manifest["components"]
+        if item.get("path") == "root._factory"
         and item.get("component_type", "").endswith(".build")
-        for item in manifest["components"]
     )
+    captures = factory_component["configuration"]["callable_captures"]
+    assert {item["name"] for item in captures} == {"equations", "made"}
+    assert all(item["captured"] is False for item in captures)
+
+
+def test_callable_manifest_captures_immutable_factory_configuration():
+    vocabulary = ("sin", "cos")
+
+    def factory():
+        return vocabulary
+
+    captures, complete = main_search._callable_capture_manifest(factory)
+    assert complete is True
+    assert captures == [{
+        "name": "vocabulary",
+        "value": ["sin", "cos"],
+        "captured": True,
+    }]
 
 
 
