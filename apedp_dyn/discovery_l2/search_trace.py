@@ -757,17 +757,17 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             if contrast_completions or contrast_unavailable:
                 errors.append("contrast_confirmation stage_failed conflicts with a terminal contrast event")
         elif failed_stage == "exact_confirmation_measure":
-            exact_starts = [
+            exact_start_indices = [
                 index for index, event in enumerate(records)
                 if event.get("event") == "exact_confirmation_started"
             ]
-            exact_completions = [
+            exact_completion_indices = [
                 index for index, event in enumerate(records)
                 if event.get("event") == "exact_confirmation_completed"
             ]
-            if not exact_starts or failure_index <= exact_starts[0]:
+            if not exact_start_indices or failure_index <= exact_start_indices[0]:
                 errors.append(f"event[{failure_index}] exact_confirmation_measure stage_failed has no preceding exact_confirmation_started")
-            if exact_completions:
+            if exact_completion_indices:
                 errors.append("exact_confirmation_measure stage_failed conflicts with exact_confirmation_completed")
     if contrast_unavailable and (batches or contrast_completions):
         errors.append("contrast is marked unavailable despite recorded measurements or completion")
