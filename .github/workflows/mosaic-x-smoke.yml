@@ -136,6 +136,7 @@ jobs:
             tests/test_search_trace.py \
             tests/test_miss_attribution.py \
             tests/test_wrong_report_diagnosis.py \
+            tests/test_aggregate_historical_candidate_pool_batches.py \
             tests/test_main_search.py \
             tests/test_default_route.py \
             tests/test_historical_candidate_pool_replay.py \
