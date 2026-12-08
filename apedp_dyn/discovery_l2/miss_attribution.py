@@ -303,12 +303,14 @@ def attribute_search_miss(
                         elif all(outcome is not None for outcome in alias_outcomes):
                             category = CANDIDATE_PRESENT_BUT_NOT_SELECTED
                             evidence.append(
-                                "The duplicate maps to a retained pool candidate that was not selected."
+                                "The duplicate maps to a retained pool candidate "
+                                "that was not selected."
                             )
                         else:
                             category = INSUFFICIENT_OR_INVALID_EVALUATION
                             evidence.append(
-                                "The duplicate maps to a retained pool candidate without a final disposition."
+                                "The duplicate maps to a retained pool candidate "
+                                "without a final disposition."
                             )
                         pool_ids = retained_aliases
                     else:
