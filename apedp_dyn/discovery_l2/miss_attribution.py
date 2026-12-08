@@ -357,6 +357,7 @@ def attribute_search_miss(
         evidence = [
             "No evaluator-matched generated candidate IDs were supplied.",
             "A complete trace with no matched candidate does not prove a pre-generation cause.",
+            "Pre-generation causes are never inferred from candidate absence.",
         ]
         if not evaluation_complete:
             evidence.append("The trace is structurally valid but incomplete.")
