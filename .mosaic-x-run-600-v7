@@ -1,0 +1,1 @@
+Execution-only trigger for the 600-reading MOSAIC-X full-search and saved-candidate-pool autopsies from PR #87 after the historical archive fingerprint fix and independent measurement-phase trace-auditor correction. This branch is not a PR and must never be merged.
