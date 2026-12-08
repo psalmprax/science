@@ -27,7 +27,7 @@ SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(SCRIPTS))
 
-from apedp_dyn.discovery_l2 import default_route  # noqa: E402
+from apedp_dyn.discovery_l2 import default_route, miss_attribution  # noqa: E402
 from apedp_dyn.recursion import curriculum  # noqa: E402
 from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace  # noqa: E402
 from apedp_dyn.grammar.proposer_interface import CandidateProposal, ProposerBase  # noqa: E402
@@ -63,7 +63,12 @@ class HistoricalCandidatePoolProposer(ProposerBase):
     """Emit an immutable historical candidate list; never sees evaluator truth."""
 
     def __init__(self, candidates: Sequence[dict[str, Any]]) -> None:
-        self._candidates = tuple(dict(item) for item in candidates)
+        # Drop evaluator-only labels before the proposer object is constructed.
+        self._candidates = tuple({
+            "given": item.get("given"),
+            "law": item.get("law"),
+            "source": item.get("source"),
+        } for item in candidates)
         self._last_run = {
             "status": "replayed",
             "source": "historical_recorded_candidate_pool",
@@ -111,6 +116,28 @@ class HistoricalCandidatePoolProposer(ProposerBase):
             "invalid_formula_records": len(self._candidates) - len(proposals),
         }
         return tuple(proposals)
+
+
+def evaluator_truth_source_candidate_ids(
+    candidates: Sequence[dict[str, Any]],
+    proposer_id: str = "historical_candidate_pool_replay",
+) -> list[tuple[str, str]]:
+    """Read stored evaluator labels after search and map them to proposer IDs.
+
+    The proposer receives only formula/source fields. This helper is called
+    after the route returns and uses the separate historical evaluator labels
+    to identify which source proposals represented the true law.
+    """
+    identities: list[tuple[str, str]] = []
+    for index, item in enumerate(candidates):
+        formula = item.get("given") or item.get("law")
+        if (
+            isinstance(formula, str)
+            and formula.strip()
+            and item.get("counted") == "the law"
+        ):
+            identities.append((proposer_id, f"historical:{index:04d}"))
+    return identities
 
 
 def run_replay(
@@ -177,7 +204,14 @@ def run_replay(
         }
         for item in list(getattr(main_path, "candidates", []) or [])
     ]
-    true_candidates_historical = sum(item.get("counted") == "the law" for item in candidates)
+    true_source_candidate_ids = evaluator_truth_source_candidate_ids(candidates, proposer.proposer_id)
+    # This evaluator call is deliberately after discover_law returned. The
+    # proposer instance has only formula/source metadata, never the labels.
+    attribution = miss_attribution.attribute_search_miss(
+        trace.events,
+        truth_source_candidate_ids=true_source_candidate_ids,
+    )
+    true_candidates_historical = len(true_source_candidate_ids)
 
     audit = audit_search_trace(trace.events)
     return {
@@ -196,6 +230,11 @@ def run_replay(
             "route_label": (historical_reading.get("route_law") or {}).get("counted"),
             "candidate_count": len(candidates),
             "candidates_counted_as_true_law": true_candidates_historical,
+        },
+        "evaluator_miss_attribution": {
+            "label_source": "separate historical evaluator labels, read after search",
+            "matched_source_candidate_count": len(true_source_candidate_ids),
+            "result": attribution,
         },
         "current_replay": {
             "route": result.get("route"),

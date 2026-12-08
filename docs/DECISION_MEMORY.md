@@ -662,3 +662,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Covered by the focused miss-attribution test. Hosted CI must still pass before the repair is considered validated.
 * **Who:** GPT-6, 8 December 2026.
 * **How to change it:** Any new candidate terminal event emitted by main_search must be added to the auditor contract and exercised in a trace test in the same change.
+
+
+## D-32 Historical replay proposers must not retain evaluator labels
+
+* **Where:** scripts/replay_historical_candidate_pool.py and tests/test_historical_candidate_pool_replay.py.
+* **Root cause:** The historical replay proposer received dictionaries that included the benchmark evaluator's counted label, even though its proposal method did not read that field. Keeping truth labels inside the proposer object weakens the separation guarantee and makes future accidental leakage easier.
+* **Change (8 December 2026):** The proposer now copies only formula and source metadata. After the search returns, an evaluator-only helper maps the separate historical labels to proposer/source candidate identities and passes those identities to the miss-attribution diagnostic. The focused MOSAIC-X workflow now runs the attribution tests as well.
+* **Expected:** Historical truth labels stay outside the proposer object and are used only after search to identify which source candidates represented the known law.
+* **Observed:** Unit tests cover sanitization and identity mapping. The one-case smoke replay remains a downstream candidate-pool replay, not a batch search autopsy or blind benchmark; hosted CI is pending.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Keep evaluator outcomes in a separate record. Do not pass labels, truth formulas or correctness flags into a proposer constructor, configuration, metadata or callback.
