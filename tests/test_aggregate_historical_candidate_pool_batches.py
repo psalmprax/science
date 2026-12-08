@@ -25,7 +25,9 @@ def _case(index: int, *, pool_status: str = "RECORDED", trace_status: str = "VAL
         "trace_complete": trace_status == "VALID_COMPLETE",
         "attribution_category": "UNKNOWN",
         "historical_route_label": "wrong",
-        "historical_candidate_labels": {"the law": 1, "wrong": 2},
+        "historical_candidate_labels": (
+            {"the law": 1, "wrong": 2} if pool_status == "RECORDED" else {}
+        ),
         "current_replay_action": "equivalent_class",
         "current_replay_law_label": "accurate beyond its table",
         "current_replay_reported": True,
@@ -74,8 +76,8 @@ def test_aggregate_candidate_pool_reports_reconciles_every_population_reading():
     assert result["summary"]["valid_complete_traces"] == 4
     assert result["summary"]["historical_pool_available_cases"] == 3
     assert result["summary"]["historical_pool_unavailable_cases"] == 1
-    assert result["summary"]["readings_with_historical_true_candidate"] == 3
-    assert result["summary"]["historical_candidate_pool_recall_rate"] == 1.0
+    assert result["summary"]["readings_with_historical_true_candidate"] == 2
+    assert result["summary"]["historical_candidate_pool_recall_rate"] == 0.6667
     assert result["summary"]["current_accurate_but_not_law_reports"] == 4
 
 
