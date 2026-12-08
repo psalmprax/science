@@ -243,10 +243,6 @@ class CompositeProposer(ProposerBase):
         """The last run report; subclasses may expose a composed read-only view."""
         return self._last_run
 
-    @last_run.setter
-    def last_run(self, value: dict[str, Any]) -> None:
-        self._last_run = dict(value)
-
     @property
     def proposer_id(self) -> str:
         return "composite"
@@ -307,4 +303,4 @@ class CompositeProposer(ProposerBase):
             "member_runs": member_runs,
             "failures": list(self.failures),
         }
-        return out
+        return tuple(out)

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_REGISTRY_PATH = REPOSITORY_ROOT / "research" / "scientific_methods_registry.json"
@@ -246,7 +246,7 @@ def get_source_record(registry: dict[str, Any], source_id: str) -> dict[str, Any
     """Return one source by stable ID or raise KeyError."""
     for record in registry["source_records"]:
         if record["source_id"] == source_id:
-            return record
+            return cast(dict[str, Any], record)
     raise KeyError(f"Unknown source ID: {source_id}")
 
 
