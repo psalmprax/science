@@ -167,7 +167,7 @@ def test_round_three_is_read_once_on_structures_no_earlier_round_had_and_on_the_
     assert (row["set"], len(row["readings"]), record["readings"]) == ("traps3", 1, [0])
     assert "in_force_agreement" in record["summary"] and record["summary"]["in_force_agreement"] == {}
 
-    trace_files = list(trace_dir.glob("*.jsonl"))
+    trace_files = [path for path in trace_dir.glob("*.jsonl") if not path.name.startswith("rows_")]
     assert len(trace_files) == 1
     trace_files[0].write_text("corrupted after the run\\n", encoding="utf-8")
     assert run.main([
