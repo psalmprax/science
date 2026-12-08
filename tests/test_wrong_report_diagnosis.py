@@ -86,12 +86,25 @@ def test_round_three_is_read_once_on_structures_no_earlier_round_had_and_on_the_
     assert [run.set_of(p) for p in (fresh[0], traps[0], run.problems("traps")[0], run.problems("drawn2")[0], run.problems()[0])] == [
         "drawn3", "traps3", "traps", "drawn2", "drawn"]
     assert run.readings_of("drawn3") == run.readings_of("traps3") == (0,) and run.readings_of("drawn2") == (0, 1)
-    assert run.main(["run", "--set", "traps3", "--out", str(tmp_path), "--stub", "--limit", "1"]) == 0
-    assert run.main(["collect", "--set", "traps3", "--out", str(tmp_path)]) == 0
+    shard_count = len(traps)
+    trace_dir = tmp_path / "trace-evidence"
+    assert run.main([
+        "run", "--set", "traps3", "--out", str(tmp_path), "--stub", "--limit", "1",
+        "--shard", "0", "--shards", str(shard_count),
+        "--trace-dir", str(trace_dir), "--source-revision", "a" * 40,
+    ]) == 0
+    assert run.main([
+        "collect", "--set", "traps3", "--out", str(tmp_path),
+        "--shard", "0", "--shards", str(shard_count),
+        "--require-complete-traces",
+    ]) == 0
     import json
 
     record = json.loads((tmp_path / "wrong_report_diagnosis.json").read_text(encoding="utf-8"))
     row = record["rows"][0]
+    assert record["search_trace_gate"]["status"] == "PASS"
+    assert record["search_trace_gate"]["valid_complete_traces"] == 1
+    assert record["search_trace_gate"]["unique_reading_ids"] == 1
     assert (row["set"], len(row["readings"]), record["readings"]) == ("traps3", 1, [0])
     assert "in_force_agreement" in record["summary"] and record["summary"]["in_force_agreement"] == {}
 
