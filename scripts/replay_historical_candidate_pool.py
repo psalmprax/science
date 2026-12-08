@@ -303,7 +303,7 @@ def run_replay(
         trace.events, problem, rows
     )
     true_source_candidate_ids = list(dict.fromkeys(
-        historical_true_source_ids + trace_true_source_ids
+        [*historical_true_source_ids, *trace_true_source_ids]
     ))
     attribution = miss_attribution.attribute_search_miss(
         trace.events,

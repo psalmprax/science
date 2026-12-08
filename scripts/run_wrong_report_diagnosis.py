@@ -48,8 +48,8 @@ from apedp_dyn.discovery_l2 import (  # noqa: E402
     refined_search,
     vouched_route_v2,
 )
-from apedp_dyn.recursion import curriculum, trap_laws, trap_laws_2  # noqa: E402
 from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace  # noqa: E402
+from apedp_dyn.recursion import curriculum, trap_laws, trap_laws_2  # noqa: E402
 
 TAG = "WRONG-REPORT-DIAGNOSIS-2026-12"
 SEED = 20261201                   #: not the rehearsal's (20261130) and not the frozen plan's (its digest)
