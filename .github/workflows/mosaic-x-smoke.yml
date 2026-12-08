@@ -158,6 +158,7 @@ jobs:
           python-version: "3.12"
       - name: Download all candidate-pool replay shard evidence
         uses: actions/download-artifact@v7
+        continue-on-error: true
         with:
           pattern: mosaic-x-historical-replay-${{ github.sha }}-*
           path: ${{ runner.temp }}/mosaicx-candidate-pool-artifacts
