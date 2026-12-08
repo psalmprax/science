@@ -819,4 +819,16 @@ def test_proposer_manifest_includes_operator_vocabulary_of_remembered_laws():
     )
     vocabulary = component["configuration"]["remembered_operator_vocabulary"]
     assert {"tanh", "exp", "+"} <= set(vocabulary)
+    assert len(component["configuration"]["remembered_memory_sha256"]) == 64
     assert "tanh(x0)" not in repr(component["configuration"])
+
+    memory.learn("sin(x1)")
+    expanded = main_search._proposer_component_manifest(proposer)
+    expanded_component = next(
+        item for item in expanded["components"]
+        if item.get("component_type", "").endswith(".StructureMemoryProposer")
+    )
+    assert (
+        expanded_component["configuration"]["remembered_memory_sha256"]
+        != component["configuration"]["remembered_memory_sha256"]
+    )
