@@ -21,8 +21,8 @@ SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(SCRIPTS))
 
-from apedp_dyn.discovery_l2.search_trace import audit_search_trace  # noqa: E402
-from replay_historical_candidate_pool import (  # noqa: E402
+from apedp_dyn.discovery_l2.search_trace import audit_search_trace  # noqa: E402, I001
+from replay_historical_candidate_pool import (  # noqa: E402, I001
     historical_candidates_from_reading,
     run_replay,
 )
