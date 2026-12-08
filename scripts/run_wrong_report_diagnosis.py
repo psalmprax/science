@@ -336,7 +336,7 @@ def trace_batch_gate(
     )
     failed = len(readings) - valid_complete
     identity_checks: dict[str, Any] = {}
-    identity_passed = invalid_identity_count == 0
+    identity_passed = True
     trace_file_checks = {
         "trace_files_checked": 0,
         "trace_files_missing": 0,
@@ -398,7 +398,10 @@ def trace_batch_gate(
         duplicates = len(observed_reading_ids) - len(observed_set)
         missing = expected_reading_ids - observed_set
         unexpected = observed_set - expected_reading_ids
-        identity_passed = identity_passed and not duplicates and not missing and not unexpected
+        identity_passed = (
+            invalid_identity_count == 0
+            and not duplicates and not missing and not unexpected
+        )
         identity_checks = {
             "unique_reading_ids": len(observed_set),
             "duplicate_reading_count": duplicates,
