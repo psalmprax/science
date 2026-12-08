@@ -3826,6 +3826,8 @@ above.
 **Unknown-by-design:** OUT_OF_VOCABULARY, REPRESENTATION_NOT_CONSTRUCTED, and NOT_GENERATED_WITHIN_BUDGET are not inferred from absence. They require complete, independently checked grammar, representation, and generator-budget accounting that the current trace does not yet provide. Any unsupported or absent cause remains UNKNOWN.
 
 **Equivalence safeguard:** The classifier uses both per-candidate terminal outcomes and the run-level terminal verdict. A candidate marked `selected_exact` in a run ending `equivalent_class` is observationally non-identifiable, not a unique recovery.
+**First-pass coverage:** The replay's independent post-search evaluator also scores each `candidate_received` source, including the built-in `first_pass`, and adds exact-law identities to the attribution query. Stored historical labels remain separately counted for candidate-pool recall.
+
 
 
 **Verification:** tests/test_miss_attribution.py covers trace-supported outcomes and fail-closed behaviour. This is an evaluator diagnostic, not an acceptance referee or a production search component.

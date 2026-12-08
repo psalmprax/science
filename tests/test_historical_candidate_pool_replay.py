@@ -8,10 +8,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import run_historical_candidate_pool_batch as batch_runner  # noqa: E402
+import replay_historical_candidate_pool as replay_runner  # noqa: E402
 from replay_historical_candidate_pool import (  # noqa: E402
     HistoricalCandidatePoolProposer,
     _problem_for_key,
     evaluator_truth_source_candidate_ids,
+    evaluator_trace_truth_source_candidate_ids,
 )
 from run_historical_candidate_pool_batch import (  # noqa: E402
     select_batch_cases,
@@ -281,3 +283,50 @@ def test_batch_runner_rejects_non_development_records(tmp_path):
             output_dir=tmp_path / "batch",
             sample_size=0,
         )
+
+
+
+def test_post_search_evaluator_matches_first_pass_and_other_received_sources(monkeypatch):
+    events = [
+        {
+            "event": "candidate_received",
+            "proposer_id": "first_pass",
+            "source_candidate_id": "first_pass",
+            "formula": "exact",
+        },
+        {
+            "event": "candidate_received",
+            "proposer_id": "historical_candidate_pool_replay",
+            "source_candidate_id": "historical:0001",
+            "formula": "near",
+        },
+        {
+            "event": "candidate_received",
+            "proposer_id": "other",
+            "source_candidate_id": "wrong",
+            "formula": "wrong",
+        },
+        {
+            "event": "candidate_received",
+            "proposer_id": "other",
+            "source_candidate_id": "bad",
+            "formula": "invalid",
+        },
+    ]
+
+    def fake_counted(formula, problem, rows):
+        if formula == "invalid":
+            raise ValueError("unscorable")
+        return {
+            "exact": "the law",
+            "near": "accurate beyond its table",
+            "wrong": "wrong",
+        }[formula]
+
+    monkeypatch.setattr(replay_runner.nsb, "counted", fake_counted)
+    matched = evaluator_trace_truth_source_candidate_ids(
+        events,
+        problem=object(),
+        rows={},
+    )
+    assert matched == [("first_pass", "first_pass")]

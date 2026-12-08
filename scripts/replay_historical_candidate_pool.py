@@ -149,6 +149,44 @@ def evaluator_truth_source_candidate_ids(
     return identities
 
 
+def evaluator_trace_truth_source_candidate_ids(
+    events: Sequence[dict[str, Any]],
+    problem: curriculum.Problem,
+    rows: dict[str, np.ndarray],
+) -> list[tuple[str, str]]:
+    """Post-search score every received source proposal against evaluator rows.
+
+    This includes the built-in first-pass source and all external proposers.
+    The function must be called only after discover_law returns; proposer inputs
+    and trace metadata never receive the resulting evaluator labels.
+    """
+    identities: list[tuple[str, str]] = []
+    for event in events:
+        if not isinstance(event, dict) or event.get("event") != "candidate_received":
+            continue
+        proposer_id = event.get("proposer_id")
+        source_id = event.get("source_candidate_id")
+        formula = event.get("formula")
+        if (
+            not isinstance(proposer_id, str)
+            or not proposer_id
+            or source_id is None
+            or not str(source_id)
+            or not isinstance(formula, str)
+            or not formula.strip()
+        ):
+            continue
+        try:
+            label = nsb.counted(formula, problem, rows)
+        except Exception:  # noqa: BLE001 - evaluator failure must not invent a match
+            continue
+        if label == "the law":
+            identity = (proposer_id, str(source_id))
+            if identity not in identities:
+                identities.append(identity)
+    return identities
+
+
 def run_replay(
     record_path: Path,
     problem_key: str,
@@ -234,16 +272,22 @@ def run_replay(
         }
         for item in list(getattr(main_path, "candidates", []) or [])
     ]
-    true_source_candidate_ids = evaluator_truth_source_candidate_ids(
+    historical_true_source_ids = evaluator_truth_source_candidate_ids(
         candidates, proposer.proposer_id
     )
-    # This evaluator call is deliberately after discover_law returned. The
-    # proposer instance has only formula/source metadata, never the labels.
+    # Evaluate every received source, including the built-in first-pass
+    # candidate, only after discover_law has returned.
+    trace_true_source_ids = evaluator_trace_truth_source_candidate_ids(
+        trace.events, problem, rows
+    )
+    true_source_candidate_ids = list(dict.fromkeys(
+        historical_true_source_ids + trace_true_source_ids
+    ))
     attribution = miss_attribution.attribute_search_miss(
         trace.events,
         truth_source_candidate_ids=true_source_candidate_ids,
     )
-    true_candidates_historical = len(true_source_candidate_ids)
+    true_candidates_historical = len(historical_true_source_ids)
     candidate_label_counts: dict[str, int] = {}
     for item in candidates:
         label = str(item.get("counted") or "UNLABELLED")
@@ -271,6 +315,8 @@ def run_replay(
         "evaluator_miss_attribution": {
             "label_source": "separate historical evaluator labels, read after search",
             "matched_source_candidate_count": len(true_source_candidate_ids),
+            "historical_label_matched_count": len(historical_true_source_ids),
+            "post_search_trace_matched_count": len(trace_true_source_ids),
             "result": attribution,
         },
         "current_replay": {

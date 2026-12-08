@@ -750,3 +750,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Workflow and CLI are wired; actual workflow execution remains pending because current GitHub Actions jobs have not left queued state.
 * **Who:** GPT-6, 8 December 2026.
 * **How to change it:** Keep pull-request smoke runs small. Full-population work must use explicit sample/shard inputs, the same source revision, and all shard artifacts must be reviewed together.
+
+
+## D-40 Post-search evaluator matching includes the built-in first-pass source
+
+* **Where:** scripts/replay_historical_candidate_pool.py and tests/test_historical_candidate_pool_replay.py.
+* **Root cause:** Historical truth IDs were initially derived only from the saved candidate-pool proposer. The refined route also generates a built-in first-pass candidate, which can independently recover the known law. Omitting that source could make evaluator-side attribution report UNKNOWN or a miss despite a true first-pass candidate entering the search.
+* **Change (8 December 2026):** Added a post-search evaluator pass over every candidate_received trace event. It scores the formula using the repository's existing counted evaluator only after discover_law returns, then adds proposer-qualified (proposer_id, source_candidate_id) identities for exact-law proposals. Historical saved-label matches and trace-scored matches are reported separately and combined for miss attribution.
+* **Expected:** Candidate lifecycle attribution covers the built-in first-pass candidate and external proposers without leaking evaluator labels into the search.
+* **Observed:** Added a test showing that a first-pass exact-law source is matched, an accurate-but-not-law source is not, and an evaluator exception is ignored rather than interpreted as a match. Hosted CI/runtime test evidence is still pending.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Keep all evaluator matching after route completion. Preserve proposer-qualified identities and do not infer a cause when a trace or evaluator fails.
