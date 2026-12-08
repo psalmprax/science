@@ -13,7 +13,7 @@ syndrome information. It does not certify circuit-level fault tolerance.
 from __future__ import annotations
 
 import math
-from typing import Sequence
+from collections.abc import Sequence
 
 
 def gf2_rank(rows: Sequence[int], n: int) -> int:
