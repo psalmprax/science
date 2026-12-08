@@ -15,6 +15,9 @@ def _case(index: int, *, pool_status: str = "RECORDED", trace_status: str = "VAL
     unavailable = pool_status not in {"RECORDED", "RECORDED_EMPTY"}
     return {
         "population_index": index,
+        "row_index": index // 2,
+        "problem_key": f"problem-{index // 2}",
+        "reading_index": index % 2,
         "status": "REPLAYED_POOL_UNAVAILABLE" if unavailable else "REPLAYED",
         "historical_candidate_pool_status": pool_status,
         "trace_status": trace_status,
