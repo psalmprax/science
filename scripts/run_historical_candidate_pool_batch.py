@@ -385,10 +385,11 @@ def main(argv: list[str] | None = None) -> int:
         "summary": report["summary"],
         "output": str(output),
     }, indent=2))
-    if report["sample_size_completed"] == 0:
+    if report["sample_size_processed"] == 0:
         return 0
     return 0 if (
-        report["summary"]["case_statuses"].get("ERROR", 0) == 0
+        report["sample_size_completed"] == report["sample_size_processed"]
+        and report["summary"]["case_statuses"].get("ERROR", 0) == 0
         and report["summary"]["valid_complete_traces"] == report["sample_size_completed"]
     ) else 3
 
