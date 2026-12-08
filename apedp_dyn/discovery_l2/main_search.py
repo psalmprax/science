@@ -911,7 +911,6 @@ def discover(
             raise
         _emit_trace(trace, "experiment_ledger_recorded", status=result.action)
 
-    result.rows_read = len(measured_targets)
     _emit_trace(
         trace, "search_completed", action=result.action, found_by=result.found_by,
         selected_candidate_id=str(result.law) if result.law is not None else None,
