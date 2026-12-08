@@ -221,3 +221,15 @@ structurally invalid. Unknown object/configuration fields are not silently
 discarded and counted as complete. This inventory is a bounded source/config
 receipt, not a proof that a proposer has no hidden external dependencies or
 that a third-party runtime is byte-for-byte reproducible.
+
+
+## Explicit first-pass grammar coverage
+
+The `run_started` event records the first-pass grammar explicitly:
+binary and unary operator names, the maximum expression complexity for the
+run, and the same implementation hash used by `first_pass_grammar_sha256`.
+This allows an evaluator to inspect the active first-pass vocabulary without
+reconstructing it from source code alone. It does not by itself prove that a
+miss was out of vocabulary: proposer vocabularies, coordinate transforms,
+alternative representations and other generation paths must also be
+accounted for before assigning a pre-generation cause.
