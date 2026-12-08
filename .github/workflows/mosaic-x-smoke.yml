@@ -1,6 +1,9 @@
 name: MOSAIC-X focused regressions
 
 on:
+  push:
+    branches:
+      - "mosaic-x-run-*"
   pull_request:
     branches: [stage]
     paths:
@@ -52,9 +55,13 @@ permissions:
 
 jobs:
   focused-regressions:
-    name: MOSAIC-X Python regressions
+    name: MOSAIC-X Python regressions (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ github.event_name == 'push' && fromJSON('[0,1,2,3,4,5,6,7,8,9]') || fromJSON('[0]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -68,9 +75,9 @@ jobs:
       - name: Replay a stored historical candidate pool through the current refined route
         env:
           SOURCE_REVISION: ${{ github.sha }}
-          BATCH_SAMPLE_SIZE: ${{ github.event.inputs.sample_size || '8' }}
-          BATCH_SHARD: ${{ github.event.inputs.shard || '0' }}
-          BATCH_SHARDS: ${{ github.event.inputs.shards || '1' }}
+          BATCH_SAMPLE_SIZE: ${{ github.event_name == 'push' && '600' || github.event.inputs.sample_size || '8' }}
+          BATCH_SHARD: ${{ github.event_name == 'push' && matrix.shard || github.event.inputs.shard || '0' }}
+          BATCH_SHARDS: ${{ github.event_name == 'push' && '10' || github.event.inputs.shards || '1' }}
         run: |
           python scripts/replay_historical_candidate_pool.py \
             --record benchmarks/wrong_reports/round2.json \
@@ -91,7 +98,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: mosaic-x-historical-replay-${{ github.sha }}
+          name: mosaic-x-historical-replay-${{ github.sha }}-${{ matrix.shard }}
           path: |
             ${{ runner.temp }}/mosaicx-traces/*.jsonl
             ${{ runner.temp }}/mosaicx-historical-replay.json
