@@ -54,6 +54,7 @@ preregistered result yet.
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import inspect
 import os
@@ -253,6 +254,210 @@ def _confirmation_pool_sha256(names: list[str], pool_X: np.ndarray) -> str:
     digest.update(b"\0")
     digest.update(canonical.tobytes(order="C"))
     return digest.hexdigest()
+
+_PROPOSER_COMPONENT_CONFIGURATION_FIELDS = {
+    "_budget": "wall_budget_seconds",
+    "budget_seconds": "wall_budget_seconds",
+    "_max_proposals": "max_proposals",
+    "max_proposals": "max_proposals",
+    "_max_coordinates": "max_coordinates",
+    "_max_context_variables": "max_context_variables",
+    "_max_seconds": "cpu_budget_seconds",
+    "_seed": "seed",
+    "seed": "seed",
+    "_functions": "function_vocabulary",
+    "_binary": "binary_operators",
+    "_unary": "unary_operators",
+    "_max": "max_proposals",
+    "_parallel": "parallel",
+    "_timeout": "timeout_seconds",
+    "_beam": "beam_width",
+    "_max_motifs": "max_motifs",
+    "_seconds": "cpu_budget_seconds",
+    "_depths": "depths_by_variable_count",
+    "_target_col": "target_column",
+}
+
+
+def _safe_manifest_value(value: Any) -> Any:
+    """Return small JSON-safe configuration values without serializing learned data."""
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, float):
+        return value if np.isfinite(value) else None
+    if isinstance(value, (list, tuple)) and len(value) <= 64:
+        if all(item is None or isinstance(item, (str, bool, int)) for item in value):
+            return list(value)
+        if all(
+            item is None or isinstance(item, (str, bool, int, float))
+            for item in value
+        ):
+            return [
+                item if not isinstance(item, float) or np.isfinite(item) else None
+                for item in value
+            ]
+    if isinstance(value, Mapping) and len(value) <= 64:
+        output: dict[str, Any] = {}
+        for key, item in value.items():
+            if not isinstance(key, (str, int)):
+                return None
+            if item is None or isinstance(item, (str, bool, int)):
+                output[str(key)] = item
+            elif isinstance(item, float):
+                output[str(key)] = item if np.isfinite(item) else None
+            else:
+                return None
+        return dict(sorted(output.items()))
+    return None
+
+
+def _proposer_component_manifest(
+    proposer: ProposerBase | None,
+    *,
+    max_components: int = 64,
+    max_depth: int = 8,
+) -> dict[str, Any] | None:
+    """Fingerprint known proposer wrappers and their nested search engines.
+
+    Traversal is intentionally allowlisted: it follows only the repository's
+    composition attributes and never walks arbitrary object state or learned
+    candidate/memory contents. An unknown, truncated or source-unavailable
+    component marks the manifest incomplete.
+    """
+    if proposer is None:
+        return None
+
+    visited: dict[int, str] = {}
+    components: list[dict[str, Any]] = []
+    complete = True
+
+    def visit(component: Any, path: str, depth: int) -> None:
+        nonlocal complete
+        if component is None:
+            return
+        if len(components) >= max_components or depth > max_depth:
+            complete = False
+            return
+        identity = id(component)
+        if identity in visited:
+            components.append({"path": path, "alias_of": visited[identity]})
+            return
+        visited[identity] = path
+
+        is_partial = isinstance(component, functools.partial)
+        target = component.func if is_partial else type(component)
+        target_name = (
+            f"{getattr(target, '__module__', '')}.{getattr(target, '__qualname__', type(target).__name__)}"
+        )
+        module = inspect.getmodule(target) or inspect.getmodule(type(component))
+        source_objects: list[Any] = []
+        if module is not None:
+            source_objects.append(module)
+        source_objects.append(target)
+        method_owner = target if inspect.isclass(target) else type(component)
+        fit_method = getattr(method_owner, "fit_and_propose", None)
+        call_method = getattr(method_owner, "__call__", None)
+        if callable(fit_method):
+            source_objects.append(fit_method)
+        elif callable(call_method) and getattr(call_method, "__module__", "") != "builtins":
+            source_objects.append(call_method)
+
+        source_available = True
+        for source_object in source_objects:
+            try:
+                inspect.getsource(source_object)
+            except (OSError, TypeError):
+                source_available = False
+                break
+        implementation_sha256 = (
+            _source_sha256(*source_objects) if source_available else None
+        )
+        if implementation_sha256 is None:
+            complete = False
+
+        raw_configuration: dict[str, Any] = {}
+        if is_partial:
+            keywords = component.keywords or {}
+            for key, output_name in _PROPOSER_COMPONENT_CONFIGURATION_FIELDS.items():
+                if key in keywords:
+                    value = _safe_manifest_value(keywords[key])
+                    if value is not None or keywords[key] is None:
+                        raw_configuration[output_name] = value
+            raw_configuration["partial_positional_argument_count"] = len(component.args)
+        else:
+            try:
+                state = vars(component)
+            except TypeError:
+                state = {}
+            for attribute, output_name in _PROPOSER_COMPONENT_CONFIGURATION_FIELDS.items():
+                if attribute in state:
+                    value = _safe_manifest_value(state[attribute])
+                    if value is not None or state[attribute] is None:
+                        raw_configuration[output_name] = value
+            remembered = state.get("_memory")
+            if remembered is not None:
+                try:
+                    memory_state = vars(remembered)
+                except TypeError:
+                    memory_state = {}
+                for source_name, output_name in (
+                    ("laws", "remembered_laws"),
+                    ("motifs", "remembered_motifs"),
+                    ("skeletons", "remembered_skeletons"),
+                ):
+                    value = memory_state.get(source_name)
+                    if isinstance(value, (dict, list, tuple)):
+                        raw_configuration[output_name] = len(value)
+                    elif isinstance(value, int) and not isinstance(value, bool):
+                        raw_configuration[output_name] = value
+
+        descriptor: dict[str, Any] = {
+            "path": path,
+            "component_type": target_name,
+            "implementation_sha256": implementation_sha256,
+            "configuration": dict(sorted(raw_configuration.items())),
+        }
+        components.append(descriptor)
+
+        if is_partial:
+            return
+
+        child_attributes = (
+            ("_members",),
+            ("_inner",),
+            ("_factory",),
+            ("_searches",),
+            ("_generator",),
+        )
+        if "_members" in locals().get("state", {}):
+            members = state["_members"]
+            if not isinstance(members, (list, tuple)) or len(members) > 32:
+                complete = False
+            else:
+                for index, member in enumerate(members):
+                    visit(member, f"{path}._members[{index}]", depth + 1)
+            return
+        for (attribute,) in child_attributes[1:]:
+            if attribute in state:
+                visit(state[attribute], f"{path}.{attribute}", depth + 1)
+
+    visit(proposer, "root", 0)
+    return {
+        "schema": "apedp.search-proposer-components/v1",
+        "complete": complete,
+        "component_count": sum("component_type" in item for item in components),
+        "components": components,
+    }
+
+
+def _proposer_manifest_sha256(manifest: Mapping[str, Any] | None) -> str | None:
+    if manifest is None:
+        return None
+    canonical = json.dumps(
+        manifest, sort_keys=True, separators=(",", ":"), allow_nan=False
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
 
 def _safe_proposer_configuration(proposer: ProposerBase | None) -> dict[str, Any]:
     """Record bounded configuration values from known proposer attributes."""
