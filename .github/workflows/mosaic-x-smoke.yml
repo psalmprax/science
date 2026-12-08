@@ -30,6 +30,19 @@ on:
       - "scripts/audit_search_trace.py"
       - ".github/workflows/mosaic-x-smoke.yml"
   workflow_dispatch:
+    inputs:
+      sample_size:
+        description: "Number of readings selected from the 600-reading round-2 development set"
+        required: true
+        default: "8"
+      shard:
+        description: "Zero-based shard index"
+        required: true
+        default: "0"
+      shards:
+        description: "Number of non-overlapping shards"
+        required: true
+        default: "1"
 
 permissions:
   contents: read
@@ -38,7 +51,7 @@ jobs:
   focused-regressions:
     name: MOSAIC-X Python regressions
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -52,6 +65,9 @@ jobs:
       - name: Replay a stored historical candidate pool through the current refined route
         env:
           SOURCE_REVISION: ${{ github.sha }}
+          BATCH_SAMPLE_SIZE: ${{ github.event.inputs.sample_size || '8' }}
+          BATCH_SHARD: ${{ github.event.inputs.shard || '0' }}
+          BATCH_SHARDS: ${{ github.event.inputs.shards || '1' }}
         run: |
           python scripts/replay_historical_candidate_pool.py \
             --record benchmarks/wrong_reports/round2.json \
@@ -65,7 +81,9 @@ jobs:
             --record benchmarks/wrong_reports/round2.json \
             --source-revision "$SOURCE_REVISION" \
             --out-dir "$RUNNER_TEMP/mosaicx-batch" \
-            --sample-size 8
+            --sample-size "$BATCH_SAMPLE_SIZE" \
+            --shard "$BATCH_SHARD" \
+            --shards "$BATCH_SHARDS"
       - name: Upload historical replay evidence
         if: always()
         uses: actions/upload-artifact@v7

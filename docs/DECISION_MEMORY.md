@@ -739,3 +739,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Added a zero-proposal proposer test and changed the batch aggregation test to include one empty candidate pool while keeping its reading in the recall denominator.
 * **Who:** GPT-6, 8 December 2026.
 * **How to change it:** Preserve zero-candidate observations as a first-class historical outcome. Do not silently drop them or assign a cause unsupported by trace data.
+
+
+## D-39 Expose reproducible full-population replay through manual workflow inputs
+
+* **Where:** .github/workflows/mosaic-x-smoke.yml and scripts/run_historical_candidate_pool_batch.py.
+* **Root cause:** Routine pull-request regression needs a bounded sample, but the repository also needs an explicit path for a complete 600-reading development autopsy. Hard-coding the eight-reading smoke sample made the larger run less discoverable and required workflow edits to expand it.
+* **Change (8 December 2026):** Added manual workflow inputs for sample_size, shard and shards, preserving the eight-reading pull-request default. Increased the focused job timeout to 120 minutes so larger shards can run without changing the source or sample design.
+* **Expected:** The complete round-2 development population can be processed using sample_size=600 and non-overlapping shard indices, with source digest, fixed sample ordering and per-case evidence retained.
+* **Observed:** Workflow and CLI are wired; actual workflow execution remains pending because current GitHub Actions jobs have not left queued state.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Keep pull-request smoke runs small. Full-population work must use explicit sample/shard inputs, the same source revision, and all shard artifacts must be reviewed together.
