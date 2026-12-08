@@ -1,6 +1,7 @@
 """The development runner of the wrong-report research loop (scripts/run_wrong_report_diagnosis.py)."""
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import sys
 from pathlib import Path
@@ -90,20 +91,58 @@ def test_round_three_is_read_once_on_structures_no_earlier_round_had_and_on_the_
     def fake_read(problem, _stub, *, trace_dir=None, source_revision=None):
         assert trace_dir is not None
         assert source_revision == "a" * 40
+        trace_path = trace_dir / f"{hashlib.sha256(problem.key.encode()).hexdigest()[:16]}-seed-0.jsonl"
+        trace = run.SearchTrace(trace_path, run_id="test-full-search-replay")
+        grammar_sha256 = "2" * 64
+        trace.emit(
+            "run_started",
+            row_count=100, input_names=["x0"], input_count=1,
+            noise_model="relative", seed=0, confirmation_budget_rows=30,
+            candidate_limit=12, run_budget_policy="caller_unspecified",
+            run_budget_cpu_seconds=None, run_budget_wall_seconds=None,
+            development_data_sha256="1" * 64,
+            first_pass_grammar_sha256=grammar_sha256,
+            first_pass_grammar={
+                "binary_operators": ["*", "+", "-", "/"],
+                "unary_operators": ["cos", "exp", "inv", "log", "sin", "sq", "sqrt"],
+                "max_complexity": 6,
+                "implementation_sha256": grammar_sha256,
+            },
+            search_implementation_sha256="3" * 64,
+            trace_implementation_sha256="4" * 64,
+            confirmation_pool_sha256="5" * 64,
+            confirmation_pool_row_count=100, confirmation_pool_column_count=1,
+            dataset_id="test-traps3", split_id="dev-confirmation-v1",
+            dataset_version="fixture-v1", source_revision=source_revision,
+            runtime_python="3.12.0", runtime_platform="linux-test",
+            runtime_numpy="2.0.0", runtime_pandas="2.2.0",
+            runtime_scipy="1.14.0", runtime_sympy="1.13.0",
+        )
+        trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+        trace.emit("contrast_skipped", reason="no_usable_candidates")
+        trace.emit("search_completed", action="widen_search")
+        audit = run.audit_search_trace(trace.events)
+        payload = trace_path.read_bytes()
         return {
             "problem_key": problem.key,
             "set": "traps3",
             "readings": [{
                 "seed": 0,
-                "trace": {"status": "VALID_COMPLETE", "valid": True, "complete": True},
-                "in_force": {},
-                "no_switch": {},
+                "trace": {
+                    "path": str(trace_path), "status": audit["status"],
+                    "valid": audit["valid"], "complete": audit["complete"],
+                    "event_count": audit["event_count"],
+                    "errors": audit["errors"], "warnings": audit["warnings"],
+                    "file_present": True, "file_sha256": hashlib.sha256(payload).hexdigest(),
+                    "file_bytes": len(payload),
+                },
+                "in_force": {}, "no_switch": {},
             }],
         }
 
     monkeypatch.setattr(run, "read", fake_read)
     shard_count = len(traps)
-    trace_dir = tmp_path / "trace-evidence"
+    trace_dir = tmp_path
     assert run.main([
         "run", "--set", "traps3", "--out", str(tmp_path), "--stub", "--limit", "1",
         "--shard", "0", "--shards", str(shard_count),
