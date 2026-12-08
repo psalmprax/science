@@ -281,3 +281,11 @@ This is a current-code replay of deterministic historical development inputs, **
 The two investigations answer different questions and their reports must remain separate:
 - candidate-pool replay: can the current downstream route adjudicate the historically recorded candidates differently?
 - full-search traced replay: where does today's complete search route lose or transform the candidates on the seeded development inputs?
+
+
+The full-search shard gate also records the byte length and SHA-256 of every
+persisted JSONL trace. The final collector reopens each downloaded trace,
+checks the file digest and size, reruns the trace auditor over the persisted
+events, and compares that result with the per-reading summary. A missing,
+modified, malformed or summary-mismatched trace fails the 600-reading
+acceptance gate even when the in-memory run summary said it was complete.
