@@ -508,7 +508,11 @@ def test_exact_refutation_and_contrast_share_one_measurement_cache(monkeypatch):
 
     def first_pass(_guided, _X, _y, _names, _max_nodes):
         return SimpleNamespace(
-            best=("x", 0), evaluated=1, candidates=1, stopped_early=False,
+            best=main_search.es.Scored(
+                expression="a", terms=("a",), complexity=1, n_params=2,
+                rss=0.0, description_length=0.0, coef=(1.0, 0.0),
+            ),
+            evaluated=1, candidates=1, stopped_early=False,
         )
 
     monkeypatch.setattr(main_search, "search_confirmed", first_pass)
