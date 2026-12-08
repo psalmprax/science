@@ -50,7 +50,7 @@ def test_the_two_readings_are_compared_law_for_law() -> None:
     assert agreement == {"wrong | different laws": 1, "wrong | reported by one reading only": 1, "wrong | same law": 1}
 
 
-def test_the_red_team_set_reads_the_trap_generator_s_tables(tmp_path: Path) -> None:
+def test_the_red_team_set_reads_the_trap_generator_s_tables(tmp_path: Path, monkeypatch) -> None:
     run = _runner()
     traps = run.problems("traps")
     assert len(traps) == run.TRAPS and all("|trap|" in p.key for p in traps)
@@ -86,6 +86,22 @@ def test_round_three_is_read_once_on_structures_no_earlier_round_had_and_on_the_
     assert [run.set_of(p) for p in (fresh[0], traps[0], run.problems("traps")[0], run.problems("drawn2")[0], run.problems()[0])] == [
         "drawn3", "traps3", "traps", "drawn2", "drawn"]
     assert run.readings_of("drawn3") == run.readings_of("traps3") == (0,) and run.readings_of("drawn2") == (0, 1)
+
+    def fake_read(problem, _stub, *, trace_dir=None, source_revision=None):
+        assert trace_dir is not None
+        assert source_revision == "a" * 40
+        return {
+            "problem_key": problem.key,
+            "set": "traps3",
+            "readings": [{
+                "seed": 0,
+                "trace": {"status": "VALID_COMPLETE", "valid": True, "complete": True},
+                "in_force": {},
+                "no_switch": {},
+            }],
+        }
+
+    monkeypatch.setattr(run, "read", fake_read)
     shard_count = len(traps)
     trace_dir = tmp_path / "trace-evidence"
     assert run.main([
