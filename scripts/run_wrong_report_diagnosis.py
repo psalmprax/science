@@ -405,8 +405,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                        "force (seeds 0 and 1; seed 0 alone from round 3 on); every candidate refitted and counted by the "
                        "owner's counting; laws are written here because these are development laws"),
               "summary": summarise(rows), "rows": rows}
-    (args.out / "wrong_report_diagnosis.json").write_text(json.dumps(record, indent=1, default=str) + "\n", encoding="utf-8")
-    print(json.dumps(record["summary"], indent=1))
+    gate: dict[str, Any] | None = None
     if args.require_complete_traces:
         selected_problems = problems(args.which)[args.shard::args.shards]
         expected_seeds = readings_of(args.which)
@@ -419,6 +418,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         gate = trace_batch_gate(
             rows, expected, expected_reading_ids=expected_ids
         )
+        record["search_trace_gate"] = gate
+    (args.out / "wrong_report_diagnosis.json").write_text(
+        json.dumps(record, indent=1, default=str) + "\n", encoding="utf-8"
+    )
+    print(json.dumps(record["summary"], indent=1))
+    if gate is not None:
         print(json.dumps({"search_trace_gate": gate}, sort_keys=True))
         return 0 if gate["status"] == "PASS" else 3
     return 0
