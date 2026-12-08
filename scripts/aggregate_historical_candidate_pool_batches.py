@@ -229,13 +229,33 @@ def aggregate_batch_reports(
         if _is_int(failed) and failed != failed_cases:
             failures.append(f"shard {shard} failed count disagrees with case statuses")
         reported_unavailable = report.get("sample_size_historical_pool_unavailable")
-        if _is_int(reported_unavailable) and reported_unavailable != unavailable_pools:
+        if not _is_int(reported_unavailable) or reported_unavailable != unavailable_pools:
             failures.append(f"shard {shard} historical unavailable-pool count disagrees with cases")
         summary = report.get("summary")
-        if isinstance(summary, dict) and summary.get("valid_complete_traces") != sum(
-            case.get("trace_status") == "VALID_COMPLETE" for case in cases if isinstance(case, dict)
-        ):
-            failures.append(f"shard {shard} trace summary disagrees with its cases")
+        if not isinstance(summary, dict):
+            failures.append(f"shard {shard} has no summary object")
+        else:
+            expected_case_statuses = dict(sorted(Counter(
+                str(case.get("status", "MISSING")) for case in cases if isinstance(case, dict)
+            ).items()))
+            expected_trace_statuses = dict(sorted(Counter(
+                str(case.get("trace_status", "MISSING")) for case in cases if isinstance(case, dict)
+            ).items()))
+            expected_attributions = dict(sorted(Counter(
+                str(case.get("attribution_category", "MISSING"))
+                for case in cases if isinstance(case, dict)
+            ).items()))
+            if summary.get("case_statuses") != expected_case_statuses:
+                failures.append(f"shard {shard} case-status summary disagrees with its cases")
+            if summary.get("trace_statuses") != expected_trace_statuses:
+                failures.append(f"shard {shard} trace-status summary disagrees with its cases")
+            if summary.get("attribution_categories") != expected_attributions:
+                failures.append(f"shard {shard} attribution summary disagrees with its cases")
+            if summary.get("valid_complete_traces") != sum(
+                case.get("trace_status") == "VALID_COMPLETE"
+                for case in cases if isinstance(case, dict)
+            ):
+                failures.append(f"shard {shard} trace summary disagrees with its cases")
 
         expected_shard_indices = list(range(shard, expected_sample_size, expected_shards))
         if sorted(case_ids) != expected_shard_indices:
