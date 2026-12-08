@@ -241,7 +241,7 @@ def run_batch(
     trace_statuses = Counter(str(item.get("trace_status") or "MISSING") for item in results)
     attribution_categories = Counter(
         str(item.get("attribution_category") or "MISSING")
-        for item in results if item.get("status") == "REPLAYED"
+        for item in results if item.get("status") in replayed_statuses
     )
     historical_route_labels = Counter(
         str(item.get("historical_route_label") or "NONE")
@@ -249,7 +249,7 @@ def run_batch(
     )
     current_actions = Counter(
         str(item.get("current_replay_action") or "NONE")
-        for item in results if item.get("status") == "REPLAYED"
+        for item in results if item.get("status") in replayed_statuses
     )
     current_law_labels = Counter(
         str(item.get("current_replay_law_label") or "UNSCORED")
@@ -281,7 +281,7 @@ def run_batch(
     current_refusals = sum(
         item.get("current_replay_reported") is False
         for item in results
-        if item.get("status") == "REPLAYED"
+        if item.get("status") in replayed_statuses
     )
 
     return {
