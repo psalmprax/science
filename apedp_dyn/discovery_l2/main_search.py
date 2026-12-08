@@ -330,6 +330,79 @@ def _safe_manifest_value(value: Any, depth: int = 0) -> Any:
     return None
 
 
+def _immutable_manifest_value(value: Any, depth: int = 0) -> Any:
+    """Serialize only immutable closure/default values; mutable captures are not replay-safe."""
+    if depth > 3:
+        return None
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, float):
+        return value if np.isfinite(value) else None
+    if isinstance(value, sp.Number):
+        return str(value)
+    if isinstance(value, tuple) and len(value) <= 64:
+        result = []
+        for element in value:
+            safe_element = _immutable_manifest_value(element, depth + 1)
+            if safe_element is None and element is not None:
+                return None
+            result.append(safe_element)
+        return result
+    return None
+
+
+def _callable_capture_manifest(function: Any) -> tuple[list[dict[str, Any]], bool]:
+    """Describe a function's closure and defaults without copying mutable state."""
+    captures: list[dict[str, Any]] = []
+    complete = True
+    if inspect.ismethod(function) and getattr(function, "__self__", None) is not None:
+        bound = function.__self__
+        if not inspect.isclass(bound):
+            captures.append({
+                "name": "__self__",
+                "value_type": f"{type(bound).__module__}.{type(bound).__qualname__}",
+                "captured": False,
+            })
+            complete = False
+    closure = getattr(function, "__closure__", None) or ()
+    code = getattr(function, "__code__", None)
+    names = getattr(code, "co_freevars", ())
+    for name, cell in zip(names, closure, strict=True):
+        try:
+            value = cell.cell_contents
+        except ValueError:
+            captures.append({"name": name, "value_type": "empty_cell", "captured": False})
+            complete = False
+            continue
+        safe_value = _immutable_manifest_value(value)
+        if safe_value is None and value is not None:
+            captures.append({
+                "name": name,
+                "value_type": f"{type(value).__module__}.{type(value).__qualname__}",
+                "captured": False,
+            })
+            complete = False
+        else:
+            captures.append({"name": name, "value": safe_value, "captured": True})
+    defaults = getattr(function, "__defaults__", None)
+    if defaults:
+        safe_defaults = _immutable_manifest_value(tuple(defaults))
+        if safe_defaults is None:
+            captures.append({"name": "__defaults__", "captured": False})
+            complete = False
+        else:
+            captures.append({"name": "__defaults__", "value": safe_defaults, "captured": True})
+    kwdefaults = getattr(function, "__kwdefaults__", None)
+    if kwdefaults:
+        safe_kwdefaults = _immutable_manifest_value(kwdefaults)
+        if safe_kwdefaults is None:
+            captures.append({"name": "__kwdefaults__", "captured": False})
+            complete = False
+        else:
+            captures.append({"name": "__kwdefaults__", "value": safe_kwdefaults, "captured": True})
+    return captures, complete
+
+
 def _proposer_component_manifest(
     proposer: ProposerBase | None,
     *,
@@ -403,6 +476,13 @@ def _proposer_component_manifest(
             complete = False
 
         raw_configuration: dict[str, Any] = {}
+        callable_target = component.func if is_partial else component
+        if inspect.isfunction(callable_target) or inspect.ismethod(callable_target):
+            captures, captures_complete = _callable_capture_manifest(callable_target)
+            if captures:
+                raw_configuration["callable_captures"] = captures
+            if not captures_complete:
+                complete = False
         if is_partial:
             keywords = component.keywords or {}
             for key, output_name in _PROPOSER_COMPONENT_CONFIGURATION_FIELDS.items():
