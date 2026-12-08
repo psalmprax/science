@@ -204,7 +204,9 @@ def run_replay(
         }
         for item in list(getattr(main_path, "candidates", []) or [])
     ]
-    true_source_candidate_ids = evaluator_truth_source_candidate_ids(candidates, proposer.proposer_id)
+    true_source_candidate_ids = evaluator_truth_source_candidate_ids(
+        candidates, proposer.proposer_id
+    )
     # This evaluator call is deliberately after discover_law returned. The
     # proposer instance has only formula/source metadata, never the labels.
     attribution = miss_attribution.attribute_search_miss(

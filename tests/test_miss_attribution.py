@@ -73,6 +73,20 @@ def _trace_with(events, *, pool=(), outcomes=()):
             candidate_count=len(candidate_ids),
             rows_budget=30,
         )
+        row_indices = list(range(10))
+        row_payload = b"".join(
+            index.to_bytes(8, "little", signed=True) for index in row_indices
+        )
+        import hashlib
+
+        design_sha256 = hashlib.sha256(row_payload).hexdigest()
+        trace.emit(
+            "contrast_measurement_batch",
+            batch_index=0,
+            row_indices=row_indices,
+            newly_measured_row_indices=row_indices,
+            row_count=len(row_indices),
+        )
         trace.emit(
             "contrast_completed",
             verdict=verdict,
@@ -85,7 +99,7 @@ def _trace_with(events, *, pool=(), outcomes=()):
             eliminated_candidates=eliminated,
             survivor_fit={},
             rows_read=10,
-            design_sha256="6" * 64,
+            design_sha256=design_sha256,
         )
     else:
         trace.emit("contrast_skipped", reason="no_usable_candidates")
@@ -103,8 +117,11 @@ def _trace_with(events, *, pool=(), outcomes=()):
     )
     trace.emit(
         "search_completed",
-        action="equivalent_class" if any(item.get("outcome") == "equivalent_after_contrast" for item in outcomes)
-        else ("confirmed" if selected else "widen_search"),
+        action=(
+            "equivalent_class"
+            if any(item.get("outcome") == "equivalent_after_contrast" for item in outcomes)
+            else ("confirmed" if selected else "widen_search")
+        ),
         selected_candidate_id=selected,
     )
     return trace

@@ -185,7 +185,8 @@ def attribute_search_miss(
     for identity, resolution_error, unresolved_source_id in resolved:
         if identity is None:
             reason = (
-                "The source candidate ID is ambiguous across proposers; pass the proposer/source identity pair."
+                "The source candidate ID is ambiguous across proposers; "
+                "pass the proposer/source identity pair."
                 if resolution_error == "ambiguous"
                 else "The evaluator-matched source candidate ID is absent from candidate_received."
             )
@@ -215,7 +216,10 @@ def attribute_search_miss(
             for event in source_events
         ):
             category = FIT_OR_NUMERICAL_FAILURE
-            evidence.append("The matched candidate has an explicit fit failure or non-finite-fit exclusion.")
+            evidence.append(
+                "The matched candidate has an explicit fit failure "
+                "or non-finite-fit exclusion."
+            )
         else:
             pool_ids = pool_by_source.get(identity, [])
             if pool_ids:
@@ -230,11 +234,14 @@ def attribute_search_miss(
                 ):
                     category = OBSERVATIONALLY_NON_IDENTIFIABLE
                     evidence.append(
-                        "The matched candidate was retained in an equivalence class on the recorded confirmation data."
+                        "The matched candidate was retained in an equivalence class "
+                        "on the recorded confirmation data."
                     )
                 elif any(outcome and outcome.get("selected") is True for outcome in outcomes):
                     category = RECOVERED
-                    evidence.append("A matched candidate entered the confirmation pool and was selected.")
+                    evidence.append(
+                        "A matched candidate entered the confirmation pool and was selected."
+                    )
                 elif all(outcome is not None for outcome in outcomes):
                     category = CANDIDATE_PRESENT_BUT_NOT_SELECTED
                     evidence.append(
@@ -250,7 +257,9 @@ def attribute_search_miss(
                 ]
                 if any(event.get("reason") == "candidate_pool_limit" for event in excluded):
                     category = DISPLACED_FROM_CANDIDATE_POOL
-                    evidence.append("The matched candidate was explicitly excluded by the candidate-pool limit.")
+                    evidence.append(
+                        "The matched candidate was explicitly excluded by the candidate-pool limit."
+                    )
                 elif any(event.get("event") == "candidate_deduplicated" for event in source_events):
                     deduplicated_ids = {
                         str(event.get("candidate_id"))
@@ -266,18 +275,23 @@ def attribute_search_miss(
                     if deduplicated_ids.intersection(reconstructed_ids):
                         category = UNKNOWN
                         evidence.append(
-                            "The duplicate fitted ID is in the retained pool; deduplication did not prove loss of the law."
+                            "The duplicate fitted ID is in the retained pool; "
+                            "deduplication did not prove loss of the law."
                         )
                     else:
                         category = DUPLICATED_OR_PRUNED
                         evidence.append("The matched candidate was explicitly deduplicated before pool admission.")
                 elif not evaluation_complete:
                     category = INSUFFICIENT_OR_INVALID_EVALUATION
-                    evidence.append("The trace is incomplete and contains no terminal event proving the candidate's fate.")
+                    evidence.append(
+                        "The trace is incomplete and contains no terminal event proving "
+                        "the candidate's fate."
+                    )
                 else:
                     category = UNKNOWN
                     evidence.append(
-                        "No trace event proves why the evaluator-matched law was absent from the confirmation pool."
+                        "No trace event proves why the evaluator-matched law was absent "
+                        "from the confirmation pool."
                     )
 
         candidate_results.append({
@@ -311,7 +325,8 @@ def attribute_search_miss(
         evaluation_complete=evaluation_complete,
         candidate_results=candidate_results,
         evidence=[
-            "Attributions are limited to evaluator-matched candidate identities and explicit trace events.",
+            "Attributions are limited to evaluator-matched candidate identities "
+            "and explicit trace events.",
             "Pre-generation causes are never inferred from candidate absence.",
         ],
     )
