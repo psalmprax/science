@@ -190,6 +190,17 @@ def aggregate_batch_reports(
             if case.get("trace_status") != "VALID_COMPLETE" or case.get("trace_valid") is not True or case.get("trace_complete") is not True:
                 failures.append(f"shard {shard} case {case_index} lacks a VALID_COMPLETE trace")
             pool_status = case.get("historical_candidate_pool_status")
+            candidate_count = case.get("historical_candidate_count")
+            candidate_labels = case.get("historical_candidate_labels")
+            if (
+                not _is_int(candidate_count) or candidate_count < 0
+                or not isinstance(candidate_labels, dict)
+                or any(not _is_int(count) or count < 0 for count in candidate_labels.values())
+                or sum(candidate_labels.values()) != candidate_count
+            ):
+                failures.append(
+                    f"shard {shard} case {case_index} candidate-label totals do not reconcile"
+                )
             if pool_status not in {
                 "RECORDED", "RECORDED_EMPTY", "MISSING", "NULL",
                 "INVALID_TYPE", "INVALID_ITEMS",
