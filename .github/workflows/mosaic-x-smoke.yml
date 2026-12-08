@@ -66,6 +66,7 @@ jobs:
         run: |
           python -m pytest -q -x \
             tests/test_search_trace.py \
+            tests/test_miss_attribution.py \
             tests/test_main_search.py \
             tests/test_default_route.py \
             tests/test_historical_candidate_pool_replay.py \
