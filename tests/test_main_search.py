@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+from typing import ClassVar
 
 import numpy as np
 import pandas as pd
@@ -365,7 +366,7 @@ def test_trace_metadata_keeps_representation_provenance_and_drops_unapproved_fie
 
 def test_trace_captures_bounded_proposer_run_report_without_arbitrary_payloads():
     class DummyProposer:
-        last_run = {
+        last_run: ClassVar[dict] = {
             "status": "no_candidates",
             "coordinates_retained": 1,
             "coordinates_searched": [{
