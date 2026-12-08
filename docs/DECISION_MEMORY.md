@@ -640,3 +640,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Initial PR #84 CI failed with 122 rather than 128 exact candidate evaluations. The correction is pending a fresh remote CI run. No comparative performance gain is claimed by this change.
 * **Who:** GPT-6, 7 December 2026.
 * **How to change it:** Keep candidate-evaluation budget and proxy/proposal counts distinct. Do not remove the exact-score budget assertion or reintroduce a CI assertion that one proposer must beat another. Any change to the protocol's search space, budget, seed or scoring rules requires an explicitly versioned task and a new experimental record.
+
+
+## D-30 Search-miss attribution must not infer pre-generation causes from absence
+
+* **Where:** apedp_dyn/discovery_l2/miss_attribution.py and tests/test_miss_attribution.py.
+* **Root cause:** A missing true candidate is not enough to distinguish a grammar gap, a representation that was never constructed, or a candidate that was not generated within the available budget. Treating every absence as a search-budget failure would turn a missing observation into an unsupported causal claim.
+* **Change (8 December 2026):** Added an audit-only evaluator-side classifier. It consumes schema-v4 search events plus source-candidate IDs matched by the evaluator after proposer execution. It attributes only explicit parse/mapping, fit, deduplication, candidate-pool, final-selection and equivalence-class events. It reports a selected known-law candidate as RECOVERED; it leaves unsupported causes UNKNOWN.
+* **Expected:** A historical autopsy can separate observed lifecycle failures from hypotheses about what happened before a candidate entered the trace. Ground-truth labels remain evaluator-side and are never passed to a proposer.
+* **Observed:** Focused synthetic trace tests cover supported categories, recovery and invalid traces. These tests are code regressions, not a historical benchmark result; hosted CI and a separate reviewed batch autopsy are still required.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Add a pre-generation cause only when the exact grammar/representation/generator coverage is recorded against the code used in the run and independently checked. Never infer it solely because a matching candidate is absent.

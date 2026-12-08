@@ -128,6 +128,20 @@ processed = m.process(sample)
 - Every track returns a `scope` block (`unit`, `models_tokens: False`, `implements_attention: False`), and `tests/test_mmlm_tracks.py` asserts it along with exactness over sampled pairs
 - `tests/test_tracked_import_closure.py` (standard suite) fails when tracked code imports a module git does not track, and the module's rank-search engine, field-tensor search, proposer and tests are tracked so a clean checkout imports them
 
+
+### 5.29 apedp_dyn.discovery_l2.miss_attribution — Conservative Search-Miss Attribution
+
+**Status:** audit-only
+
+**Description:** Evaluator-side, post-search attribution of a known law's source-candidate lifecycle using schema-v4 SearchTrace events and candidate IDs matched by an independent evaluator. It does not expose ground-truth labels to proposers, change the route, or claim scientific validation.
+
+**Trace-supported causes:** parse/mapping failure, fit or non-finite-fit failure, duplicate/prune, candidate-pool displacement, candidate present but not selected, and equivalence-class non-identifiability. A candidate selected as the known law is recorded as RECOVERED, not a miss.
+
+**Unknown-by-design:** OUT_OF_VOCABULARY, REPRESENTATION_NOT_CONSTRUCTED, and NOT_GENERATED_WITHIN_BUDGET are not inferred from absence. They require complete, independently checked grammar, representation, and generator-budget accounting that the current trace does not yet provide. Any unsupported or absent cause remains UNKNOWN.
+
+**Verification:** tests/test_miss_attribution.py covers trace-supported outcomes and fail-closed behaviour. This is an evaluator diagnostic, not an acceptance referee or a production search component.
+
+
 (#13-small-physics-llm)
 14. [Contributing](#14-contributing)
 15. [License](#15-license)
