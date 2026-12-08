@@ -274,6 +274,13 @@ def trace_batch_gate(
         or expected_readings < 0
     ):
         raise ValueError("expected_readings must be a non-negative integer")
+    if expected_reading_ids is not None:
+        if len(expected_reading_ids) != expected_readings or any(
+            not isinstance(problem_key, str) or not problem_key.strip()
+            or isinstance(seed, bool) or not isinstance(seed, int)
+            for problem_key, seed in expected_reading_ids
+        ):
+            raise ValueError("expected_reading_ids must match expected_readings and contain valid problem/seed pairs")
     readings: list[dict[str, Any]] = []
     observed_reading_ids: list[tuple[str, int]] = []
     invalid_identity_count = 0
