@@ -1,9 +1,9 @@
 """Conservative evaluator-side attribution for equation-search misses.
 
-The evaluator supplies candidate IDs matched to the known law after search.
-This module consumes only the observation-safe trace and those evaluator-side
-IDs. It never gives truth labels to a proposer and never guesses why a
-candidate was absent.
+The evaluator supplies candidate identities matched to the known law after
+search. This module consumes only the observation-safe trace and those
+evaluator-side identities. It never gives truth labels to a proposer and never
+guesses why a candidate was absent.
 """
 from __future__ import annotations
 
@@ -44,13 +44,19 @@ _PARSE_FAILURE_EVENTS = frozenset({
 })
 _FIT_FAILURE_EVENTS = frozenset({"candidate_fit_failed"})
 _EQUIVALENCE_OUTCOMES = frozenset({"equivalent_after_contrast", "equivalent_exact"})
+CandidateIdentity = tuple[str, str]
 
 
-def _source_id(event: Mapping[str, Any]) -> str | None:
-    value = event.get("source_candidate_id")
-    if value is None and event.get("event") == "candidate_received":
-        value = event.get("candidate_id")
-    return str(value) if value is not None else None
+def _identity(event: Mapping[str, Any]) -> CandidateIdentity | None:
+    proposer_id = event.get("proposer_id")
+    source_id = event.get("source_candidate_id")
+    if source_id is None and event.get("event") == "candidate_received":
+        source_id = event.get("candidate_id")
+    if not isinstance(proposer_id, str) or not proposer_id:
+        return None
+    if source_id is None or not str(source_id):
+        return None
+    return proposer_id, str(source_id)
 
 
 def _result(
@@ -71,17 +77,53 @@ def _result(
     }
 
 
+def _normalise_identities(
+    selectors: Iterable[str | CandidateIdentity],
+    received: set[CandidateIdentity],
+) -> list[tuple[CandidateIdentity | None, str | None, str | None]]:
+    """Resolve legacy source IDs only when they identify exactly one proposer receipt."""
+    resolved: list[tuple[CandidateIdentity | None, str | None, str | None]] = []
+    seen: set[CandidateIdentity] = set()
+    for selector in selectors:
+        if isinstance(selector, str) and selector.strip():
+            matches = sorted(identity for identity in received if identity[1] == selector)
+            if len(matches) == 1:
+                identity = matches[0]
+                if identity not in seen:
+                    resolved.append((identity, None, None))
+                    seen.add(identity)
+            elif not matches:
+                resolved.append((None, None, selector))
+            else:
+                resolved.append((None, "ambiguous", selector))
+        elif (
+            isinstance(selector, tuple)
+            and len(selector) == 2
+            and all(isinstance(part, str) and part.strip() for part in selector)
+        ):
+            identity = (selector[0], selector[1])
+            if identity not in seen:
+                resolved.append((identity if identity in received else None, None, selector[1]))
+                seen.add(identity)
+        else:
+            raise ValueError(
+                "truth_source_candidate_ids must contain non-empty source IDs "
+                "or (proposer_id, source_candidate_id) pairs"
+            )
+    return resolved
+
+
 def attribute_search_miss(
     events: Iterable[Mapping[str, Any]],
     *,
-    truth_source_candidate_ids: Iterable[str],
+    truth_source_candidate_ids: Iterable[str | CandidateIdentity],
 ) -> dict[str, Any]:
     """Attribute a known-law miss using evaluator-matched source candidate IDs.
 
-    truth_source_candidate_ids must be produced by an evaluator that compares
-    generated formulas with the held-back benchmark law after proposer
-    execution. IDs refer to candidate_received.source_candidate_id (or its
-    candidate_id fallback), never to truth data stored in the trace.
+    IDs must be matched by an evaluator after proposer execution. A plain
+    source_candidate_id is accepted only when unique in the trace; otherwise
+    pass the (proposer_id, source_candidate_id) pair. Truth labels are never
+    stored in the trace or supplied to the proposer.
 
     The function emits a cause only when a trace event supports it. In
     particular, absence of a matching candidate does not distinguish an
@@ -102,30 +144,23 @@ def attribute_search_miss(
             evidence=["The trace failed structural or integrity validation."],
         )
 
-    wanted: list[str] = []
-    for candidate_id in truth_source_candidate_ids:
-        if not isinstance(candidate_id, str) or not candidate_id.strip():
-            raise ValueError("truth_source_candidate_ids must contain non-empty strings")
-        if candidate_id not in wanted:
-            wanted.append(candidate_id)
-
     received = {
-        source_id
+        identity
         for event in records
         if isinstance(event, Mapping) and event.get("event") == "candidate_received"
-        for source_id in [_source_id(event)]
-        if source_id is not None
+        for identity in [_identity(event)]
+        if identity is not None
     }
-    selected_events = [
-        event for event in records
-        if isinstance(event, Mapping) and event.get("event") == "candidate_selected_for_pool"
-    ]
-    pool_by_source: dict[str, list[str]] = {}
-    for event in selected_events:
-        source_id = _source_id(event)
+    resolved = _normalise_identities(truth_source_candidate_ids, received)
+
+    pool_by_source: dict[CandidateIdentity, list[str]] = {}
+    for event in records:
+        if not isinstance(event, Mapping) or event.get("event") != "candidate_selected_for_pool":
+            continue
+        identity = _identity(event)
         candidate_id = event.get("candidate_id")
-        if source_id is not None and candidate_id is not None:
-            pool_by_source.setdefault(source_id, []).append(str(candidate_id))
+        if identity is not None and candidate_id is not None:
+            pool_by_source.setdefault(identity, []).append(str(candidate_id))
 
     final_outcomes = {
         str(event.get("candidate_id")): event
@@ -147,18 +182,31 @@ def attribute_search_miss(
                 contrast_equivalents.add(str(survivor))
 
     candidate_results: list[dict[str, Any]] = []
-    for source_id in wanted:
+    for identity, resolution_error, unresolved_source_id in resolved:
+        if identity is None:
+            reason = (
+                "The source candidate ID is ambiguous across proposers; pass the proposer/source identity pair."
+                if resolution_error == "ambiguous"
+                else "The evaluator-matched source candidate ID is absent from candidate_received."
+            )
+            candidate_results.append({
+                "proposer_id": None,
+                "source_candidate_id": unresolved_source_id,
+                "category": UNKNOWN,
+                "pool_candidate_ids": [],
+                "evidence": [reason],
+            })
+            continue
+
+        proposer_id, source_id = identity
         source_events = [
             event for event in records
-            if isinstance(event, Mapping) and _source_id(event) == source_id
+            if isinstance(event, Mapping) and _identity(event) == identity
         ]
         names = {str(event.get("event")) for event in source_events}
         evidence: list[str] = []
 
-        if source_id not in received:
-            category = UNKNOWN
-            evidence.append("The evaluator-matched source candidate ID is absent from candidate_received.")
-        elif names.intersection(_PARSE_FAILURE_EVENTS):
+        if names.intersection(_PARSE_FAILURE_EVENTS):
             category = GENERATED_BUT_UNPARSABLE_OR_UNMAPPABLE
             evidence.extend(sorted(names.intersection(_PARSE_FAILURE_EVENTS)))
         elif _FIT_FAILURE_EVENTS.intersection(names) or any(
@@ -169,13 +217,10 @@ def attribute_search_miss(
             category = FIT_OR_NUMERICAL_FAILURE
             evidence.append("The matched candidate has an explicit fit failure or non-finite-fit exclusion.")
         else:
-            pool_ids = pool_by_source.get(source_id, [])
+            pool_ids = pool_by_source.get(identity, [])
             if pool_ids:
                 outcomes = [final_outcomes.get(candidate_id) for candidate_id in pool_ids]
-                if any(outcome and outcome.get("selected") is True for outcome in outcomes):
-                    category = RECOVERED
-                    evidence.append("A matched candidate entered the confirmation pool and was selected.")
-                elif any(
+                if any(
                     outcome
                     and (
                         outcome.get("outcome") in _EQUIVALENCE_OUTCOMES
@@ -187,6 +232,9 @@ def attribute_search_miss(
                     evidence.append(
                         "The matched candidate was retained in an equivalence class on the recorded confirmation data."
                     )
+                elif any(outcome and outcome.get("selected") is True for outcome in outcomes):
+                    category = RECOVERED
+                    evidence.append("A matched candidate entered the confirmation pool and was selected.")
                 elif all(outcome is not None for outcome in outcomes):
                     category = CANDIDATE_PRESENT_BUT_NOT_SELECTED
                     evidence.append(
@@ -233,9 +281,10 @@ def attribute_search_miss(
                     )
 
         candidate_results.append({
+            "proposer_id": proposer_id,
             "source_candidate_id": source_id,
             "category": category,
-            "pool_candidate_ids": pool_by_source.get(source_id, []),
+            "pool_candidate_ids": pool_by_source.get(identity, []),
             "evidence": evidence,
         })
 
@@ -262,7 +311,7 @@ def attribute_search_miss(
         evaluation_complete=evaluation_complete,
         candidate_results=candidate_results,
         evidence=[
-            "Attributions are limited to evaluator-matched candidate IDs and explicit trace events.",
+            "Attributions are limited to evaluator-matched candidate identities and explicit trace events.",
             "Pre-generation causes are never inferred from candidate absence.",
         ],
     )

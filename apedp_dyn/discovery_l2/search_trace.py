@@ -32,6 +32,7 @@ _RESERVED_FIELDS = {
 }
 _CANDIDATE_TERMINALS = {
     "candidate_parse_failed",
+    "candidate_parse_succeeded_but_unmapped",
     "candidate_excluded",
     "candidate_deduplicated",
     "candidate_fit_failed",

@@ -651,3 +651,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Focused synthetic trace tests cover supported categories, recovery and invalid traces. These tests are code regressions, not a historical benchmark result; hosted CI and a separate reviewed batch autopsy are still required.
 * **Who:** GPT-6, 8 December 2026.
 * **How to change it:** Add a pre-generation cause only when the exact grammar/representation/generator coverage is recorded against the code used in the run and independently checked. Never infer it solely because a matching candidate is absent.
+
+
+## D-31 An unmapped parsed proposal is a terminal candidate lifecycle event
+
+* **Where:** apedp_dyn/discovery_l2/search_trace.py and tests/test_miss_attribution.py.
+* **Root cause:** A proposal can parse successfully but reference a symbol outside the declared inputs. The search records candidate_parse_succeeded_but_unmapped and skips the candidate; the trace auditor did not count that event as a terminal lifecycle disposition, leaving an otherwise closed trace incomplete.
+* **Change (8 December 2026):** Added candidate_parse_succeeded_but_unmapped to the auditor's candidate terminal-event contract and made the focused evaluator-attribution regression require a VALID_COMPLETE trace for this path.
+* **Expected:** A known, deliberately excluded unmapped proposal is auditable as a completed candidate lifecycle without being confused with an interrupted search.
+* **Observed:** Covered by the focused miss-attribution test. Hosted CI must still pass before the repair is considered validated.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Any new candidate terminal event emitted by main_search must be added to the auditor contract and exercised in a trace test in the same change.

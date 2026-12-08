@@ -57,6 +57,16 @@ def _trace_with(events, *, pool=(), outcomes=()):
             (item["candidate_id"] for item in outcomes if item.get("selected") is True),
             None,
         )
+        eliminated = [
+            {
+                "candidate": item["candidate_id"],
+                "by": survivor,
+                "disagreement_sigma": 1.0,
+                "log_likelihood_ratio": 1.0,
+                "rows": 1,
+            }
+            for item in outcomes if item.get("outcome") == "eliminated_by_contrast"
+        ]
         trace.emit(
             "contrast_started",
             candidate_ids=candidate_ids,
@@ -71,8 +81,8 @@ def _trace_with(events, *, pool=(), outcomes=()):
             not_comparable_candidate_ids=[],
             rejected_candidate_id=None,
             unresolved_equivalent_candidate_ids=[],
-            eliminated_count=0,
-            eliminated_candidates=[],
+            eliminated_count=len(eliminated),
+            eliminated_candidates=eliminated,
             survivor_fit={},
             rows_read=10,
             design_sha256="6" * 64,
@@ -93,16 +103,17 @@ def _trace_with(events, *, pool=(), outcomes=()):
     )
     trace.emit(
         "search_completed",
-        action="confirmed" if selected else "widen_search",
+        action="equivalent_class" if any(item.get("outcome") == "equivalent_after_contrast" for item in outcomes)
+        else ("confirmed" if selected else "widen_search"),
         selected_candidate_id=selected,
     )
     return trace
 
 
-def _proposal(source_id="truth-src"):
+def _proposal(source_id="truth-src", proposer_id="p"):
     return [
         ("candidate_received", {
-            "proposer_id": "p",
+            "proposer_id": proposer_id,
             "candidate_id": source_id,
             "source_candidate_id": source_id,
             "formula": "a + b",
@@ -110,21 +121,21 @@ def _proposal(source_id="truth-src"):
     ]
 
 
-def _pool_events(source_id, candidate_id, formula="a + b"):
+def _pool_events(source_id, candidate_id, formula="a + b", *, proposer_id="p", rank=0):
     return [
         ("candidate_mapped_and_polished", {
-            "proposer_id": "p",
+            "proposer_id": proposer_id,
             "source_candidate_id": source_id,
             "candidate_id": source_id,
             "formula": formula,
         }),
         ("candidate_selected_for_pool", {
-            "proposer_id": "p",
+            "proposer_id": proposer_id,
             "source_candidate_id": source_id,
             "candidate_id": candidate_id,
             "formula": formula,
             "source": "search",
-            "pool_rank": 0,
+            "pool_rank": rank,
         }),
     ]
 
@@ -145,7 +156,7 @@ def test_parse_failure_is_attributed_to_the_explicit_trace_event():
     assert result["category"] == miss_attribution.GENERATED_BUT_UNPARSABLE_OR_UNMAPPABLE
 
 
-def test_unmapped_formula_is_not_mistaken_for_a_pre_generation_miss():
+def test_unmapped_formula_is_a_terminal_lifecycle_event_and_not_pre_generation():
     trace = _trace_with(
         _proposal() + [("candidate_parse_succeeded_but_unmapped", {
             "proposer_id": "p",
@@ -158,12 +169,14 @@ def test_unmapped_formula_is_not_mistaken_for_a_pre_generation_miss():
     result = miss_attribution.attribute_search_miss(
         trace.events, truth_source_candidate_ids=["truth-src"]
     )
+    assert result["trace_status"] == "VALID_COMPLETE"
     assert result["category"] == miss_attribution.GENERATED_BUT_UNPARSABLE_OR_UNMAPPABLE
 
 
 def test_non_finite_fit_exclusion_is_a_fit_failure():
     trace = _trace_with(
         _proposal() + [("candidate_excluded", {
+            "proposer_id": "p",
             "source_candidate_id": "truth-src",
             "candidate_id": "fit-truth",
             "reason": "non_finite_fit",
@@ -178,6 +191,7 @@ def test_non_finite_fit_exclusion_is_a_fit_failure():
 def test_candidate_pool_limit_is_reported_as_displacement():
     trace = _trace_with(
         _proposal() + [("candidate_excluded", {
+            "proposer_id": "p",
             "source_candidate_id": "truth-src",
             "candidate_id": "truth-src",
             "reason": "candidate_pool_limit",
@@ -191,6 +205,7 @@ def test_candidate_pool_limit_is_reported_as_displacement():
 
 def test_deduplication_is_reported_when_the_matched_candidate_was_not_retained():
     events = _proposal() + [("candidate_deduplicated", {
+        "proposer_id": "p",
         "source_candidate_id": "truth-src",
         "candidate_id": "fit-duplicate",
         "retained_source": "first_pass",
@@ -206,7 +221,7 @@ def test_deduplication_is_reported_when_the_matched_candidate_was_not_retained()
 def test_candidate_in_confirmation_pool_but_not_selected_is_identified():
     events = _proposal() + _pool_events("truth-src", "fit-truth")
     events += _proposal("rival-src")
-    events += _pool_events("rival-src", "fit-rival", "a - b")
+    events += _pool_events("rival-src", "fit-rival", "a - b", rank=1)
     outcomes = [
         {"candidate_id": "fit-truth", "outcome": "eliminated_by_contrast"},
         {"candidate_id": "fit-rival", "outcome": "survivor_after_contrast", "selected": True},
@@ -224,7 +239,7 @@ def test_candidate_in_confirmation_pool_but_not_selected_is_identified():
 def test_equivalence_class_is_reported_as_observational_non_identifiability():
     events = _proposal() + _pool_events("truth-src", "fit-truth")
     events += _proposal("rival-src")
-    events += _pool_events("rival-src", "fit-rival", "a - b")
+    events += _pool_events("rival-src", "fit-rival", "a - b", rank=1)
     outcomes = [
         {"candidate_id": "fit-truth", "outcome": "survivor_after_contrast", "selected": True},
         {"candidate_id": "fit-rival", "outcome": "equivalent_after_contrast"},
@@ -235,6 +250,24 @@ def test_equivalence_class_is_reported_as_observational_non_identifiability():
     ], outcomes=outcomes)
     result = miss_attribution.attribute_search_miss(
         trace.events, truth_source_candidate_ids=["rival-src"]
+    )
+    assert result["category"] == miss_attribution.OBSERVATIONALLY_NON_IDENTIFIABLE
+
+
+def test_selected_true_candidate_in_equivalence_class_is_not_called_unique_recovery():
+    events = _proposal() + _pool_events("truth-src", "fit-truth")
+    events += _proposal("rival-src")
+    events += _pool_events("rival-src", "fit-rival", "a - b", rank=1)
+    outcomes = [
+        {"candidate_id": "fit-truth", "outcome": "survivor_after_contrast", "selected": True},
+        {"candidate_id": "fit-rival", "outcome": "equivalent_after_contrast"},
+    ]
+    trace = _trace_with(events, pool=[
+        ("truth-src", "fit-truth", "a + b"),
+        ("rival-src", "fit-rival", "a - b"),
+    ], outcomes=outcomes)
+    result = miss_attribution.attribute_search_miss(
+        trace.events, truth_source_candidate_ids=["truth-src"]
     )
     assert result["category"] == miss_attribution.OBSERVATIONALLY_NON_IDENTIFIABLE
 
@@ -271,6 +304,33 @@ def test_evaluator_ids_not_present_in_trace_remain_unknown():
     )
     assert result["category"] == miss_attribution.UNKNOWN
     assert result["candidate_results"][0]["category"] == miss_attribution.UNKNOWN
+
+
+def test_source_candidate_ids_are_disambiguated_by_proposer_identity():
+    events = _proposal("shared-id", proposer_id="p")
+    events += [("candidate_parse_failed", {
+        "proposer_id": "p",
+        "source_candidate_id": "shared-id",
+        "candidate_id": "shared-id",
+        "error_type": "SympifyError",
+    })]
+    events += _proposal("shared-id", proposer_id="q")
+    events += [("candidate_parse_failed", {
+        "proposer_id": "q",
+        "source_candidate_id": "shared-id",
+        "candidate_id": "shared-id",
+        "error_type": "SympifyError",
+    })]
+    trace = _trace_with(events)
+    ambiguous = miss_attribution.attribute_search_miss(
+        trace.events, truth_source_candidate_ids=["shared-id"]
+    )
+    assert ambiguous["category"] == miss_attribution.UNKNOWN
+    exact = miss_attribution.attribute_search_miss(
+        trace.events, truth_source_candidate_ids=[("q", "shared-id")]
+    )
+    assert exact["candidate_results"][0]["proposer_id"] == "q"
+    assert exact["category"] == miss_attribution.GENERATED_BUT_UNPARSABLE_OR_UNMAPPABLE
 
 
 def test_invalid_trace_fails_closed():
