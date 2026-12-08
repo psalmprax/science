@@ -14,6 +14,7 @@ from apedp_dyn.discovery_l2 import main_search
 from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace
 from apedp_dyn.grammar.proposer_interface import CandidateProposal, ProposerBase
 from apedp_dyn.proposers import pysr_proposer
+from apedp_dyn.proposers.composed import CompositeProposer
 from apedp_dyn.proposers.fit_guard import FitGuardProposer
 from apedp_dyn.proposers.hard_exit import HardExit
 from apedp_dyn.proposers.portfolio import PortfolioProposer
@@ -724,3 +725,37 @@ def test_proposer_manifest_fingerprints_callable_regressor_factories():
         and item.get("component_type", "").endswith(".build")
         for item in manifest["components"]
     )
+
+
+
+def test_composite_proposer_runtime_report_preserves_member_budget_and_vocabulary():
+    class BudgetScripted(_Scripted):
+        def fit_and_propose(self, train_data, target_col=None, guesses=None, **kwargs):
+            proposals = super().fit_and_propose(
+                train_data, target_col=target_col, guesses=guesses, **kwargs
+            )
+            self.last_run = {
+                "seconds": 2.5,
+                "budget_exhausted": True,
+                "function_vocabulary": ["cos", "sin"],
+            }
+            return proposals
+
+    member = BudgetScripted(["a + b"])
+    composite = CompositeProposer([member])
+    frame = pd.DataFrame({
+        "a": [1.0, 2.0, 3.0],
+        "b": [2.0, 3.0, 4.0],
+        "target": [3.0, 5.0, 7.0],
+    })
+    proposals = composite.fit_and_propose(frame, target_col="target")
+    report = main_search._safe_proposer_report(composite)
+
+    assert len(proposals) == 1
+    assert report["member_proposal_counts"] == [1]
+    member_report = report["member_runs"][0]
+    assert member_report["proposer_id"] == "scripted"
+    assert member_report["proposal_count"] == 1
+    assert member_report["run"]["budget_exhausted"] is True
+    assert member_report["run"]["seconds"] == 2.5
+    assert member_report["run"]["function_vocabulary"] == ["cos", "sin"]
