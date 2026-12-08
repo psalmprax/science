@@ -545,8 +545,9 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     run_budget_replayable = budget_policy == "caller_unspecified"
     if budget_policy in ("bounded", "declared_unenforced"):
         warnings.append(
-            "CPU/wall limit was declared but no enforcement evidence is present; "
-            "trace is valid but not replayable as a bounded run"
+            "CPU/wall limit was declared but main_search does not enforce it; "
+            "no enforcement evidence is present, so the trace is valid but not "
+            "replayable as a bounded run"
         )
     if isinstance(input_count, int) and not isinstance(input_count, bool) and isinstance(pool_columns, int) and not isinstance(pool_columns, bool) and pool_columns != input_count:
         errors.append("confirmation pool column count does not match input_count")
