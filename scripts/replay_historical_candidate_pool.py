@@ -331,6 +331,10 @@ def run_replay(
             "action": historical_reading.get("action"),
             "route_label": (historical_reading.get("route_law") or {}).get("counted"),
             "candidate_pool_status": candidate_pool_status,
+            "recorded_error": (
+                str(historical_reading.get("error"))
+                if historical_reading.get("error") is not None else None
+            ),
             "candidate_count": len(candidates),
             "candidates_counted_as_true_law": true_candidates_historical,
             "candidate_label_counts": dict(sorted(candidate_label_counts.items())),
