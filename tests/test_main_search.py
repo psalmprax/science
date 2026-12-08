@@ -759,3 +759,27 @@ def test_composite_proposer_runtime_report_preserves_member_budget_and_vocabular
     assert member_report["run"]["budget_exhausted"] is True
     assert member_report["run"]["seconds"] == 2.5
     assert member_report["run"]["function_vocabulary"] == ["cos", "sin"]
+
+
+
+def test_composite_proposer_does_not_reuse_stale_member_report_after_failure():
+    class FailingAfterPriorRun(ProposerBase):
+        def __init__(self):
+            self.last_run = {"budget_exhausted": False, "seconds": 1.0}
+
+        @property
+        def proposer_id(self) -> str:
+            return "failing_after_prior_run"
+
+        def fit_and_propose(self, train_data, target_col=None, guesses=None, **kwargs):
+            raise RuntimeError("controlled member failure")
+
+    composite = CompositeProposer([FailingAfterPriorRun()])
+    frame = pd.DataFrame({"a": [1.0, 2.0], "target": [1.0, 2.0]})
+    assert composite.fit_and_propose(frame, target_col="target") == ()
+    report = main_search._safe_proposer_report(composite)
+    member = report["member_runs"][0]
+
+    assert member["failure_type"] == "RuntimeError"
+    assert member["proposal_count"] == 0
+    assert "run" not in member
