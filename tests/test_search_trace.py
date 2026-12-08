@@ -494,6 +494,58 @@ def test_auditor_allows_a_row_to_be_read_once_in_each_confirmation_phase():
     assert audit["unique_measurement_row_indices"] == rows
 
 
+def test_auditor_still_rejects_duplicate_rows_within_contrast_phase():
+    import hashlib
+
+    rows = [2, 2]
+    digest = hashlib.sha256(
+        b"".join(row.to_bytes(8, "little", signed=True) for row in rows)
+    ).hexdigest()
+    trace = SearchTrace(run_id="duplicate-within-contrast-phase")
+    _emit_complete_run_started(trace)
+    trace.emit(
+        "candidate_received", proposer_id="p", candidate_id="proposal-1",
+        source_candidate_id="proposal-1", formula="a + b",
+    )
+    trace.emit(
+        "candidate_mapped_and_polished", proposer_id="p", candidate_id="proposal-1",
+        source_candidate_id="proposal-1", formula="a + b",
+    )
+    trace.emit(
+        "candidate_selected_for_pool", proposer_id="p", source_candidate_id="proposal-1",
+        candidate_id="fit-1", formula="a + b", source="search", pool_rank=0,
+    )
+    trace.emit("candidate_pool_finalized", candidate_count=1, candidate_ids=["fit-1"])
+    trace.emit(
+        "contrast_started", candidate_ids=["fit-1"], candidate_count=1,
+        rows_budget=30, noise_model="absolute",
+    )
+    for batch_index in range(2):
+        trace.emit(
+            "contrast_measurement_batch", batch_index=batch_index,
+            row_indices=[2], newly_measured_row_indices=[2], row_count=1,
+        )
+    trace.emit(
+        "contrast_completed", verdict="unique", survivor_candidate_id="fit-1",
+        equivalent_candidate_ids=[], not_comparable_candidate_ids=[],
+        rejected_candidate_id=None, unresolved_equivalent_candidate_ids=[],
+        eliminated_count=0, eliminated_candidates=[], survivor_fit={},
+        rows_read=2, design_sha256=digest,
+    )
+    trace.emit(
+        "candidate_final_outcome", candidate_id="fit-1", outcome="survivor_after_contrast",
+        method="contrast", selected=True,
+    )
+    trace.emit(
+        "search_completed", action="confirmed", selected_candidate_id="fit-1",
+        rows_read=2,
+    )
+
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "INVALID"
+    assert any("re-requests rows already used by its own design" in error for error in audit["errors"])
+
+
 def test_trace_rejects_raw_coordinate_aliases():
     trace = SearchTrace()
     with pytest.raises(ValueError, match="raw observation"):
