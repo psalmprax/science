@@ -378,6 +378,7 @@ def test_trace_captures_bounded_proposer_run_report_without_arbitrary_payloads()
                 "candidates": 0,
                 "seconds": 0.03,
                 "view_seconds": 0.01,
+                "budget_exhausted": None,
                 "raw_values": [1.0, 2.0],
             }],
             "failures": ["RuntimeError: test failure"],
@@ -398,12 +399,14 @@ def test_trace_captures_bounded_proposer_run_report_without_arbitrary_payloads()
         "candidates": 0,
         "seconds": 0.03,
         "view_seconds": 0.01,
+        "budget_exhausted": None,
     }]
     assert safe["failure_count"] == 1
     assert safe["failure_types"] == ["RuntimeError"]
     assert safe["function_vocabulary"] == ["sqrt", "exp"]
     assert "raw_targets" not in safe
     assert "raw_values" not in safe["coordinates_searched"][0]
+    assert "failure_type" not in safe["coordinates_searched"][0]
 
 def test_trace_records_proposer_exception_and_bounded_diagnostics():
     class FailingProposer(_Scripted):
