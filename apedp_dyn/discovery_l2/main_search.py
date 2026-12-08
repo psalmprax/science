@@ -532,6 +532,35 @@ def _proposer_component_manifest(
                     elif isinstance(value, int) and not isinstance(value, bool):
                         raw_configuration[output_name] = value
 
+                laws_count = memory_state.get("laws")
+                motifs_state = memory_state.get("motifs")
+                skeletons_state = memory_state.get("skeletons")
+                if (
+                    not isinstance(laws_count, int) or isinstance(laws_count, bool) or laws_count < 0
+                    or not isinstance(motifs_state, Mapping)
+                    or not isinstance(skeletons_state, Mapping)
+                    or len(motifs_state) > 10000 or len(skeletons_state) > 10000
+                    or any(
+                        not isinstance(key, str)
+                        or isinstance(value, bool) or not isinstance(value, int) or value < 0
+                        for mapping in (motifs_state, skeletons_state)
+                        for key, value in mapping.items()
+                    )
+                ):
+                    complete = False
+                else:
+                    memory_snapshot = {
+                        "laws": laws_count,
+                        "motifs": dict(sorted(motifs_state.items())),
+                        "skeletons": dict(sorted(skeletons_state.items())),
+                    }
+                    memory_bytes = json.dumps(
+                        memory_snapshot, sort_keys=True, separators=(",", ":"), allow_nan=False
+                    ).encode("utf-8")
+                    raw_configuration["remembered_memory_sha256"] = hashlib.sha256(
+                        memory_bytes
+                    ).hexdigest()
+
                 # Memory contributes generator reachability: capture only the
                 # operator vocabulary of stored motifs/law skeletons, never
                 # the formulas themselves.
