@@ -828,3 +828,15 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** The hosted APEDP regression run on the preceding PR head failed exactly at `test_invalid_batch_controls_fail_closed[kwargs4-feasible]`. The correction is committed with the documentation-index repair; hosted regression validation is pending.
 * **Who:** GPT-6, 9 December 2026.
 * **How to change it:** Preserve validation of the original dtype. Do not coerce untrusted control inputs before validating their declared type.
+
+
+
+## D-47 A declared run budget is not an enforced search budget
+
+* **Where:** apedp_dyn/discovery_l2/main_search.py, apedp_dyn/discovery_l2/search_trace.py, docs/search-trace-v4.md, and tests/test_search_trace.py / tests/test_main_search.py.
+* **Root cause:** `main_search.discover` accepted optional CPU/wall seconds and wrote `run_budget_policy="bounded"`, but those limits were only copied into `run_started`. The path measured total CPU/wall duration for the trace but had no shared deadline or cancellation contract across the first pass, nested proposers, measurement callbacks and confirmation stages. A trace could therefore claim a bounded run without the code enforcing that claim.
+* **Change (9 December 2026):** The producer now emits `declared_unenforced` whenever caller-supplied run limits are present. The auditor accepts that as a structurally valid policy but forces `replayable=false` and `VALID_INCOMPLETE`; the old `bounded` label is rejected until an enforcing runner is implemented. Added producer and auditor regressions, and corrected the SearchTrace v4 documentation. No search algorithm, route, threshold, holdout or confirmation behavior is changed.
+* **Expected:** No current `main_search` trace can be mistaken for proof of enforced CPU/wall limits. A future bounded mode must supply a real enforcement mechanism covering the proposer tree and confirmation stages, and must be independently tested for normal completion, expiration and holdout-row accounting.
+* **Observed:** Source and tests are committed; exact-head hosted APEDP/MOSAIC-X validation is pending. The full 600-reading MOSAIC-X experiment is still running and is not affected by this trace-policy change because its calls do not declare a run-wide CPU/wall limit.
+* **Who:** GPT-6, 9 December 2026.
+* **How to change it:** Do not restore `bounded` based on a configuration field or a duration measurement alone. Add the enforcement first, prove the scope and cleanup behavior, preserve pre-measurement row-request traces when interrupted, and only then allow the auditor to accept `bounded`.

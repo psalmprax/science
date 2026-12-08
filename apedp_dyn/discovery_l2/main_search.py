@@ -980,8 +980,11 @@ def discover(
         trace, "run_started", search_id=search_id, domain=domain,
         dataset_id=dataset_id, split_id=split_id, dataset_version=dataset_version,
         source_revision=source_revision,
+        # These arguments are provenance declarations only. main_search does not
+        # yet enforce a run-wide deadline across all proposer and confirmation paths.
         run_budget_policy=(
-            "bounded" if run_budget_cpu_seconds is not None or run_budget_wall_seconds is not None
+            "declared_unenforced"
+            if run_budget_cpu_seconds is not None or run_budget_wall_seconds is not None
             else "caller_unspecified"
         ),
         run_budget_cpu_seconds=run_budget_cpu_seconds,

@@ -99,10 +99,13 @@ contains all of the following:
 - runtime Python, NumPy, pandas, SciPy, and SymPy versions and platform; and
 - run parameters including input names, seed, noise model, confirmation-row
   budget, candidate-pool limit, and an explicit compute-budget policy. A
-  `bounded` policy must include a positive CPU or wall-clock limit;
-  `caller_unspecified` records that no run-level limit was declared. Per-stage
-  timings, CPU availability, and proposer-specific budget configuration are
-  recorded separately.
+  `caller_unspecified` records that no run-level limit was declared.
+  `declared_unenforced` records caller-supplied CPU/wall limits that the
+  current `main_search` path does not enforce; such a trace remains structurally
+  valid but is not replayable as a bounded run. The `bounded` label is reserved
+  until an enforcing runner can prove that its deadline covers the proposer
+  tree and confirmation stages. Per-stage timings, CPU availability, and
+  proposer-specific budget configuration are recorded separately.
 
 The fingerprint is an integrity identifier, not a copy of the data. A data
 owner must retain the matching dataset/split separately. The trace reconstructs

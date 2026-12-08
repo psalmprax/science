@@ -252,6 +252,28 @@ def test_constants_from_the_search_are_refitted_so_a_true_law_is_exact_on_noise_
     assert result.action == "confirmed" and result.adequacy["exact_fit"] and _same_shape(result.law, "a*exp(-0.37*b)")
 
 
+def test_run_budget_arguments_are_recorded_as_declared_not_enforced():
+    X, y, pool, measure, _read = _problem("a/(a + b)", noise=0.0)
+    trace = SearchTrace(run_id="declared-budget-not-enforced")
+    main_search.discover(
+        X,
+        y,
+        pool,
+        measure,
+        trace=trace,
+        run_budget_wall_seconds=5.0,
+        dataset_id="synthetic-budget-test",
+        split_id="dev-pool-v1",
+        dataset_version="fixture-v1",
+        source_revision="a" * 40,
+    )
+    assert trace.events[0]["run_budget_policy"] == "declared_unenforced"
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_INCOMPLETE"
+    assert audit["replayable"] is False
+    assert any("does not enforce it" in warning for warning in audit["warnings"])
+
+
 def test_opt_in_trace_preserves_search_result_and_records_candidate_lifecycle(tmp_path):
     """Tracing is observational: the selected result is unchanged."""
     X, y, pool, measure, _read = _problem("a*exp(-0.37*b)", noise=0.01)

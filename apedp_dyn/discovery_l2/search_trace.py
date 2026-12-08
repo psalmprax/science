@@ -529,15 +529,24 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     budget_policy = run_event.get("run_budget_policy")
     cpu_budget = run_event.get("run_budget_cpu_seconds")
     wall_budget = run_event.get("run_budget_wall_seconds")
-    if budget_policy not in ("bounded", "caller_unspecified"):
-        errors.append("run_started run_budget_policy must be bounded or caller_unspecified")
+    if budget_policy not in ("declared_unenforced", "caller_unspecified"):
+        errors.append(
+            "run_started run_budget_policy must be declared_unenforced or caller_unspecified; "
+            "bounded is reserved until an enforcing runner is implemented"
+        )
     for field_name, field_value in (("run_budget_cpu_seconds", cpu_budget), ("run_budget_wall_seconds", wall_budget)):
         if field_value is not None and not _finite_positive_number(field_value):
             errors.append(f"run_started {field_name} must be a finite positive number or null")
-    if budget_policy == "bounded" and cpu_budget is None and wall_budget is None:
-        errors.append("bounded run budget has no CPU or wall-clock limit")
+    if budget_policy == "declared_unenforced" and cpu_budget is None and wall_budget is None:
+        errors.append("declared_unenforced run budget has no CPU or wall-clock limit")
     if budget_policy == "caller_unspecified" and (cpu_budget is not None or wall_budget is not None):
         errors.append("caller_unspecified run budget cannot contain explicit limits")
+    run_budget_replayable = budget_policy == "caller_unspecified"
+    if budget_policy == "declared_unenforced":
+        warnings.append(
+            "CPU/wall limit was declared but main_search does not enforce it; "
+            "trace is valid but not replayable as a bounded run"
+        )
     if isinstance(input_count, int) and not isinstance(input_count, bool) and isinstance(pool_columns, int) and not isinstance(pool_columns, bool) and pool_columns != input_count:
         errors.append("confirmation pool column count does not match input_count")
     for field_name, field_value in (("confirmation_pool_row_count", pool_rows), ("confirmation_pool_column_count", pool_columns)):
@@ -572,6 +581,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         and isinstance(source_revision, str) and bool(source_revision.strip())
         and isinstance(pool_hash, str) and re.fullmatch(r"[0-9a-f]{64}", pool_hash) is not None
         and run_id_replayable
+        and run_budget_replayable
         and (not proposer_configured or proposer_identity_replayable)
     )
     if not isinstance(dataset_id, str) or not dataset_id.strip():

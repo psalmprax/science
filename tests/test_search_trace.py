@@ -604,6 +604,42 @@ def test_auditor_rejects_overflowing_compute_budget_without_raising():
 
 
 
+def test_declared_but_unenforced_run_budget_is_valid_but_not_replayable():
+    trace = SearchTrace(run_id="declared-unenforced-budget")
+    _emit_complete_run_started(
+        trace,
+        run_budget_policy="declared_unenforced",
+        run_budget_cpu_seconds=2.0,
+        run_budget_wall_seconds=5.0,
+    )
+    trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    trace.emit("contrast_skipped", reason="no_usable_candidates")
+    trace.emit("search_completed", action="widen_search")
+
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_INCOMPLETE"
+    assert audit["valid"] is True
+    assert audit["complete"] is False
+    assert audit["replayable"] is False
+    assert any("does not enforce it" in warning for warning in audit["warnings"])
+
+
+def test_auditor_rejects_the_retired_bounded_label_without_enforcement():
+    trace = SearchTrace(run_id="unproven-bounded-budget")
+    _emit_complete_run_started(
+        trace,
+        run_budget_policy="bounded",
+        run_budget_wall_seconds=1.0,
+    )
+    trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    trace.emit("contrast_skipped", reason="no_usable_candidates")
+    trace.emit("search_completed", action="widen_search")
+
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "INVALID"
+    assert any("bounded is reserved" in error for error in audit["errors"])
+
+
 def test_auditor_rejects_final_outcome_before_contrast_finishes():
     trace = SearchTrace(run_id="outcome-before-confirmation")
     _emit_complete_run_started(trace)
