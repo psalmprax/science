@@ -263,14 +263,19 @@ def summarise(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
 
 def trace_batch_gate(rows: Sequence[dict[str, Any]], expected_readings: int) -> dict[str, Any]:
     """Fail closed unless every expected reading has one complete, valid trace."""
-    if isinstance(expected_readings, bool) or not isinstance(expected_readings, int) or expected_readings < 0:
+    if (
+        isinstance(expected_readings, bool)
+        or not isinstance(expected_readings, int)
+        or expected_readings < 0
+    ):
         raise ValueError("expected_readings must be a non-negative integer")
-    readings = [
-        reading
-        for row in rows
-        for reading in row.get("readings", [])
-        if isinstance(reading, dict)
-    ]
+    readings: list[dict[str, Any]] = []
+    for row in rows:
+        row_readings = row.get("readings", []) if isinstance(row, dict) else []
+        if isinstance(row_readings, list):
+            readings.extend(
+                reading for reading in row_readings if isinstance(reading, dict)
+            )
     statuses = Counter(
         str((reading.get("trace") or {}).get("status", "MISSING"))
         if isinstance(reading.get("trace"), dict) else "MISSING"
