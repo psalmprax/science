@@ -143,3 +143,42 @@ def test_trace_batch_gate_rejects_a_reading_with_an_execution_error() -> None:
     assert gate["status"] == "FAIL"
     assert gate["valid_complete_traces"] == 0
     assert gate["failed_readings"] == 1
+
+
+
+def test_trace_batch_gate_requires_unique_expected_problem_and_seed_pairs() -> None:
+    run = _runner()
+    complete = {"status": "VALID_COMPLETE", "valid": True, "complete": True}
+    rows = [
+        {"problem_key": "problem-a", "readings": [
+            {"seed": 0, "trace": complete},
+            {"seed": 1, "trace": complete},
+        ]},
+        {"problem_key": "problem-b", "readings": [
+            {"seed": 0, "trace": complete},
+        ]},
+    ]
+    expected = {("problem-a", 0), ("problem-a", 1), ("problem-b", 0)}
+    passed = run.trace_batch_gate(rows, 3, expected_reading_ids=expected)
+    assert passed["status"] == "PASS"
+    assert passed["unique_reading_ids"] == 3
+    assert passed["duplicate_reading_count"] == 0
+    assert passed["missing_reading_count"] == 0
+    assert passed["unexpected_reading_count"] == 0
+
+    duplicate_and_missing = [
+        {"problem_key": "problem-a", "readings": [
+            {"seed": 0, "trace": complete},
+            {"seed": 0, "trace": complete},
+        ]},
+        {"problem_key": "problem-b", "readings": [
+            {"seed": 0, "trace": complete},
+        ]},
+    ]
+    failed = run.trace_batch_gate(
+        duplicate_and_missing, 3, expected_reading_ids=expected
+    )
+    assert failed["status"] == "FAIL"
+    assert failed["duplicate_reading_count"] == 1
+    assert failed["missing_reading_count"] == 1
+    assert failed["unexpected_reading_count"] == 0
