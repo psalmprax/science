@@ -761,3 +761,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Added a test showing that a first-pass exact-law source is matched, an accurate-but-not-law source is not, and an evaluator exception is ignored rather than interpreted as a match. Hosted CI/runtime test evidence is still pending.
 * **Who:** GPT-6, 8 December 2026.
 * **How to change it:** Keep all evaluator matching after route completion. Preserve proposer-qualified identities and do not infer a cause when a trace or evaluator fails.
+
+
+## D-41 Historical replay candidate archives need bounded provenance fingerprints
+
+* **Where:** `apedp_dyn/discovery_l2/main_search.py` (`_proposer_component_manifest`), `scripts/replay_historical_candidate_pool.py`, and `tests/test_historical_candidate_pool_replay.py`.
+* **Root cause:** A historical replay proposer stores its immutable input archive in `_candidates`. The trace manifest treated that state as unknown, so a structurally valid run with completed candidate lifecycle events was marked `VALID_INCOMPLETE` and refused by the replay exit gate. The archive is genuine search input and cannot simply be ignored.
+* **Change (8 December 2026):** The manifest now accepts only bounded JSON-safe candidate archives, records their item count and canonical SHA-256 digest, and does not duplicate formulas or evaluator labels in proposer configuration. Emitted candidate formulas remain in their normal candidate lifecycle events. An unsupported, malformed or oversized archive still marks provenance incomplete. Added tests for archive identity, formula non-duplication and a complete traced historical-proposer run. Also corrected the stale regression that expected exact and contrast phases to share target reads; the phases are independently measured.
+* **Expected:** The historical replay trace becomes `VALID_COMPLETE` only when the archive and every other lifecycle/provenance requirement are accounted for. A changed archive changes its digest. Exact and contrast measurement phases remain independent.
+* **Observed:** Source and tests are committed; hosted validation is pending. The canonical-spec trustee-manifest warning is separate and remains unresolved; no canonical spec hash or trustee signature was changed.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Preserve the archive count/digest and bounds. Do not mark an unknown state complete merely by adding its field name to an allowlist, and do not weaken the trace completeness or governance checks.
