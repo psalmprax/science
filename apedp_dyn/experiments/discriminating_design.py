@@ -355,8 +355,8 @@ def update_hypothesis_posterior(
     Predictive and measurement variances are added. This updates model weights
     only; it does not prove a model correct or replace the repository referee.
     """
-    means = np.asarray(predictive_means, dtype=float)
-    stds = np.asarray(predictive_stds, dtype=float)
+    means: NDArray[np.float64] = np.asarray(predictive_means, dtype=float)
+    stds: NDArray[np.float64] = np.asarray(predictive_stds, dtype=float)
     if means.ndim != 1 or means.size < 2 or stds.shape != means.shape:
         raise ValueError("predictive_means and predictive_stds must be matching 1-D vectors")
     if (

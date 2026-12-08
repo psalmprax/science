@@ -346,21 +346,21 @@ class CategoricalDiscriminationSession:
             candidate_ids=ids,
             hypothesis_ids=hypotheses,
             outcome_ids=outcomes,
-            costs=action_costs,
-            feasible=np.zeros(candidate_count, dtype=bool),
+            costs=action_costs.tolist(),
+            feasible=np.zeros(candidate_count, dtype=bool).tolist(),
             minimum_information_gain_nats=minimum_information_gain_nats,
         )
-        points = np.asarray(candidate_points, dtype=float)
+        points: NDArray[np.float64] = np.asarray(candidate_points, dtype=float)
         if points.ndim == 1:
             points = points.reshape(-1, 1)
         self._probabilities: NDArray[np.float64] = probabilities.copy()
-        self._points = points.copy()
+        self._points: NDArray[np.float64] = points.copy()
         self._hypothesis_ids = hypotheses
         self._outcome_ids = outcomes
         self._candidate_ids = ids
         self._costs = action_costs
         self._feasible = feasibility
-        self._priors = np.asarray(priors, dtype=float)
+        self._priors: NDArray[np.float64] = np.asarray(priors, dtype=float)
         self._priors = self._priors / self._priors.sum()
         self._remaining = list(range(candidate_count))
         self._max_experiments = max_experiments
@@ -419,11 +419,11 @@ class CategoricalDiscriminationSession:
         result = design_categorical_experiments(
             self._probabilities[:, eligible, :],
             self._points[eligible],
-            priors=self._priors,
+            priors=self._priors.tolist(),
             candidate_ids=[self._candidate_ids[index] for index in eligible],
             hypothesis_ids=self._hypothesis_ids,
             outcome_ids=self._outcome_ids,
-            costs=self._costs[eligible],
+            costs=self._costs[eligible].tolist(),
             feasible=[True] * len(eligible),
             n_select=1,
             minimum_information_gain_nats=self._minimum_eig,

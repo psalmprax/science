@@ -116,7 +116,7 @@ def _positive_integer(value: int, name: str) -> int:
 def _joint_likelihoods(
     probabilities: np.ndarray,
     candidate_indices: tuple[int, ...],
- ) -> NDArray[np.float64]:
+) -> NDArray[np.float64]:
     """Build P(y_batch | H) in candidate order under conditional independence."""
     by_hypothesis: list[NDArray[np.float64]] = []
     for hypothesis_index in range(probabilities.shape[0]):

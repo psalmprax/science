@@ -279,7 +279,7 @@ def update_categorical_hypothesis_posterior(
     outcome_ids: Sequence[str] | None = None,
 ) -> CategoricalHypothesisPosterior:
     """Update hypothesis probabilities after observing one categorical outcome."""
-    probabilities = np.asarray(predictive_probabilities, dtype=float)
+    probabilities: NDArray[np.float64] = np.asarray(predictive_probabilities, dtype=float)
     if (
         probabilities.ndim != 2
         or probabilities.shape[0] < 2
