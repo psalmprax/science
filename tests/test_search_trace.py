@@ -682,3 +682,61 @@ def test_auditor_accepts_and_reports_contrast_confirmation_stage_exception():
         "error_type": "RuntimeError",
         "sequence": 5,
     }]
+
+
+
+def _component_manifest(*, complete: bool = True):
+    return {
+        "schema": "apedp.search-proposer-components/v1",
+        "complete": complete,
+        "component_count": 1,
+        "components": [{
+            "path": "root",
+            "component_type": "tests.FakeProposer",
+            "implementation_sha256": "6" * 64,
+            "configuration": {"seed": 3},
+        }],
+    }
+
+
+def test_incomplete_nested_proposer_inventory_prevents_replayability_but_not_trace_validity():
+    manifest = _component_manifest(complete=False)
+    digest = hashlib.sha256(
+        json.dumps(manifest, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    ).hexdigest()
+    trace = SearchTrace(run_id="incomplete-proposer-inventory")
+    _emit_complete_run_started(
+        trace,
+        proposer_id="fake",
+        proposer_type="FakeProposer",
+        proposer_implementation_sha256=digest,
+        proposer_component_manifest=manifest,
+    )
+    trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    trace.emit("contrast_skipped", reason="no_usable_candidates")
+    trace.emit("search_completed", action="widen_search")
+
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_COMPLETE"
+    assert audit["valid"] is True
+    assert audit["replayable"] is False
+    assert any("proposer_component_manifest.complete" in warning for warning in audit["warnings"])
+
+
+def test_auditor_rejects_a_proposer_manifest_with_a_mismatched_digest():
+    manifest = _component_manifest()
+    trace = SearchTrace(run_id="tampered-proposer-inventory")
+    _emit_complete_run_started(
+        trace,
+        proposer_id="fake",
+        proposer_type="FakeProposer",
+        proposer_implementation_sha256="f" * 64,
+        proposer_component_manifest=manifest,
+    )
+    trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    trace.emit("contrast_skipped", reason="no_usable_candidates")
+    trace.emit("search_completed", action="widen_search")
+
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "INVALID"
+    assert any("manifest hash does not match" in error for error in audit["errors"])
