@@ -864,3 +864,15 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Source and tests are committed; hosted MOSAIC-X and APEDP CI are pending.
 * **Who:** GPT-6, 9 December 2026.
 * **How to change it:** Keep the trace directory mandatory for every path that can return `PASS`. Do not add a summary-only bypass for tests or downstream callers.
+
+
+## D-50 Historical batch replay fixtures must satisfy persisted-trace receipts
+
+* **Where:** `tests/test_historical_candidate_pool_replay.py` and the D-48 contract in `scripts/run_historical_candidate_pool_batch.py`.
+* **Root cause:** D-48 made a successful batch case carry a receipt for the exact persisted JSONL bytes and the complete audit summary. The earlier mocked replay fixture still wrote plain text and returned only `path/status/valid/complete`; the production runner correctly rejected that fixture because it could not verify the required receipt fields or re-audit the persisted trace.
+* **Change (9 December 2026):** The successful fixture now writes an actual hash-chained SearchTrace with complete run provenance, a complete candidate lifecycle, a contrast outcome and terminal search event. It derives the mocked report's audit fields from `audit_search_trace`. The deliberately failed case continues to leave an unreadable partial trace, preserving coverage of the failure-report path. No production receipt or collector check is relaxed.
+* **Expected:** The test distinguishes a valid successful replay from an interrupted replay using the same persisted-evidence contract as production.
+* **Observed:** Focused hosted regression validation is pending on the updated PR head; no scientific or route-performance claim is made.
+* **Who:** GPT-6, 9 December 2026.
+* **How to change it:** Keep successful mocked traces genuinely JSONL, hash-chained and audit-complete. Do not stub the receipt validator or substitute arbitrary non-empty bytes for a trace.
+
