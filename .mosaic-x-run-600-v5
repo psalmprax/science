@@ -1,0 +1,1 @@
+Execution-only marker for current PR #87 head 068cbd8916ab375880e0a71d4756cfa00d8fcec8. Runs the full current-search traced replay and the separate saved-candidate-pool replay in ten non-overlapping shards. Both collectors validate the 600-reading population, source-record digest, case identities, and persisted traces. Do not merge this branch.
