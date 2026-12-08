@@ -703,3 +703,21 @@ def test_proposer_manifest_fingerprints_nested_wrappers_and_member_factories():
         if item.get("component_type", "").endswith("._Scripted")
     )
     assert scripted_factory["configuration"]["partial_positional_argument_count"] == 0
+
+
+
+def test_proposer_manifest_fingerprints_callable_regressor_factories():
+    proposer = PySRProposer(
+        budget_seconds=7.0,
+        max_proposals=3,
+        regressor_factory=_factory([("x0", 1, 0.1, 1.0)], []),
+    )
+    manifest = main_search._proposer_component_manifest(proposer)
+
+    assert manifest is not None
+    assert manifest["complete"] is True
+    assert any(
+        item.get("path") == "root._factory"
+        and item.get("component_type", "").endswith(".build")
+        for item in manifest["components"]
+    )
