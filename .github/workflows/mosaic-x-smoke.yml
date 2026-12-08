@@ -19,6 +19,8 @@ on:
       - "scripts/run_wrong_report_diagnosis.py"
       - "scripts/replay_historical_candidate_pool.py"
       - "scripts/run_historical_candidate_pool_batch.py"
+      - "scripts/aggregate_historical_candidate_pool_batches.py"
+      - "tests/test_aggregate_historical_candidate_pool_batches.py"
       - "scripts/run_no_switch_blind.py"
       - "scripts/study_family_stream.py"
       - "scripts/run_srbench_baseline.py"
@@ -142,6 +144,38 @@ jobs:
             tests/test_value_once_search.py \
             tests/test_view_search.py
 
+
+  collect-candidate-pool-autopsy:
+    name: Collect and validate all 600 saved-pool replay readings
+    if: always() && github.event_name == 'push'
+    needs: focused-regressions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Download all candidate-pool replay shard evidence
+        uses: actions/download-artifact@v7
+        with:
+          pattern: mosaic-x-historical-replay-${{ github.sha }}-*
+          path: ${{ runner.temp }}/mosaicx-candidate-pool-artifacts
+          merge-multiple: true
+      - name: Aggregate and fail closed on missing or invalid saved-pool replay shards
+        run: |
+          python scripts/aggregate_historical_candidate_pool_batches.py \
+            --input-dir "$RUNNER_TEMP/mosaicx-candidate-pool-artifacts/mosaicx-batch" \
+            --output "$RUNNER_TEMP/mosaicx-candidate-pool-artifacts/candidate-pool-autopsy-600.json" \
+            --sample-size 600 \
+            --shards 10 \
+            --record benchmarks/wrong_reports/round2.json
+      - name: Retain the consolidated candidate-pool autopsy
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mosaic-x-candidate-pool-autopsy-${{ github.sha }}
+          path: ${{ runner.temp }}/mosaicx-candidate-pool-artifacts/candidate-pool-autopsy-600.json
+          if-no-files-found: warn
 
   collect-full-search-autopsy:
     name: Collect and validate all 600 traced search readings
