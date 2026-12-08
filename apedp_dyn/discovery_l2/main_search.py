@@ -562,14 +562,38 @@ def _safe_proposer_report(proposer: ProposerBase) -> dict[str, Any]:
         return {}
 
     report: dict[str, Any] = {}
-    for key in (
-        "status", "ran", "variables", "depth", "fitted", "stopped_early",
-        "seconds", "coordinates_retained", "coordinates_attempted", "candidates",
-        "budget_seconds", "cpu_seconds", "budget_exhausted",
-    ):
-        value = raw.get(key)
+    scalar_fields = {
+        "status": "status",
+        "ran": "ran",
+        "variables": "variables",
+        "depth": "depth",
+        "fitted": "fitted",
+        "stopped_early": "stopped_early",
+        "seconds": "seconds",
+        "coordinates_retained": "coordinates_retained",
+        "coordinates_attempted": "coordinates_attempted",
+        "candidates": "candidates",
+        "budget_seconds": "budget_seconds",
+        "cpu_seconds": "cpu_seconds",
+        "budget_exhausted": "budget_exhausted",
+        "members": "member_count",
+        "distinct": "distinct_candidate_count",
+        "merged": "merged_candidate_count",
+        "parallel": "parallel_search",
+        "fit_guard_dropped": "fit_guard_dropped",
+        "laws_remembered": "laws_remembered",
+        "proposed": "proposed",
+    }
+    for source_name, output_name in scalar_fields.items():
+        value = raw.get(source_name)
         if isinstance(value, (str, bool, int, float)) or value is None:
-            report[key] = value
+            report[output_name] = value
+        elif source_name in {"proposed", "merged_from"} and isinstance(value, (list, tuple)):
+            if len(value) <= 64 and all(
+                isinstance(item, int) and not isinstance(item, bool)
+                for item in value
+            ):
+                report["member_proposal_counts" if source_name == "proposed" else "proposal_member_indices"] = list(value)
 
     vocabulary = raw.get("function_vocabulary")
     if isinstance(vocabulary, (list, tuple)) and all(isinstance(item, str) for item in vocabulary):
