@@ -18,6 +18,12 @@ _PROVENANCE = {
     "run_budget_wall_seconds": None,
     "development_data_sha256": "1" * 64,
     "first_pass_grammar_sha256": "2" * 64,
+    "first_pass_grammar": {
+        "binary_operators": ["*", "+", "-", "/"],
+        "unary_operators": ["cos", "exp", "inv", "log", "sin", "sq", "sqrt"],
+        "max_complexity": 6,
+        "implementation_sha256": "2" * 64,
+    },
     "search_implementation_sha256": "3" * 64,
     "trace_implementation_sha256": "4" * 64,
     "confirmation_pool_sha256": "5" * 64,
