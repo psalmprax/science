@@ -272,3 +272,63 @@ def test_trace_batch_gate_requires_unique_expected_problem_and_seed_pairs() -> N
     assert failed["duplicate_reading_count"] == 1
     assert failed["missing_reading_count"] == 1
     assert failed["unexpected_reading_count"] == 0
+
+
+
+def test_full_search_evaluator_matches_truth_candidates_only_after_search(monkeypatch) -> None:
+    run = _runner()
+    events = [
+        {
+            "event": "candidate_received",
+            "proposer_id": "first_pass",
+            "candidate_id": "first-1",
+            "source_candidate_id": "first-1",
+            "formula": "a + b",
+        },
+        {
+            "event": "candidate_received",
+            "proposer_id": "portfolio",
+            "candidate_id": "p-1",
+            "source_candidate_id": "p-1",
+            "formula": "a * b",
+        },
+        {
+            "event": "proposer_completed",
+            "proposer_id": "portfolio",
+            "proposals": 2,
+        },
+    ]
+    monkeypatch.setattr(
+        run.nsb,
+        "counted",
+        lambda formula, _problem, _rows: "the law" if formula == "a + b" else "wrong",
+    )
+
+    identities, scoring_failures = run.evaluator_trace_truth_source_candidate_ids(
+        events, object(), {}
+    )
+
+    assert identities == [("first_pass", "first-1")]
+    assert scoring_failures == 0
+
+
+def test_full_search_evaluator_failures_are_counted_not_misclassified(monkeypatch) -> None:
+    run = _runner()
+
+    def fail_scoring(_formula, _problem, _rows):
+        raise ArithmeticError("controlled evaluator failure")
+
+    monkeypatch.setattr(run.nsb, "counted", fail_scoring)
+    events = [{
+        "event": "candidate_received",
+        "proposer_id": "p",
+        "candidate_id": "candidate-1",
+        "source_candidate_id": "candidate-1",
+        "formula": "a + b",
+    }]
+    identities, scoring_failures = run.evaluator_trace_truth_source_candidate_ids(
+        events, object(), {}
+    )
+
+    assert identities == []
+    assert scoring_failures == 1
