@@ -261,8 +261,13 @@ def summarise(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
-def trace_batch_gate(rows: Sequence[dict[str, Any]], expected_readings: int) -> dict[str, Any]:
-    """Fail closed unless every expected reading has one complete, valid trace."""
+def trace_batch_gate(
+    rows: Sequence[dict[str, Any]],
+    expected_readings: int,
+    *,
+    expected_reading_ids: set[tuple[str, int]] | None = None,
+) -> dict[str, Any]:
+    """Fail closed unless expected readings are present exactly once with valid complete traces."""
     if (
         isinstance(expected_readings, bool)
         or not isinstance(expected_readings, int)
@@ -270,14 +275,29 @@ def trace_batch_gate(rows: Sequence[dict[str, Any]], expected_readings: int) -> 
     ):
         raise ValueError("expected_readings must be a non-negative integer")
     readings: list[dict[str, Any]] = []
+    observed_reading_ids: list[tuple[str, int]] = []
+    invalid_identity_count = 0
     for row in rows:
-        row_readings = row.get("readings", []) if isinstance(row, dict) else []
-        if isinstance(row_readings, list):
-            readings.extend(
-                reading for reading in row_readings if isinstance(reading, dict)
-            )
+        if not isinstance(row, dict):
+            continue
+        problem_key = row.get("problem_key")
+        row_readings = row.get("readings", [])
+        if not isinstance(row_readings, list):
+            continue
+        for reading in row_readings:
+            if not isinstance(reading, dict):
+                continue
+            readings.append(reading)
+            seed = reading.get("seed")
+            if (
+                isinstance(problem_key, str) and problem_key.strip()
+                and isinstance(seed, int) and not isinstance(seed, bool)
+            ):
+                observed_reading_ids.append((problem_key, seed))
+            else:
+                invalid_identity_count += 1
     statuses = Counter(
-        str((reading.get("trace") or {}).get("status", "MISSING"))
+        str(reading["trace"].get("status", "MISSING"))
         if isinstance(reading.get("trace"), dict) else "MISSING"
         for reading in readings
     )
@@ -290,7 +310,26 @@ def trace_batch_gate(rows: Sequence[dict[str, Any]], expected_readings: int) -> 
         for reading in readings
     )
     failed = len(readings) - valid_complete
-    passed = len(readings) == expected_readings and valid_complete == expected_readings
+    identity_checks: dict[str, Any] = {}
+    identity_passed = invalid_identity_count == 0
+    if expected_reading_ids is not None:
+        observed_set = set(observed_reading_ids)
+        duplicates = len(observed_reading_ids) - len(observed_set)
+        missing = expected_reading_ids - observed_set
+        unexpected = observed_set - expected_reading_ids
+        identity_passed = identity_passed and not duplicates and not missing and not unexpected
+        identity_checks = {
+            "unique_reading_ids": len(observed_set),
+            "duplicate_reading_count": duplicates,
+            "missing_reading_count": len(missing),
+            "unexpected_reading_count": len(unexpected),
+            "invalid_reading_identity_count": invalid_identity_count,
+        }
+    passed = (
+        len(readings) == expected_readings
+        and valid_complete == expected_readings
+        and identity_passed
+    )
     return {
         "status": "PASS" if passed else "FAIL",
         "expected_readings": expected_readings,
@@ -298,6 +337,7 @@ def trace_batch_gate(rows: Sequence[dict[str, Any]], expected_readings: int) -> 
         "valid_complete_traces": valid_complete,
         "failed_readings": failed,
         "trace_statuses": dict(sorted(statuses.items())),
+        **identity_checks,
     }
 
 
@@ -346,8 +386,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                     f"{((r.get('in_force') or {}).get('law') or {}).get('counted', 'error' if 'error' in r else 'nothing')}"
                     for r in row["readings"]), flush=True)
         if args.trace_dir is not None:
-            expected = len(mine) * len(readings_of(args.which))
-            gate = trace_batch_gate(batch_rows, expected)
+            expected_seeds = readings_of(args.which)
+            expected_ids = {
+                (problem.key, seed) for problem in mine for seed in expected_seeds
+            }
+            expected = len(expected_ids)
+            gate = trace_batch_gate(
+                batch_rows, expected, expected_reading_ids=expected_ids
+            )
             print(json.dumps({"search_trace_gate": gate}, sort_keys=True), flush=True)
             return 0 if gate["status"] == "PASS" else 3
         return 0
@@ -363,8 +409,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(json.dumps(record["summary"], indent=1))
     if args.require_complete_traces:
         selected_problems = problems(args.which)[args.shard::args.shards]
-        expected = len(selected_problems) * len(readings_of(args.which))
-        gate = trace_batch_gate(rows, expected)
+        expected_seeds = readings_of(args.which)
+        expected_ids = {
+            (problem.key, seed)
+            for problem in selected_problems
+            for seed in expected_seeds
+        }
+        expected = len(expected_ids)
+        gate = trace_batch_gate(
+            rows, expected, expected_reading_ids=expected_ids
+        )
         print(json.dumps({"search_trace_gate": gate}, sort_keys=True))
         return 0 if gate["status"] == "PASS" else 3
     return 0
