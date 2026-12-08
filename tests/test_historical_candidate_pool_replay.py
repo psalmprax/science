@@ -417,3 +417,29 @@ def test_post_search_evaluator_matches_first_pass_and_other_received_sources(mon
         rows={},
     )
     assert matched == [("first_pass", "first_pass")]
+
+
+
+def test_batch_cli_fails_closed_when_every_selected_case_errors(tmp_path, monkeypatch):
+    output_dir = tmp_path / "batch"
+    output_dir.mkdir()
+    report = {
+        "sample_size_processed": 1,
+        "sample_size_completed": 0,
+        "sample_size_failed": 1,
+        "summary": {
+            "case_statuses": {"ERROR": 1},
+            "valid_complete_traces": 0,
+        },
+    }
+    monkeypatch.setattr(batch_runner, "run_batch", lambda *args, **kwargs: report)
+
+    exit_code = batch_runner.main([
+        "--record", str(tmp_path / "round2.json"),
+        "--source-revision", "a" * 40,
+        "--out-dir", str(output_dir),
+        "--sample-size", "1",
+    ])
+
+    assert exit_code == 3
+    assert (output_dir / "batch-00-of-01.json").is_file()
