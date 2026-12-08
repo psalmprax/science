@@ -130,6 +130,21 @@ def scored(text: str | None, problem: curriculum.Problem, rows: dict[str, np.nda
     return out
 
 
+def _trace_file_receipt(path: Path | None) -> dict[str, Any]:
+    """Record a digest of the persisted trace file, not just its in-memory events."""
+    if path is None:
+        return {"file_present": False, "file_sha256": None, "file_bytes": None}
+    try:
+        payload = path.read_bytes()
+    except OSError:
+        return {"file_present": False, "file_sha256": None, "file_bytes": None}
+    return {
+        "file_present": True,
+        "file_sha256": hashlib.sha256(payload).hexdigest(),
+        "file_bytes": len(payload),
+    }
+
+
 def reading(
     problem: curriculum.Problem, rows: dict[str, np.ndarray], seed: int, stub: bool, *,
     which: str = "drawn", trace_dir: Path | None = None, source_revision: str | None = None,
@@ -173,6 +188,7 @@ def reading(
                 "valid": audit["valid"], "complete": audit["complete"],
                 "event_count": audit["event_count"],
                 "errors": audit["errors"], "warnings": audit["warnings"],
+                **_trace_file_receipt(trace_path),
             }
         return failed
     out: dict[str, Any] = {"seed": seed, "seconds": round(time.perf_counter() - started, 1), "action": record.get("action")}
@@ -183,6 +199,7 @@ def reading(
             "valid": audit["valid"], "complete": audit["complete"],
             "event_count": audit["event_count"],
             "errors": audit["errors"], "warnings": audit["warnings"],
+            **_trace_file_receipt(trace_path),
         }
     in_force = vouched_route_v2.checked(record, X_named, rows["y"], rows["pool_X"])
     mine = no_switch_route.checked(record, X_named, rows["y"], rows["pool_X"])
