@@ -71,19 +71,20 @@ The exact-confirmation event contains the ordered pool-row indices and a
 SHA-256 digest over their signed 64-bit little-endian encoding.
 
 Contrast confirmation records each requested row batch and the subset newly
-measured by the outer run. The contrast digest is calculated over requested
+measured within the contrast phase. The contrast digest is calculated over requested
 row indices in request order, with the same signed 64-bit little-endian
 encoding. The auditor rebuilds both designs and checks the digests, row counts,
 and row bounds against the recorded confirmation-pool size.
 
 The exact-fit and contrast phases preserve the pre-existing independent
-measurement semantics. Each phase's own design avoids duplicate row reads
-within that phase; a row may be read again if it is independently selected by
-the other phase. The trace records the contrast phase's own requested rows and
-per-batch rows passed to its measurement callback. The reported `rows_read`
-remains the sum of phase reads, not the count of distinct row indices across
-the entire run. This matters for stochastic measurement callbacks and avoids
-making observability a change to the measurement protocol.
+measurement semantics. Each phase avoids duplicate row reads within its own
+design; a row may be read again if independently selected by the other phase.
+The auditor therefore permits cross-phase overlap while continuing to reject
+duplicates within either phase. It reports measurement_reads_by_phase and
+measurement_row_reads_total separately from unique_measurement_row_indices
+and unique_measurement_row_count. The search result rows_read must equal the
+sum of exact and contrast phase reads. This matters for stochastic measurement
+callbacks and avoids making observability a change to the measurement protocol.
 
 ## Provenance required for replayability
 
