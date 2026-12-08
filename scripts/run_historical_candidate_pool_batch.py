@@ -22,7 +22,10 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(SCRIPTS))
 
 from apedp_dyn.discovery_l2.search_trace import audit_search_trace  # noqa: E402
-from replay_historical_candidate_pool import run_replay  # noqa: E402
+from replay_historical_candidate_pool import (  # noqa: E402
+    historical_candidates_from_reading,
+    run_replay,
+)
 
 
 SCHEMA = "apedp.mosaicx.historical-candidate-pool-autopsy/v1"
@@ -152,9 +155,9 @@ def run_batch(
             raise FileExistsError(f"refusing to overwrite existing batch case {stem}")
         historical_row = record["rows"][int(case["row_index"])]
         historical_reading = historical_row["readings"][reading_index]
-        historical_candidates = historical_reading.get("candidates", [])
-        if not isinstance(historical_candidates, list):
-            historical_candidates = []
+        historical_candidates, historical_pool_status = (
+            historical_candidates_from_reading(historical_reading)
+        )
         historical_route_law = historical_reading.get("route_law")
         if not isinstance(historical_route_law, dict):
             historical_route_law = {}
@@ -169,6 +172,7 @@ def run_batch(
                 sorted(historical_candidate_labels.items())
             ),
             "historical_candidate_count": len(historical_candidates),
+            "historical_candidate_pool_status": historical_pool_status,
         }
         try:
             report = run_replay(
@@ -184,10 +188,19 @@ def run_batch(
                 encoding="utf-8",
             )
             attribution = report.get("evaluator_miss_attribution", {}).get("result", {})
+            replay_pool_status = report.get("historical", {}).get(
+                "candidate_pool_status", historical_pool_status
+            )
+            replay_case_status = (
+                "REPLAYED"
+                if replay_pool_status in {"RECORDED", "RECORDED_EMPTY"}
+                else "REPLAYED_POOL_UNAVAILABLE"
+            )
             results.append({
                 **case,
                 **historical_case_fields,
-                "status": "REPLAYED",
+                "historical_candidate_pool_status": replay_pool_status,
+                "status": replay_case_status,
                 "report_path": str(report_path),
                 "trace_path": str(trace_path),
                 "trace_status": report.get("trace", {}).get("status"),
@@ -249,10 +262,20 @@ def run_batch(
             candidate_labels.update({str(key): int(value) for key, value in labels.items()})
 
     processed_case_count = len(results)
-    replayed_case_count = sum(item.get("status") == "REPLAYED" for item in results)
+    replayed_statuses = {"REPLAYED", "REPLAYED_POOL_UNAVAILABLE"}
+    replayed_case_count = sum(item.get("status") in replayed_statuses for item in results)
     failed_case_count = sum(item.get("status") == "ERROR" for item in results)
+    pool_available_cases = [
+        item for item in results
+        if item.get("historical_candidate_pool_status") in {"RECORDED", "RECORDED_EMPTY"}
+    ]
     historical_true_candidate_readings = sum(
         item.get("historical_candidate_labels", {}).get("the law", 0) > 0
+        for item in pool_available_cases
+    )
+    unavailable_pool_count = sum(
+        item.get("historical_candidate_pool_status")
+        in {"MISSING", "NULL", "INVALID_TYPE", "INVALID_ITEMS"}
         for item in results
     )
     current_refusals = sum(
@@ -274,6 +297,7 @@ def run_batch(
         "sample_size_processed": processed_case_count,
         "sample_size_completed": replayed_case_count,
         "sample_size_failed": failed_case_count,
+        "sample_size_historical_pool_unavailable": unavailable_pool_count,
         "shard": shard,
         "shards": shards,
         "development_not_a_result": True,
@@ -287,14 +311,17 @@ def run_batch(
             "historical_route_labels": dict(sorted(historical_route_labels.items())),
             "historical_candidate_labels": dict(sorted(candidate_labels.items())),
             "historical_empty_candidate_pools": sum(
-                item.get("historical_candidate_count", 0) == 0 for item in results
+                item.get("historical_candidate_pool_status") == "RECORDED_EMPTY"
+                for item in results
             ),
+            "historical_candidate_pools_unavailable": unavailable_pool_count,
+            "historical_pool_available_cases": len(pool_available_cases),
             "current_replay_actions": dict(sorted(current_actions.items())),
             "current_replay_law_labels": dict(sorted(current_law_labels.items())),
             "readings_with_historical_true_candidate": historical_true_candidate_readings,
             "historical_candidate_pool_recall_rate": round(
-                historical_true_candidate_readings / processed_case_count, 4
-            ) if processed_case_count else None,
+                historical_true_candidate_readings / len(pool_available_cases), 4
+            ) if pool_available_cases else None,
             "current_true_law_reports": current_law_labels.get("the law", 0),
             "current_accurate_but_not_law_reports": current_law_labels.get(
                 "accurate beyond its table", 0
