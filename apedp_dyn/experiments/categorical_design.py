@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from itertools import combinations
 
 import numpy as np
+from numpy.typing import NDArray
 
 
 @dataclass(frozen=True)
@@ -54,8 +55,8 @@ class CategoricalHypothesisPosterior:
     log_evidence: float
 
 
-def _normalise_prior(priors: Sequence[float], hypothesis_count: int) -> np.ndarray:
-    prior = np.asarray(priors, dtype=float)
+def _normalise_prior(priors: Sequence[float], hypothesis_count: int) -> NDArray[np.float64]:
+    prior: NDArray[np.float64] = np.asarray(priors, dtype=float)
     if prior.shape != (hypothesis_count,) or not np.all(np.isfinite(prior)):
         raise ValueError("priors must be a finite vector with one value per hypothesis")
     if np.any(prior < 0.0) or not np.any(prior > 0.0):
@@ -76,7 +77,7 @@ def categorical_expected_information_gain_nats(
     be a normalised probability distribution. The finite sum is exact up to
     floating-point arithmetic; no quadrature or Monte Carlo is used.
     """
-    likelihoods = np.asarray(conditional_probabilities, dtype=float)
+    likelihoods: NDArray[np.float64] = np.asarray(conditional_probabilities, dtype=float)
     if likelihoods.ndim != 2 or likelihoods.shape[0] < 2 or likelihoods.shape[1] < 2:
         raise ValueError("conditional_probabilities must have shape (H >= 2, O >= 2)")
     if not np.all(np.isfinite(likelihoods)) or np.any(likelihoods < 0.0):
@@ -118,8 +119,8 @@ def _labels(
     return result
 
 
-def _positive_vector(values: Sequence[float] | float, count: int, name: str) -> np.ndarray:
-    array = np.asarray(values, dtype=float)
+def _positive_vector(values: Sequence[float] | float, count: int, name: str) -> NDArray[np.float64]:
+    array: NDArray[np.float64] = np.asarray(values, dtype=float)
     if array.ndim == 0:
         array = np.full(count, float(array))
     else:
@@ -129,8 +130,8 @@ def _positive_vector(values: Sequence[float] | float, count: int, name: str) -> 
     return array
 
 
-def _points(values: Sequence[float] | Sequence[Sequence[float]] | np.ndarray, count: int) -> np.ndarray:
-    points = np.asarray(values, dtype=float)
+def _points(values: Sequence[float] | Sequence[Sequence[float]] | np.ndarray, count: int) -> NDArray[np.float64]:
+    points: NDArray[np.float64] = np.asarray(values, dtype=float)
     if points.ndim == 1:
         points = points.reshape(-1, 1)
     if points.ndim != 2 or points.shape[0] != count or points.shape[1] < 1:
@@ -177,7 +178,7 @@ def design_categorical_experiments(
     domain uncertainty must already be represented in those probabilities.
     Ranking utility is exact EIG divided by positive relative experiment cost.
     """
-    probabilities = np.asarray(predictive_probabilities, dtype=float)
+    probabilities: NDArray[np.float64] = np.asarray(predictive_probabilities, dtype=float)
     if (
         probabilities.ndim != 3
         or probabilities.shape[0] < 2
@@ -202,9 +203,9 @@ def design_categorical_experiments(
         else _positive_vector(costs, action_count, "costs")
     )
     if feasible is None:
-        feasibility = np.ones(action_count, dtype=bool)
+        feasibility: NDArray[np.bool_] = np.ones(action_count, dtype=bool)
     else:
-        raw_feasibility = np.asarray(feasible)
+        raw_feasibility: NDArray[np.bool_] = np.asarray(feasible, dtype=bool)
         if raw_feasibility.shape != (action_count,) or raw_feasibility.dtype.kind != "b":
             raise ValueError("feasible must contain one boolean per candidate")
         feasibility = raw_feasibility
@@ -221,7 +222,7 @@ def design_categorical_experiments(
         if not feasibility[action_index]:
             continue
         conditional = probabilities[:, action_index, :]
-        eig = categorical_expected_information_gain_nats(conditional, prior)
+        eig = categorical_expected_information_gain_nats(conditional, prior.tolist())
         if eig <= minimum_information_gain_nats:
             continue
         pair, total_variation = _best_pair(conditional, hids, prior)

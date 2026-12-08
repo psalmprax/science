@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
+from numpy.typing import NDArray
 
 from .categorical_design import (
     CategoricalDesignResult,
@@ -73,10 +74,11 @@ def _prepare_controls(
     feasible: Sequence[bool] | None,
 ) -> tuple[tuple[str, ...], np.ndarray, np.ndarray]:
     ids = _make_labels(candidate_ids, candidate_count, "experiment", "candidate_ids")
+    action_costs: NDArray[np.float64]
     if costs is None:
         action_costs = np.ones(candidate_count, dtype=float)
     else:
-        raw = np.asarray(costs, dtype=float)
+        raw: NDArray[np.float64] = np.asarray(costs, dtype=float)
         action_costs = (
             np.full(candidate_count, float(raw))
             if raw.ndim == 0
@@ -88,10 +90,11 @@ def _prepare_controls(
             or np.any(action_costs <= 0.0)
         ):
             raise ValueError("costs must be a finite positive scalar or one value per candidate")
+    feasibility: NDArray[np.bool_]
     if feasible is None:
         feasibility = np.ones(candidate_count, dtype=bool)
     else:
-        raw_feasibility = np.asarray(feasible)
+        raw_feasibility: NDArray[np.bool_] = np.asarray(feasible, dtype=bool)
         if raw_feasibility.shape != (candidate_count,) or raw_feasibility.dtype.kind != "b":
             raise ValueError("feasible must contain one boolean per candidate")
         feasibility = raw_feasibility.copy()
@@ -124,19 +127,19 @@ class GaussianDiscriminationSession:
         quadrature_order: int = 32,
         minimum_information_gain_nats: float = 1e-12,
     ) -> None:
-        means = np.asarray(predictive_means, dtype=float)
+        means: NDArray[np.float64] = np.asarray(predictive_means, dtype=float)
         if means.ndim != 2 or means.shape[0] < 2 or means.shape[1] < 1:
             raise ValueError("predictive_means must have shape (H >= 2, A >= 1)")
         if not np.all(np.isfinite(means)):
             raise ValueError("predictive_means must be finite")
-        stds = np.asarray(predictive_stds, dtype=float)
+        stds: NDArray[np.float64] = np.asarray(predictive_stds, dtype=float)
         try:
             stds = np.broadcast_to(stds, means.shape).copy()
         except ValueError as exc:
             raise ValueError("predictive_stds must be broadcastable to H x A") from exc
         if not np.all(np.isfinite(stds)) or np.any(stds < 0.0):
             raise ValueError("predictive_stds must be finite and non-negative")
-        points = np.asarray(candidate_points, dtype=float)
+        points: NDArray[np.float64] = np.asarray(candidate_points, dtype=float)
         if points.ndim == 1:
             points = points.reshape(-1, 1)
         if (
@@ -163,22 +166,22 @@ class GaussianDiscriminationSession:
             measurement_noise_std=measurement_noise_std,
             candidate_ids=ids,
             hypothesis_ids=hypotheses,
-            costs=action_costs,
-            feasible=np.zeros(means.shape[1], dtype=bool),
+            costs=action_costs.tolist(),
+            feasible=np.zeros(means.shape[1], dtype=bool).tolist(),
             quadrature_order=quadrature_order,
             minimum_information_gain_nats=minimum_information_gain_nats,
         )
 
         self._means = means.copy()
         self._stds = stds
-        self._points = points.copy()
+        self._points: NDArray[np.float64] = points.copy()
         self._hypothesis_ids = hypotheses
         self._candidate_ids = ids
         self._costs = action_costs
         self._feasible = feasibility
-        self._priors = np.asarray(priors, dtype=float)
+        self._priors: NDArray[np.float64] = np.asarray(priors, dtype=float)
         self._priors = self._priors / self._priors.sum()
-        self._noise = np.asarray(measurement_noise_std, dtype=float)
+        self._noise: NDArray[np.float64] = np.asarray(measurement_noise_std, dtype=float)
         self._noise = (
             np.full(means.shape[1], float(self._noise))
             if self._noise.ndim == 0
@@ -243,11 +246,11 @@ class GaussianDiscriminationSession:
             self._means[:, eligible],
             self._stds[:, eligible],
             self._points[eligible],
-            priors=self._priors,
-            measurement_noise_std=self._noise[eligible],
+            priors=self._priors.tolist(),
+            measurement_noise_std=self._noise[eligible].tolist(),
             candidate_ids=[self._candidate_ids[index] for index in eligible],
             hypothesis_ids=self._hypothesis_ids,
-            costs=self._costs[eligible],
+            costs=self._costs[eligible].tolist(),
             feasible=[True] * len(eligible),
             n_select=1,
             quadrature_order=self._quadrature_order,
@@ -269,9 +272,9 @@ class GaussianDiscriminationSession:
             raise ValueError("candidate_id does not match the pending experiment")
 
         posterior = update_hypothesis_posterior(
-            self._priors,
-            self._means[:, index],
-            self._stds[:, index],
+            self._priors.tolist(),
+            self._means[:, index].tolist(),
+            self._stds[:, index].tolist(),
             measurement_noise_std=float(self._noise[index]),
             observed_value=observed_value,
             hypothesis_ids=self._hypothesis_ids,
@@ -314,7 +317,7 @@ class CategoricalDiscriminationSession:
         cost_budget: float | None = None,
         minimum_information_gain_nats: float = 1e-12,
     ) -> None:
-        probabilities = np.asarray(predictive_probabilities, dtype=float)
+        probabilities: NDArray[np.float64] = np.asarray(predictive_probabilities, dtype=float)
         if (
             probabilities.ndim != 3
             or probabilities.shape[0] < 2
@@ -350,7 +353,7 @@ class CategoricalDiscriminationSession:
         points = np.asarray(candidate_points, dtype=float)
         if points.ndim == 1:
             points = points.reshape(-1, 1)
-        self._probabilities = probabilities.copy()
+        self._probabilities: NDArray[np.float64] = probabilities.copy()
         self._points = points.copy()
         self._hypothesis_ids = hypotheses
         self._outcome_ids = outcomes
@@ -441,7 +444,7 @@ class CategoricalDiscriminationSession:
             raise ValueError("candidate_id does not match the pending experiment")
 
         posterior = update_categorical_hypothesis_posterior(
-            self._priors,
+            self._priors.tolist(),
             self._probabilities[:, index, :],
             observed_outcome,
             hypothesis_ids=self._hypothesis_ids,

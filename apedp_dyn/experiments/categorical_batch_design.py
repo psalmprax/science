@@ -19,6 +19,7 @@ from itertools import combinations
 from numbers import Integral
 
 import numpy as np
+from numpy.typing import NDArray
 
 from .categorical_design import categorical_expected_information_gain_nats
 
@@ -65,8 +66,8 @@ class CategoricalBatchHypothesisPosterior:
     log_evidence: float
 
 
-def _normalise_prior(priors: Sequence[float], count: int) -> np.ndarray:
-    prior = np.asarray(priors, dtype=float)
+def _normalise_prior(priors: Sequence[float], count: int) -> NDArray[np.float64]:
+    prior: NDArray[np.float64] = np.asarray(priors, dtype=float)
     if prior.shape != (count,) or not np.all(np.isfinite(prior)):
         raise ValueError("priors must be a finite vector with one value per hypothesis")
     if np.any(prior < 0.0):
@@ -93,10 +94,10 @@ def _labels(
     return result
 
 
-def _positive_costs(values: Sequence[float] | float | None, count: int) -> np.ndarray:
+def _positive_costs(values: Sequence[float] | float | None, count: int) -> NDArray[np.float64]:
     if values is None:
         return np.ones(count, dtype=float)
-    costs = np.asarray(values, dtype=float)
+    costs: NDArray[np.float64] = np.asarray(values, dtype=float)
     if costs.ndim == 0:
         costs = np.full(count, float(costs))
     else:
@@ -115,11 +116,11 @@ def _positive_integer(value: int, name: str) -> int:
 def _joint_likelihoods(
     probabilities: np.ndarray,
     candidate_indices: tuple[int, ...],
-) -> np.ndarray:
+ ) -> NDArray[np.float64]:
     """Build P(y_batch | H) in candidate order under conditional independence."""
-    by_hypothesis: list[np.ndarray] = []
+    by_hypothesis: list[NDArray[np.float64]] = []
     for hypothesis_index in range(probabilities.shape[0]):
-        joint = np.ones(1, dtype=float)
+        joint: NDArray[np.float64] = np.ones(1, dtype=float)
         for candidate_index in candidate_indices:
             joint = np.multiply.outer(
                 joint,
@@ -181,7 +182,7 @@ def design_categorical_batches(
     problem. min_distance applies pairwise to supplied candidate coordinates.
     This method is proposal-only and does not adjudicate truth.
     """
-    probabilities = np.asarray(predictive_probabilities, dtype=float)
+    probabilities: NDArray[np.float64] = np.asarray(predictive_probabilities, dtype=float)
     if (
         probabilities.ndim != 3
         or probabilities.shape[0] < 2
@@ -199,7 +200,7 @@ def design_categorical_batches(
     hids = _labels(hypothesis_ids, hypothesis_count, "hypothesis", "hypothesis_ids")
     cids = _labels(candidate_ids, candidate_count, "experiment", "candidate_ids")
 
-    points = np.asarray(candidate_points, dtype=float)
+    points: NDArray[np.float64] = np.asarray(candidate_points, dtype=float)
     if points.ndim == 1:
         points = points.reshape(-1, 1)
     if points.ndim != 2 or points.shape[0] != candidate_count or points.shape[1] < 1:
@@ -209,9 +210,9 @@ def design_categorical_batches(
 
     action_costs = _positive_costs(costs, candidate_count)
     if feasible is None:
-        feasibility = np.ones(candidate_count, dtype=bool)
+        feasibility: NDArray[np.bool_] = np.ones(candidate_count, dtype=bool)
     else:
-        raw_feasibility = np.asarray(feasible)
+        raw_feasibility: NDArray[np.bool_] = np.asarray(feasible, dtype=bool)
         if raw_feasibility.shape != (candidate_count,) or raw_feasibility.dtype.kind != "b":
             raise ValueError("feasible must contain one boolean per candidate")
         feasibility = raw_feasibility.copy()
@@ -276,7 +277,7 @@ def design_categorical_batches(
 
         conditional = _joint_likelihoods(probabilities, candidate_indices)
         evaluated += 1
-        information_gain = categorical_expected_information_gain_nats(conditional, prior)
+        information_gain = categorical_expected_information_gain_nats(conditional, prior.tolist())
         if not np.isfinite(information_gain):
             raise ValueError("joint expected information gain is non-finite")
         if information_gain <= minimum_information_gain_nats:

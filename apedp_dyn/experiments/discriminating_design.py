@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from itertools import combinations
 
 import numpy as np
+from numpy.typing import NDArray
 
 
 @dataclass(frozen=True)
@@ -54,8 +55,8 @@ class HypothesisPosterior:
     log_evidence: float
 
 
-def _probabilities(values: Sequence[float], size: int) -> np.ndarray:
-    prior = np.asarray(values, dtype=float)
+def _probabilities(values: Sequence[float], size: int) -> NDArray[np.float64]:
+    prior: NDArray[np.float64] = np.asarray(values, dtype=float)
     if prior.shape != (size,) or not np.all(np.isfinite(prior)):
         raise ValueError("priors must be a finite vector with one value per hypothesis")
     if np.any(prior < 0.0) or not np.any(prior > 0.0):
@@ -70,9 +71,9 @@ def _logsumexp(values: np.ndarray, axis: int) -> np.ndarray:
     maximum = np.max(values, axis=axis, keepdims=True)
     safe_maximum = np.where(np.isfinite(maximum), maximum, 0.0)
     total = np.sum(np.exp(values - safe_maximum), axis=axis, keepdims=True)
-    result = safe_maximum + np.log(np.maximum(total, np.finfo(float).tiny))
+    result: NDArray[np.float64] = safe_maximum + np.log(np.maximum(total, np.finfo(float).tiny))
     result = np.where(np.isfinite(maximum), result, -np.inf)
-    return np.squeeze(result, axis=axis)
+    return np.asarray(np.squeeze(result, axis=axis), dtype=float)
 
 
 def _gaussian_eig_nats(
@@ -93,7 +94,7 @@ def _gaussian_eig_nats(
     log_prior[active] = np.log(prior[active])
     log_normalizer = 0.5 * np.log(2.0 * np.pi)
 
-    conditional_entropies = np.zeros(len(prior), dtype=float)
+    conditional_entropies: NDArray[np.float64] = np.zeros(len(prior), dtype=float)
     for source_index, (mean, std) in enumerate(zip(means, observation_stds, strict=True)):
         samples = mean + np.sqrt(2.0) * std * nodes
         residual = (samples[None, :] - means[:, None]) / observation_stds[:, None]
@@ -143,8 +144,8 @@ def _expand_action_vector(
     name: str,
     *,
     strictly_positive: bool,
-) -> np.ndarray:
-    array = np.asarray(values, dtype=float)
+) -> NDArray[np.float64]:
+    array: NDArray[np.float64] = np.asarray(values, dtype=float)
     if array.ndim == 0:
         array = np.full(action_count, float(array))
     else:
@@ -184,14 +185,14 @@ def design_discriminating_experiments(
     diversity constraint, not a joint-batch mutual-information optimisation.
     This function proposes measurements only; it never adjudicates truth.
     """
-    means = np.asarray(predictive_means, dtype=float)
+    means: NDArray[np.float64] = np.asarray(predictive_means, dtype=float)
     if means.ndim != 2 or means.shape[0] < 2 or means.shape[1] < 1:
         raise ValueError("predictive_means must have shape (H >= 2, A >= 1)")
     hypothesis_count, action_count = means.shape
     if not np.all(np.isfinite(means)):
         raise ValueError("predictive_means must contain only finite values")
 
-    stds = np.asarray(predictive_stds, dtype=float)
+    stds: NDArray[np.float64] = np.asarray(predictive_stds, dtype=float)
     try:
         stds = np.broadcast_to(stds, means.shape)
     except ValueError as exc:
@@ -199,7 +200,7 @@ def design_discriminating_experiments(
     if not np.all(np.isfinite(stds)) or np.any(stds < 0.0):
         raise ValueError("predictive_stds must be finite and non-negative")
 
-    points = np.asarray(candidate_points, dtype=float)
+    points: NDArray[np.float64] = np.asarray(candidate_points, dtype=float)
     if points.ndim == 1:
         points = points.reshape(-1, 1)
     if points.ndim != 2 or points.shape[0] != action_count or points.shape[1] < 1:
@@ -220,9 +221,9 @@ def design_discriminating_experiments(
         else _expand_action_vector(costs, action_count, "costs", strictly_positive=True)
     )
     if feasible is None:
-        feasibility = np.ones(action_count, dtype=bool)
+        feasibility: NDArray[np.bool_] = np.ones(action_count, dtype=bool)
     else:
-        raw_feasibility = np.asarray(feasible)
+        raw_feasibility: NDArray[np.bool_] = np.asarray(feasible, dtype=bool)
         if raw_feasibility.shape != (action_count,) or raw_feasibility.dtype.kind != "b":
             raise ValueError("feasible must contain one boolean per candidate")
         feasibility = raw_feasibility
