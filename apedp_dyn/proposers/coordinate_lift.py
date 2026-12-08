@@ -414,9 +414,7 @@ class CoordinateLiftProposer(ProposerBase):
                 augmented_names.append(context_name)
                 substitutions[sp.Symbol(context_name)] = symbols[names[context_index]]
 
-            augmented = pd.DataFrame({
-                column: values for column, values in zip(augmented_names, columns, strict=True)
-            })
+            augmented = pd.DataFrame(dict(zip(augmented_names, columns, strict=True)))
             augmented[target] = y
             remaining = max(0.0, deadline - time.process_time())
             try:

@@ -155,7 +155,7 @@ def test_trace_auditor_never_calls_an_open_lifecycle_complete():
     from apedp_dyn.discovery_l2.search_trace import audit_search_trace
 
     trace = SearchTrace(run_id="interrupted-run")
-    trace.emit("run_started")
+    _emit_complete_run_started(trace)
     trace.emit("candidate_received", proposer_id="p", candidate_id="proposal-1", formula="a + b")
     audit = audit_search_trace(trace.events)
     assert audit["status"] == "VALID_INCOMPLETE"

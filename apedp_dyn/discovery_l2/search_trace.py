@@ -8,12 +8,12 @@ reconstructs the exact ordered candidate pool presented to confirmation.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 import copy
 import hashlib
 import json
 import math
 import re
-from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -311,7 +311,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
 
     stage_lifecycle: list[dict[str, Any]] = []
     stages_unresolved: list[str] = []
-    for stage_name, contract in stage_contracts.items():
+    for stage_name in stage_contracts:
         starts = stage_starts.get(stage_name, [])
         successes = stage_successes.get(stage_name, [])
         failures = stage_failures.get(stage_name, [])

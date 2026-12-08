@@ -154,7 +154,7 @@ def _emit_trace(trace: SearchTrace | None, event: str, **fields: Any) -> None:
         return
     try:
         trace.emit(event, **fields)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - tracing must never abort scientific discovery
         # A failed recorder produces an incomplete trace, never a changed search
         # result or a partially altered confirmation design.
         trace.recording_error = f"{type(exc).__name__}: trace recording disabled"
@@ -274,9 +274,12 @@ def _safe_proposer_configuration(proposer: ProposerBase | None) -> dict[str, Any
     }
     configuration: dict[str, Any] = {}
     for attribute, output_name in fields.items():
+        available = True
         try:
             value = getattr(proposer, attribute)
         except Exception:  # noqa: BLE001 - diagnostics must never change the search result
+            available = False
+        if not available:
             continue
         if isinstance(value, (str, bool, int, float)) or value is None:
             configuration[output_name] = value
@@ -405,7 +408,7 @@ def discover(
         confirmation_pool_row_count=int(pool_array.shape[0]),
         confirmation_pool_column_count=int(pool_array.shape[1]) if pool_array.ndim == 2 else None,
         trace_implementation_sha256=trace_implementation_sha256,
-        row_count=int(len(dev_y)),
+        row_count=len(dev_y),
         input_names=names, input_count=len(names), noise_model=noise, seed=int(seed),
         always_search=bool(always_search), confirmation_budget_rows=int(budget), candidate_limit=int(limit),
         first_pass_max_nodes=first_pass_max_nodes,
