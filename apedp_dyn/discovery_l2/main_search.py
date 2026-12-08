@@ -309,11 +309,13 @@ def _safe_manifest_value(value: Any, depth: int = 0) -> Any:
         if scalar is not value:
             return _safe_manifest_value(scalar, depth + 1)
     if isinstance(value, (list, tuple)) and len(value) <= 64:
-        result = [_safe_manifest_value(element, depth + 1) for element in value]
-        return result if all(
-            element is None or isinstance(element, (str, bool, int, float, list, dict))
-            for element in result
-        ) else None
+        result = []
+        for element in value:
+            safe_element = _safe_manifest_value(element, depth + 1)
+            if safe_element is None and element is not None:
+                return None
+            result.append(safe_element)
+        return result
     if isinstance(value, Mapping) and len(value) <= 64:
         output: dict[str, Any] = {}
         for key, element in value.items():
