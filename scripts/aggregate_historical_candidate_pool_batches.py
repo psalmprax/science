@@ -49,6 +49,7 @@ def aggregate_batch_reports(
     expected_source_revision: str | None = None
     expected_record_sha256: str | None = None
     expected_population: int | None = None
+    expected_record_cases: dict[int, tuple[int, str, int]] = {}
     if record_path is not None:
         try:
             record_bytes = record_path.read_bytes()
@@ -64,11 +65,29 @@ def aggregate_batch_reports(
                 failures.append("historical source record is not the development-only drawn2 dataset")
             else:
                 expected_record_sha256 = hashlib.sha256(record_bytes).hexdigest()
-                expected_population = sum(
-                    len(row.get("readings", []))
-                    for row in historical_record.get("rows", [])
-                    if isinstance(row, dict) and isinstance(row.get("readings"), list)
-                )
+                historical_rows = historical_record.get("rows")
+                if not isinstance(historical_rows, list):
+                    failures.append("historical source record has no rows array")
+                    historical_rows = []
+                population_index = 0
+                for row_index, row in enumerate(historical_rows):
+                    if not isinstance(row, dict):
+                        failures.append(f"historical source row {row_index} is not an object")
+                        continue
+                    problem_key = row.get("problem_key")
+                    row_readings = row.get("readings")
+                    if not isinstance(problem_key, str) or not problem_key.strip():
+                        failures.append(f"historical source row {row_index} has no problem key")
+                    if not isinstance(row_readings, list):
+                        failures.append(f"historical source row {row_index} has no readings array")
+                        continue
+                    for reading_index, _reading in enumerate(row_readings):
+                        if isinstance(problem_key, str) and problem_key.strip():
+                            expected_record_cases[population_index] = (
+                                row_index, problem_key, reading_index
+                            )
+                        population_index += 1
+                expected_population = population_index
                 if expected_population != expected_sample_size:
                     failures.append(
                         f"historical source record contains {expected_population} readings, "
@@ -171,6 +190,21 @@ def aggregate_batch_reports(
             if case.get("trace_status") != "VALID_COMPLETE" or case.get("trace_valid") is not True or case.get("trace_complete") is not True:
                 failures.append(f"shard {shard} case {case_index} lacks a VALID_COMPLETE trace")
             pool_status = case.get("historical_candidate_pool_status")
+            if pool_status not in {
+                "RECORDED", "RECORDED_EMPTY", "MISSING", "NULL",
+                "INVALID_TYPE", "INVALID_ITEMS",
+            }:
+                failures.append(f"shard {shard} case {case_index} has an unknown historical pool status")
+            if record_path is not None and _is_int(population_index):
+                expected_identity = expected_record_cases.get(population_index)
+                actual_identity = (
+                    case.get("row_index"), case.get("problem_key"), case.get("reading_index")
+                )
+                if expected_identity != actual_identity:
+                    failures.append(
+                        f"shard {shard} population index {population_index} does not match "
+                        "its historical source row/problem/reading identity"
+                    )
             expected_case_status = (
                 "REPLAYED" if pool_status in {"RECORDED", "RECORDED_EMPTY"}
                 else "REPLAYED_POOL_UNAVAILABLE"
