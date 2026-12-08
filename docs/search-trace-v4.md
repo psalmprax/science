@@ -240,3 +240,17 @@ the manifest records a null component fingerprint and marks
 `complete=false`. The auditor does not mistake an unavailable source for a
 malformed trace, but it does prevent a replayability claim. A malformed
 non-null digest or a mismatched aggregate manifest digest remains invalid.
+
+
+## Per-member proposer runtime evidence
+
+Composite proposers retain a bounded summary for each member: member index,
+proposer ID and type, proposal count, elapsed time, exception class when a
+member failed, and the member's allowlisted `last_run` diagnostics. The trace
+sanitizer preserves safe nested search/generator summaries, including declared
+operator vocabularies, budget-exhaustion flags, elapsed CPU/wall time,
+coordinate-attempt counts, and portfolio member proposal counts. It omits
+free-form exception messages and learned/raw observations. This lets the
+autopsy distinguish a member that exhausted a declared budget from a member
+that failed or returned no proposals, without allowing the proposer to inspect
+evaluator truth or confirmation targets.
