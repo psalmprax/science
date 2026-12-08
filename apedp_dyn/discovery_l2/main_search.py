@@ -13,9 +13,10 @@ Order of work, chosen from the benchmark results (PREREG-SRBENCH-BASELINE,
    ``ProposerBase`` can stand in; ``None`` means the first pass alone. The
    numeric constants inside each returned expression are refitted on the
    development rows (``polish``).
-3. **Confirmation.** The candidates of both stages go to contrast confirmation
-   (``contrast_confirmation.contrast_confirm``): rows are chosen from the input
-   pool where candidates disagree, each target is read once through ``measure``,
+3. **Confirmation.** Exact-fit confirmation and contrast confirmation are
+   independent measurement phases. Each phase reads each selected pool row at
+   most once within its own design; a row independently selected by both phases
+   is measured once in each. Contrast rows are chosen where candidates disagree,
    and the survivor has to match its own development error. The outcome is one
    of ``confirmed``, ``equivalent_class``, ``unchallenged`` or ``widen_search``.
    When several candidates cannot be told apart on the domain, the simplest of
