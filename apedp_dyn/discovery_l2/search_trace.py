@@ -408,6 +408,70 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         or run_event.get("proposer_implementation_sha256") is None
     ):
         missing_provenance.append("proposer_implementation_sha256")
+
+    proposer_manifest_complete = not proposer_configured
+    if proposer_configured:
+        manifest = run_event.get("proposer_component_manifest")
+        if not isinstance(manifest, Mapping):
+            missing_provenance.append("proposer_component_manifest")
+        else:
+            if manifest.get("schema") != "apedp.search-proposer-components/v1":
+                errors.append("proposer_component_manifest has an unknown schema")
+            manifest_complete = manifest.get("complete")
+            if not isinstance(manifest_complete, bool):
+                errors.append("proposer_component_manifest.complete must be boolean")
+            components = manifest.get("components")
+            if not isinstance(components, list) or not components or len(components) > 64:
+                errors.append("proposer_component_manifest.components must contain 1 to 64 entries")
+                components = []
+            component_paths: set[str] = set()
+            implementation_count = 0
+            for index, component in enumerate(components):
+                if not isinstance(component, Mapping):
+                    errors.append(f"proposer component {index} must be an object")
+                    continue
+                path = component.get("path")
+                if not isinstance(path, str) or not path.strip() or path in component_paths:
+                    errors.append(f"proposer component {index} has a missing or duplicate path")
+                    continue
+                alias_of = component.get("alias_of")
+                if alias_of is not None:
+                    if not isinstance(alias_of, str) or alias_of not in component_paths:
+                        errors.append(f"proposer component {index} has an invalid alias target")
+                    component_paths.add(path)
+                    continue
+                component_paths.add(path)
+                implementation_count += 1
+                component_type = component.get("component_type")
+                component_hash = component.get("implementation_sha256")
+                configuration = component.get("configuration")
+                if not isinstance(component_type, str) or not component_type.strip():
+                    errors.append(f"proposer component {index} lacks component_type")
+                if not isinstance(component_hash, str) or re.fullmatch(r"[0-9a-f]{64}", component_hash) is None:
+                    errors.append(f"proposer component {index} lacks a valid implementation_sha256")
+                if not isinstance(configuration, Mapping) or len(configuration) > 64:
+                    errors.append(f"proposer component {index} configuration must be a bounded object")
+            declared_count = manifest.get("component_count")
+            if (
+                isinstance(declared_count, bool)
+                or not isinstance(declared_count, int)
+                or declared_count != implementation_count
+            ):
+                errors.append("proposer_component_manifest.component_count does not match its components")
+            try:
+                canonical_manifest = json.dumps(
+                    manifest, sort_keys=True, separators=(",", ":"), allow_nan=False
+                )
+                calculated_manifest_hash = hashlib.sha256(
+                    canonical_manifest.encode("utf-8")
+                ).hexdigest()
+                if calculated_manifest_hash != run_event.get("proposer_implementation_sha256"):
+                    errors.append("proposer component manifest hash does not match proposer_implementation_sha256")
+            except (TypeError, ValueError):
+                errors.append("proposer component manifest is not canonical JSON")
+            proposer_manifest_complete = manifest_complete is True
+            if not proposer_manifest_complete:
+                missing_provenance.append("proposer_component_manifest.complete")
     for key in (
         "development_data_sha256", "first_pass_grammar_sha256",
         "search_implementation_sha256", "trace_implementation_sha256",
@@ -473,6 +537,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
                 and bool(run_event.get("proposer_id").strip())
                 and isinstance(run_event.get("proposer_implementation_sha256"), str)
                 and re.fullmatch(r"[0-9a-f]{64}", run_event.get("proposer_implementation_sha256")) is not None
+                and proposer_manifest_complete
             )
         )
     )
