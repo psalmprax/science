@@ -210,7 +210,11 @@ seeds, budgets, beam widths and proposal limits. Callable factories and
 `functools.partial` factories are fingerprinted as components in their own
 right. Learned memory contents and runtime candidate results are never copied;
 for the structure memory proposer, only the counts of remembered laws,
-motifs and skeletons are recorded.
+motifs and skeletons are recorded. Immutable input candidate archives are
+represented by their item count and a canonical SHA-256 digest, not by a second
+copy of their formula text. Their emitted proposals remain individually visible
+in the candidate lifecycle events. Unsupported or unbounded archive state
+keeps the manifest incomplete.
 
 The aggregate `proposer_implementation_sha256` hashes the canonical manifest.
 The auditor checks the manifest schema, component identities, individual
