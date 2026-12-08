@@ -48,6 +48,7 @@ from apedp_dyn.discovery_l2 import (  # noqa: E402
     refined_search,
     vouched_route_v2,
 )
+from apedp_dyn.discovery_l2.miss_attribution import attribute_search_miss  # noqa: E402
 from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace  # noqa: E402
 from apedp_dyn.recursion import curriculum, trap_laws, trap_laws_2  # noqa: E402
 
@@ -145,6 +146,46 @@ def _trace_file_receipt(path: Path | None) -> dict[str, Any]:
     }
 
 
+def evaluator_trace_truth_source_candidate_ids(
+    events: Sequence[dict[str, Any]],
+    problem: curriculum.Problem,
+    rows: dict[str, np.ndarray],
+) -> tuple[list[tuple[str, str]], int]:
+    """Post-search match truth-labelled proposals to their proposer/source identities.
+
+    This evaluator-only function is called after the search returns. Neither
+    the truth labels nor the resulting identities are passed back to a
+    proposer or written into SearchTrace.
+    """
+    identities: list[tuple[str, str]] = []
+    scoring_failures = 0
+    for event in events:
+        if not isinstance(event, dict) or event.get("event") != "candidate_received":
+            continue
+        proposer_id = event.get("proposer_id")
+        source_id = event.get("source_candidate_id")
+        formula = event.get("formula")
+        if (
+            not isinstance(proposer_id, str)
+            or not proposer_id
+            or source_id is None
+            or not str(source_id)
+            or not isinstance(formula, str)
+            or not formula.strip()
+        ):
+            continue
+        try:
+            label = nsb.counted(formula, problem, rows)
+        except Exception:  # noqa: BLE001 - evaluator failure must not invent a match
+            scoring_failures += 1
+            continue
+        if label == "the law":
+            identity = (proposer_id, str(source_id))
+            if identity not in identities:
+                identities.append(identity)
+    return identities, scoring_failures
+
+
 def reading(
     problem: curriculum.Problem, rows: dict[str, np.ndarray], seed: int, stub: bool, *,
     which: str = "drawn", trace_dir: Path | None = None, source_revision: str | None = None,
@@ -201,6 +242,19 @@ def reading(
             "errors": audit["errors"], "warnings": audit["warnings"],
             **_trace_file_receipt(trace_path),
         }
+        truth_matches, scoring_failures = evaluator_trace_truth_source_candidate_ids(
+            trace.events, problem, rows
+        )
+        attribution = attribute_search_miss(
+            trace.events, truth_source_candidate_ids=truth_matches
+        )
+        attribution["evaluator_scoring_failures"] = scoring_failures
+        if scoring_failures and not truth_matches and attribution.get("category") == "UNKNOWN":
+            attribution["category"] = "INSUFFICIENT_OR_INVALID_EVALUATION"
+            attribution.setdefault("evidence", []).append(
+                "The post-search evaluator failed to score one or more received candidates."
+            )
+        out["evaluator_miss_attribution"] = attribution
     in_force = vouched_route_v2.checked(record, X_named, rows["y"], rows["pool_X"])
     mine = no_switch_route.checked(record, X_named, rows["y"], rows["pool_X"])
     vouching = in_force.get("vouching") or {}
