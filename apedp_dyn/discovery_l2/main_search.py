@@ -276,6 +276,9 @@ _PROPOSER_COMPONENT_CONFIGURATION_FIELDS = {
     "_seconds": "cpu_budget_seconds",
     "_depths": "depths_by_variable_count",
     "_target_col": "target_column",
+    "_strategy_archetype": "strategy_archetype",
+    "_units": "input_units",
+    "_target_units": "target_units",
 }
 
 
@@ -345,7 +348,12 @@ def _proposer_component_manifest(
         visited[identity] = path
 
         is_partial = isinstance(component, functools.partial)
-        target = component.func if is_partial else type(component)
+        is_function = inspect.isfunction(component) or inspect.ismethod(component)
+        target = (
+            component.func if is_partial
+            else component if is_function
+            else type(component)
+        )
         target_name = (
             f"{getattr(target, '__module__', '')}.{getattr(target, '__qualname__', type(target).__name__)}"
         )
@@ -354,7 +362,7 @@ def _proposer_component_manifest(
         if module is not None:
             source_objects.append(module)
         source_objects.append(target)
-        method_owner = target if inspect.isclass(target) else type(component)
+        method_owner = target if inspect.isclass(target) or inspect.isfunction(target) or inspect.ismethod(target) else type(component)
         fit_method = getattr(method_owner, "fit_and_propose", None)
         call_method = getattr(method_owner, "__call__", None)
         if callable(fit_method):
