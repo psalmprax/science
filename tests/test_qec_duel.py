@@ -139,6 +139,7 @@ def test_duel_cross_scores_each_frozen_candidate_on_every_heldout_profile(monkey
                 "candidate_evaluations": budget,
                 "proposal_evaluations": budget,
                 "proxy_evaluations": budget * (2 if tag == "B" else 1),
+                "random_restart_proposals": 1 if tag == "B" else 0,
                 "search_wall_seconds": 0.01,
             }
         return run
