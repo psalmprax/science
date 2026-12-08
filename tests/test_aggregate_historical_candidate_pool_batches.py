@@ -182,3 +182,17 @@ def test_aggregate_binds_shard_reports_to_exact_historical_source_record(tmp_pat
     )
     assert bad["status"] == "FAIL"
     assert any("different historical source record" in item for item in bad["failures"])
+
+
+
+def test_aggregate_rejects_shard_summary_that_disagrees_with_case_level_labels():
+    first = _report(0)
+    second = _report(1)
+    first["summary"]["historical_candidate_labels"]["the law"] = 999
+
+    result = AGGREGATOR.aggregate_batch_reports(
+        [first, second], expected_sample_size=4, expected_shards=2
+    )
+
+    assert result["status"] == "FAIL"
+    assert any("historical_candidate_labels summary disagrees" in item for item in result["failures"])
