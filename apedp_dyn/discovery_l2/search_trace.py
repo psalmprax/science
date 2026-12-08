@@ -393,7 +393,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "row_count", "input_names", "input_count", "noise_model", "seed",
         "confirmation_budget_rows", "candidate_limit", "run_budget_policy",
         "development_data_sha256",
-        "first_pass_grammar_sha256", "search_implementation_sha256",
+        "first_pass_grammar_sha256", "first_pass_grammar", "search_implementation_sha256",
         "trace_implementation_sha256", "confirmation_pool_row_count",
         "confirmation_pool_column_count", "confirmation_pool_sha256",
         "dataset_id", "split_id", "dataset_version", "source_revision",
@@ -472,6 +472,28 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             proposer_manifest_complete = manifest_complete is True
             if not proposer_manifest_complete:
                 missing_provenance.append("proposer_component_manifest.complete")
+    first_pass_grammar = run_event.get("first_pass_grammar")
+    if isinstance(first_pass_grammar, Mapping):
+        for operator_field in ("binary_operators", "unary_operators"):
+            operators = first_pass_grammar.get(operator_field)
+            if (
+                not isinstance(operators, list)
+                or not all(isinstance(operator, str) and operator for operator in operators)
+                or len(operators) != len(set(operators))
+            ):
+                errors.append(f"run_started first_pass_grammar.{operator_field} must be a unique string list")
+        max_complexity = first_pass_grammar.get("max_complexity")
+        if (
+            isinstance(max_complexity, bool)
+            or not isinstance(max_complexity, int)
+            or max_complexity < 1
+        ):
+            errors.append("run_started first_pass_grammar.max_complexity must be a positive integer")
+        if first_pass_grammar.get("implementation_sha256") != run_event.get("first_pass_grammar_sha256"):
+            errors.append("first_pass_grammar implementation hash does not match first_pass_grammar_sha256")
+    else:
+        errors.append("run_started first_pass_grammar must be an object")
+
     for key in (
         "development_data_sha256", "first_pass_grammar_sha256",
         "search_implementation_sha256", "trace_implementation_sha256",
