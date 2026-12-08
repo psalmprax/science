@@ -148,6 +148,9 @@ def aggregate_batch_reports(
             failures.append(f"shard {shard} completed and failed counts do not reconcile")
 
         case_ids: list[int] = []
+        completed_cases = 0
+        failed_cases = 0
+        unavailable_pools = 0
         for case_index, case in enumerate(cases):
             if not isinstance(case, dict):
                 failures.append(f"shard {shard} case {case_index} is not an object")
@@ -160,6 +163,11 @@ def aggregate_batch_reports(
 
             if case.get("status") not in {"REPLAYED", "REPLAYED_POOL_UNAVAILABLE"}:
                 failures.append(f"shard {shard} case {case_index} did not replay successfully")
+                failed_cases += 1
+            else:
+                completed_cases += 1
+            if case.get("historical_candidate_pool_status") not in {"RECORDED", "RECORDED_EMPTY"}:
+                unavailable_pools += 1
             if case.get("trace_status") != "VALID_COMPLETE" or case.get("trace_valid") is not True or case.get("trace_complete") is not True:
                 failures.append(f"shard {shard} case {case_index} lacks a VALID_COMPLETE trace")
             pool_status = case.get("historical_candidate_pool_status")
@@ -171,6 +179,18 @@ def aggregate_batch_reports(
                 failures.append(f"shard {shard} case {case_index} misstates historical pool availability")
         if len(case_ids) != len(set(case_ids)):
             failures.append(f"shard {shard} contains duplicate population indices")
+        if _is_int(completed) and completed != completed_cases:
+            failures.append(f"shard {shard} completed count disagrees with case statuses")
+        if _is_int(failed) and failed != failed_cases:
+            failures.append(f"shard {shard} failed count disagrees with case statuses")
+        reported_unavailable = report.get("sample_size_historical_pool_unavailable")
+        if _is_int(reported_unavailable) and reported_unavailable != unavailable_pools:
+            failures.append(f"shard {shard} historical unavailable-pool count disagrees with cases")
+        summary = report.get("summary")
+        if isinstance(summary, dict) and summary.get("valid_complete_traces") != sum(
+            case.get("trace_status") == "VALID_COMPLETE" for case in cases if isinstance(case, dict)
+        ):
+            failures.append(f"shard {shard} trace summary disagrees with its cases")
 
         expected_shard_indices = list(range(shard, expected_sample_size, expected_shards))
         if sorted(case_ids) != expected_shard_indices:
