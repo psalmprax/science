@@ -212,10 +212,12 @@ def design_categorical_batches(
     if feasible is None:
         feasibility: NDArray[np.bool_] = np.ones(candidate_count, dtype=bool)
     else:
-        raw_feasibility: NDArray[np.bool_] = np.asarray(feasible, dtype=bool)
+        # Validate the caller's original dtype before converting: casting first
+        # would silently accept integer masks such as [0, 1] as booleans.
+        raw_feasibility = np.asarray(feasible)
         if raw_feasibility.shape != (candidate_count,) or raw_feasibility.dtype.kind != "b":
             raise ValueError("feasible must contain one boolean per candidate")
-        feasibility = raw_feasibility.copy()
+        feasibility = raw_feasibility.astype(bool, copy=True)
 
     size = _positive_integer(batch_size, "batch_size")
     combination_cap = _positive_integer(maximum_batch_combinations, "maximum_batch_combinations")

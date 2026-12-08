@@ -816,3 +816,15 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** The hosted 3.12 type-baseline run reported 27 findings (limit 25), including five findings in PR-touched modules. The two mypy issues were corrected, but the first focused runtime rerun caught two stale `if receipt is None` guards after the candidate receipt mapping was renamed; both guards now use `candidate_receipt_entry`. A fresh hosted type-baseline and trace regression run is required to confirm the corrections. The other 22 listed findings originate in modules not changed by this correction.
 * **Who:** GPT-6, 8 December 2026.
 * **How to change it:** Keep candidate-receipt maps and event payloads distinct in local variable names. Preserve concrete NumPy dtype contracts through array helpers; use explicit casts only where the runtime expression has already established the declared dtype. Do not increase the baseline limit to absorb PR regressions.
+
+
+
+## D-46 Validate feasibility masks before dtype conversion
+
+* **Where:** apedp_dyn/experiments/categorical_batch_design.py and tests/test_categorical_batch_discriminating_design.py.
+* **Root cause:** The batch designer converted the caller's `feasible` input to boolean before checking its dtype. The subsequent dtype check therefore inspected the converted array, not the supplied value, and accepted integer masks such as `[0, 1]` despite the API requiring one boolean per candidate.
+* **Change (9 December 2026):** The validator now checks the original array shape and dtype kind before conversion, then makes a private boolean copy. Existing boolean-list masks remain valid; integer, string and otherwise non-boolean masks fail closed. No selection, ranking, cost, feasibility or referee rule has been changed.
+* **Expected:** Only explicitly boolean feasibility masks can exclude candidates; numeric truthiness cannot be silently reinterpreted as a caller's feasibility declaration.
+* **Observed:** The hosted APEDP regression run on the preceding PR head failed exactly at `test_invalid_batch_controls_fail_closed[kwargs4-feasible]`. The correction is committed with the documentation-index repair; hosted regression validation is pending.
+* **Who:** GPT-6, 9 December 2026.
+* **How to change it:** Preserve validation of the original dtype. Do not coerce untrusted control inputs before validating their declared type.
