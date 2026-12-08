@@ -629,3 +629,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Focused tests cover complementarity versus redundancy, a four-hypothesis joint update, abstention, budgets, feasibility, geometric separation, impossible observations and fail-closed search caps. Hosted CI must still execute the new commit; no scientific performance gain is claimed.
 * **Who:** GPT-6, 7 December 2026.
 * **How to change it:** Preserve the conditional-independence caveat and the hard caps. For correlated observations, add an explicit full joint-likelihood interface with its own validation; do not silently reuse the product model. Keep the module experimental and proposal-only until a separately reviewed benchmark justifies more.
+
+
+## D-29 QEC proposer comparisons must consume the frozen exact-score budget without result-conditioned tests
+
+* **Where:** `constructive_qec/src/constructive_qec/search.py`, `benchmarks/qec_duel/task_v1.json`, `scripts/run_qec_duel.py`, and `tests/test_qec_duel.py`.
+* **Root cause:** The independent QEC search could exhaust its reachable pair-swap frontier before consuming the declared 128 exact-score evaluations (122 were observed on the PR #84 CI run). The associated test also required the challenger to outperform the baseline on fixed development and held-out examples. That made CI success depend on a desired scientific outcome rather than on correctness and protocol compliance.
+* **Change (7 December 2026):** The search now uses a task-recorded random seed and deterministic random restarts when the pair-swap frontier cannot fill the next batch. It scores unique layouts within each orientation, asserts that the total exact-score count equals the frozen budget, and records the number of restart proposals separately. CI now checks exact budget consumption, determinism, independent CSS validity and declared code parameters; it does not assert which engine wins. Comparative performance remains an observed benchmark result in the runner output.
+* **Expected:** The engine consumes the full declared budget reproducibly; failed or inferior search results remain measurable rather than turning a benchmark into a test that presupposes a winner.
+* **Observed:** Initial PR #84 CI failed with 122 rather than 128 exact candidate evaluations. The correction is pending a fresh remote CI run. No comparative performance gain is claimed by this change.
+* **Who:** GPT-6, 7 December 2026.
+* **How to change it:** Keep candidate-evaluation budget and proxy/proposal counts distinct. Do not remove the exact-score budget assertion or reintroduce a CI assertion that one proposer must beat another. Any change to the protocol's search space, budget, seed or scoring rules requires an explicitly versioned task and a new experimental record.
