@@ -159,7 +159,7 @@ def _pool_events(source_id, candidate_id, formula="a + b", *, proposer_id="p", r
 
 def test_parse_failure_is_attributed_to_the_explicit_trace_event():
     trace = _trace_with(
-        _proposal() + [("candidate_parse_failed", {
+        [*_proposal(), ("candidate_parse_failed", {
             "proposer_id": "p",
             "source_candidate_id": "truth-src",
             "candidate_id": "truth-src",
@@ -175,7 +175,7 @@ def test_parse_failure_is_attributed_to_the_explicit_trace_event():
 
 def test_unmapped_formula_is_a_terminal_lifecycle_event_and_not_pre_generation():
     trace = _trace_with(
-        _proposal() + [("candidate_parse_succeeded_but_unmapped", {
+        [*_proposal(), ("candidate_parse_succeeded_but_unmapped", {
             "proposer_id": "p",
             "source_candidate_id": "truth-src",
             "candidate_id": "truth-src",
@@ -192,7 +192,7 @@ def test_unmapped_formula_is_a_terminal_lifecycle_event_and_not_pre_generation()
 
 def test_non_finite_fit_exclusion_is_a_fit_failure():
     trace = _trace_with(
-        _proposal() + [("candidate_excluded", {
+        [*_proposal(), ("candidate_excluded", {
             "proposer_id": "p",
             "source_candidate_id": "truth-src",
             "candidate_id": "fit-truth",
@@ -417,7 +417,7 @@ def _exact_trace_with(events, *, pool, outcomes):
             item["outcome"] in {"selected_exact", "equivalent_exact"}
             for item in outcomes
         ),
-        candidate_relative_errors={candidate_id: 0.0 for candidate_id in candidate_ids},
+        candidate_relative_errors=dict.fromkeys(candidate_ids, 0.0),
         rows_read=len(row_indices),
         design_sha256=design_sha256,
     )
