@@ -433,6 +433,67 @@ def test_auditor_reconstructs_exact_confirmation_row_design():
     assert audit["confirmation_designs"]["exact"]["design_sha256"] == digest
 
 
+
+def test_auditor_allows_a_row_to_be_read_once_in_each_confirmation_phase():
+    import hashlib
+
+    rows = [2]
+    digest = hashlib.sha256((2).to_bytes(8, "little", signed=True)).hexdigest()
+    trace = SearchTrace(run_id="independent-confirmation-phases")
+    _emit_complete_run_started(trace)
+    trace.emit(
+        "candidate_received", proposer_id="p", candidate_id="proposal-1",
+        source_candidate_id="proposal-1", formula="a + b",
+    )
+    trace.emit(
+        "candidate_mapped_and_polished", proposer_id="p", candidate_id="proposal-1",
+        source_candidate_id="proposal-1", formula="a + b",
+    )
+    trace.emit(
+        "candidate_selected_for_pool", proposer_id="p", source_candidate_id="proposal-1",
+        candidate_id="fit-1", formula="a + b", source="search", pool_rank=0,
+    )
+    trace.emit("candidate_pool_finalized", candidate_count=1, candidate_ids=["fit-1"])
+    trace.emit(
+        "exact_confirmation_started", candidate_ids=["fit-1"], rows_read=1,
+        row_indices=rows, design_sha256=digest,
+    )
+    trace.emit("exact_confirmation_completed", rows_read=1, design_sha256=digest)
+    trace.emit(
+        "contrast_started", candidate_ids=["fit-1"], candidate_count=1,
+        rows_budget=30, noise_model="absolute",
+    )
+    trace.emit(
+        "contrast_measurement_batch", batch_index=0,
+        row_indices=rows, newly_measured_row_indices=rows, row_count=1,
+    )
+    trace.emit(
+        "contrast_completed", verdict="unique", survivor_candidate_id="fit-1",
+        equivalent_candidate_ids=[], not_comparable_candidate_ids=[],
+        rejected_candidate_id=None, unresolved_equivalent_candidate_ids=[],
+        eliminated_count=0, eliminated_candidates=[], survivor_fit={},
+        rows_read=1, design_sha256=digest,
+    )
+    trace.emit(
+        "candidate_final_outcome", candidate_id="fit-1", outcome="survivor_after_contrast",
+        method="contrast", selected=True,
+    )
+    trace.emit(
+        "search_completed", action="confirmed", selected_candidate_id="fit-1",
+        rows_read=2,
+    )
+
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_COMPLETE"
+    assert audit["measurement_reads_by_phase"] == {
+        "exact_confirmation": 1,
+        "contrast_confirmation": 1,
+    }
+    assert audit["measurement_row_reads_total"] == 2
+    assert audit["unique_measurement_row_count"] == 1
+    assert audit["unique_measurement_row_indices"] == rows
+
+
 def test_trace_rejects_raw_coordinate_aliases():
     trace = SearchTrace()
     with pytest.raises(ValueError, match="raw observation"):
