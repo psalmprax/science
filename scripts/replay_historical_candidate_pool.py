@@ -176,8 +176,8 @@ def run_replay(
         raise ValueError("reading index is outside the historical row's readings")
     historical_reading = readings[reading_index]
     candidates = historical_reading.get("candidates")
-    if not isinstance(candidates, list) or not candidates:
-        raise ValueError("selected historical reading has no candidate pool to replay")
+    if not isinstance(candidates, list):
+        raise ValueError("selected historical reading candidates must be a list")
 
     problem = _problem_for_key(which, problem_key)
     rows = problem.rows()

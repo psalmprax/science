@@ -3836,6 +3836,8 @@ above.
 
 **Batch report checks:** `tests/test_historical_candidate_pool_replay.py` also exercises output-file creation and the aggregate evaluator categories with a controlled replay stub, and verifies that non-development records are refused.
 **Failure accounting:** Historical candidate labels are preserved for every selected reading, including cases whose downstream replay errors. The report distinguishes processed, successfully replayed and failed cases; current-route labels apply only to successful replays.
+**Empty pools:** A recorded reading with zero historical candidates is replayed with a zero-proposal proposer and counted explicitly; it is not treated as an invalid batch input.
+
 
 
 

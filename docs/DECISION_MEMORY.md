@@ -728,3 +728,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Added exact-confirmation regression cases for selected representative and genuinely unique exact selection. The hosted CI remains the runtime gate.
 * **Who:** GPT-6, 8 December 2026.
 * **How to change it:** Treat the run-level verdict and candidate-level dispositions together. A selected canonical representative does not establish a unique mathematical explanation when the terminal verdict is an equivalence class.
+
+
+## D-38 Empty historical candidate pools are valid evidence, not replay exceptions
+
+* **Where:** scripts/replay_historical_candidate_pool.py, scripts/run_historical_candidate_pool_batch.py and tests/test_historical_candidate_pool_replay.py.
+* **Root cause:** A selected development reading with an empty recorded candidate list was rejected before the current route could be run. This would turn an observed historical no-candidate result into a batch error and risk excluding the reading from the candidate-pool denominator.
+* **Change (8 December 2026):** The replay accepts an empty candidate list and supplies a proposer that returns zero proposals. The route still runs with its ordinary first-pass candidate, and the post-search evaluator scores the final result. The batch summary counts empty historical candidate pools explicitly. Missing source-candidate attribution remains UNKNOWN; no pre-generation cause is inferred.
+* **Expected:** Empty, non-empty and failed historical pools are all represented in the same fixed cohort. The current route can be assessed without pretending the original search generated a candidate.
+* **Observed:** Added a zero-proposal proposer test and changed the batch aggregation test to include one empty candidate pool while keeping its reading in the recall denominator.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Preserve zero-candidate observations as a first-class historical outcome. Do not silently drop them or assign a cause unsupported by trace data.

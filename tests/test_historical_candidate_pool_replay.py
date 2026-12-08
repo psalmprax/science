@@ -47,6 +47,13 @@ def test_historical_candidate_pool_proposer_emits_only_the_supplied_formulas():
     }
 
 
+def test_empty_historical_candidate_pool_proposer_emits_zero_proposals():
+    proposer = HistoricalCandidatePoolProposer([])
+    assert proposer.fit_and_propose(None) == ()
+    assert proposer.last_run["proposal_count"] == 0
+    assert proposer.last_run["invalid_formula_records"] == 0
+
+
 def test_historical_candidate_pool_proposer_is_deterministic():
     candidates = [{"given": "a + b"}, {"given": "a - b"}]
     one = HistoricalCandidatePoolProposer(candidates).fit_and_propose({})
@@ -148,8 +155,31 @@ def test_batch_runner_writes_case_reports_and_aggregates_evaluator_outcomes(
             "set": "drawn2",
             "development_not_a_result": True,
             "rows": [
-                {"problem_key": "problem-0", "readings": [{"seed": 0}, {"seed": 1}]},
-                {"problem_key": "problem-1", "readings": [{"seed": 0}, {"seed": 1}]},
+                {
+                    "problem_key": "problem-0",
+                    "readings": [
+                        {"seed": 0},
+                        {
+                            "seed": 1,
+                            "route_law": {"counted": "wrong"},
+                            "candidates": [
+                                {"counted": "the law"},
+                                {"counted": "wrong"},
+                            ],
+                        },
+                    ],
+                },
+                {
+                    "problem_key": "problem-1",
+                    "readings": [
+                        {"seed": 0},
+                        {
+                            "seed": 1,
+                            "route_law": {"counted": "wrong"},
+                            "candidates": [],
+                        },
+                    ],
+                },
             ],
         }),
         encoding="utf-8",
@@ -216,12 +246,13 @@ def test_batch_runner_writes_case_reports_and_aggregates_evaluator_outcomes(
     }
     assert report["summary"]["attribution_categories"] == {"RECOVERED": 1}
     assert report["summary"]["historical_candidate_labels"] == {
-        "the law": 2,
-        "wrong": 4,
+        "the law": 1,
+        "wrong": 1,
     }
     assert report["summary"]["historical_route_labels"] == {"wrong": 2}
-    assert report["summary"]["readings_with_historical_true_candidate"] == 2
-    assert report["summary"]["historical_candidate_pool_recall_rate"] == 1.0
+    assert report["summary"]["historical_empty_candidate_pools"] == 1
+    assert report["summary"]["readings_with_historical_true_candidate"] == 1
+    assert report["summary"]["historical_candidate_pool_recall_rate"] == 0.5
     assert report["summary"]["current_true_law_reports"] == 1
     assert report["summary"]["current_accurate_but_not_law_reports"] == 1
     assert report["summary"]["current_wrong_reports"] == 0

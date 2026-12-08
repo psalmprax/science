@@ -286,6 +286,9 @@ def run_batch(
             "attribution_categories": dict(sorted(attribution_categories.items())),
             "historical_route_labels": dict(sorted(historical_route_labels.items())),
             "historical_candidate_labels": dict(sorted(candidate_labels.items())),
+            "historical_empty_candidate_pools": sum(
+                item.get("historical_candidate_count", 0) == 0 for item in results
+            ),
             "current_replay_actions": dict(sorted(current_actions.items())),
             "current_replay_law_labels": dict(sorted(current_law_labels.items())),
             "readings_with_historical_true_candidate": historical_true_candidate_readings,
