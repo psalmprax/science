@@ -250,6 +250,38 @@ def aggregate_batch_reports(
                 failures.append(f"shard {shard} trace-status summary disagrees with its cases")
             if summary.get("attribution_categories") != expected_attributions:
                 failures.append(f"shard {shard} attribution summary disagrees with its cases")
+            expected_candidate_labels: Counter[str] = Counter()
+            expected_route_labels = Counter(
+                str(case.get("historical_route_label") or "NONE")
+                for case in cases if isinstance(case, dict)
+            )
+            expected_current_actions = Counter(
+                str(case.get("current_replay_action") or "NONE")
+                for case in cases
+                if isinstance(case, dict)
+                and case.get("status") in {"REPLAYED", "REPLAYED_POOL_UNAVAILABLE"}
+            )
+            expected_current_law_labels = Counter(
+                str(case.get("current_replay_law_label") or "UNSCORED")
+                for case in cases
+                if isinstance(case, dict)
+                and case.get("status") in {"REPLAYED", "REPLAYED_POOL_UNAVAILABLE"}
+            )
+            for case in cases:
+                if isinstance(case, dict) and isinstance(case.get("historical_candidate_labels"), dict):
+                    expected_candidate_labels.update({
+                        str(label): int(count)
+                        for label, count in case["historical_candidate_labels"].items()
+                        if _is_int(count) and count >= 0
+                    })
+            for field, expected_counts in (
+                ("historical_candidate_labels", dict(sorted(expected_candidate_labels.items()))),
+                ("historical_route_labels", dict(sorted(expected_route_labels.items()))),
+                ("current_replay_actions", dict(sorted(expected_current_actions.items()))),
+                ("current_replay_law_labels", dict(sorted(expected_current_law_labels.items()))),
+            ):
+                if summary.get(field) != expected_counts:
+                    failures.append(f"shard {shard} {field} summary disagrees with its cases")
             if summary.get("valid_complete_traces") != sum(
                 case.get("trace_status") == "VALID_COMPLETE"
                 for case in cases if isinstance(case, dict)
