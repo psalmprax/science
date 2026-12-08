@@ -1,6 +1,7 @@
 """Tests for observation-safe search trace persistence."""
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -568,10 +569,25 @@ def test_auditor_rejects_contrast_start_with_candidate_outside_pool():
 
 def test_auditor_reconciles_successful_search_stage_lifecycles():
     trace = SearchTrace(run_id="stage-success")
+    manifest = {
+        "schema": "apedp.search-proposer-components/v1",
+        "complete": True,
+        "component_count": 1,
+        "components": [{
+            "path": "root",
+            "component_type": "test.CoordinateLiftProposer",
+            "implementation_sha256": "6" * 64,
+            "configuration": {"function_vocabulary": ["+", "sin"]},
+        }],
+    }
+    manifest_hash = hashlib.sha256(
+        json.dumps(manifest, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    ).hexdigest()
     _emit_complete_run_started(
         trace, proposer_id="coordinate_lift",
         proposer_type="CoordinateLiftProposer",
-        proposer_implementation_sha256="6" * 64,
+        proposer_implementation_sha256=manifest_hash,
+        proposer_component_manifest=manifest,
     )
     trace.emit("stage_started", stage="first_pass")
     trace.emit("first_pass_completed", formula="a / b", evaluated=10, candidates=2, stopped_early=True)
