@@ -475,7 +475,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             }
             expected = len(expected_ids)
             gate = trace_batch_gate(
-                batch_rows, expected, expected_reading_ids=expected_ids
+                batch_rows, expected, expected_reading_ids=expected_ids,
+                trace_directory=args.trace_dir,
             )
             print(json.dumps({"search_trace_gate": gate}, sort_keys=True), flush=True)
             return 0 if gate["status"] == "PASS" else 3
@@ -499,7 +500,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         }
         expected = len(expected_ids)
         gate = trace_batch_gate(
-            rows, expected, expected_reading_ids=expected_ids
+            rows, expected, expected_reading_ids=expected_ids,
+            trace_directory=args.out,
         )
         record["search_trace_gate"] = gate
     (args.out / "wrong_report_diagnosis.json").write_text(
