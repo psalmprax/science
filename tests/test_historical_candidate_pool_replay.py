@@ -282,6 +282,68 @@ def test_batch_runner_writes_case_reports_and_aggregates_evaluator_outcomes(
     assert len(list(output_dir.glob("*.jsonl"))) == 2
 
 
+def test_batch_runner_preserves_missing_candidate_pool_as_unavailable_input(
+    tmp_path, monkeypatch
+):
+    record_path = tmp_path / "round2.json"
+    output_dir = tmp_path / "batch"
+    record_path.write_text(
+        json.dumps({
+            "set": "drawn2",
+            "development_not_a_result": True,
+            "rows": [{
+                "problem_key": "problem-with-missing-pool",
+                "readings": [{"seed": 0}],
+            }],
+        }),
+        encoding="utf-8",
+    )
+
+    def fake_replay(
+        source_path,
+        problem_key,
+        reading_index,
+        source_revision,
+        trace_path,
+        *,
+        record_data=None,
+    ):
+        assert problem_key == "problem-with-missing-pool"
+        assert historical_candidates_from_reading(
+            record_data["rows"][0]["readings"][0]
+        ) == ([], "MISSING")
+        trace_path.write_text("controlled complete trace\\n", encoding="utf-8")
+        return {
+            "historical": {"candidate_pool_status": "MISSING"},
+            "trace": {"status": "VALID_COMPLETE", "valid": True, "complete": True},
+            "evaluator_miss_attribution": {"result": {"category": "UNKNOWN"}},
+            "current_replay": {
+                "action": "widen_search",
+                "reported": False,
+                "law_label": "nothing",
+            },
+        }
+
+    monkeypatch.setattr(batch_runner, "run_replay", fake_replay)
+    report = batch_runner.run_batch(
+        record_path,
+        source_revision="a" * 40,
+        output_dir=output_dir,
+        sample_size=1,
+    )
+
+    assert report["sample_size_completed"] == 1
+    assert report["sample_size_failed"] == 0
+    assert report["sample_size_historical_pool_unavailable"] == 1
+    assert report["cases"][0]["status"] == "REPLAYED_POOL_UNAVAILABLE"
+    assert report["cases"][0]["historical_candidate_pool_status"] == "MISSING"
+    assert report["summary"]["historical_candidate_pools_unavailable"] == 1
+    assert report["summary"]["historical_empty_candidate_pools"] == 0
+    assert report["summary"]["historical_pool_available_cases"] == 0
+    assert report["summary"]["historical_candidate_pool_recall_rate"] is None
+    assert report["summary"]["valid_complete_traces"] == 1
+
+
 def test_batch_runner_rejects_non_development_records(tmp_path):
     import pytest
 
