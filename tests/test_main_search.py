@@ -18,6 +18,7 @@ from apedp_dyn.proposers.composed import CompositeProposer
 from apedp_dyn.proposers.fit_guard import FitGuardProposer
 from apedp_dyn.proposers.hard_exit import HardExit
 from apedp_dyn.proposers.portfolio import PortfolioProposer
+from apedp_dyn.proposers.structure_memory import Memory, StructureMemoryProposer
 from apedp_dyn.proposers.pysr_proposer import PySRProposer, PySRUnavailableError, hall_of_fame
 
 
@@ -783,3 +784,21 @@ def test_composite_proposer_does_not_reuse_stale_member_report_after_failure():
     assert member["failure_type"] == "RuntimeError"
     assert member["proposal_count"] == 0
     assert "run" not in member
+
+
+
+def test_proposer_manifest_includes_operator_vocabulary_of_remembered_laws():
+    memory = Memory()
+    memory.learn("tanh(x0) + exp(x0)")
+    proposer = StructureMemoryProposer(memory)
+    manifest = main_search._proposer_component_manifest(proposer)
+
+    assert manifest is not None
+    assert manifest["complete"] is True
+    component = next(
+        item for item in manifest["components"]
+        if item.get("component_type", "").endswith(".StructureMemoryProposer")
+    )
+    vocabulary = component["configuration"]["remembered_operator_vocabulary"]
+    assert {"tanh", "exp", "+"} <= set(vocabulary)
+    assert "tanh(x0)" not in repr(component["configuration"])
