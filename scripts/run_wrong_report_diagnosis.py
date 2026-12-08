@@ -261,6 +261,41 @@ def summarise(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
+def trace_batch_gate(rows: Sequence[dict[str, Any]], expected_readings: int) -> dict[str, Any]:
+    """Fail closed unless every expected reading has one complete, valid trace."""
+    if isinstance(expected_readings, bool) or not isinstance(expected_readings, int) or expected_readings < 0:
+        raise ValueError("expected_readings must be a non-negative integer")
+    readings = [
+        reading
+        for row in rows
+        for reading in row.get("readings", [])
+        if isinstance(reading, dict)
+    ]
+    statuses = Counter(
+        str((reading.get("trace") or {}).get("status", "MISSING"))
+        if isinstance(reading.get("trace"), dict) else "MISSING"
+        for reading in readings
+    )
+    valid_complete = sum(
+        isinstance(reading.get("trace"), dict)
+        and reading["trace"].get("status") == "VALID_COMPLETE"
+        and reading["trace"].get("valid") is True
+        and reading["trace"].get("complete") is True
+        and "error" not in reading
+        for reading in readings
+    )
+    failed = len(readings) - valid_complete
+    passed = len(readings) == expected_readings and valid_complete == expected_readings
+    return {
+        "status": "PASS" if passed else "FAIL",
+        "expected_readings": expected_readings,
+        "recorded_readings": len(readings),
+        "valid_complete_traces": valid_complete,
+        "failed_readings": failed,
+        "trace_statuses": dict(sorted(statuses.items())),
+    }
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=("run", "collect"))
@@ -272,6 +307,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--set", choices=SETS, default="drawn", dest="which")
     parser.add_argument("--trace-dir", type=Path, help="write one opt-in SearchTrace JSONL file per reading")
     parser.add_argument("--source-revision", help="Git revision of the code being replayed; required with --trace-dir")
+    parser.add_argument(
+        "--require-complete-traces",
+        action="store_true",
+        help="make collect fail unless every expected reading has a VALID_COMPLETE trace",
+    )
     args = parser.parse_args(argv)
     if args.trace_dir is not None:
         if not args.source_revision:
@@ -286,6 +326,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "run":
         mine = problems(args.which)[args.shard::args.shards][: args.limit]
         path = args.out / f"rows_{args.shard}.jsonl"
+        batch_rows: list[dict[str, Any]] = []
         with path.open("w", encoding="utf-8") as handle:
             for k, problem in enumerate(mine, 1):
                 row = read(
@@ -293,11 +334,17 @@ def main(argv: Sequence[str] | None = None) -> int:
                     trace_dir=args.trace_dir,
                     source_revision=args.source_revision,
                 )
+                batch_rows.append(row)
                 handle.write(json.dumps(row, default=str) + "\n")
                 handle.flush()
                 print(f"{k} of {len(mine)}: " + " | ".join(
                     f"{((r.get('in_force') or {}).get('law') or {}).get('counted', 'error' if 'error' in r else 'nothing')}"
                     for r in row["readings"]), flush=True)
+        if args.trace_dir is not None:
+            expected = len(mine) * len(readings_of(args.which))
+            gate = trace_batch_gate(batch_rows, expected)
+            print(json.dumps({"search_trace_gate": gate}, sort_keys=True), flush=True)
+            return 0 if gate["status"] == "PASS" else 3
         return 0
     rows = [json.loads(line) for path in sorted(args.out.glob("rows_*.jsonl")) for line in path.read_text(encoding="utf-8").splitlines() if line]
     record = {"tag": TAG, "set": args.which, "development_not_a_result": True, "seed": SEED,
@@ -309,6 +356,12 @@ def main(argv: Sequence[str] | None = None) -> int:
               "summary": summarise(rows), "rows": rows}
     (args.out / "wrong_report_diagnosis.json").write_text(json.dumps(record, indent=1, default=str) + "\n", encoding="utf-8")
     print(json.dumps(record["summary"], indent=1))
+    if args.require_complete_traces:
+        selected_problems = problems(args.which)[args.shard::args.shards]
+        expected = len(selected_problems) * len(readings_of(args.which))
+        gate = trace_batch_gate(rows, expected)
+        print(json.dumps({"search_trace_gate": gate}, sort_keys=True))
+        return 0 if gate["status"] == "PASS" else 3
     return 0
 
 
