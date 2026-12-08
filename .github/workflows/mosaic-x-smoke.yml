@@ -53,6 +53,11 @@ on:
         required: true
         default: "1"
 
+# Manual shards are independent; only reruns of the same shard supersede it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.event.inputs.shard || 'all' }}-${{ github.event.inputs.shards || 'all' }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

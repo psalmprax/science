@@ -783,3 +783,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Code, documentation and regression are committed; hosted validation is pending.
 * **Who:** GPT-6, 8 December 2026.
 * **How to change it:** Preserve the boundary between per-phase duplicate detection and cross-phase overlap. Never substitute unique row count for actual read operations or weaken the measurement design's own duplicate checks.
+
+
+## D-43 Bound CI execution to the current branch/PR revision
+
+* **Where:** .github/workflows/test.yml, .github/workflows/workflow-lint.yml, .github/workflows/qec-duel.yml, .github/workflows/codeql.yml, and .github/workflows/mosaic-x-smoke.yml.
+* **Root cause:** Each branch push and pull-request update created another independent workflow run. During the consolidated PR's rapid commit sequence, the branch accumulated a large queue of checks for obsolete revisions, delaying validation of the current head. At the time of this change, the current PR head had 44 queued check runs and the branch query reported 284 queued workflow runs.
+* **Change (8 December 2026):** Added workflow-level concurrency groups keyed by workflow, event type and ref, with `cancel-in-progress: true`, so a newer revision supersedes older checks for the same branch or pull request. The MOSAIC-X workflow additionally keys manual dispatches by shard and shard-count inputs, preserving independent manually launched shards. Triggers, test commands, budgets, scientific acceptance rules and adjudication behaviour are unchanged.
+* **Expected:** Only the newest revision for each workflow/event/ref consumes ongoing CI capacity, while distinct manual MOSAIC-X shards remain independently executable.
+* **Observed:** The workflow change is committed; exact-head checks were queued at inspection time. Actionlint and the hosted APEDP/MOSAIC-X/QEC checks remain the verification gate. This change is not yet recorded as CI-validated.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Preserve separate workflow/event/ref groups and the MOSAIC-X shard dimensions. Do not remove required gates or cancel distinct manual shards. Reassess the queue behaviour from actual run histories before changing the group keys.
