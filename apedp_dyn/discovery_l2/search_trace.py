@@ -503,7 +503,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
                 errors.append(f"duplicate candidate_received identity: {key[0]}:{key[1]}")
             else:
                 receipts[key] = (event, index)
-        if event_name in _CANDIDATE_TERMINALS:
+        if isinstance(event_name, str) and event_name in _CANDIDATE_TERMINALS:
             proposer_id = event.get("proposer_id")
             source_id = event.get("source_candidate_id") or event.get("candidate_id")
             if not isinstance(proposer_id, str) or source_id is None:
