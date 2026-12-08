@@ -122,6 +122,25 @@ def _audit_partial_trace(trace_path: Path) -> dict[str, Any] | None:
     }
 
 
+def _persisted_trace_receipt(
+    trace_path: Path,
+    trace_report: dict[str, Any],
+) -> dict[str, Any]:
+    """Record the exact persisted trace bytes and the audit result that produced them."""
+    payload = trace_path.read_bytes()
+    if not payload:
+        raise ValueError("persisted search trace is empty")
+    audit_fields = ("status", "valid", "complete", "event_count", "errors", "warnings")
+    if any(field not in trace_report for field in audit_fields):
+        raise ValueError("search trace report is missing audit receipt fields")
+    return {
+        "name": trace_path.name,
+        "sha256": hashlib.sha256(payload).hexdigest(),
+        "bytes": len(payload),
+        "audit": {field: trace_report.get(field) for field in audit_fields},
+    }
+
+
 def run_batch(
     record_path: Path,
     *,
@@ -191,6 +210,10 @@ def run_batch(
                 json.dumps(report, indent=2, sort_keys=True) + "\n",
                 encoding="utf-8",
             )
+            trace_report = report.get("trace")
+            if not isinstance(trace_report, dict):
+                raise ValueError("historical replay report has no trace audit object")
+            trace_file_receipt = _persisted_trace_receipt(trace_path, trace_report)
             attribution = report.get("evaluator_miss_attribution", {}).get("result", {})
             replay_pool_status = report.get("historical", {}).get(
                 "candidate_pool_status", historical_pool_status
@@ -207,6 +230,7 @@ def run_batch(
                 "status": replay_case_status,
                 "report_path": str(report_path),
                 "trace_path": str(trace_path),
+                "trace_file_receipt": trace_file_receipt,
                 "trace_status": report.get("trace", {}).get("status"),
                 "trace_valid": report.get("trace", {}).get("valid"),
                 "trace_complete": report.get("trace", {}).get("complete"),

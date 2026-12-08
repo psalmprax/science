@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 from collections import Counter
 from pathlib import Path
+
+from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "aggregate_historical_candidate_pool_batches.py"
@@ -25,6 +28,19 @@ def _case(index: int, *, pool_status: str = "RECORDED", trace_status: str = "VAL
         "trace_status": trace_status,
         "trace_valid": True,
         "trace_complete": trace_status == "VALID_COMPLETE",
+        "trace_file_receipt": {
+            "name": f"case-{index:04d}-reading-{index % 2}.jsonl",
+            "sha256": "a" * 64,
+            "bytes": 1,
+            "audit": {
+                "status": trace_status,
+                "valid": True,
+                "complete": trace_status == "VALID_COMPLETE",
+                "event_count": 4,
+                "errors": [],
+                "warnings": [],
+            },
+        },
         "attribution_category": "UNKNOWN",
         "historical_route_label": "wrong",
         "historical_candidate_labels": (
@@ -80,6 +96,60 @@ def _report(shard: int, *, sample_size: int = 4, cases=None, source_revision: st
         "record_sha256": "a" * 64,
         "summary": summary,
         "cases": case_rows,
+    }
+
+
+def _write_complete_trace(trace_directory: Path, filename: str, source_revision: str) -> dict:
+    trace_path = trace_directory / filename
+    trace = SearchTrace(trace_path, run_id=f"persisted-{filename}")
+    trace.emit(
+        "run_started",
+        row_count=100,
+        input_names=["a", "b"],
+        input_count=2,
+        noise_model="relative",
+        seed=0,
+        confirmation_budget_rows=30,
+        candidate_limit=12,
+        run_budget_policy="caller_unspecified",
+        run_budget_cpu_seconds=None,
+        run_budget_wall_seconds=None,
+        development_data_sha256="1" * 64,
+        first_pass_grammar_sha256="2" * 64,
+        first_pass_grammar={
+            "binary_operators": ["*", "+", "-", "/"],
+            "unary_operators": ["cos", "exp", "inv", "log", "sin", "sq", "sqrt"],
+            "max_complexity": 6,
+            "implementation_sha256": "2" * 64,
+        },
+        search_implementation_sha256="3" * 64,
+        trace_implementation_sha256="4" * 64,
+        confirmation_pool_sha256="5" * 64,
+        confirmation_pool_row_count=100,
+        confirmation_pool_column_count=2,
+        dataset_id="persisted-autopsy-test",
+        split_id="dev-pool-v1",
+        dataset_version="fixture-v1",
+        source_revision=source_revision,
+        runtime_python="3.12.0",
+        runtime_platform="linux-test",
+        runtime_numpy="2.0.0",
+        runtime_pandas="2.2.0",
+        runtime_scipy="1.14.0",
+        runtime_sympy="1.13.0",
+    )
+    trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    trace.emit("contrast_skipped", reason="no_usable_candidates")
+    trace.emit("search_completed", action="widen_search", rows_read=0)
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_COMPLETE"
+    payload = trace_path.read_bytes()
+    fields = ("status", "valid", "complete", "event_count", "errors", "warnings")
+    return {
+        "name": filename,
+        "sha256": hashlib.sha256(payload).hexdigest(),
+        "bytes": len(payload),
+        "audit": {field: audit.get(field) for field in fields},
     }
 
 
@@ -196,3 +266,45 @@ def test_aggregate_rejects_shard_summary_that_disagrees_with_case_level_labels()
 
     assert result["status"] == "FAIL"
     assert any("historical_candidate_labels summary disagrees" in item for item in result["failures"])
+
+
+def test_aggregate_reopens_and_reaudits_persisted_trace_files(tmp_path):
+    reports = [_report(0), _report(1)]
+    for report in reports:
+        for case in report["cases"]:
+            filename = f"case-{case['population_index']:04d}-reading-{case['reading_index']}.jsonl"
+            case["trace_file_receipt"] = _write_complete_trace(
+                tmp_path, filename, report["source_revision"]
+            )
+
+    valid = AGGREGATOR.aggregate_batch_reports(
+        reports,
+        expected_sample_size=4,
+        expected_shards=2,
+        trace_directory=tmp_path,
+    )
+    assert valid["status"] == "PASS"
+    assert valid["trace_file_checks"] == {
+        "trace_files_checked": 4,
+        "trace_files_missing": 0,
+        "trace_file_hash_mismatches": 0,
+        "trace_file_audit_mismatches": 0,
+    }
+
+    first_name = reports[0]["cases"][0]["trace_file_receipt"]["name"]
+    second_name = reports[1]["cases"][0]["trace_file_receipt"]["name"]
+    (tmp_path / first_name).write_text("tampered after shard completion\n", encoding="utf-8")
+    (tmp_path / second_name).unlink()
+
+    invalid = AGGREGATOR.aggregate_batch_reports(
+        reports,
+        expected_sample_size=4,
+        expected_shards=2,
+        trace_directory=tmp_path,
+    )
+    assert invalid["status"] == "FAIL"
+    assert invalid["trace_file_checks"]["trace_file_hash_mismatches"] == 1
+    assert invalid["trace_file_checks"]["trace_files_missing"] == 1
+    assert any("persisted trace file is missing" in failure for failure in invalid["failures"])
+    assert any("persisted trace bytes do not match" in failure for failure in invalid["failures"])
+

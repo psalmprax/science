@@ -840,3 +840,15 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Source and tests are committed; exact-head hosted APEDP/MOSAIC-X validation is pending. The full 600-reading MOSAIC-X experiment is still running and is not affected by this trace-policy change because its calls do not declare a run-wide CPU/wall limit.
 * **Who:** GPT-6, 9 December 2026.
 * **How to change it:** Do not restore `bounded` based on a configuration field or a duration measurement alone. Add the enforcement first, prove the scope and cleanup behavior, preserve pre-measurement row-request traces when interrupted, and only then allow the auditor to accept `bounded`.
+
+
+
+## D-48 Saved-pool autopsy must re-audit persisted per-case traces after artifact collection
+
+* **Where:** scripts/run_historical_candidate_pool_batch.py, scripts/aggregate_historical_candidate_pool_batches.py, tests/test_aggregate_historical_candidate_pool_batches.py, and .github/workflows/mosaic-x-smoke.yml.
+* **Root cause:** The batch runner audited the in-memory SearchTrace before writing JSONL, and its shard report copied the audit status into each case. The 600-reading aggregator checked that reported status and reconciled all shard/case counters, but it did not reopen the uploaded per-case JSONL trace files. A trace file missing or changed after batch completion could therefore leave an otherwise consistent shard JSON summary eligible for PASS.
+* **Change (9 December 2026):** The batch runner now records each successful persisted trace's basename, byte count and SHA-256 receipt alongside the original audit summary. The collector requires `--trace-dir`, verifies every expected filename/receipt, checks the downloaded bytes, parses the persisted JSONL, reruns `audit_search_trace`, and compares the audit fields and source revision before accepting the shard. The workflow passes the downloaded `mosaicx-batch` directory as both report and trace input. Added a positive end-to-end collector test and negative missing/tampered file cases.
+* **Expected:** The saved-pool aggregate can pass only when all 600 cases and all 600 persisted traces are present, match their receipts and independently audit as VALID_COMPLETE against the same source revision.
+* **Observed:** Source and tests are committed; the hosted focused regression and the full 600-reading run remain the execution gates. The active 600-reading run began before this collector strengthening, so its outputs cannot retroactively validate D-48; the next full run must execute the revised collector.
+* **Who:** GPT-6, 9 December 2026.
+* **How to change it:** Preserve the independent post-download hash and audit check. Do not equate an in-memory trace result or shard JSON summary with the persisted evidence. A collector lacking the trace directory must not return PASS.

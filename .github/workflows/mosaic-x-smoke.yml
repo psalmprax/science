@@ -175,7 +175,8 @@ jobs:
             --output "$RUNNER_TEMP/mosaicx-candidate-pool-artifacts/candidate-pool-autopsy-600.json" \
             --sample-size 600 \
             --shards 10 \
-            --record benchmarks/wrong_reports/round2.json
+            --record benchmarks/wrong_reports/round2.json \
+            --trace-dir "$RUNNER_TEMP/mosaicx-candidate-pool-artifacts/mosaicx-batch"
       - name: Retain the consolidated candidate-pool autopsy
         if: always()
         uses: actions/upload-artifact@v7

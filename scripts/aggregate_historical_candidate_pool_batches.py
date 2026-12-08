@@ -14,6 +14,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from apedp_dyn.discovery_l2.search_trace import audit_search_trace
+
 BATCH_SCHEMA = "apedp.mosaicx.historical-candidate-pool-autopsy/v1"
 AGGREGATE_SCHEMA = "apedp.mosaicx.historical-candidate-pool-autopsy-aggregate/v1"
 LIMITATION = (
@@ -33,6 +35,7 @@ def aggregate_batch_reports(
     expected_sample_size: int = 600,
     expected_shards: int = 10,
     record_path: Path | None = None,
+    trace_directory: Path | None = None,
 ) -> dict[str, Any]:
     """Validate all expected shards and return one evidence-preserving aggregate."""
     failures: list[str] = []
@@ -95,6 +98,12 @@ def aggregate_batch_reports(
                     )
     all_cases: list[dict[str, Any]] = []
     shard_metadata: list[dict[str, Any]] = []
+    trace_file_checks = {
+        "trace_files_checked": 0,
+        "trace_files_missing": 0,
+        "trace_file_hash_mismatches": 0,
+        "trace_file_audit_mismatches": 0,
+    }
 
     for report_index, report in enumerate(reports):
         if not isinstance(report, dict):
@@ -189,6 +198,91 @@ def aggregate_batch_reports(
                 unavailable_pools += 1
             if case.get("trace_status") != "VALID_COMPLETE" or case.get("trace_valid") is not True or case.get("trace_complete") is not True:
                 failures.append(f"shard {shard} case {case_index} lacks a VALID_COMPLETE trace")
+
+            is_replayed_case = case.get("status") in {"REPLAYED", "REPLAYED_POOL_UNAVAILABLE"}
+            if is_replayed_case:
+                receipt = case.get("trace_file_receipt")
+                reading_index = case.get("reading_index")
+                expected_trace_name = (
+                    f"case-{population_index:04d}-reading-{reading_index}.jsonl"
+                    if _is_int(population_index) and _is_int(reading_index) and reading_index >= 0
+                    else None
+                )
+                if not isinstance(receipt, dict):
+                    failures.append(f"shard {shard} case {case_index} has no persisted trace-file receipt")
+                else:
+                    trace_name = receipt.get("name")
+                    trace_digest = receipt.get("sha256")
+                    trace_bytes = receipt.get("bytes")
+                    recorded_audit = receipt.get("audit")
+                    if (
+                        not isinstance(trace_name, str)
+                        or Path(trace_name).name != trace_name
+                        or trace_name != expected_trace_name
+                    ):
+                        failures.append(f"shard {shard} case {case_index} has an unsafe or mismatched trace filename")
+                    if (
+                        not isinstance(trace_digest, str)
+                        or len(trace_digest) != 64
+                        or any(char not in "0123456789abcdef" for char in trace_digest)
+                    ):
+                        failures.append(f"shard {shard} case {case_index} has an invalid trace-file SHA-256")
+                    if not _is_int(trace_bytes) or trace_bytes <= 0:
+                        failures.append(f"shard {shard} case {case_index} has an invalid trace-file byte count")
+                    required_audit_fields = ("status", "valid", "complete", "event_count", "errors", "warnings")
+                    if (
+                        not isinstance(recorded_audit, dict)
+                        or any(field not in recorded_audit for field in required_audit_fields)
+                        or recorded_audit.get("status") != "VALID_COMPLETE"
+                        or recorded_audit.get("valid") is not True
+                        or recorded_audit.get("complete") is not True
+                        or recorded_audit.get("status") != case.get("trace_status")
+                        or recorded_audit.get("valid") is not case.get("trace_valid")
+                        or recorded_audit.get("complete") is not case.get("trace_complete")
+                    ):
+                        failures.append(f"shard {shard} case {case_index} trace-file audit receipt is incomplete or inconsistent")
+
+                    if trace_directory is not None and isinstance(trace_name, str) and Path(trace_name).name == trace_name:
+                        trace_path = trace_directory / trace_name
+                        if not trace_path.is_file():
+                            trace_file_checks["trace_files_missing"] += 1
+                            failures.append(f"shard {shard} case {case_index} persisted trace file is missing")
+                        else:
+                            trace_file_checks["trace_files_checked"] += 1
+                            try:
+                                payload = trace_path.read_bytes()
+                                if (
+                                    not _is_int(trace_bytes)
+                                    or len(payload) != trace_bytes
+                                    or not isinstance(trace_digest, str)
+                                    or hashlib.sha256(payload).hexdigest() != trace_digest
+                                ):
+                                    trace_file_checks["trace_file_hash_mismatches"] += 1
+                                    failures.append(f"shard {shard} case {case_index} persisted trace bytes do not match the receipt")
+                                else:
+                                    persisted_events: list[dict[str, Any]] = []
+                                    for line_number, line in enumerate(payload.decode("utf-8").splitlines(), start=1):
+                                        if not line.strip():
+                                            continue
+                                        event = json.loads(line)
+                                        if not isinstance(event, dict):
+                                            raise ValueError(f"trace line {line_number} is not an object")
+                                        persisted_events.append(event)
+                                    persisted_audit = audit_search_trace(persisted_events)
+                                    if (
+                                        not isinstance(recorded_audit, dict)
+                                        or any(persisted_audit.get(field) != recorded_audit.get(field) for field in required_audit_fields)
+                                        or persisted_audit.get("status") != "VALID_COMPLETE"
+                                        or persisted_audit.get("valid") is not True
+                                        or persisted_audit.get("complete") is not True
+                                        or persisted_audit.get("source_revision") != expected_source_revision
+                                    ):
+                                        trace_file_checks["trace_file_audit_mismatches"] += 1
+                                        failures.append(f"shard {shard} case {case_index} persisted trace audit differs from its receipt or shard source revision")
+                            except (OSError, UnicodeError, json.JSONDecodeError, TypeError, ValueError):
+                                trace_file_checks["trace_file_audit_mismatches"] += 1
+                                failures.append(f"shard {shard} case {case_index} persisted trace cannot be independently audited")
+
             pool_status = case.get("historical_candidate_pool_status")
             candidate_count = case.get("historical_candidate_count")
             candidate_labels = case.get("historical_candidate_labels")
@@ -373,7 +467,16 @@ def aggregate_batch_reports(
         for report in by_shard.values()
         if _is_int(report.get("sample_size_processed"))
     )
-    status = "PASS" if not failures and processed_total == expected_sample_size and completed_total == expected_sample_size and valid_complete_traces == expected_sample_size else "FAIL"
+    status = "PASS" if (
+        not failures
+        and processed_total == expected_sample_size
+        and completed_total == expected_sample_size
+        and valid_complete_traces == expected_sample_size
+        and (trace_directory is None or trace_file_checks["trace_files_checked"] == expected_sample_size)
+        and trace_file_checks["trace_files_missing"] == 0
+        and trace_file_checks["trace_file_hash_mismatches"] == 0
+        and trace_file_checks["trace_file_audit_mismatches"] == 0
+    ) else "FAIL"
 
     return {
         "schema": AGGREGATE_SCHEMA,
@@ -422,6 +525,7 @@ def aggregate_batch_reports(
         },
         "shards": sorted(shard_metadata, key=lambda item: item["shard"]),
         "failures": failures,
+        "trace_file_checks": trace_file_checks,
         "cases": sorted(
             all_cases,
             key=lambda case: case.get("population_index", -1)
@@ -437,6 +541,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sample-size", type=int, default=600)
     parser.add_argument("--shards", type=int, default=10)
     parser.add_argument("--record", type=Path, required=True, help="frozen historical development source record")
+    parser.add_argument(
+        "--trace-dir", type=Path, required=True,
+        help="directory containing the persisted per-case JSONL traces from all downloaded shards",
+    )
     args = parser.parse_args(argv)
     reports: list[dict[str, Any]] = []
     load_failures: list[str] = []
@@ -455,6 +563,7 @@ def main(argv: list[str] | None = None) -> int:
         result = aggregate_batch_reports(
             reports, expected_sample_size=args.sample_size, expected_shards=args.shards,
             record_path=args.record,
+            trace_directory=args.trace_dir,
         )
     except ValueError as exc:
         parser.error(str(exc))
