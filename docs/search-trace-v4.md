@@ -233,3 +233,10 @@ reconstructing it from source code alone. It does not by itself prove that a
 miss was out of vocabulary: proposer vocabularies, coordinate transforms,
 alternative representations and other generation paths must also be
 accounted for before assigning a pre-generation cause.
+
+
+A source-unavailable component remains structurally valid but not replayable:
+the manifest records a null component fingerprint and marks
+`complete=false`. The auditor does not mistake an unavailable source for a
+malformed trace, but it does prevent a replayability claim. A malformed
+non-null digest or a mismatched aggregate manifest digest remains invalid.
