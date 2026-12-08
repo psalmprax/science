@@ -689,6 +689,19 @@ def discover(
     }
     listed = [{"source": origin[c.candidate_id], "formula": c.candidate_id} for c in usable]
     pool = np.asarray(pool_X, dtype=float)
+    measured_targets: dict[int, float] = {}
+
+    def cached_measure(rows: np.ndarray) -> np.ndarray:
+        indices = [int(row) for row in np.asarray(rows).reshape(-1)]
+        missing = list(dict.fromkeys(index for index in indices if index not in measured_targets))
+        if missing:
+            values = np.asarray(measure(np.asarray(missing, dtype=np.int64)), dtype=float).reshape(-1)
+            if len(values) != len(missing):
+                raise ValueError("measure must return exactly one target per requested row")
+            measured_targets.update(
+                (index, float(value)) for index, value in zip(missing, values, strict=True)
+            )
+        return np.asarray([measured_targets[index] for index in indices], dtype=float)
 
     result = MainSearchResult("widen_search", None, None, listed, first_report, report, None)
     pool_candidate_ids = [str(candidate.candidate_id) for candidate in usable]
@@ -708,7 +721,7 @@ def discover(
             rows_read=len(rows), row_indices=[int(row) for row in rows], design_sha256=design_sha256,
         )
         try:
-            targets = np.asarray(measure(rows), dtype=float)
+            targets = cached_measure(rows)
         except Exception as exc:
             _emit_trace(trace, "stage_failed", stage="exact_confirmation_measure", error_type=type(exc).__name__)
             raise
@@ -762,15 +775,18 @@ def discover(
             def trace_measurement(rows: np.ndarray) -> np.ndarray:
                 nonlocal measurement_batch_index
                 row_indices = [int(row) for row in np.asarray(rows).reshape(-1)]
+                newly_measured = list(dict.fromkeys(
+                    row for row in row_indices if row not in measured_targets
+                ))
                 if trace is not None:
                     _emit_trace(
                         trace, "contrast_measurement_batch",
                         batch_index=measurement_batch_index, row_indices=row_indices,
-                        newly_measured_row_indices=row_indices,
+                        newly_measured_row_indices=newly_measured,
                         row_count=len(row_indices),
                     )
                     measurement_batch_index += 1
-                return measure(rows)
+                return cached_measure(rows)
 
             outcome = cc.contrast_confirm(
                 usable, pool, trace_measurement, noise=noise, budget=budget, seed=seed,
@@ -907,6 +923,7 @@ def discover(
             raise
         _emit_trace(trace, "experiment_ledger_recorded", status=result.action)
 
+    result.rows_read = len(measured_targets)
     _emit_trace(
         trace, "search_completed", action=result.action, found_by=result.found_by,
         selected_candidate_id=str(result.law) if result.law is not None else None,
