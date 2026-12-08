@@ -33,6 +33,13 @@ def test_quality_jobs_block_tests_and_run_parity_commands():
 
 
 def test_python_test_jobs_install_test_dependencies_before_pytest():
+    # The full project test extra is required for broad package tests. Two
+    # deliberately isolated workflows instead install their complete minimal
+    # runtime/test sets so they do not pull unrelated neural dependencies.
+    isolated_test_dependencies = {
+        "mosaic-x-smoke.yml": ("numpy", "scipy", "pandas", "sympy", "pint", "scikit-learn", "pytest"),
+        "qec-duel.yml": ("numpy", "pytest"),
+    }
     for path in sorted(WORKFLOWS.glob("*.yml")):
         for job_name, job in _workflow(path.name)["jobs"].items():
             if job_name == "python-quality" and path.name == "test.yml":
@@ -40,9 +47,14 @@ def test_python_test_jobs_install_test_dependencies_before_pytest():
             if job_name == "research-models" and path.name == "test.yml":
                 continue
             dependencies_installed = False
+            installed_commands = ""
             for step in job.get("steps", []):
                 script = step.get("run", "")
-                if re.search(r'pip install -e "\.\[[^"]*\btest\b[^"]*\]"', script):
+                installed_commands += "\\n" + script
+                if re.search(r'pip install -e "\\.\\[[^"]*\\btest\\b[^"]*\\]"', script):
+                    dependencies_installed = True
+                required = isolated_test_dependencies.get(path.name)
+                if required and all(re.search(rf"\\b{re.escape(package)}\\b", installed_commands) for package in required):
                     dependencies_installed = True
                 if "python -m pytest" in script:
                     assert dependencies_installed, (path.name, step.get("name"))
