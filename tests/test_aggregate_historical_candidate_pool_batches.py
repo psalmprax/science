@@ -20,6 +20,7 @@ def _case(index: int, *, pool_status: str = "RECORDED", trace_status: str = "VAL
         "reading_index": index % 2,
         "status": "REPLAYED_POOL_UNAVAILABLE" if unavailable else "REPLAYED",
         "historical_candidate_pool_status": pool_status,
+        "historical_candidate_count": 3 if pool_status == "RECORDED" else 0,
         "trace_status": trace_status,
         "trace_valid": True,
         "trace_complete": trace_status == "VALID_COMPLETE",
