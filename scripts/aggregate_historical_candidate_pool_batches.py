@@ -32,6 +32,7 @@ def aggregate_batch_reports(
     *,
     expected_sample_size: int = 600,
     expected_shards: int = 10,
+    record_path: Path | None = None,
 ) -> dict[str, Any]:
     """Validate all expected shards and return one evidence-preserving aggregate."""
     failures: list[str] = []
@@ -48,6 +49,31 @@ def aggregate_batch_reports(
     expected_source_revision: str | None = None
     expected_record_sha256: str | None = None
     expected_population: int | None = None
+    if record_path is not None:
+        try:
+            record_bytes = record_path.read_bytes()
+            historical_record = json.loads(record_bytes)
+        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+            failures.append(f"historical source record cannot be read: {type(exc).__name__}: {exc}")
+        else:
+            if (
+                not isinstance(historical_record, dict)
+                or historical_record.get("set") != "drawn2"
+                or historical_record.get("development_not_a_result") is not True
+            ):
+                failures.append("historical source record is not the development-only drawn2 dataset")
+            else:
+                expected_record_sha256 = hashlib.sha256(record_bytes).hexdigest()
+                expected_population = sum(
+                    len(row.get("readings", []))
+                    for row in historical_record.get("rows", [])
+                    if isinstance(row, dict) and isinstance(row.get("readings"), list)
+                )
+                if expected_population != expected_sample_size:
+                    failures.append(
+                        f"historical source record contains {expected_population} readings, "
+                        f"expected {expected_sample_size}"
+                    )
     all_cases: list[dict[str, Any]] = []
     shard_metadata: list[dict[str, Any]] = []
 
@@ -157,6 +183,15 @@ def aggregate_batch_reports(
             "failed": failed,
             "historical_pool_unavailable": report.get("sample_size_historical_pool_unavailable"),
         })
+
+    if record_path is not None:
+        shard_digests = {
+            report.get("record_sha256")
+            for report in by_shard.values()
+            if isinstance(report.get("record_sha256"), str)
+        }
+        if shard_digests and shard_digests != {expected_record_sha256}:
+            failures.append("shard source-record digests do not match the supplied historical record")
 
     missing_shards = sorted(set(range(expected_shards)) - set(by_shard))
     if missing_shards:
@@ -284,6 +319,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--sample-size", type=int, default=600)
     parser.add_argument("--shards", type=int, default=10)
+    parser.add_argument("--record", type=Path, required=True, help="frozen historical development source record")
     args = parser.parse_args(argv)
     reports: list[dict[str, Any]] = []
     load_failures: list[str] = []
@@ -300,7 +336,8 @@ def main(argv: list[str] | None = None) -> int:
         reports.append(payload)
     try:
         result = aggregate_batch_reports(
-            reports, expected_sample_size=args.sample_size, expected_shards=args.shards
+            reports, expected_sample_size=args.sample_size, expected_shards=args.shards,
+            record_path=args.record,
         )
     except ValueError as exc:
         parser.error(str(exc))
