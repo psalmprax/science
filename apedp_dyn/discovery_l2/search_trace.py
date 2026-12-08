@@ -447,7 +447,13 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
                 configuration = component.get("configuration")
                 if not isinstance(component_type, str) or not component_type.strip():
                     errors.append(f"proposer component {index} lacks component_type")
-                if not isinstance(component_hash, str) or re.fullmatch(r"[0-9a-f]{64}", component_hash) is None:
+                valid_component_hash = (
+                    isinstance(component_hash, str)
+                    and re.fullmatch(r"[0-9a-f]{64}", component_hash) is not None
+                )
+                if not valid_component_hash and (
+                    manifest_complete is True or component_hash is not None
+                ):
                     errors.append(f"proposer component {index} lacks a valid implementation_sha256")
                 if not isinstance(configuration, Mapping) or len(configuration) > 64:
                     errors.append(f"proposer component {index} configuration must be a bounded object")
