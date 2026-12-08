@@ -701,6 +701,12 @@ def discover(
         input_names=names, input_count=len(names), noise_model=noise, seed=int(seed),
         always_search=bool(always_search), confirmation_budget_rows=int(budget), candidate_limit=int(limit),
         first_pass_max_nodes=first_pass_max_nodes,
+        first_pass_grammar={
+            "binary_operators": sorted(str(operator) for operator in es.BINARY),
+            "unary_operators": sorted(str(operator) for operator in es.UNARY),
+            "max_complexity": first_pass_max_nodes,
+            "implementation_sha256": grammar_sha256,
+        },
         proposer_id=proposer.proposer_id if proposer is not None else None,
         proposer_type=type(proposer).__name__ if proposer is not None else None,
         proposer_configuration=_safe_proposer_configuration(proposer) if trace is not None else {},
