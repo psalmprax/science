@@ -254,3 +254,10 @@ free-form exception messages and learned/raw observations. This lets the
 autopsy distinguish a member that exhausted a declared budget from a member
 that failed or returned no proposals, without allowing the proposer to inspect
 evaluator truth or confirmation targets.
+
+
+Remembered structure memory records only its operator vocabulary extracted
+from stored motifs and law skeletons, together with the existing counts of
+remembered laws, motifs and skeletons. The formulas themselves are not copied
+into the run manifest. If the stored memory cannot be fully parsed, the
+component inventory is marked incomplete and the trace is not replayable.
