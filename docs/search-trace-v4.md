@@ -196,3 +196,28 @@ The candidate IDs declared at exact- and contrast-confirmation start must be
 non-empty subsets of the reconstructed candidate pool. This prevents a trace
 from claiming a confirmation experiment over hypotheses that were never
 actually admitted to the referee's pool.
+
+
+
+## Nested proposer implementation provenance
+
+When a proposer is configured, `run_started` also records
+`proposer_component_manifest`. The manifest traverses only the repository's
+known composition fields (`_inner`, `_members`, `_factory`, `_searches`,
+and `_generator`). Each component records its qualified type, source
+fingerprint, and allowlisted scalar configuration such as operator vocabulary,
+seeds, budgets, beam widths and proposal limits. Callable factories and
+`functools.partial` factories are fingerprinted as components in their own
+right. Learned memory contents and runtime candidate results are never copied;
+for the structure memory proposer, only the counts of remembered laws,
+motifs and skeletons are recorded.
+
+The aggregate `proposer_implementation_sha256` hashes the canonical manifest.
+The auditor checks the manifest schema, component identities, individual
+source hashes, component count and aggregate digest. A missing, truncated,
+unknown or source-unavailable component makes the inventory incomplete and
+the trace non-replayable; it does not make an otherwise well-formed trace
+structurally invalid. Unknown object/configuration fields are not silently
+discarded and counted as complete. This inventory is a bounded source/config
+receipt, not a proof that a proposer has no hidden external dependencies or
+that a third-party runtime is byte-for-byte reproducible.
