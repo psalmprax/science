@@ -14,12 +14,13 @@ CUE_SRC = ROOT / "constructive_qec" / "src"
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(CUE_SRC))
 
-from apedp_dyn.vqc.qec_duel.arm import build_product_code as apedp_product_code
-from apedp_dyn.vqc.qec_duel.arm import score_candidate as apedp_score
-from apedp_dyn.vqc.qec_duel.arm import search as apedp_search
 from constructive_qec.core import build_product_code as universe_product_code
 from constructive_qec.core import evaluate_code_capacity as universe_score
 from constructive_qec.search import search as universe_search
+
+from apedp_dyn.vqc.qec_duel.arm import build_product_code as apedp_product_code
+from apedp_dyn.vqc.qec_duel.arm import score_candidate as apedp_score
+from apedp_dyn.vqc.qec_duel.arm import search as apedp_search
 
 
 def _profile(seed: int) -> tuple[list[float], list[float]]:
@@ -162,6 +163,7 @@ def test_duel_cross_scores_each_frozen_candidate_on_every_heldout_profile(monkey
             "exact_candidate_evaluation_budget_per_engine": 4,
             "apedp_random_seed": 21,
             "constructive_universe_beam_width": 2,
+            "constructive_universe_random_seed": 41,
         },
         "development_profile_seeds": [10, 11],
         "heldout_profile_seeds": [20, 21, 22],
