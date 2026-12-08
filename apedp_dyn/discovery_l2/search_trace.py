@@ -874,7 +874,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         warnings.append("contrast_started has no terminal completion or unavailable event")
     all_contrast_rows: list[int] = []
     exact_rows = list(confirmation_designs.get("exact", {}).get("row_indices", []))
-    unique_measurement_rows = list(exact_rows)
+    unique_measurement_rows = list(dict.fromkeys(exact_rows))
     batch_indices = [event.get("batch_index") for _index, event in batches]
     if any(isinstance(batch, bool) or not isinstance(batch, int) for batch in batch_indices):
         errors.append("contrast batch_index must be an integer")
@@ -908,9 +908,13 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             errors.append(f"event[{index}] newly_measured_row_indices contain duplicates")
         if not set(newly).issubset(set(rows)):
             errors.append(f"event[{index}] newly measured rows are not a subset of requested design rows")
-        if set(newly).intersection(unique_measurement_rows):
-            errors.append(f"event[{index}] re-measures rows consumed by an earlier confirmation stage")
-        unique_measurement_rows.extend(newly)
+        # Exact-fit and contrast are independent confirmation phases. A row
+        # may be consumed once by each phase; only duplicate requests within
+        # the contrast design itself are rejected above. Keep this list as the
+        # union of row identities, not a count of measurement operations.
+        for row in newly:
+            if row not in unique_measurement_rows:
+                unique_measurement_rows.append(row)
 
     if batches:
         if any(row > (1 << 63) - 1 for row in all_contrast_rows):
@@ -933,6 +937,18 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             warnings.append("contrast measurement rows were recorded without contrast_completed")
     elif contrast_completions and contrast_completions[0][1].get("rows_read", 0):
         errors.append("contrast completed with rows read but no measurement row-index batches were recorded")
+
+    measurement_reads_by_phase = {
+        "exact_confirmation": len(exact_rows),
+        "contrast_confirmation": len(all_contrast_rows),
+    }
+    measurement_row_reads_total = sum(measurement_reads_by_phase.values())
+    if run_closed:
+        recorded_rows_read = records[-1].get("rows_read")
+        if recorded_rows_read is not None and recorded_rows_read != measurement_row_reads_total:
+            errors.append(
+                "search_completed rows_read does not equal the sum of exact and contrast phase reads"
+            )
 
     # Confirmation chronology is part of the evidence. A valid hash chain
     # alone must not allow a disposition recorded before the referee finished.
@@ -1074,6 +1090,8 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             for _index, event in confirmation_stage_failures
         ],
         "confirmation_designs": confirmation_designs,
+        "measurement_reads_by_phase": measurement_reads_by_phase,
+        "measurement_row_reads_total": measurement_row_reads_total,
         "unique_measurement_row_indices": unique_measurement_rows,
         "unique_measurement_row_count": len(unique_measurement_rows),
         "errors": errors, "warnings": warnings,
