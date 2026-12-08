@@ -330,6 +330,30 @@ def _safe_manifest_value(value: Any, depth: int = 0) -> Any:
     return None
 
 
+def _candidate_archive_fingerprint(value: Any) -> dict[str, Any] | None:
+    """Fingerprint a bounded immutable candidate archive without copying its formulas into the manifest."""
+    if not isinstance(value, (list, tuple)) or len(value) > 10000:
+        return None
+    safe_archive: list[dict[str, Any]] = []
+    for item in value:
+        if not isinstance(item, Mapping):
+            return None
+        safe_item = _safe_manifest_value(item)
+        if not isinstance(safe_item, Mapping):
+            return None
+        safe_archive.append(dict(safe_item))
+    try:
+        payload = json.dumps(
+            safe_archive, sort_keys=True, separators=(",", ":"), allow_nan=False
+        ).encode("utf-8")
+    except (TypeError, ValueError):
+        return None
+    return {
+        "candidate_archive_count": len(safe_archive),
+        "candidate_archive_sha256": hashlib.sha256(payload).hexdigest(),
+    }
+
+
 def _immutable_manifest_value(value: Any, depth: int = 0) -> Any:
     """Serialize only immutable closure/default values; mutable captures are not replay-safe."""
     if depth > 3:
@@ -515,6 +539,13 @@ def _proposer_component_manifest(
                         raw_configuration[output_name] = value
                     else:
                         complete = False
+            if "_candidates" in state:
+                archive_fingerprint = _candidate_archive_fingerprint(state["_candidates"])
+                if archive_fingerprint is None:
+                    complete = False
+                else:
+                    raw_configuration.update(archive_fingerprint)
+
             remembered = state.get("_memory")
             if remembered is not None:
                 try:
@@ -594,7 +625,7 @@ def _proposer_component_manifest(
 
             known_state_fields = set(_PROPOSER_COMPONENT_CONFIGURATION_FIELDS) | {
                 "_inner", "_members", "_factory", "_searches", "_generator",
-                "_memory", "last_run", "_last_run", "failures", "_failures",
+                "_memory", "_candidates", "last_run", "_last_run", "failures", "_failures",
                 "dropped", "calls", "killed_processes",
             }
             for attribute in state:
