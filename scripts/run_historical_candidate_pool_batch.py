@@ -75,6 +75,9 @@ def select_batch_cases(
     for row_index, row in enumerate(rows):
         if not isinstance(row, dict):
             raise ValueError(f"record row {row_index} must be an object")
+        problem_key = row.get("problem_key")
+        if not isinstance(problem_key, str) or not problem_key.strip():
+            raise ValueError(f"record row {row_index} must contain a non-empty problem_key")
         readings = row.get("readings")
         if not isinstance(readings, list):
             raise ValueError(f"record row {row_index} must contain a readings array")
@@ -86,7 +89,7 @@ def select_batch_cases(
             population.append({
                 "population_index": len(population),
                 "row_index": row_index,
-                "problem_key": row.get("problem_key"),
+                "problem_key": problem_key,
                 "reading_index": reading_index,
             })
     selected_indices = systematic_sample_indices(len(population), sample_size)
@@ -179,6 +182,10 @@ def run_batch(
                 "attribution_category": attribution.get("category", "MISSING"),
                 "current_replay_action": report.get("current_replay", {}).get("action"),
                 "current_replay_reported": report.get("current_replay", {}).get("reported"),
+                "current_replay_law_label": report.get("current_replay", {}).get("law_label"),
+                "current_replay_law_counting_error": report.get("current_replay", {}).get(
+                    "law_counting_error"
+                ),
             })
         except Exception as exc:  # noqa: BLE001 - batch report preserves per-case failure
             partial_trace = _audit_partial_trace(trace_path)
@@ -202,6 +209,10 @@ def run_batch(
     )
     current_actions = Counter(
         str(item.get("current_replay_action") or "NONE")
+        for item in results if item.get("status") == "REPLAYED"
+    )
+    current_law_labels = Counter(
+        str(item.get("current_replay_law_label") or "UNSCORED")
         for item in results if item.get("status") == "REPLAYED"
     )
     candidate_labels: Counter[str] = Counter()
@@ -234,6 +245,19 @@ def run_batch(
             "historical_route_labels": dict(sorted(historical_route_labels.items())),
             "historical_candidate_labels": dict(sorted(candidate_labels.items())),
             "current_replay_actions": dict(sorted(current_actions.items())),
+            "current_replay_law_labels": dict(sorted(current_law_labels.items())),
+            "readings_with_historical_true_candidate": sum(
+                item.get("historical_candidate_labels", {}).get("the law", 0) > 0
+                for item in results
+                if item.get("status") == "REPLAYED"
+            ),
+            "current_true_law_reports": current_law_labels.get("the law", 0),
+            "current_accurate_but_not_law_reports": current_law_labels.get(
+                "accurate beyond its table", 0
+            ),
+            "current_wrong_reports": current_law_labels.get("wrong", 0),
+            "current_unscored_or_refusals": current_law_labels.get("nothing", 0)
+            + current_law_labels.get("UNSCORED", 0),
             "valid_complete_traces": sum(
                 item.get("trace_status") == "VALID_COMPLETE" for item in results
             ),

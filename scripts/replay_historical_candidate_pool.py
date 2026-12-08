@@ -28,6 +28,7 @@ SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(SCRIPTS))
 
+import run_no_switch_blind as nsb  # noqa: E402 - reuse the repository's existing evaluator counting
 from apedp_dyn.discovery_l2 import default_route, miss_attribution  # noqa: E402
 from apedp_dyn.recursion import curriculum  # noqa: E402
 from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace  # noqa: E402
@@ -210,6 +211,21 @@ def run_replay(
         source_revision=source_revision,
     )
 
+    # Reuse the repository's owner-counting function only after the proposer
+    # and referee have completed. The development test rows are evaluator-only.
+    current_law = result.get("law")
+    try:
+        current_law_label = nsb.counted(
+            str(current_law) if current_law else None,
+            problem,
+            rows,
+        )
+    except Exception as exc:  # noqa: BLE001 - preserve a failed scoring result
+        current_law_label = nsb.UNSCORED
+        current_law_counting_error = f"{type(exc).__name__}: {exc}"[:200]
+    else:
+        current_law_counting_error = None
+
     main_path = result.get("main_search")
     replay_candidates = [
         {
@@ -262,6 +278,8 @@ def run_replay(
             "action": result.get("action"),
             "reported": result.get("reported"),
             "law": result.get("law"),
+            "law_label": current_law_label,
+            "law_counting_error": current_law_counting_error,
             "tentative_law": result.get("tentative_law"),
             "candidate_count": len(replay_candidates),
             "candidate_pool": replay_candidates,
