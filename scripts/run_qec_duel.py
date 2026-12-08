@@ -26,8 +26,8 @@ EVALUATOR_PATH = ROOT / "benchmarks" / "qec_duel" / "evaluator.py"
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(CUE_SRC))
 
-from apedp_dyn.vqc.qec_duel.arm import search as apedp_search  # noqa: E402, I001
-from constructive_qec.search import search as universe_search  # noqa: E402, I001
+from apedp_dyn.vqc.qec_duel.arm import search as apedp_search  # noqa: E402
+from constructive_qec.search import search as universe_search  # noqa: E402
 
 
 def load_evaluator():
