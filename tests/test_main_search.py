@@ -1,6 +1,7 @@
 """PySR as a proposer, and the main search path around it (first pass, search, confirmation, adequacy)."""
 from __future__ import annotations
 
+import functools
 import sys
 from typing import ClassVar
 
@@ -13,6 +14,9 @@ from apedp_dyn.discovery_l2 import main_search
 from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace
 from apedp_dyn.grammar.proposer_interface import CandidateProposal, ProposerBase
 from apedp_dyn.proposers import pysr_proposer
+from apedp_dyn.proposers.fit_guard import FitGuardProposer
+from apedp_dyn.proposers.hard_exit import HardExit
+from apedp_dyn.proposers.portfolio import PortfolioProposer
 from apedp_dyn.proposers.pysr_proposer import PySRProposer, PySRUnavailableError, hall_of_fame
 
 
@@ -303,6 +307,11 @@ def test_opt_in_trace_preserves_search_result_and_records_candidate_lifecycle(tm
     assert len(run_event["first_pass_grammar_sha256"]) == 64
     assert len(run_event["search_implementation_sha256"]) == 64
     assert len(run_event["proposer_implementation_sha256"]) == 64
+    manifest = run_event["proposer_component_manifest"]
+    assert manifest["schema"] == "apedp.search-proposer-components/v1"
+    assert manifest["complete"] is True
+    assert manifest["component_count"] == 1
+    assert manifest["components"][0]["component_type"].endswith("._Scripted")
     assert run_event["confirmation_budget_rows"] == 30
     audit = audit_search_trace(events)
     assert audit["status"] == "VALID_COMPLETE"
@@ -662,3 +671,35 @@ def test_trace_preserves_separate_exact_and_contrast_measurement_phase_semantics
     )
     audit = audit_search_trace(trace.events)
     assert audit["status"] == "VALID_COMPLETE"
+
+
+
+def test_proposer_manifest_fingerprints_nested_wrappers_and_member_factories():
+    portfolio = PortfolioProposer(
+        [HardExit(functools.partial(_Scripted, formulas=["a + b"]))],
+        parallel=False,
+    )
+    proposer = FitGuardProposer(portfolio)
+    first = main_search._proposer_component_manifest(proposer)
+    second = main_search._proposer_component_manifest(proposer)
+
+    assert first is not None and second is not None
+    assert first == second
+    assert first["complete"] is True
+    component_types = {
+        item["component_type"].rsplit(".", 1)[-1]
+        for item in first["components"]
+        if "component_type" in item
+    }
+    assert {"FitGuardProposer", "PortfolioProposer", "HardExit", "_Scripted"} <= component_types
+    assert len(main_search._proposer_manifest_sha256(first)) == 64
+    portfolio_component = next(
+        item for item in first["components"]
+        if item.get("component_type", "").endswith(".PortfolioProposer")
+    )
+    assert portfolio_component["configuration"]["max_proposals"] == 10
+    scripted_factory = next(
+        item for item in first["components"]
+        if item.get("component_type", "").endswith("._Scripted")
+    )
+    assert scripted_factory["configuration"]["partial_positional_argument_count"] == 0
