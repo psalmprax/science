@@ -257,3 +257,27 @@ This P0 work changes no default proposer selection, referee authority or accepta
 - The coordinate-lift proposer remains experimental and outside the default route; its adoption is not established by this P0 trace work.
 
 **Bottom line:** the next step remains the actual replay of selected historical cases through the traced route, followed by a controlled coordinate-lift experiment under matched compute and the same downstream adjudicator. Until those measurements are recorded, coordinate-lift remains experimental and no search-intelligence improvement is adopted.
+
+
+
+## 11. Two distinct 600-reading investigations
+
+The round-2 development record contains 300 deterministic problems and two readings per problem (600 readings total). Two complementary investigations must not be conflated.
+
+### 11.1 Historical candidate-pool replay
+
+`scripts/run_historical_candidate_pool_batch.py` reuses candidate formulas saved in the development record and passes them through today's refined adjudication route. It measures what the current downstream fitting, pool selection and confirmation path does with those recorded candidates.
+
+It does **not** rerun the original search generator, reproduce the historical software/runtime, or measure current proposer recall. A missing historical candidate pool remains unavailable; it is not treated as an empty pool. A non-empty batch now fails closed unless every selected case returns a `VALID_COMPLETE` trace.
+
+### 11.2 Full current-search traced replay
+
+`scripts/run_wrong_report_diagnosis.py run --set drawn2` regenerates the same seeded round-2 development inputs and reruns the current search stage for both recorded reading seeds. With `--trace-dir` and a full `--source-revision`, it writes a SearchTrace for each reading and preserves the per-reading evaluator record separately.
+
+The MOSAIC-X workflow runs these readings in ten non-overlapping shards. Each shard must produce exactly its expected number of `VALID_COMPLETE` traces. A final collector requires all 300 problem records and all 600 readings before producing the combined development autopsy. Missing artifacts, execution errors, incomplete traces or invalid traces fail the collector.
+
+This is a current-code replay of deterministic historical development inputs, **not** an exact reproduction of the original 2026 execution conditions and not a blind/sealed benchmark. Its traces can attribute failures in today's search pipeline; its evaluator labels remain development-only.
+
+The two investigations answer different questions and their reports must remain separate:
+- candidate-pool replay: can the current downstream route adjudicate the historically recorded candidates differently?
+- full-search traced replay: where does today's complete search route lose or transform the candidates on the seeded development inputs?
