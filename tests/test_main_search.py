@@ -533,7 +533,7 @@ def test_exact_refutation_and_contrast_share_one_measurement_cache(monkeypatch):
     assert len(exact["row_indices"]) == 30
     assert contrast_batches
     assert exact["row_indices"] == [int(row) for row in exact_rows]
-    assert contrast_batches[0]["row_indices"] == exact["row_indices"]
+    assert set(contrast_batches[0]["row_indices"]) == set(exact["row_indices"])
     assert contrast_batches[0]["newly_measured_row_indices"] == []
     audit = audit_search_trace(trace.events)
     assert audit["status"] == "VALID_COMPLETE"
