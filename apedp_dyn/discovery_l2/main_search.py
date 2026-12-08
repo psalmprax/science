@@ -553,6 +553,110 @@ _TRACE_COORDINATE_REPORT_KEYS = {
 }
 
 
+_RUNTIME_SCALAR_FIELDS = frozenset({
+    "status", "ran", "variables", "depth", "fitted", "stopped_early",
+    "seconds", "cpu_seconds", "total_seconds", "view_seconds", "budget_seconds",
+    "cpu_budget_seconds", "budget_exhausted", "plain_budget_exhausted",
+    "view_budget_exhausted", "coordinates_retained", "coordinates_attempted",
+    "candidates", "members", "distinct", "merged", "parallel", "laws_remembered",
+    "proposed", "reduced", "variables_before", "variables_after",
+    "member_index", "proposer_id", "component_type", "proposal_count",
+    "failure_type", "diagnostic_read_error_type",
+})
+_RUNTIME_NESTED_FIELDS = frozenset({"run", "generator", "searches", "member_runs"})
+_RUNTIME_MAPPING_FIELDS = frozenset({"groups", "views"})
+_RUNTIME_LIST_FIELDS = frozenset({"function_vocabulary", "proposed", "merged_from", "coordinates_searched"})
+
+
+def _safe_nested_runtime_report(value: Any, *, depth: int = 0) -> Any:
+    """Retain bounded per-member runtime evidence without copying raw search data."""
+    if depth > 4:
+        return None
+    if isinstance(value, Mapping):
+        result: dict[str, Any] = {}
+        for raw_key, item in value.items():
+            if not isinstance(raw_key, str):
+                continue
+            key = raw_key
+            if key in _RUNTIME_SCALAR_FIELDS:
+                if isinstance(item, (str, bool, int)) or item is None:
+                    if not isinstance(item, str) or len(item) <= 1024:
+                        result[key] = item
+                elif isinstance(item, float) and np.isfinite(item):
+                    result[key] = item
+            elif key in _RUNTIME_NESTED_FIELDS:
+                nested = _safe_nested_runtime_report(item, depth=depth + 1)
+                if nested is not None:
+                    result[key] = nested
+            elif key in _RUNTIME_MAPPING_FIELDS and isinstance(item, Mapping):
+                if len(item) <= 64:
+                    mapped: dict[str, Any] = {}
+                    for subkey, subvalue in item.items():
+                        if not isinstance(subkey, str) or len(subkey) > 128:
+                            continue
+                        if isinstance(subvalue, (str, bool, int)) or subvalue is None:
+                            if not isinstance(subvalue, str) or len(subvalue) <= 1024:
+                                mapped[subkey] = subvalue
+                        elif isinstance(subvalue, float) and np.isfinite(subvalue):
+                            mapped[subkey] = subvalue
+                    result[key] = dict(sorted(mapped.items()))
+            elif key == "failures" and isinstance(item, (list, tuple)):
+                failure_types = []
+                for failure in item[:64]:
+                    if isinstance(failure, str):
+                        parts = [part.strip() for part in failure.split(":")]
+                        failure_types.append(next(
+                            (part for part in parts if part.endswith(("Error", "Exception"))),
+                            "RecordedFailure",
+                        ))
+                    else:
+                        failure_types.append("RecordedFailure")
+                result["failure_count"] = len(item)
+                result["failure_types"] = failure_types
+            elif key in _RUNTIME_LIST_FIELDS and isinstance(item, (list, tuple)):
+                bounded = item[:64]
+                if key == "function_vocabulary" and all(
+                    isinstance(part, str) and len(part) <= 128 for part in bounded
+                ):
+                    result[key] = list(bounded)
+                elif key in {"proposed", "merged_from"} and all(
+                    isinstance(part, int) and not isinstance(part, bool) for part in bounded
+                ):
+                    result[
+                        "member_proposal_counts" if key == "proposed" else "proposal_member_indices"
+                    ] = list(bounded)
+                elif key == "coordinates_searched":
+                    coordinates = []
+                    for coordinate in bounded:
+                        if not isinstance(coordinate, Mapping):
+                            continue
+                        record: dict[str, Any] = {}
+                        for coord_key in sorted(_TRACE_COORDINATE_REPORT_KEYS):
+                            coord_value = coordinate.get(coord_key)
+                            if isinstance(coord_value, (str, bool, int)) or coord_value is None:
+                                if not isinstance(coord_value, str) or len(coord_value) <= 256:
+                                    record[coord_key] = coord_value
+                            elif isinstance(coord_value, float) and np.isfinite(coord_value):
+                                record[coord_key] = coord_value
+                            elif isinstance(coord_value, (list, tuple)) and len(coord_value) <= 32:
+                                if all(
+                                    isinstance(part, (str, bool, int, float)) or part is None
+                                    for part in coord_value
+                                ):
+                                    record[coord_key] = list(coord_value)
+                        coordinates.append(record)
+                    result[key] = coordinates
+        return result
+    if isinstance(value, (list, tuple)) and len(value) <= 64:
+        return [
+            item for item in (
+                _safe_nested_runtime_report(entry, depth=depth + 1)
+                for entry in value
+            ) if isinstance(item, dict)
+        ]
+    return None
+
+
 def _safe_proposer_report(proposer: ProposerBase) -> dict[str, Any]:
     """Copy bounded, allowlisted diagnostics exposed by a proposer after its run."""
     try:
@@ -563,6 +667,14 @@ def _safe_proposer_report(proposer: ProposerBase) -> dict[str, Any]:
         return {}
 
     report: dict[str, Any] = {}
+    nested_runtime = _safe_nested_runtime_report(raw)
+    if isinstance(nested_runtime, Mapping):
+        if isinstance(nested_runtime.get("member_runs"), list):
+            report["member_runs"] = nested_runtime["member_runs"]
+        for nested_name in ("generator", "searches"):
+            nested_report = nested_runtime.get(nested_name)
+            if isinstance(nested_report, Mapping):
+                report[f"{nested_name}_run"] = dict(nested_report)
     scalar_fields = {
         "status": "status",
         "ran": "ran",
