@@ -587,11 +587,17 @@ def discover(
         implementation_sha256 = _source_sha256(
             discover, _confirmation_pool_sha256, polish, adequacy, cc, cr,
         )
-        proposer_module = inspect.getmodule(proposer.fit_and_propose) if proposer is not None else None
-        proposer_sha256 = (
-            _source_sha256(proposer_module, proposer.fit_and_propose)
-            if proposer is not None else None
-        )
+        try:
+            proposer_component_manifest = _proposer_component_manifest(proposer)
+        except Exception as exc:  # noqa: BLE001 - provenance collection must not change scientific search
+            proposer_component_manifest = {
+                "schema": "apedp.search-proposer-components/v1",
+                "complete": False,
+                "component_count": 0,
+                "components": [],
+                "inventory_error_type": type(exc).__name__,
+            }
+        proposer_sha256 = _proposer_manifest_sha256(proposer_component_manifest)
         trace_implementation_sha256 = _source_sha256(
             inspect.getmodule(SearchTrace), SearchTrace, audit_search_trace,
         )
@@ -600,6 +606,7 @@ def discover(
         pool_sha256 = _confirmation_pool_sha256(names, pool_array)
     else:
         grammar_sha256 = implementation_sha256 = proposer_sha256 = trace_implementation_sha256 = data_sha256 = pool_sha256 = None
+        proposer_component_manifest = None
         pool_array = np.asarray(pool_X, dtype=float)
     _emit_trace(
         trace, "run_started", search_id=search_id, domain=domain,
@@ -626,6 +633,7 @@ def discover(
         first_pass_grammar_sha256=grammar_sha256,
         search_implementation_sha256=implementation_sha256,
         proposer_implementation_sha256=proposer_sha256,
+        proposer_component_manifest=proposer_component_manifest,
         cpu_count=os.cpu_count(),
         available_cpu_count=(
             len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
