@@ -39,10 +39,27 @@ def _case(index: int, *, pool_status: str = "RECORDED", trace_status: str = "VAL
 def _report(shard: int, *, sample_size: int = 4, cases=None, source_revision: str = "b" * 40):
     indices = list(range(shard, sample_size, 2))
     case_rows = list(cases) if cases is not None else [_case(index) for index in indices]
+    candidate_labels = Counter()
+    for case in case_rows:
+        candidate_labels.update(case["historical_candidate_labels"])
+    successful = [
+        case for case in case_rows
+        if case["status"] in {"REPLAYED", "REPLAYED_POOL_UNAVAILABLE"}
+    ]
     summary = {
         "case_statuses": dict(sorted(Counter(case["status"] for case in case_rows).items())),
         "trace_statuses": dict(sorted(Counter(case["trace_status"] for case in case_rows).items())),
-        "attribution_categories": dict(sorted(Counter(case["attribution_category"] for case in case_rows).items())),
+        "attribution_categories": dict(sorted(Counter(case["attribution_category"] for case in successful).items())),
+        "historical_candidate_labels": dict(sorted(candidate_labels.items())),
+        "historical_route_labels": dict(sorted(Counter(
+            str(case["historical_route_label"] or "NONE") for case in case_rows
+        ).items())),
+        "current_replay_actions": dict(sorted(Counter(
+            str(case["current_replay_action"] or "NONE") for case in successful
+        ).items())),
+        "current_replay_law_labels": dict(sorted(Counter(
+            str(case["current_replay_law_label"] or "UNSCORED") for case in successful
+        ).items())),
         "valid_complete_traces": sum(case["trace_status"] == "VALID_COMPLETE" for case in case_rows),
     }
     return {
