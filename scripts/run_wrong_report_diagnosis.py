@@ -283,6 +283,7 @@ def trace_batch_gate(
     expected_readings: int,
     *,
     expected_reading_ids: set[tuple[str, int]] | None = None,
+    trace_directory: Path | None = None,
 ) -> dict[str, Any]:
     """Fail closed unless expected readings are present exactly once with valid complete traces."""
     if (
@@ -336,6 +337,62 @@ def trace_batch_gate(
     failed = len(readings) - valid_complete
     identity_checks: dict[str, Any] = {}
     identity_passed = invalid_identity_count == 0
+    trace_file_checks = {
+        "trace_files_checked": 0,
+        "trace_files_missing": 0,
+        "trace_file_hash_mismatches": 0,
+        "trace_file_audit_mismatches": 0,
+    }
+    trace_files_passed = True
+    if trace_directory is not None:
+        for reading in readings:
+            summary = reading.get("trace")
+            if not isinstance(summary, dict):
+                trace_file_checks["trace_files_missing"] += 1
+                trace_files_passed = False
+                continue
+            original_path = summary.get("path")
+            if not isinstance(original_path, str) or not Path(original_path).name.endswith(".jsonl"):
+                trace_file_checks["trace_files_missing"] += 1
+                trace_files_passed = False
+                continue
+            trace_path = trace_directory / Path(original_path).name
+            if not trace_path.is_file():
+                trace_file_checks["trace_files_missing"] += 1
+                trace_files_passed = False
+                continue
+            trace_file_checks["trace_files_checked"] += 1
+            try:
+                payload = trace_path.read_bytes()
+                actual_digest = hashlib.sha256(payload).hexdigest()
+                expected_digest = summary.get("file_sha256")
+                expected_bytes = summary.get("file_bytes")
+                if (
+                    summary.get("file_present") is not True
+                    or actual_digest != expected_digest
+                    or len(payload) != expected_bytes
+                ):
+                    trace_file_checks["trace_file_hash_mismatches"] += 1
+                    trace_files_passed = False
+                    continue
+                events = [
+                    json.loads(line)
+                    for line in payload.decode("utf-8").splitlines()
+                    if line.strip()
+                ]
+                if not all(isinstance(event, dict) for event in events):
+                    raise ValueError("persisted trace contains a non-object event")
+                persisted_audit = audit_search_trace(events)
+                for key in ("status", "valid", "complete", "event_count", "errors", "warnings"):
+                    if persisted_audit.get(key) != summary.get(key):
+                        trace_file_checks["trace_file_audit_mismatches"] += 1
+                        trace_files_passed = False
+                        break
+                if persisted_audit.get("status") != "VALID_COMPLETE":
+                    trace_files_passed = False
+            except (OSError, UnicodeError, json.JSONDecodeError, TypeError, ValueError):
+                trace_file_checks["trace_file_audit_mismatches"] += 1
+                trace_files_passed = False
     if expected_reading_ids is not None:
         observed_set = set(observed_reading_ids)
         duplicates = len(observed_reading_ids) - len(observed_set)
@@ -353,6 +410,7 @@ def trace_batch_gate(
         len(readings) == expected_readings
         and valid_complete == expected_readings
         and identity_passed
+        and trace_files_passed
     )
     return {
         "status": "PASS" if passed else "FAIL",
@@ -362,6 +420,7 @@ def trace_batch_gate(
         "failed_readings": failed,
         "trace_statuses": dict(sorted(statuses.items())),
         **identity_checks,
+        **trace_file_checks,
     }
 
 
