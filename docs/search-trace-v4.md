@@ -261,3 +261,10 @@ from stored motifs and law skeletons, together with the existing counts of
 remembered laws, motifs and skeletons. The formulas themselves are not copied
 into the run manifest. If the stored memory cannot be fully parsed, the
 component inventory is marked incomplete and the trace is not replayable.
+
+
+The manifest also records a SHA-256 fingerprint of the canonical remembered
+memory snapshot (law count, motif keys/counts and whole-law skeleton keys/
+variable counts). The hash identifies the exact memory state without writing
+the remembered mathematical expressions into the run trace. An invalid or
+unbounded memory snapshot makes the component inventory incomplete.
