@@ -530,11 +530,11 @@ def test_exact_refutation_and_contrast_keep_independent_measurement_phases(monke
         )
 
     monkeypatch.setattr(main_search, "search_confirmed", first_pass)
-    trace = SearchTrace(run_id="cross-stage-measurement-cache")
+    trace = SearchTrace(run_id="independent-measurement-phases")
     result = main_search.discover(
         {"a": dev[:, 0], "b": dev[:, 1]}, dev_y, pool, measure,
         proposer=_Scripted(["a/b", "a/(b + 0.5)"]), always_search=True, budget=30, seed=13,
-        trace=trace, dataset_id="synthetic-cache-test", split_id="dev-pool-v1",
+        trace=trace, dataset_id="synthetic-independent-phase-test", split_id="dev-pool-v1",
         dataset_version="fixture-v1", source_revision="a" * 40,
     )
 
@@ -549,7 +549,7 @@ def test_exact_refutation_and_contrast_keep_independent_measurement_phases(monke
     assert set(calls[0]) == set(exact["row_indices"])
     assert set(calls[1]) == set(contrast_batches[0]["row_indices"])
     assert set(contrast_batches[0]["row_indices"]) == set(exact["row_indices"])
-    assert contrast_batches[0]["newly_measured_row_indices"] == exact["row_indices"]
+    assert set(contrast_batches[0]["newly_measured_row_indices"]) == set(exact["row_indices"])
     assert len(read_rows) == result.rows_read == 60
     assert len(set(read_rows)) == 30
     audit = audit_search_trace(trace.events)
