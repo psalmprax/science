@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+
 from apedp_dyn.discovery_l2 import miss_attribution
 from apedp_dyn.discovery_l2.search_trace import SearchTrace
 
@@ -77,8 +79,6 @@ def _trace_with(events, *, pool=(), outcomes=()):
         row_payload = b"".join(
             index.to_bytes(8, "little", signed=True) for index in row_indices
         )
-        import hashlib
-
         design_sha256 = hashlib.sha256(row_payload).hexdigest()
         trace.emit(
             "contrast_measurement_batch",
@@ -220,19 +220,46 @@ def test_candidate_pool_limit_is_reported_as_displacement():
     assert result["category"] == miss_attribution.DISPLACED_FROM_CANDIDATE_POOL
 
 
-def test_deduplication_is_reported_when_the_matched_candidate_was_not_retained():
-    events = _proposal() + [("candidate_deduplicated", {
-        "proposer_id": "p",
-        "source_candidate_id": "truth-src",
-        "candidate_id": "fit-duplicate",
-        "retained_source": "first_pass",
-        "formula": "a + b",
-    })]
-    trace = _trace_with(events)
+def test_deduplication_alias_uses_the_retained_candidate_outcome():
+    events = [
+        ("candidate_received", {
+            "proposer_id": "first_pass",
+            "candidate_id": "first_pass",
+            "source_candidate_id": "first_pass",
+            "formula": "a + b",
+        }),
+        ("candidate_selected_for_pool", {
+            "proposer_id": "first_pass",
+            "source_candidate_id": "first_pass",
+            "candidate_id": "fit-retained",
+            "formula": "a + b",
+            "source": "first_pass",
+            "pool_rank": 0,
+        }),
+        *_proposal(),
+        ("candidate_deduplicated", {
+            "proposer_id": "p",
+            "source_candidate_id": "truth-src",
+            "candidate_id": "fit-retained",
+            "retained_source": "first_pass",
+            "formula": "a + b",
+        }),
+    ]
+    outcomes = [
+        {
+            "candidate_id": "fit-retained",
+            "outcome": "survivor_after_contrast",
+            "selected": True,
+        }
+    ]
+    trace = _trace_with(events, pool=[
+        ("first_pass", "fit-retained", "a + b"),
+    ], outcomes=outcomes)
     result = miss_attribution.attribute_search_miss(
         trace.events, truth_source_candidate_ids=["truth-src"]
     )
-    assert result["category"] == miss_attribution.DUPLICATED_OR_PRUNED
+    assert result["category"] == miss_attribution.RECOVERED
+    assert result["candidate_results"][0]["pool_candidate_ids"] == ["fit-retained"]
 
 
 def test_candidate_in_confirmation_pool_but_not_selected_is_identified():

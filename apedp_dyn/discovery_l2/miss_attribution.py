@@ -200,6 +200,7 @@ def attribute_search_miss(
             continue
 
         proposer_id, source_id = identity
+        pool_ids = pool_by_source.get(identity, [])
         source_events = [
             event for event in records
             if isinstance(event, Mapping) and _identity(event) == identity
@@ -221,7 +222,6 @@ def attribute_search_miss(
                 "or non-finite-fit exclusion."
             )
         else:
-            pool_ids = pool_by_source.get(identity, [])
             if pool_ids:
                 outcomes = [final_outcomes.get(candidate_id) for candidate_id in pool_ids]
                 if any(
@@ -272,15 +272,51 @@ def attribute_search_miss(
                         for item in audit.get("reconstructed_pool", [])
                         if isinstance(item, Mapping) and item.get("candidate_id") is not None
                     }
-                    if deduplicated_ids.intersection(reconstructed_ids):
-                        category = UNKNOWN
-                        evidence.append(
-                            "The duplicate fitted ID is in the retained pool; "
-                            "deduplication did not prove loss of the law."
-                        )
+                    retained_aliases = sorted(deduplicated_ids.intersection(reconstructed_ids))
+                    if retained_aliases:
+                        alias_outcomes = [
+                            final_outcomes.get(candidate_id) for candidate_id in retained_aliases
+                        ]
+                        if any(
+                            outcome
+                            and (
+                                outcome.get("outcome") in _EQUIVALENCE_OUTCOMES
+                                or candidate_id in contrast_equivalents
+                            )
+                            for candidate_id, outcome in zip(
+                                retained_aliases, alias_outcomes, strict=True
+                            )
+                        ):
+                            category = OBSERVATIONALLY_NON_IDENTIFIABLE
+                            evidence.append(
+                                "The duplicate maps to a retained pool candidate in an "
+                                "observational equivalence class."
+                            )
+                        elif any(
+                            outcome and outcome.get("selected") is True
+                            for outcome in alias_outcomes
+                        ):
+                            category = RECOVERED
+                            evidence.append(
+                                "The duplicate maps to a retained pool candidate that was selected."
+                            )
+                        elif all(outcome is not None for outcome in alias_outcomes):
+                            category = CANDIDATE_PRESENT_BUT_NOT_SELECTED
+                            evidence.append(
+                                "The duplicate maps to a retained pool candidate that was not selected."
+                            )
+                        else:
+                            category = INSUFFICIENT_OR_INVALID_EVALUATION
+                            evidence.append(
+                                "The duplicate maps to a retained pool candidate without a final disposition."
+                            )
+                        pool_ids = retained_aliases
                     else:
                         category = DUPLICATED_OR_PRUNED
-                        evidence.append("The matched candidate was explicitly deduplicated before pool admission.")
+                        evidence.append(
+                            "The matched candidate was explicitly deduplicated and no retained "
+                            "candidate ID appears in the reconstructed pool."
+                        )
                 elif not evaluation_complete:
                     category = INSUFFICIENT_OR_INVALID_EVALUATION
                     evidence.append(
@@ -298,7 +334,7 @@ def attribute_search_miss(
             "proposer_id": proposer_id,
             "source_candidate_id": source_id,
             "category": category,
-            "pool_candidate_ids": pool_by_source.get(identity, []),
+            "pool_candidate_ids": pool_ids,
             "evidence": evidence,
         })
 
