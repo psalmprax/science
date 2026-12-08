@@ -14,6 +14,7 @@ from replay_historical_candidate_pool import (
     _problem_for_key,
     evaluator_trace_truth_source_candidate_ids,
     evaluator_truth_source_candidate_ids,
+    historical_candidates_from_reading,
 )
 from run_historical_candidate_pool_batch import (
     select_batch_cases,
@@ -47,6 +48,23 @@ def test_historical_candidate_pool_proposer_emits_only_the_supplied_formulas():
         "proposal_count": 2,
         "invalid_formula_records": 1,
     }
+
+
+def test_historical_candidate_pool_provenance_distinguishes_missing_from_empty():
+    assert historical_candidates_from_reading({}) == ([], "MISSING")
+    assert historical_candidates_from_reading({"candidates": None}) == ([], "NULL")
+    assert historical_candidates_from_reading({"candidates": "not-a-list"}) == (
+        [], "INVALID_TYPE"
+    )
+    assert historical_candidates_from_reading({"candidates": [None]}) == (
+        [], "INVALID_ITEMS"
+    )
+    assert historical_candidates_from_reading({"candidates": []}) == (
+        [], "RECORDED_EMPTY"
+    )
+    assert historical_candidates_from_reading({"candidates": [{"given": "x0"}]}) == (
+        [{"given": "x0"}], "RECORDED"
+    )
 
 
 def test_empty_historical_candidate_pool_proposer_emits_zero_proposals():
