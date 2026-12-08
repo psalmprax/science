@@ -657,7 +657,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
                 str(event.get("source_candidate_id") or ""),
             )
             candidate_receipt_entry = receipts.get(candidate_identity)
-            if receipt is None:
+            if candidate_receipt_entry is None:
                 errors.append(
                     f"pool candidate at event[{index}] has no matching received proposal: "
                     f"{candidate_identity[0]}:{candidate_identity[1]}"
@@ -677,7 +677,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
                 errors.append(f"first-pass candidate at event[{index}] has invalid source_candidate_id")
             candidate_identity = ("first_pass", "first_pass")
             candidate_receipt_entry = receipts.get(candidate_identity)
-            if receipt is None:
+            if candidate_receipt_entry is None:
                 errors.append(f"first-pass pool candidate at event[{index}] has no candidate_received event")
             else:
                 matching = [
