@@ -673,3 +673,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Unit tests cover sanitization and identity mapping. The one-case smoke replay remains a downstream candidate-pool replay, not a batch search autopsy or blind benchmark; hosted CI is pending.
 * **Who:** GPT-6, 8 December 2026.
 * **How to change it:** Keep evaluator outcomes in a separate record. Do not pass labels, truth formulas or correctness flags into a proposer constructor, configuration, metadata or callback.
+
+
+## D-33 Systematic replay cohort is a diagnostic sample, not a historical-generation reproduction
+
+* **Where:** scripts/run_historical_candidate_pool_batch.py and scripts/replay_historical_candidate_pool.py.
+* **Root cause:** A single historical candidate-pool replay verifies only one downstream path. It cannot characterize all recorded readings, and replaying saved candidates does not reproduce the original candidate generator.
+* **Change (8 December 2026):** Added deterministic midpoint-spaced sampling over the 600 round-2 drawn2 readings, repeatable sharding, per-case trace/report files, aggregate candidate-label/route/attribution counts, and a source-record digest. The historical replay now caches the pinned curriculum regeneration and accepts an already-loaded record to avoid reparsing the 4.6 MB source for every case.
+* **Expected:** A reproducible development screening cohort that can be expanded to all readings or partitioned across runners. Historical evaluator labels are read only after each proposer execution and do not enter proposer objects.
+* **Observed:** Sampling and shard partition tests are added. The eight-reading workflow cohort is pending hosted CI; no batch result is claimed until it runs and every trace is valid/complete. This remains a downstream candidate-pool replay, not a reproduction of historical generation or blind validation.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Preserve the selected case indices, record digest, source revision, trace artifacts and explicit scope. A different sample design or full-population run must be separately recorded rather than silently replacing this cohort.

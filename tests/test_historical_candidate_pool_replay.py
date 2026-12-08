@@ -11,6 +11,10 @@ from replay_historical_candidate_pool import (  # noqa: E402
     _problem_for_key,
     evaluator_truth_source_candidate_ids,
 )
+from run_historical_candidate_pool_batch import (
+    select_batch_cases,
+    systematic_sample_indices,
+)
 
 
 def test_historical_candidate_pool_proposer_emits_only_the_supplied_formulas():
@@ -78,3 +82,52 @@ def test_evaluator_labels_are_mapped_after_search_without_entering_the_proposer(
     assert evaluator_truth_source_candidate_ids(historical, proposer.proposer_id) == [
         ("historical_candidate_pool_replay", "historical:0000")
     ]
+
+
+
+def test_systematic_sample_indices_are_midpoint_spaced_and_repeatable():
+    assert systematic_sample_indices(100, 4) == [12, 37, 62, 87]
+    assert systematic_sample_indices(5, 5) == [0, 1, 2, 3, 4]
+    assert systematic_sample_indices(5, 0) == []
+
+
+def test_systematic_sample_rejects_invalid_sizes():
+    import pytest
+
+    with pytest.raises(ValueError, match="cannot exceed"):
+        systematic_sample_indices(3, 4)
+    with pytest.raises(ValueError, match="non-negative"):
+        systematic_sample_indices(3, -1)
+
+
+def test_batch_case_selection_spans_the_record_and_shards_without_overlap():
+    record = {
+        "rows": [
+            {
+                "problem_key": f"problem-{row_index}",
+                "readings": [{"seed": 0}, {"seed": 1}],
+            }
+            for row_index in range(10)
+        ]
+    }
+    whole = select_batch_cases(record, sample_size=8)
+    shards = [
+        select_batch_cases(record, sample_size=8, shard=index, shards=3)
+        for index in range(3)
+    ]
+    flattened = [item for shard in shards for item in shard]
+    assert flattened == whole
+    assert len({item["population_index"] for item in flattened}) == 8
+    assert whole[0]["population_index"] == 1
+    assert whole[-1]["population_index"] == 18
+
+
+def test_batch_case_selection_requires_valid_record_and_shard():
+    import pytest
+
+    with pytest.raises(ValueError, match="rows array"):
+        select_batch_cases({}, sample_size=0)
+    with pytest.raises(ValueError, match="shards"):
+        select_batch_cases({"rows": []}, sample_size=0, shards=0)
+    with pytest.raises(ValueError, match="shard"):
+        select_batch_cases({"rows": []}, sample_size=0, shard=1, shards=1)

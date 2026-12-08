@@ -17,6 +17,7 @@ import hashlib
 import json
 import re
 import sys
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -39,24 +40,31 @@ DRAWN2_COUNT = 300
 DRAWN2_NOISE = 0.01
 
 
+@lru_cache(maxsize=1)
+def _drawn2_problem_map():
+    """Regenerate the pinned round-2 development set once per process."""
+    generated = curriculum.Curriculum(DRAWN2_SEED).batch(
+        DRAWN2_COUNT, f"{TAG}|drawn2"
+    )
+    return {
+        problem.key: dataclasses.replace(problem, noise=DRAWN2_NOISE)
+        for problem in generated
+    }
+
+
 def _problem_for_key(which: str, problem_key: str):
     """Regenerate only the explicitly supported round-2 development set."""
     if which != "drawn2":
         raise ValueError(
             f"unsupported historical set {which!r}; this replay currently supports only 'drawn2'"
         )
-    generated = curriculum.Curriculum(DRAWN2_SEED).batch(
-        DRAWN2_COUNT, f"{TAG}|drawn2"
-    )
-    matches = [
-        dataclasses.replace(problem, noise=DRAWN2_NOISE)
-        for problem in generated if problem.key == problem_key
-    ]
-    if len(matches) != 1:
+    problems_by_key = _drawn2_problem_map()
+    try:
+        return problems_by_key[problem_key]
+    except KeyError as exc:
         raise ValueError(
-            f"expected exactly one regenerated drawn2 problem for {problem_key!r}; found {len(matches)}"
-        )
-    return matches[0]
+            f"expected exactly one regenerated drawn2 problem for {problem_key!r}; found 0"
+        ) from exc
 
 
 class HistoricalCandidatePoolProposer(ProposerBase):
@@ -146,8 +154,14 @@ def run_replay(
     reading_index: int,
     source_revision: str,
     trace_path: Path,
+    *,
+    record_data: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    record = json.loads(record_path.read_text(encoding="utf-8"))
+    record = (
+        record_data
+        if record_data is not None
+        else json.loads(record_path.read_text(encoding="utf-8"))
+    )
     which = record.get("set")
     rows_record = record.get("rows")
     if which != "drawn2" or not isinstance(rows_record, list):
@@ -214,6 +228,10 @@ def run_replay(
         truth_source_candidate_ids=true_source_candidate_ids,
     )
     true_candidates_historical = len(true_source_candidate_ids)
+    candidate_label_counts: dict[str, int] = {}
+    for item in candidates:
+        label = str(item.get("counted") or "UNLABELLED")
+        candidate_label_counts[label] = candidate_label_counts.get(label, 0) + 1
 
     audit = audit_search_trace(trace.events)
     return {
@@ -232,6 +250,7 @@ def run_replay(
             "route_label": (historical_reading.get("route_law") or {}).get("counted"),
             "candidate_count": len(candidates),
             "candidates_counted_as_true_law": true_candidates_historical,
+            "candidate_label_counts": dict(sorted(candidate_label_counts.items())),
         },
         "evaluator_miss_attribution": {
             "label_source": "separate historical evaluator labels, read after search",
