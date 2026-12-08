@@ -5,7 +5,6 @@ import hashlib
 from apedp_dyn.discovery_l2 import miss_attribution
 from apedp_dyn.discovery_l2.search_trace import SearchTrace
 
-
 _PROVENANCE = {
     "row_count": 100,
     "input_names": ["a", "b"],
@@ -207,7 +206,7 @@ def test_non_finite_fit_exclusion_is_a_fit_failure():
 
 def test_candidate_pool_limit_is_reported_as_displacement():
     trace = _trace_with(
-        _proposal() + [("candidate_excluded", {
+        [*_proposal(), ("candidate_excluded", {
             "proposer_id": "p",
             "source_candidate_id": "truth-src",
             "candidate_id": "truth-src",
