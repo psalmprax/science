@@ -3851,3 +3851,16 @@ above.
 
 **Verification:** `tests/test_historical_candidate_pool_replay.py` tests systematic sampling, deterministic ordering, shard partitioning and invalid-input refusal. The MOSAIC-X focused workflow runs an eight-reading screening cohort; its output must be independently reviewed before any broader claim.
 
+
+
+### 5.30 scripts/aggregate_historical_candidate_pool_batches.py — Fail-Closed Candidate-Pool Autopsy Collector
+
+**Status:** development evidence collector
+
+**Description:** Aggregates the ten non-overlapping reports produced by `scripts/run_historical_candidate_pool_batch.py` for the 600-reading round-2 `drawn2` development set. The collector checks shard completeness, unique population indices, exact row/problem/reading identity against the supplied source record, common source revision and source-record SHA-256, per-case pool status, candidate-label totals, per-shard summary reconciliation, and `VALID_COMPLETE` trace status. It writes one consolidated JSON report and exits nonzero when evidence is missing, duplicated, failed, incomplete, or inconsistent.
+
+**Scientific boundary:** This aggregates replay of saved historical candidate pools through the current refined route. It is not a full-search replay, reproduction of historical candidate generation, blind evaluation, equal-compute search benchmark or sealed result. The full current-search traced replay is a separate investigation under [the MOSAIC-X autopsy note](MOSAIC_X_SEARCH_AUTOPSY_2026-12.md).
+
+**Workflow:** The MOSAIC-X push-only execution workflow downloads all ten candidate-pool shard artifacts, runs this collector against the frozen `benchmarks/wrong_reports/round2.json`, and retains the consolidated artifact separately from the full-search autopsy.
+
+**Tests:** `tests/test_aggregate_historical_candidate_pool_batches.py`.
