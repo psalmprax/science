@@ -8,12 +8,12 @@ reconstructs the exact ordered candidate pool presented to confirmation.
 """
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
 import copy
 import hashlib
 import json
 import math
 import re
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
