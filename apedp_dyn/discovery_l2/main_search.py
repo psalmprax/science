@@ -281,6 +281,10 @@ _PROPOSER_COMPONENT_CONFIGURATION_FIELDS = {
     "_target_units": "target_units",
     "_formulas": "fixed_formulas",
     "formulas": "fixed_formulas",
+    "_degree": "polynomial_degree",
+    "_max_features": "max_features",
+    "_own_first_pass": "own_first_pass",
+    "_fail": "configured_failure",
 }
 
 
@@ -395,7 +399,10 @@ def _proposer_component_manifest(
             keywords = component.keywords or {}
             for key, output_name in _PROPOSER_COMPONENT_CONFIGURATION_FIELDS.items():
                 if key in keywords:
-                    value = _safe_manifest_value(keywords[key])
+                    value = (
+                        bool(keywords[key]) if key == "_fail"
+                        else _safe_manifest_value(keywords[key])
+                    )
                     if value is not None or keywords[key] is None:
                         raw_configuration[output_name] = value
                     else:
@@ -412,7 +419,10 @@ def _proposer_component_manifest(
                 state = {}
             for attribute, output_name in _PROPOSER_COMPONENT_CONFIGURATION_FIELDS.items():
                 if attribute in state:
-                    value = _safe_manifest_value(state[attribute])
+                    value = (
+                        bool(state[attribute]) if attribute == "_fail"
+                        else _safe_manifest_value(state[attribute])
+                    )
                     if value is not None or state[attribute] is None:
                         raw_configuration[output_name] = value
                     else:
@@ -436,14 +446,13 @@ def _proposer_component_manifest(
 
             known_state_fields = set(_PROPOSER_COMPONENT_CONFIGURATION_FIELDS) | {
                 "_inner", "_members", "_factory", "_searches", "_generator",
-                "_memory", "last_run", "failures", "dropped", "calls", "formulas",
+                "_memory", "last_run", "_last_run", "failures", "_failures",
+                "dropped", "calls", "killed_processes",
             }
-            for attribute, value in state.items():
-                if attribute in known_state_fields:
-                    continue
-                # Unknown nested objects/callables could hide another search
-                # engine. Do not silently call that component inventory complete.
-                if callable(value) or hasattr(value, "fit_and_propose") or hasattr(value, "__dict__"):
+            for attribute in state:
+                if attribute not in known_state_fields:
+                    # An unrecorded field may change how this search behaves.
+                    # Mark it incomplete instead of silently omitting its configuration.
                     complete = False
 
         descriptor: dict[str, Any] = {
