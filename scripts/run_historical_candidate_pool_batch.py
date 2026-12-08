@@ -221,6 +221,18 @@ def run_batch(
         if isinstance(labels, dict):
             candidate_labels.update({str(key): int(value) for key, value in labels.items()})
 
+    replayed_case_count = sum(item.get("status") == "REPLAYED" for item in results)
+    historical_true_candidate_readings = sum(
+        item.get("historical_candidate_labels", {}).get("the law", 0) > 0
+        for item in results
+        if item.get("status") == "REPLAYED"
+    )
+    current_refusals = sum(
+        item.get("current_replay_reported") is False
+        for item in results
+        if item.get("status") == "REPLAYED"
+    )
+
     return {
         "schema": SCHEMA,
         "mode": "systematic_historical_candidate_pool_replay",
@@ -246,18 +258,17 @@ def run_batch(
             "historical_candidate_labels": dict(sorted(candidate_labels.items())),
             "current_replay_actions": dict(sorted(current_actions.items())),
             "current_replay_law_labels": dict(sorted(current_law_labels.items())),
-            "readings_with_historical_true_candidate": sum(
-                item.get("historical_candidate_labels", {}).get("the law", 0) > 0
-                for item in results
-                if item.get("status") == "REPLAYED"
-            ),
+            "readings_with_historical_true_candidate": historical_true_candidate_readings,
+            "historical_candidate_recall_rate": round(
+                historical_true_candidate_readings / replayed_case_count, 4
+            ) if replayed_case_count else None,
             "current_true_law_reports": current_law_labels.get("the law", 0),
             "current_accurate_but_not_law_reports": current_law_labels.get(
                 "accurate beyond its table", 0
             ),
             "current_wrong_reports": current_law_labels.get("wrong", 0),
-            "current_unscored_or_refusals": current_law_labels.get("nothing", 0)
-            + current_law_labels.get("UNSCORED", 0),
+            "current_refusals": current_refusals,
+            "current_unscored": current_law_labels.get("UNSCORED", 0),
             "valid_complete_traces": sum(
                 item.get("trace_status") == "VALID_COMPLETE" for item in results
             ),

@@ -684,3 +684,14 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Sampling and shard partition tests are added. The eight-reading workflow cohort is pending hosted CI; no batch result is claimed until it runs and every trace is valid/complete. This remains a downstream candidate-pool replay, not a reproduction of historical generation or blind validation.
 * **Who:** GPT-6, 8 December 2026.
 * **How to change it:** Preserve the selected case indices, record digest, source revision, trace artifacts and explicit scope. A different sample design or full-population run must be separately recorded rather than silently replacing this cohort.
+
+
+## D-34 Score the replayed final law only after the route returns
+
+* **Where:** scripts/replay_historical_candidate_pool.py and scripts/run_historical_candidate_pool_batch.py.
+* **Root cause:** A trace and candidate attribution report alone did not state whether the route's final output was the exact law, accurate beyond the table, wrong, unscored, or a refusal. A raw formula in JSON is not a measured outcome.
+* **Change (8 December 2026):** The replay now calls the repository's existing run_no_switch_blind.counted evaluator after discover_law returns. The counting function uses the development problem's evaluator rows and wider-domain check; those rows and truth labels are not passed to the proposer or search route. The batch report aggregates historical candidate recall, attribution categories, current final-law labels, and refusals separately.
+* **Expected:** A per-case and cohort summary with candidate recall, form recovery, accurate-but-not-law, wrong, unscored, and refusal outcomes using the existing owner counting.
+* **Observed:** The code path and aggregation are implemented. The eight-reading run remains pending hosted CI; no measured outcome is claimed before artifacts are produced and reviewed.
+* **Who:** GPT-6, 8 December 2026.
+* **How to change it:** Preserve the evaluator boundary. Any new scoring rule requires separate approval and a pinned scoring implementation; do not make a proposer or referee consume the post-search evaluator labels.
