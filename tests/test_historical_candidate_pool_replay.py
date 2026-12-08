@@ -293,7 +293,10 @@ def test_batch_runner_preserves_missing_candidate_pool_as_unavailable_input(
             "development_not_a_result": True,
             "rows": [{
                 "problem_key": "problem-with-missing-pool",
-                "readings": [{"seed": 0}],
+                "readings": [{
+                    "seed": 0,
+                    "error": "LinAlgError: SVD did not converge in Linear Least Squares",
+                }],
             }],
         }),
         encoding="utf-8",
@@ -337,7 +340,11 @@ def test_batch_runner_preserves_missing_candidate_pool_as_unavailable_input(
     assert report["sample_size_historical_pool_unavailable"] == 1
     assert report["cases"][0]["status"] == "REPLAYED_POOL_UNAVAILABLE"
     assert report["cases"][0]["historical_candidate_pool_status"] == "MISSING"
+    assert report["cases"][0]["historical_reading_error"] == (
+        "LinAlgError: SVD did not converge in Linear Least Squares"
+    )
     assert report["summary"]["historical_candidate_pools_unavailable"] == 1
+    assert report["summary"]["historical_readings_with_recorded_errors"] == 1
     assert report["summary"]["historical_empty_candidate_pools"] == 0
     assert report["summary"]["historical_pool_available_cases"] == 0
     assert report["summary"]["historical_candidate_pool_recall_rate"] is None
