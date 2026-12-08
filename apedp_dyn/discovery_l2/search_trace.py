@@ -174,6 +174,11 @@ class SearchTrace:
         return copy.deepcopy(record)
 
 
+def _pool_rank_sort_key(event: Mapping[str, Any]) -> int:
+    rank = event.get("pool_rank")
+    return rank if isinstance(rank, int) and not isinstance(rank, bool) else -1
+
+
 def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     """Audit the trace chain, candidate lifecycles, confirmation designs and final pool.
 
@@ -550,6 +555,15 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         or re.fullmatch(r"[0-9a-f]{7,64}", source_revision) is None
     ):
         errors.append("source_revision must be a hexadecimal Git revision")
+    proposer_id_value = run_event.get("proposer_id")
+    proposer_hash_value = run_event.get("proposer_implementation_sha256")
+    proposer_identity_replayable = (
+        isinstance(proposer_id_value, str)
+        and bool(proposer_id_value.strip())
+        and isinstance(proposer_hash_value, str)
+        and re.fullmatch(r"[0-9a-f]{64}", proposer_hash_value) is not None
+        and proposer_manifest_complete
+    )
     replayable = (
         not missing_provenance
         and isinstance(dataset_id, str) and bool(dataset_id.strip())
@@ -558,16 +572,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         and isinstance(source_revision, str) and bool(source_revision.strip())
         and isinstance(pool_hash, str) and re.fullmatch(r"[0-9a-f]{64}", pool_hash) is not None
         and run_id_replayable
-        and (
-            not proposer_configured
-            or (
-                isinstance(run_event.get("proposer_id"), str)
-                and bool(run_event.get("proposer_id").strip())
-                and isinstance(run_event.get("proposer_implementation_sha256"), str)
-                and re.fullmatch(r"[0-9a-f]{64}", run_event.get("proposer_implementation_sha256")) is not None
-                and proposer_manifest_complete
-            )
-        )
+        and (not proposer_configured or proposer_identity_replayable)
     )
     if not isinstance(dataset_id, str) or not dataset_id.strip():
         warnings.append("dataset_id is absent; the development-data fingerprint alone does not identify a source dataset")
@@ -581,7 +586,9 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         warnings.append("confirmation-pool fingerprint is missing")
 
     receipts: dict[tuple[str, str], tuple[dict[str, Any], int]] = {}
-    terminals: dict[tuple[str, str], list[tuple[str, int, dict[str, Any]]]] = {}
+    candidate_terminal_events_by_identity: dict[
+        tuple[str, str], list[tuple[str, int, dict[str, Any]]]
+    ] = {}
     lifecycle: list[dict[str, Any]] = []
     for index, event in enumerate(records):
         event_name = event.get("event")
@@ -591,40 +598,51 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             if not isinstance(proposer_id, str) or not isinstance(candidate_id, str) or not candidate_id:
                 errors.append(f"event[{index}] candidate_received lacks valid proposer/candidate identity")
                 continue
-            key = (proposer_id, candidate_id)
-            if key in receipts:
-                errors.append(f"duplicate candidate_received identity: {key[0]}:{key[1]}")
+            candidate_identity = (proposer_id, candidate_id)
+            if candidate_identity in receipts:
+                errors.append(
+                    f"duplicate candidate_received identity: {candidate_identity[0]}:{candidate_identity[1]}"
+                )
             else:
-                receipts[key] = (event, index)
+                receipts[candidate_identity] = (event, index)
         if isinstance(event_name, str) and event_name in _CANDIDATE_TERMINALS:
             proposer_id = event.get("proposer_id")
             source_id = event.get("source_candidate_id") or event.get("candidate_id")
             if not isinstance(proposer_id, str) or source_id is None:
                 errors.append(f"event[{index}] {event_name} has no valid proposer/source identity")
                 continue
-            key = (proposer_id, str(source_id))
-            terminals.setdefault(key, []).append((str(event_name), index, event))
+            candidate_identity = (proposer_id, str(source_id))
+            candidate_terminal_events_by_identity.setdefault(candidate_identity, []).append(
+                (str(event_name), index, event)
+            )
 
     unresolved_receipts: list[str] = []
     selected_events = [event for event in records if event.get("event") == "candidate_selected_for_pool"]
-    for key, (receipt, receipt_index) in receipts.items():
-        terminal_events = terminals.get(key, [])
+    for candidate_identity, (receipt, receipt_index) in receipts.items():
+        terminal_events = candidate_terminal_events_by_identity.get(candidate_identity, [])
         if len(terminal_events) == 0:
-            unresolved_receipts.append(f"{key[0]}:{key[1]}")
+            unresolved_receipts.append(f"{candidate_identity[0]}:{candidate_identity[1]}")
         elif len(terminal_events) > 1:
-            errors.append(f"candidate has multiple terminal lifecycle events: {key[0]}:{key[1]}")
+            errors.append(
+                "candidate has multiple terminal lifecycle events: "
+                f"{candidate_identity[0]}:{candidate_identity[1]}"
+            )
         else:
-            terminal_name, terminal_index, _terminal_event = terminal_events[0]
+            _terminal_name, terminal_index, _terminal_event = terminal_events[0]
             if terminal_index <= receipt_index:
-                errors.append(f"candidate terminal event precedes candidate_received: {key[0]}:{key[1]}")
+                errors.append(
+                    "candidate terminal event precedes candidate_received: "
+                    f"{candidate_identity[0]}:{candidate_identity[1]}"
+                )
         lifecycle.append({
-            "proposer_id": key[0],
-            "source_candidate_id": key[1],
+            "proposer_id": candidate_identity[0],
+            "source_candidate_id": candidate_identity[1],
             "formula": receipt.get("formula"),
             "terminal_events": [item[0] for item in terminal_events],
             "pool_candidate_id": (
                 terminal_events[0][2].get("candidate_id")
-                if len(terminal_events) == 1 and terminal_events[0][0] == "candidate_selected_for_pool"
+                if len(terminal_events) == 1
+                and terminal_events[0][0] == "candidate_selected_for_pool"
                 else None
             ),
         })
@@ -634,13 +652,19 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     for index, event in enumerate(selected_events):
         source = event.get("source")
         if source == "search":
-            key = (str(event.get("proposer_id") or ""), str(event.get("source_candidate_id") or ""))
-            receipt = receipts.get(key)
+            candidate_identity = (
+                str(event.get("proposer_id") or ""),
+                str(event.get("source_candidate_id") or ""),
+            )
+            receipt = receipts.get(candidate_identity)
             if receipt is None:
-                errors.append(f"pool candidate at event[{index}] has no matching received proposal: {key[0]}:{key[1]}")
+                errors.append(
+                    f"pool candidate at event[{index}] has no matching received proposal: "
+                    f"{candidate_identity[0]}:{candidate_identity[1]}"
+                )
             else:
                 matching = [
-                    item for item in terminals.get(key, [])
+                    item for item in candidate_terminal_events_by_identity.get(candidate_identity, [])
                     if item[0] == "candidate_selected_for_pool"
                     and item[2].get("candidate_id") == event.get("candidate_id")
                     and item[2].get("pool_rank") == event.get("pool_rank")
@@ -651,13 +675,13 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         elif source == "first_pass":
             if event.get("source_candidate_id") != "first_pass":
                 errors.append(f"first-pass candidate at event[{index}] has invalid source_candidate_id")
-            key = ("first_pass", "first_pass")
-            receipt = receipts.get(key)
+            candidate_identity = ("first_pass", "first_pass")
+            receipt = receipts.get(candidate_identity)
             if receipt is None:
                 errors.append(f"first-pass pool candidate at event[{index}] has no candidate_received event")
             else:
                 matching = [
-                    item for item in terminals.get(key, [])
+                    item for item in candidate_terminal_events_by_identity.get(candidate_identity, [])
                     if item[0] == "candidate_selected_for_pool"
                     and item[2].get("candidate_id") == event.get("candidate_id")
                     and item[2].get("pool_rank") == event.get("pool_rank")
@@ -671,7 +695,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     ranks = [event.get("pool_rank") for event in selected_events]
     if any(isinstance(rank, bool) or not isinstance(rank, int) for rank in ranks):
         errors.append("candidate pool rank is not an integer")
-        selected_events.sort(key=lambda event: event.get("pool_rank") if isinstance(event.get("pool_rank"), int) else -1)
+        selected_events.sort(key=_pool_rank_sort_key)
     else:
         selected_events.sort(key=lambda event: event["pool_rank"])
     ranks = [event.get("pool_rank") for event in selected_events]
@@ -710,7 +734,7 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         reconstructed_ids = [item["candidate_id"] for item in reconstructed_pool]
         if not isinstance(recorded_ids, list) or recorded_ids != reconstructed_ids:
             errors.append("candidate_pool_finalized IDs do not match reconstructed pool order")
-        if any(
+        if pool_index is not None and any(
             index > pool_index
             for index, event in enumerate(records)
             if event.get("event") == "candidate_selected_for_pool"
@@ -979,10 +1003,11 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         elif not set(exact_candidate_ids).issubset(pool_id_set):
             errors.append("exact confirmation references candidates outside the reconstructed pool")
         exact_budget = run_event.get("confirmation_budget_rows")
-        exact_rows = exact_starts[0][1].get("row_indices")
+        exact_confirmation_row_indices = exact_starts[0][1].get("row_indices")
         if (
             isinstance(exact_budget, int) and not isinstance(exact_budget, bool)
-            and isinstance(exact_rows, list) and len(exact_rows) > exact_budget
+            and isinstance(exact_confirmation_row_indices, list)
+            and len(exact_confirmation_row_indices) > exact_budget
         ):
             errors.append("exact confirmation row count exceeds confirmation_budget_rows")
     if exact_completion_index is not None and (
@@ -1066,12 +1091,14 @@ def audit_search_trace(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         "source_revision": source_revision if isinstance(source_revision, str) else None,
         "candidate_receipts_received": len(receipts),
         "candidate_receipts_with_terminal_event": len(receipts) - len(unresolved_receipts),
-        "candidate_proposals_received": sum(key[0] != "first_pass" for key in receipts),
+        "candidate_proposals_received": sum(candidate_identity[0] != "first_pass" for candidate_identity in receipts),
         "candidate_proposals_with_terminal_event": sum(
-            key[0] != "first_pass" and bool(terminals.get(key)) for key in receipts
+            candidate_identity[0] != "first_pass"
+            and bool(candidate_terminal_events_by_identity.get(candidate_identity))
+            for candidate_identity in receipts
         ),
         "first_pass_candidate_received": ("first_pass", "first_pass") in receipts,
-        "first_pass_candidate_terminal": bool(terminals.get(("first_pass", "first_pass"))),
+        "first_pass_candidate_terminal": bool(candidate_terminal_events_by_identity.get(("first_pass", "first_pass"))),
         "candidate_pool_size": len(reconstructed_pool),
         "candidate_outcomes_recorded": sum(len(labels) == 1 for labels in outcomes.values()),
         "candidate_outcomes_missing": missing_outcomes,
