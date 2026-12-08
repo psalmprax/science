@@ -312,7 +312,7 @@ def test_batch_runner_preserves_missing_candidate_pool_as_unavailable_input(
         assert historical_candidates_from_reading(
             record_data["rows"][0]["readings"][0]
         ) == ([], "MISSING")
-        trace_path.write_text("controlled complete trace\\n", encoding="utf-8")
+        trace_path.write_text("controlled complete trace\n", encoding="utf-8")
         return {
             "historical": {"candidate_pool_status": "MISSING"},
             "trace": {"status": "VALID_COMPLETE", "valid": True, "complete": True},
