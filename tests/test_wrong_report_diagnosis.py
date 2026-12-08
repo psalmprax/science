@@ -181,6 +181,10 @@ def test_trace_batch_gate_requires_every_expected_reading_to_be_complete() -> No
         "valid_complete_traces": 2,
         "failed_readings": 0,
         "trace_statuses": {"VALID_COMPLETE": 2},
+        "trace_files_checked": 0,
+        "trace_files_missing": 0,
+        "trace_file_hash_mismatches": 0,
+        "trace_file_audit_mismatches": 0,
     }
 
     incomplete = {
