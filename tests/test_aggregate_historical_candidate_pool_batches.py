@@ -153,11 +153,27 @@ def _write_complete_trace(trace_directory: Path, filename: str, source_revision:
     }
 
 
-def test_aggregate_candidate_pool_reports_reconciles_every_population_reading():
-    result = AGGREGATOR.aggregate_batch_reports([
+def _attach_persisted_trace_files(reports, trace_directory: Path) -> None:
+    for report in reports:
+        for case in report["cases"]:
+            filename = f"case-{case['population_index']:04d}-reading-{case['reading_index']}.jsonl"
+            case["trace_file_receipt"] = _write_complete_trace(
+                trace_directory, filename, report["source_revision"]
+            )
+
+
+def test_aggregate_candidate_pool_reports_reconciles_every_population_reading(tmp_path):
+    reports = [
         _report(0, cases=[_case(0), _case(2, pool_status="MISSING")]),
         _report(1, cases=[_case(1), _case(3, pool_status="RECORDED_EMPTY")]),
-    ], expected_sample_size=4, expected_shards=2)
+    ]
+    _attach_persisted_trace_files(reports, tmp_path)
+    result = AGGREGATOR.aggregate_batch_reports(
+        reports,
+        expected_sample_size=4,
+        expected_shards=2,
+        trace_directory=tmp_path,
+    )
 
     assert result["status"] == "PASS"
     assert result["sample_size_processed"] == 4
@@ -232,12 +248,15 @@ def test_aggregate_binds_shard_reports_to_exact_historical_source_record(tmp_pat
 
     first = _report(0)
     second = _report(1)
+    reports = [first, second]
+    _attach_persisted_trace_files(reports, tmp_path)
     first["record_sha256"] = second["record_sha256"] = record_digest
     result = AGGREGATOR.aggregate_batch_reports(
-        [first, second],
+        reports,
         expected_sample_size=4,
         expected_shards=2,
         record_path=record_path,
+        trace_directory=tmp_path,
     )
     assert result["status"] == "PASS"
     assert result["record_sha256"] == record_digest
@@ -245,10 +264,11 @@ def test_aggregate_binds_shard_reports_to_exact_historical_source_record(tmp_pat
 
     second["record_sha256"] = "f" * 64
     bad = AGGREGATOR.aggregate_batch_reports(
-        [first, second],
+        reports,
         expected_sample_size=4,
         expected_shards=2,
         record_path=record_path,
+        trace_directory=tmp_path,
     )
     assert bad["status"] == "FAIL"
     assert any("different historical source record" in item for item in bad["failures"])
@@ -270,12 +290,7 @@ def test_aggregate_rejects_shard_summary_that_disagrees_with_case_level_labels()
 
 def test_aggregate_reopens_and_reaudits_persisted_trace_files(tmp_path):
     reports = [_report(0), _report(1)]
-    for report in reports:
-        for case in report["cases"]:
-            filename = f"case-{case['population_index']:04d}-reading-{case['reading_index']}.jsonl"
-            case["trace_file_receipt"] = _write_complete_trace(
-                tmp_path, filename, report["source_revision"]
-            )
+    _attach_persisted_trace_files(reports, tmp_path)
 
     valid = AGGREGATOR.aggregate_batch_reports(
         reports,
@@ -308,3 +323,12 @@ def test_aggregate_reopens_and_reaudits_persisted_trace_files(tmp_path):
     assert any("persisted trace file is missing" in failure for failure in invalid["failures"])
     assert any("persisted trace bytes do not match" in failure for failure in invalid["failures"])
 
+def test_aggregate_cannot_pass_without_a_persisted_trace_directory():
+    result = AGGREGATOR.aggregate_batch_reports(
+        [_report(0), _report(1)],
+        expected_sample_size=4,
+        expected_shards=2,
+    )
+    assert result["status"] == "FAIL"
+    assert any("trace_directory is required" in failure for failure in result["failures"])
+\n

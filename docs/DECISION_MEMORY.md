@@ -852,3 +852,15 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Observed:** Source and tests are committed; the hosted focused regression and the full 600-reading run remain the execution gates. The active 600-reading run began before this collector strengthening, so its outputs cannot retroactively validate D-48; the next full run must execute the revised collector.
 * **Who:** GPT-6, 9 December 2026.
 * **How to change it:** Preserve the independent post-download hash and audit check. Do not equate an in-memory trace result or shard JSON summary with the persisted evidence. A collector lacking the trace directory must not return PASS.
+
+
+
+## D-49 The saved-pool aggregate API must not pass without persisted trace files
+
+* **Where:** scripts/aggregate_historical_candidate_pool_batches.py and tests/test_aggregate_historical_candidate_pool_batches.py.
+* **Root cause:** The first D-48 implementation required `--trace-dir` at the CLI, but the callable aggregation function still permitted direct callers to omit `trace_directory` and receive `PASS` using only shard summaries and receipt metadata. That left a second entry point with weaker acceptance semantics.
+* **Change (9 December 2026):** The aggregation function now fails closed when `trace_directory` is absent and can return `PASS` only after checking exactly the expected number of persisted traces. Positive unit tests now write and audit actual JSONL traces; a dedicated regression asserts that omitting the directory cannot pass.
+* **Expected:** CLI and programmatic callers share one acceptance rule: shard summaries alone can never certify a saved-pool aggregate.
+* **Observed:** Source and tests are committed; hosted MOSAIC-X and APEDP CI are pending.
+* **Who:** GPT-6, 9 December 2026.
+* **How to change it:** Keep the trace directory mandatory for every path that can return `PASS`. Do not add a summary-only bypass for tests or downstream callers.

@@ -104,6 +104,8 @@ def aggregate_batch_reports(
         "trace_file_hash_mismatches": 0,
         "trace_file_audit_mismatches": 0,
     }
+    if trace_directory is None:
+        failures.append("trace_directory is required to verify persisted per-case trace evidence")
 
     for report_index, report in enumerate(reports):
         if not isinstance(report, dict):
@@ -472,7 +474,8 @@ def aggregate_batch_reports(
         and processed_total == expected_sample_size
         and completed_total == expected_sample_size
         and valid_complete_traces == expected_sample_size
-        and (trace_directory is None or trace_file_checks["trace_files_checked"] == expected_sample_size)
+        and trace_directory is not None
+        and trace_file_checks["trace_files_checked"] == expected_sample_size
         and trace_file_checks["trace_files_missing"] == 0
         and trace_file_checks["trace_file_hash_mismatches"] == 0
         and trace_file_checks["trace_file_audit_mismatches"] == 0
