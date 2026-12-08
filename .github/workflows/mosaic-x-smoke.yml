@@ -67,6 +67,7 @@ jobs:
           path: |
             ${{ runner.temp }}/mosaicx-traces/*.jsonl
             ${{ runner.temp }}/mosaicx-historical-replay.json
+            ${{ runner.temp }}/mosaicx-batch/*
           if-no-files-found: warn
       - name: Run trace, referee, coordinate-lift and budget regressions
         run: |

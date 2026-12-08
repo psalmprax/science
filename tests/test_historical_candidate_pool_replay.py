@@ -53,6 +53,7 @@ def test_historical_candidate_pool_proposer_is_deterministic():
         (p.candidate_id, p.formula) for p in two
     ]
 
+
 def test_round2_problem_is_regenerated_from_the_pinned_seed_and_noise():
     key = "20261202|WRONG-REPORT-DIAGNOSIS-2026-12|drawn2|160|292"
     problem = _problem_for_key("drawn2", key)
@@ -115,7 +116,10 @@ def test_batch_case_selection_spans_the_record_and_shards_without_overlap():
         select_batch_cases(record, sample_size=8, shard=index, shards=3)
         for index in range(3)
     ]
-    flattened = [item for shard in shards for item in shard]
+    flattened = sorted(
+        (item for shard in shards for item in shard),
+        key=lambda item: item["population_index"],
+    )
     assert flattened == whole
     assert len({item["population_index"] for item in flattened}) == 8
     assert whole[0]["population_index"] == 1

@@ -256,6 +256,9 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--source-revision must be a full lowercase Git SHA")
     if args.sample_size < 0:
         parser.error("--sample-size must be non-negative")
+    output = args.out_dir / f"batch-{args.shard:02d}-of-{args.shards:02d}.json"
+    if output.exists():
+        parser.error(f"refusing to overwrite existing batch report: {output}")
     try:
         report = run_batch(
             args.record,
@@ -271,9 +274,6 @@ def main(argv: list[str] | None = None) -> int:
             "error": f"{type(exc).__name__}: {exc}",
         }))
         return 2
-    output = args.out_dir / f"batch-{args.shard:02d}-of-{args.shards:02d}.json"
-    if output.exists():
-        parser.error(f"refusing to overwrite existing batch report: {output}")
     output.write_text(
         json.dumps(report, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
