@@ -571,6 +571,7 @@ def test_auditor_reconciles_successful_search_stage_lifecycles():
     _emit_complete_run_started(
         trace, proposer_id="coordinate_lift",
         proposer_type="CoordinateLiftProposer",
+        proposer_implementation_sha256="6" * 64,
     )
     trace.emit("stage_started", stage="first_pass")
     trace.emit("first_pass_completed", formula="a / b", evaluated=10, candidates=2, stopped_early=True)
