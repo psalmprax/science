@@ -279,6 +279,8 @@ _PROPOSER_COMPONENT_CONFIGURATION_FIELDS = {
     "_strategy_archetype": "strategy_archetype",
     "_units": "input_units",
     "_target_units": "target_units",
+    "_formulas": "fixed_formulas",
+    "formulas": "fixed_formulas",
 }
 
 
@@ -398,7 +400,11 @@ def _proposer_component_manifest(
                         raw_configuration[output_name] = value
                     else:
                         complete = False
+            if set(keywords) - set(_PROPOSER_COMPONENT_CONFIGURATION_FIELDS):
+                complete = False
             raw_configuration["partial_positional_argument_count"] = len(component.args)
+            if component.args:
+                complete = False
         else:
             try:
                 state = vars(component)
