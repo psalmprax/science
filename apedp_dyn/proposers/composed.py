@@ -59,37 +59,6 @@ def formula_proposal(proposer_id: str, formula: str, features: Sequence[str], me
         values = df[names].to_numpy(dtype=float)
         with np.errstate(all="ignore"):
             out: np.ndarray = np.asarray(fn(*values.T), dtype=float) * np.ones(len(df))
-        member_runs: list[dict[str, Any]] = []
-        for index, (member, proposals) in enumerate(zip(self._members, per_member, strict=True)):
-            record: dict[str, Any] = {
-                "member_index": index,
-                "proposer_id": str(member.proposer_id),
-                "component_type": f"{type(member).__module__}.{type(member).__qualname__}",
-                "proposal_count": len(proposals),
-                "seconds": member_seconds[index],
-            }
-            failure_type = member_failure_types[index]
-            if failure_type is not None:
-                record["failure_type"] = failure_type
-            else:
-                try:
-                    member_report = getattr(member, "last_run", None)
-                except Exception as exc:  # noqa: BLE001 - diagnostics must never change generated candidates
-                    record["diagnostic_read_error_type"] = type(exc).__name__
-                else:
-                    if isinstance(member_report, Mapping):
-                        record["run"] = dict(member_report)
-            member_runs.append(record)
-        self.last_run = {
-            "members": len(self._members),
-            "proposed": [len(proposals) for proposals in per_member],
-            "distinct": len({proposal.formula for proposals in per_member for proposal in proposals}),
-            "merged": len(out),
-            "parallel": False,
-            "seconds": round(time.perf_counter() - started, 6),
-            "member_runs": member_runs,
-            "failures": list(self.failures),
-        }
         return out
 
     return CandidateProposal(
@@ -307,4 +276,35 @@ class CompositeProposer(ProposerBase):
                 if rank < len(proposals) and proposals[rank].formula not in seen and len(out) < self._max:
                     seen.add(proposals[rank].formula)
                     out.append(proposals[rank])
+        member_runs: list[dict[str, Any]] = []
+        for index, (member, proposals) in enumerate(zip(self._members, per_member, strict=True)):
+            record: dict[str, Any] = {
+                "member_index": index,
+                "proposer_id": str(member.proposer_id),
+                "component_type": f"{type(member).__module__}.{type(member).__qualname__}",
+                "proposal_count": len(proposals),
+                "seconds": member_seconds[index],
+            }
+            failure_type = member_failure_types[index]
+            if failure_type is not None:
+                record["failure_type"] = failure_type
+            else:
+                try:
+                    member_report = getattr(member, "last_run", None)
+                except Exception as exc:  # noqa: BLE001 - diagnostics must never change generated candidates
+                    record["diagnostic_read_error_type"] = type(exc).__name__
+                else:
+                    if isinstance(member_report, Mapping):
+                        record["run"] = dict(member_report)
+            member_runs.append(record)
+        self._last_run = {
+            "members": len(self._members),
+            "proposed": [len(proposals) for proposals in per_member],
+            "distinct": len({proposal.formula for proposals in per_member for proposal in proposals}),
+            "merged": len(out),
+            "parallel": False,
+            "seconds": round(time.perf_counter() - started, 6),
+            "member_runs": member_runs,
+            "failures": list(self.failures),
+        }
         return out
