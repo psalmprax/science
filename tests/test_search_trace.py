@@ -747,3 +747,30 @@ def test_auditor_rejects_a_proposer_manifest_with_a_mismatched_digest():
     audit = audit_search_trace(trace.events)
     assert audit["status"] == "INVALID"
     assert any("manifest hash does not match" in error for error in audit["errors"])
+
+
+
+def test_source_unavailable_component_is_valid_but_not_replayable():
+    manifest = _component_manifest(complete=False)
+    manifest["components"][0]["implementation_sha256"] = None
+    digest = hashlib.sha256(
+        json.dumps(manifest, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    ).hexdigest()
+    trace = SearchTrace(run_id="unavailable-proposer-source")
+    _emit_complete_run_started(
+        trace,
+        proposer_id="fake",
+        proposer_type="FakeProposer",
+        proposer_implementation_sha256=digest,
+        proposer_component_manifest=manifest,
+    )
+    trace.emit("candidate_pool_finalized", candidate_count=0, candidate_ids=[])
+    trace.emit("contrast_skipped", reason="no_usable_candidates")
+    trace.emit("search_completed", action="widen_search")
+
+    audit = audit_search_trace(trace.events)
+    assert audit["status"] == "VALID_INCOMPLETE"
+    assert audit["valid"] is True
+    assert audit["complete"] is False
+    assert audit["replayable"] is False
+    assert not any("implementation_sha256" in error for error in audit["errors"])
