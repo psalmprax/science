@@ -160,8 +160,26 @@ def test_round_three_is_read_once_on_structures_no_earlier_round_had_and_on_the_
     assert record["search_trace_gate"]["status"] == "PASS"
     assert record["search_trace_gate"]["valid_complete_traces"] == 1
     assert record["search_trace_gate"]["unique_reading_ids"] == 1
+    assert record["search_trace_gate"]["trace_files_checked"] == 1
+    assert record["search_trace_gate"]["trace_files_missing"] == 0
+    assert record["search_trace_gate"]["trace_file_hash_mismatches"] == 0
+    assert record["search_trace_gate"]["trace_file_audit_mismatches"] == 0
     assert (row["set"], len(row["readings"]), record["readings"]) == ("traps3", 1, [0])
     assert "in_force_agreement" in record["summary"] and record["summary"]["in_force_agreement"] == {}
+
+    trace_files = list(trace_dir.glob("*.jsonl"))
+    assert len(trace_files) == 1
+    trace_files[0].write_text("corrupted after the run\\n", encoding="utf-8")
+    assert run.main([
+        "collect", "--set", "traps3", "--out", str(tmp_path),
+        "--shard", "0", "--shards", str(shard_count),
+        "--require-complete-traces",
+    ]) == 3
+    corrupted = json.loads(
+        (tmp_path / "wrong_report_diagnosis.json").read_text(encoding="utf-8")
+    )
+    assert corrupted["search_trace_gate"]["status"] == "FAIL"
+    assert corrupted["search_trace_gate"]["trace_file_hash_mismatches"] == 1
 
 
 
