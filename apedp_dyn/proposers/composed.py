@@ -71,13 +71,14 @@ def formula_proposal(proposer_id: str, formula: str, features: Sequence[str], me
             failure_type = member_failure_types[index]
             if failure_type is not None:
                 record["failure_type"] = failure_type
-            try:
-                member_report = getattr(member, "last_run", None)
-            except Exception as exc:  # noqa: BLE001 - diagnostics must never change generated candidates
-                record["diagnostic_read_error_type"] = type(exc).__name__
             else:
-                if isinstance(member_report, Mapping):
-                    record["run"] = dict(member_report)
+                try:
+                    member_report = getattr(member, "last_run", None)
+                except Exception as exc:  # noqa: BLE001 - diagnostics must never change generated candidates
+                    record["diagnostic_read_error_type"] = type(exc).__name__
+                else:
+                    if isinstance(member_report, Mapping):
+                        record["run"] = dict(member_report)
             member_runs.append(record)
         self.last_run = {
             "members": len(self._members),
