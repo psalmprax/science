@@ -86,7 +86,7 @@ jobs:
             --set drawn2 \
             --shard "${{ matrix.shard }}" \
             --shards 10 \
-            --trace-dir "$RUNNER_TEMP/mosaicx-search-traces" \
+            --trace-dir "$RUNNER_TEMP/mosaicx-search-replay" \
             --source-revision "$SOURCE_REVISION"
       - name: Upload full-search replay shard
         if: always() && github.event_name == 'push'
@@ -94,8 +94,7 @@ jobs:
         with:
           name: mosaic-x-search-trace-shard-${{ github.sha }}-${{ matrix.shard }}
           path: |
-            ${{ runner.temp }}/mosaicx-search-replay/rows_*.jsonl
-            ${{ runner.temp }}/mosaicx-search-traces/*.jsonl
+            ${{ runner.temp }}/mosaicx-search-replay/*
           if-no-files-found: warn
       - name: Replay a stored historical candidate pool through the current refined route
         env:
@@ -134,6 +133,7 @@ jobs:
           python -m pytest -q -x \
             tests/test_search_trace.py \
             tests/test_miss_attribution.py \
+            tests/test_wrong_report_diagnosis.py \
             tests/test_main_search.py \
             tests/test_default_route.py \
             tests/test_historical_candidate_pool_replay.py \
@@ -145,7 +145,7 @@ jobs:
 
   collect-full-search-autopsy:
     name: Collect and validate all 600 traced search readings
-    if: github.event_name == 'push'
+    if: always() && github.event_name == 'push'
     needs: focused-regressions
     runs-on: ubuntu-latest
     steps:
