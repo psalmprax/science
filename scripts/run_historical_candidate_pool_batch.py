@@ -153,15 +153,18 @@ def run_batch(
         historical_row = record["rows"][int(case["row_index"])]
         historical_reading = historical_row["readings"][reading_index]
         historical_candidates = historical_reading.get("candidates", [])
+        if not isinstance(historical_candidates, list):
+            historical_candidates = []
+        historical_route_law = historical_reading.get("route_law")
+        if not isinstance(historical_route_law, dict):
+            historical_route_law = {}
         historical_candidate_labels = Counter(
             str(candidate.get("counted") or "UNLABELLED")
             for candidate in historical_candidates
             if isinstance(candidate, dict)
         )
         historical_case_fields = {
-            "historical_route_label": (
-                historical_reading.get("route_law") or {}
-            ).get("counted"),
+            "historical_route_label": historical_route_law.get("counted"),
             "historical_candidate_labels": dict(
                 sorted(historical_candidate_labels.items())
             ),
@@ -207,6 +210,18 @@ def run_batch(
                 "error_type": type(exc).__name__,
                 "error": str(exc)[:500],
                 "trace_path": str(trace_path) if trace_path.exists() else None,
+                "trace_status": (
+                    partial_trace.get("status", "UNKNOWN")
+                    if partial_trace is not None else "MISSING"
+                ),
+                "trace_valid": (
+                    partial_trace.get("valid")
+                    if partial_trace is not None else False
+                ),
+                "trace_complete": (
+                    partial_trace.get("complete")
+                    if partial_trace is not None else False
+                ),
                 "partial_trace_audit": partial_trace,
             })
 

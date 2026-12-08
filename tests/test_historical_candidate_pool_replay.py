@@ -211,7 +211,7 @@ def test_batch_runner_writes_case_reports_and_aggregates_evaluator_outcomes(
     assert report["record_sha256"]
     assert report["summary"]["case_statuses"] == {"ERROR": 1, "REPLAYED": 1}
     assert report["summary"]["trace_statuses"] == {
-        "MISSING": 1,
+        "UNREADABLE": 1,
         "VALID_COMPLETE": 1,
     }
     assert report["summary"]["attribution_categories"] == {"RECOVERED": 1}
