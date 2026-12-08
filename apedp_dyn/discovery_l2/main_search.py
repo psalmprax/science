@@ -944,6 +944,12 @@ def discover(
     dev_X = np.column_stack([np.asarray(X[n], dtype=float) for n in names])
     dev_y = np.asarray(y, dtype=float)
     first_pass_max_nodes = 6 if len(names) <= 5 else 5
+    grammar_sha256: str | None
+    implementation_sha256: str | None
+    proposer_sha256: str | None
+    trace_implementation_sha256: str | None
+    data_sha256: str | None
+    pool_sha256: str | None
     if trace is not None:
         grammar_sha256 = _source_sha256(es, inspect.getmodule(GuidedSearch), GuidedSearch)
         implementation_sha256 = _source_sha256(
@@ -1188,18 +1194,23 @@ def discover(
     for source, expr, source_meta in sources:
         formula = str(expr)
         source_candidate_id = source_meta.get("source_candidate_id")
-        proposal_index = source_meta.get("proposal_index")
+        raw_proposal_index = source_meta.get("proposal_index")
+        candidate_proposal_index = (
+            raw_proposal_index
+            if isinstance(raw_proposal_index, int) and not isinstance(raw_proposal_index, bool)
+            else None
+        )
         if len(usable) >= limit:
             _emit_trace(
                 trace, "candidate_excluded", source=source, proposer_id=str(source_meta.get("proposal_proposer_id") or ""),
-                source_candidate_id=source_candidate_id, proposal_index=proposal_index,
+                source_candidate_id=source_candidate_id, proposal_index=candidate_proposal_index,
                 formula=formula, reason="candidate_pool_limit",
             )
             continue
         if not expr.free_symbols:
             _emit_trace(
                 trace, "candidate_excluded", source=source, proposer_id=str(source_meta.get("proposal_proposer_id") or ""),
-                source_candidate_id=source_candidate_id, proposal_index=proposal_index,
+                source_candidate_id=source_candidate_id, proposal_index=candidate_proposal_index,
                 formula=formula, reason="constant_only",
             )
             continue
@@ -1207,7 +1218,7 @@ def discover(
         if unknown_symbols:
             _emit_trace(
                 trace, "candidate_excluded", source=source, proposer_id=str(source_meta.get("proposal_proposer_id") or ""),
-                source_candidate_id=source_candidate_id, proposal_index=proposal_index,
+                source_candidate_id=source_candidate_id, proposal_index=candidate_proposal_index,
                 formula=formula, reason="unknown_input_symbols",
                 unknown_symbols=unknown_symbols,
             )
@@ -1224,7 +1235,7 @@ def discover(
             _emit_trace(
                 trace, "candidate_fit_failed", source=source,
                 proposer_id=str(source_meta.get("proposal_proposer_id") or ""),
-                source_candidate_id=source_candidate_id, proposal_index=proposal_index,
+                source_candidate_id=source_candidate_id, proposal_index=candidate_proposal_index,
                 formula=formula, error_type=type(exc).__name__,
             )
             raise
@@ -1237,7 +1248,7 @@ def discover(
             _emit_trace(
                 trace, "candidate_excluded", source=source,
                 proposer_id=str(source_meta.get("proposal_proposer_id") or ""),
-                source_candidate_id=source_candidate_id, proposal_index=proposal_index,
+                source_candidate_id=source_candidate_id, proposal_index=candidate_proposal_index,
                 candidate_id=candidate_id, formula=formula,
                 reason="non_finite_fit", duration_seconds=fit_duration,
             )
@@ -1246,7 +1257,7 @@ def discover(
             _emit_trace(
                 trace, "candidate_deduplicated", source=source,
                 proposer_id=str(source_meta.get("proposal_proposer_id") or ""),
-                source_candidate_id=source_candidate_id, proposal_index=proposal_index,
+                source_candidate_id=source_candidate_id, proposal_index=candidate_proposal_index,
                 candidate_id=candidate_id, formula=formula,
                 retained_source=origin[cand.candidate_id], duration_seconds=fit_duration,
             )
@@ -1257,7 +1268,7 @@ def discover(
         _emit_trace(
             trace, "candidate_selected_for_pool", source=source,
             proposer_id=str(source_meta.get("proposal_proposer_id") or ""),
-            source_candidate_id=source_candidate_id, proposal_index=proposal_index,
+            source_candidate_id=source_candidate_id, proposal_index=candidate_proposal_index,
             candidate_id=candidate_id, formula=formula,
             pool_rank=len(usable) - 1, pool_limit=int(limit), formula_size=candidate_size,
             parameter_count=int(cand.n_params), development_relative_error=relative_error,
@@ -1273,6 +1284,7 @@ def discover(
     result = MainSearchResult("widen_search", None, None, listed, first_report, report, None)
     pool_candidate_ids = [str(candidate.candidate_id) for candidate in usable]
     confirmation_outcomes: dict[str, dict[str, Any]] = {}
+    law: str | None = None
     _emit_trace(
         trace, "candidate_pool_finalized", candidate_count=len(usable),
         candidate_limit=int(limit), candidate_ids=pool_candidate_ids,
@@ -1353,9 +1365,10 @@ def discover(
                         row_count=len(row_indices),
                     )
                     measurement_batch_index += 1
-                return np.asarray(
+                measured_values: np.ndarray = np.asarray(
                     measure(np.asarray(newly_measured, dtype=np.int64)), dtype=float
                 ).reshape(-1)
+                return measured_values
 
             outcome = cc.contrast_confirm(
                 usable, pool, trace_measurement, noise=noise, budget=budget, seed=seed,
@@ -1458,14 +1471,17 @@ def discover(
         _emit_trace(trace, "contrast_skipped", reason="no_usable_candidates")
 
     for candidate_id in pool_candidate_ids:
-        outcome = confirmation_outcomes.get(candidate_id, {
+        candidate_outcome_details = confirmation_outcomes.get(candidate_id, {
             "outcome": "unresolved_missing_outcome",
             "method": "none",
         })
         _emit_trace(
             trace, "candidate_final_outcome", candidate_id=candidate_id,
-            outcome=outcome["outcome"], method=outcome.get("method"),
-            details={key: value for key, value in outcome.items() if key not in {"outcome", "method"}},
+            outcome=candidate_outcome_details["outcome"], method=candidate_outcome_details.get("method"),
+            details={
+                key: value for key, value in candidate_outcome_details.items()
+                if key not in {"outcome", "method"}
+            },
             selected=(candidate_id == str(result.law)) if result.law is not None else False,
         )
 
