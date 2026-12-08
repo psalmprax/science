@@ -173,6 +173,10 @@ def run_batch(
             ),
             "historical_candidate_count": len(historical_candidates),
             "historical_candidate_pool_status": historical_pool_status,
+            "historical_reading_error": (
+                str(historical_reading.get("error"))
+                if historical_reading.get("error") is not None else None
+            ),
         }
         try:
             report = run_replay(
@@ -315,6 +319,9 @@ def run_batch(
                 for item in results
             ),
             "historical_candidate_pools_unavailable": unavailable_pool_count,
+            "historical_readings_with_recorded_errors": sum(
+                bool(item.get("historical_reading_error")) for item in results
+            ),
             "historical_pool_available_cases": len(pool_available_cases),
             "current_replay_actions": dict(sorted(current_actions.items())),
             "current_replay_law_labels": dict(sorted(current_law_labels.items())),
