@@ -520,6 +520,45 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
   confirmation and referee stages.
 
 
+## D-23 The operator bank learns only from laws the referee passed, on its own evidence, through out-of-sample transfer
+
+* **Where:** `apedp_dyn/proposers/operator_bank.py`: `OperatorBank.admit`, `ADMISSION_STAGE`
+  (`PromotionStage.STAGE_4_OUT_OF_SAMPLE_TRANSFER`) and `_checked` (the bank's file). Pinned by
+  `tests/test_operator_bank.py`.
+* **Root cause:** the bank keeps the differential equation of each law it is given and proposes that law's family
+  again, in one pass, on every later table whose rows satisfy the equation. A memory that took whatever the route
+  reported would feed the route its own wrong laws back, table after table, with the look of a law found twice; the
+  route in force already reports wrong laws above its limit (`docs/WRONG_REPORTS_LEDGER.md`). Nothing has gone wrong
+  yet: the gate was built with the bank, before any use.
+* **What was done and why (9 December 2026):** `admit` takes the candidate's own `PromotionTracker` and refuses it
+  unless the candidate reached `ADMISSION_STAGE`, is not halted, and passed every stage through it on evidence the
+  referee derived (`is_evidence_backed`), not on numbers a caller typed in; a tracker whose flags disagree with its
+  records is refused by the same call. The banked law keeps the candidate's id. The formula is read with
+  `safety.safe_parse_expr`, the input's name must be a plain name, and a law whose rows (without noise, over its
+  domain) give no exact short linear equation is refused, so the bank holds equations, not guesses. The bank
+  proposes a family only on rows that are not mostly noise and only when the refitted solution fits them within the
+  noise. What it proposes goes to confirmation like any proposal; it decides nothing (AGENTS.md 1.1). Not in force:
+  nothing calls it but its tests. **First built** on a bare `StageVerificationRecord`, which named no candidate and
+  did not tell derived evidence from typed-in numbers; the red team before the first push (same day) replaced it
+  with the tracker.
+* **Expected:** the bank can grow only from laws that held, by the referee's own computation, on rows they were not
+  fitted on.
+* **Observed:** the tests (14): a tracker below the stage, on reported numbers, halted, or with a flag set from
+  outside, a bare record and a dict are refused; a logistic law, a formula that is not one, a second input, a name
+  that is not plain, three bad domains, a formula NumPy cannot evaluate and `zoo` cannot be banked; a banked `2*exp(-0.5*t) + 1` is recognised on rows of
+  `7*exp(-0.5*t) - 3` with the new constants refitted, and the bank is read back after a restart; a sine plus a
+  square is not matched; a file of the wrong shape is refused. Red team before the push: 520 random formulas (huge
+  numbers, constants, functions four deep) and six malformed calls each ended in an admission or a refusal, none in
+  an error, the slowest admission in 3.7 s (admission runs the proposer once). Nothing measured on a route.
+* **Who:** Claude Opus 5.5, 9 December 2026.
+* **How to change it:** do not lower `ADMISSION_STAGE`, accept reported metrics, or take a proposer's own word to
+  grow the bank faster. The tracker is a plain dataclass and can be forged by a caller, and only the caller ties the
+  formula to the candidate: the gate is a contract, not a seal. The repair for that is a record the referee signs
+  and binds to the formula, not a looser check. The bank's file is checked for shape, not re-verified, so it is as
+  trustworthy as its folder. A law the referee later withdraws should leave the bank too (not built: there is no
+  withdrawal record to read yet).
+
+
 ## Proposed, not built
 
 ### P-1 Give the repository's own improvement loops a record like this one

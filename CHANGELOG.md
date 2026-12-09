@@ -265,6 +265,28 @@ inferred releases.
 
 ### Added
 
+- **A reader of one-input laws by the differential equations they satisfy, three pieces around it, and a ternary
+  network for Track S; nothing in force changed (2026-12-09; the owner asked to "build all for the ternary llm and
+  science language model", in APEDP-X, everything tested on a CPU with Colab notebooks for a GPU).**
+  `apedp_dyn/proposers/differential_form.py` finds, by linear algebra on the weak form of the rows, a short linear
+  differential equation with polynomial coefficients that the target satisfies, solves it when it is first order, has
+  constant coefficients, is equidimensional or only fixes a polynomial, refits every number and proposes the solutions
+  by BIC; `exact=True` marks an equation that fits within the noise with no rival as good. Development
+  (`scripts/study_differential_form.py`, `benchmarks/outside_proposals/dev_differential_form.json`, the builder's 15
+  laws, not blind): the law first in 65/65 tables without noise, 57, 51 and 42 of 65 at 0.1 %, 1 % and 5 % noise,
+  against 64, 64, 65 and 64 for a library search told the family was among its twenty; the exact flag raised 65, 48,
+  20 and 7 times and wrong once (at 5 %), never on the two laws out of reach. Around it, all experimental and called
+  by nothing but their tests: `discovery_l2/precision_route.py` (which reading the rows' noise suggests: exact, ranked
+  beside the search, or the search alone; advice only), `discovery_l2/slice_measurement.py` (one-input-at-a-time lines
+  through a point, each read by the proposer), and `proposers/operator_bank.py` (banked equations of confirmed laws
+  proposed again on new rows; admits a law only on the candidate's tracker, passed on the referee's own evidence
+  through out-of-sample transfer, decision memory D-23). `apedp_mmlm/ternary_equation_model.py` is a small transformer
+  over Track S's dialect with ternary weights; on the 133 SRBench formulas (`scripts/study_ternary_equation_model.py`,
+  `benchmarks/ternary_equation_model_dev_study.json`) it does not beat the counting automaton (36.8 bits per held-out
+  equation, 34.8 at 16 bits, automaton 33.7), and the weights kept came after 50 or 100 steps: the corpus is too small
+  for it. `notebooks/mmlm_ternary_equation_colab.ipynb` runs the same study for wider networks and more seeds on a
+  GPU. Tests: `tests/test_differential_form_proposer.py` (15), `tests/test_precision_route_and_slices.py` (7),
+  `tests/test_operator_bank.py` (14), `tests/test_mmlm_ternary_equation_model.py` (5).
 - **The OVERMIND-X experiment is on `stage` as experimental work (2026-12-05, pull request 77, the owner's word:
   "Merge into stage").** Another assistant's work from the branch `overmind-x-discovery-experiment`, merged at its
   head `4a8988e`: one module, `apedp_dyn/ode/active_design.py` (picks states to measure next so that rival ODE laws
