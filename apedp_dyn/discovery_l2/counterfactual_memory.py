@@ -13,9 +13,43 @@ from pathlib import Path
 from typing import Any, Protocol
 
 MAX_RECORD_BYTES = 16384
+MAX_RECORD_DEPTH = 24
+MAX_RECORD_NODES = 4096
+
+
+def _check_structure(value: Any) -> None:
+    stack: list[tuple[Any, int]] = [(value, 0)]
+    visited = 0
+    characters = 0
+    while stack:
+        item, depth = stack.pop()
+        visited += 1
+        if depth > MAX_RECORD_DEPTH or visited > MAX_RECORD_NODES:
+            raise ValueError("excessive record structure")
+        if type(item) is str:
+            characters += len(item)
+            if characters > MAX_RECORD_BYTES:
+                raise ValueError("oversized record")
+        elif type(item) is dict:
+            if 2 * len(item) + len(stack) + visited > MAX_RECORD_NODES:
+                raise ValueError("excessive record structure")
+            for key, child in item.items():
+                if type(key) is not str:
+                    raise ValueError("invalid record key")
+                stack.extend(((key, depth + 1), (child, depth + 1)))
+        elif type(item) in (list, tuple):
+            if len(item) + len(stack) + visited > MAX_RECORD_NODES:
+                raise ValueError("excessive record structure")
+            stack.extend((child, depth + 1) for child in item)
+        elif type(item) is int:
+            if item.bit_length() > 1024:
+                raise ValueError("oversized record integer")
+        elif item is not None and type(item) not in (bool, float):
+            raise ValueError("invalid record value")
 
 
 def _canonical(value: Any) -> bytes:
+    _check_structure(value)
     try:
         encoded = json.dumps(value, sort_keys=True, separators=(",", ":"),
                              allow_nan=False).encode("utf-8")
@@ -37,6 +71,7 @@ def _decode_record(body: str) -> dict[str, Any]:
         raise ValueError("excessive stored record nesting") from exc
     if not isinstance(result, dict):
         raise ValueError("invalid stored record")
+    _check_structure(result)
     return result
 
 
