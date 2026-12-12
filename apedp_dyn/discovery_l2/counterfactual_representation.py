@@ -3,18 +3,26 @@
 Explicit train/validation partitions are caller supplied development data only.
 No referee holdout access, automatic selection, or scientific verdict.
 """
+from collections.abc import Iterable
+from typing import Any
+
 import numpy as np
+from numpy.typing import ArrayLike, NDArray
 
 
-def compare_representations(train_x, train_y, validation_x, validation_y, *, near_duplicate_atol=0.0,
-                            train_groups=None, validation_groups=None,
-                            train_times=None, validation_times=None, temporal_gap=0.0):
+def compare_representations(
+    train_x: ArrayLike, train_y: ArrayLike, validation_x: ArrayLike, validation_y: ArrayLike, *,
+    near_duplicate_atol: float = 0.0,
+    train_groups: Iterable[str] | None = None, validation_groups: Iterable[str] | None = None,
+    train_times: ArrayLike | None = None, validation_times: ArrayLike | None = None,
+    temporal_gap: float = 0.0,
+) -> dict[str, Any]:
     """Compare equal-width linear bases: additive, product, sum-square.
 
     Each basis has four columns and uses the same rows and least-squares solver.
     The fixed basis vocabulary is a diagnostic, not autonomous invention.
     """
-    def checked(x, y):
+    def checked(x: ArrayLike, y: ArrayLike) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
         x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
         if (x.ndim != 2 or x.shape[1] != 2 or y.shape != (len(x),)
                 or not 4 <= len(x) <= 4096
@@ -38,7 +46,7 @@ def compare_representations(train_x, train_y, validation_x, validation_y, *, nea
                 raise ValueError("near-duplicate development coordinates")
     if (train_groups is None) != (validation_groups is None):
         raise ValueError("both group partitions are required")
-    if train_groups is not None:
+    if train_groups is not None and validation_groups is not None:
         tg, vg = tuple(train_groups), tuple(validation_groups)
         if (len(tg) != len(x) or len(vg) != len(v)
                 or any(not isinstance(g, str) or not g for g in tg + vg)):
@@ -58,7 +66,7 @@ def compare_representations(train_x, train_y, validation_x, validation_y, *, nea
             raise ValueError("expected finite timestamp per row")
         if not float(np.max(tt)) + temporal_gap < float(np.min(vt)):
             raise ValueError("development partitions violate temporal separation")
-    def basis(rows, kind):
+    def basis(rows: NDArray[np.float64], kind: str) -> NDArray[np.float64]:
         a, b = rows.T
         with np.errstate(over="ignore", invalid="ignore"):
             extra = {"ADDITIVE_SQUARE": lambda: a*a + b*b,
@@ -66,14 +74,14 @@ def compare_representations(train_x, train_y, validation_x, validation_y, *, nea
                      "SUM_SQUARE": lambda: (a+b)**2}[kind]()
         return np.column_stack((np.ones(len(rows)), a, b, extra))
 
-    def stable_rms(residual):
+    def stable_rms(residual: NDArray[np.float64]) -> float:
         if not np.isfinite(residual).all():
             return float("inf")
         magnitude = float(np.max(np.abs(residual)))
         return (magnitude * float(np.sqrt(np.mean((residual / magnitude)**2)))
                 if magnitude else 0.0)
 
-    results = {}
+    results: dict[str, dict[str, Any]] = {}
     for kind in ("ADDITIVE_SQUARE", "PRODUCT", "SUM_SQUARE"):
         a, b = basis(x, kind), basis(v, kind)
         if not np.isfinite(a).all() or not np.isfinite(b).all():
