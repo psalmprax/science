@@ -5,6 +5,7 @@ from contextlib import closing
 import pytest
 
 from apedp_dyn.discovery_l2.counterfactual_memory import (
+    AnchorKeyring,
     CounterfactualMemory,
     ExternalAnchorStore,
     advance_authenticated_anchor,
@@ -219,3 +220,21 @@ def test_trusted_authority_publication(tmp_path):
     rolled_back = CounterfactualMemory(tmp_path / "rollback.sqlite")
     with pytest.raises(ValueError, match="does not extend"):
         publish_trusted_anchor(rolled_back, authority, ledger_id="study", key=key)
+
+
+def test_key_rotation_and_revocation(tmp_path):
+    memory = CounterfactualMemory(tmp_path / "memory.sqlite")
+    keys = {"old": b"a"*32, "new": b"b"*32}
+    old = AnchorKeyring(keys, active="old").sign(memory.checkpoint(), ledger_id="study")
+    memory.append(receipt())
+    rotated = AnchorKeyring(keys, active="new")
+    new = rotated.advance(memory, old, ledger_id="study")
+    assert new["payload"]["key_id"] == "new"
+    assert rotated.verify(new, ledger_id="study")["payload"]["checkpoint"]["count"] == 1
+    revoked = AnchorKeyring(keys, active="new", revoked=frozenset({"old"}))
+    with pytest.raises(ValueError, match="revoked"):
+        revoked.verify(old, ledger_id="study")
+    assert revoked.verify(new, ledger_id="study")
+    new["payload"]["key_id"] = "old"
+    with pytest.raises(ValueError):
+        rotated.verify(new, ledger_id="study")
