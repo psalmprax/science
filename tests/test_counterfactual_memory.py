@@ -414,3 +414,22 @@ def test_schema_downgrade_marker_rejected(tmp_path):
     with pytest.raises(ValueError, match="legacy version conflicts"):
         CounterfactualMemory(path)
     assert path.read_bytes() == before
+
+
+def test_legacy_migration_requires_matching_checkpoint(tmp_path):
+    path = tmp_path / "legacy.sqlite"
+    record = receipt()
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("CREATE TABLE receipts (digest TEXT PRIMARY KEY, body TEXT NOT NULL)")
+        db.execute("INSERT INTO receipts VALUES (?, ?)",
+                   (record["digest"], _canonical(record).decode()))
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="requires independently retained checkpoint"):
+        CounterfactualMemory(path)
+    with pytest.raises(ValueError, match="checkpoint mismatch"):
+        CounterfactualMemory(path, legacy_checkpoint=history_checkpoint([]))
+    assert path.read_bytes() == before
+    expected = history_checkpoint([record])
+    store = CounterfactualMemory(path, legacy_checkpoint=expected)
+    assert store.stored_checkpoint() == expected
+    assert store.replay() == [record]
