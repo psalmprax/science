@@ -3879,3 +3879,5 @@ above.
 `apedp_dyn.discovery_l2.counterfactual_representation.compare_representations` compares three fixed four-column bases on caller-supplied development train/validation partitions. Training-only column scaling and coefficient fitting; no automatic winner, holdout access, or promotion. Partition independence is a caller responsibility. This is a bounded diagnostic, not operator invention.
 
 Representation diagnostics reject exact cross-partition input overlap and optionally check absolute near-duplicate tolerance, disjoint caller-supplied group IDs, and chronological separation with a strict temporal gap. These checks do not certify independence or authenticate metadata; tolerance and gap must be specified in advance in the relevant units.
+
+Experimental `discovery_l2/counterfactual_memory.py` stores development diagnostic receipts in SQLite, validates individual receipt hashes, and computes ordered history checkpoints. Checkpoints must be retained independently to detect deletion or reordering; they do not authenticate provenance. No default route or referee integration is enabled.
