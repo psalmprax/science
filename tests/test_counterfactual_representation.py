@@ -68,3 +68,12 @@ def test_temporal_embargo():
                                 train_times=np.arange(10), validation_times=np.arange(12,22),
                                 temporal_gap=2)
     assert r["temporal_disjoint_checked"] and not r["independence_verified"]
+
+
+def test_large_finite_validation_residual():
+    rng = np.random.default_rng(42)
+    x, v = rng.normal(size=(20, 2)), rng.normal(size=(20, 2))
+    report = compare_representations(x, np.zeros(20), v, np.full(20, 1e200))
+    for arm in report["results"].values():
+        assert arm["status"] == "MEASURED"
+        assert arm["validation_rms"] == pytest.approx(1e200)
