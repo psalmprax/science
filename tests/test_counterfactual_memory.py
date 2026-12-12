@@ -402,3 +402,15 @@ def test_quarantine_missing_database_not_created(tmp_path):
     with pytest.raises(sqlite3.OperationalError):
         list(inspect_legacy_receipts(path))
     assert not path.exists()
+
+
+def test_schema_downgrade_marker_rejected(tmp_path):
+    path = tmp_path / "memory.sqlite"
+    store = CounterfactualMemory(path)
+    store.append(receipt())
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("PRAGMA user_version=0")
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="legacy version conflicts"):
+        CounterfactualMemory(path)
+    assert path.read_bytes() == before
