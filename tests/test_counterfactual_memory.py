@@ -128,3 +128,13 @@ def test_failed_chain_update_rolls_back_receipt(tmp_path):
         store.append(receipt())
     assert store.replay() == []
     assert store.stored_checkpoint() == before
+
+
+def test_append_rejects_corrupted_history(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    store.append(receipt())
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("DELETE FROM receipts")
+    with pytest.raises(ValueError, match="chain state disagrees"):
+        store.append(receipt())
+    assert store.replay() == []
