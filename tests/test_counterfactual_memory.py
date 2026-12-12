@@ -1,4 +1,5 @@
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 
 import pytest
@@ -91,3 +92,18 @@ def test_streaming_checkpoint_and_prefix(tmp_path):
     with closing(sqlite3.connect(store.path)) as db, db:
         db.execute("DELETE FROM receipts WHERE digest = ?", (first["digest"],))
     assert not store.verify_prefix(checkpoint)
+
+
+def test_concurrent_chain_updates(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    records = [make_receipt(dataset_digest=f"{i:064x}", revision="b"*40,
+                            cpu_seconds=0.1, report=receipt()["payload"]["report"])
+               for i in range(20)]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert all(pool.map(store.append, records))
+        assert not any(pool.map(store.append, records))
+    assert store.stored_checkpoint() == store.checkpoint()
+    assert store.stored_checkpoint()["count"] == 20
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("DELETE FROM receipts WHERE digest=?", (records[0]["digest"],))
+    assert store.stored_checkpoint() != store.checkpoint()
