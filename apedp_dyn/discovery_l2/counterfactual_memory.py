@@ -12,7 +12,6 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any, Protocol
 
-
 MAX_RECORD_BYTES = 16384
 
 
