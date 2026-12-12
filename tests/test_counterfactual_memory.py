@@ -6,8 +6,10 @@ import pytest
 
 from apedp_dyn.discovery_l2.counterfactual_memory import (
     CounterfactualMemory,
+    authenticate_checkpoint,
     history_checkpoint,
     make_receipt,
+    verify_authenticated_prefix,
     verify_history,
     verify_receipt,
 )
@@ -138,3 +140,15 @@ def test_append_rejects_corrupted_history(tmp_path):
     with pytest.raises(ValueError, match="chain state disagrees"):
         store.append(receipt())
     assert store.replay() == []
+
+
+def test_authenticated_anchor(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    store.append(receipt())
+    key = b"k" * 32
+    anchor = authenticate_checkpoint(store.checkpoint(), ledger_id="study-a", key=key)
+    assert verify_authenticated_prefix(store, anchor, ledger_id="study-a", key=key)
+    assert not verify_authenticated_prefix(store, anchor, ledger_id="study-b", key=key)
+    assert not verify_authenticated_prefix(store, anchor, ledger_id="study-a", key=b"x"*32)
+    anchor["payload"]["checkpoint"]["count"] = 0
+    assert not verify_authenticated_prefix(store, anchor, ledger_id="study-a", key=key)
