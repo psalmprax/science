@@ -10,6 +10,7 @@ from apedp_dyn.discovery_l2.counterfactual_memory import (
     advance_authenticated_anchor,
     authenticate_checkpoint,
     history_checkpoint,
+    publish_trusted_anchor,
     make_receipt,
     verify_authenticated_prefix,
     verify_history,
@@ -188,3 +189,33 @@ def test_external_anchor_compare_and_swap(tmp_path):
     with pytest.raises(ValueError, match="stale"):
         anchors.advance(memory, old, ledger_id="study", key=key)
     assert anchors.read("study") == new
+
+
+def test_trusted_authority_publication(tmp_path):
+    memory = CounterfactualMemory(tmp_path / "memory.sqlite")
+    key = b"k" * 32
+
+    class TestAuthority:
+        current = authenticate_checkpoint(memory.checkpoint(), ledger_id="study", key=key)
+        reject = False
+
+        def read(self, ledger_id):
+            assert ledger_id == "study"
+            return self.current
+
+        def compare_and_swap(self, ledger_id, expected, updated):
+            if self.reject or expected != self.current:
+                return False
+            self.current = updated
+            return True
+
+    authority = TestAuthority()
+    memory.append(receipt())
+    latest = publish_trusted_anchor(memory, authority, ledger_id="study", key=key)
+    assert latest["payload"]["checkpoint"]["count"] == 1
+    authority.reject = True
+    with pytest.raises(ValueError, match="rejected publication"):
+        publish_trusted_anchor(memory, authority, ledger_id="study", key=key)
+    rolled_back = CounterfactualMemory(tmp_path / "rollback.sqlite")
+    with pytest.raises(ValueError, match="does not extend"):
+        publish_trusted_anchor(rolled_back, authority, ledger_id="study", key=key)
