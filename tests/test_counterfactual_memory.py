@@ -11,9 +11,9 @@ from apedp_dyn.discovery_l2.counterfactual_memory import (
     advance_authenticated_anchor,
     authenticate_checkpoint,
     history_checkpoint,
+    make_receipt,
     publish_keyed_anchor,
     publish_trusted_anchor,
-    make_receipt,
     verify_authenticated_prefix,
     verify_history,
     verify_receipt,
@@ -23,7 +23,10 @@ from apedp_dyn.discovery_l2.counterfactual_memory import (
 def receipt():
     return make_receipt(dataset_digest="a"*64, revision="b"*40, cpu_seconds=0.1,
                         report={"schema": "apedp.conditioning-diagnostic/v1",
-                                "scope": "DEVELOPMENT_IN_SAMPLE", "promotion": None})
+                                "scope": "DEVELOPMENT_IN_SAMPLE", "promotion": None,
+                                "rows": 4, "columns": 2, "causal_claim": None,
+                                "baseline": {"status": "UNRESOLVED"},
+                                "alternative": {"status": "UNRESOLVED"}})
 
 
 def test_receipt_integrity():
@@ -273,3 +276,19 @@ def test_keyed_authority_publication(tmp_path):
     with pytest.raises(ValueError, match="rejected keyed"):
         publish_keyed_anchor(memory, authority, ledger_id="study", keyring=revoked)
     assert authority.current == new
+
+
+@pytest.mark.parametrize("field,value", [
+    ("rows", 0), ("columns", True), ("causal_claim", "proved"),
+    ("promotion", "law"), ("baseline", {"status": "MEASURED", "rank": 3,
+                                         "residual_rms": 0.0, "condition": 1.0}),
+    ("alternative", {"status": "MEASURED", "rank": 1,
+                     "residual_rms": float("nan"), "condition": 1.0}),
+    ("unexpected", True),
+])
+def test_strict_diagnostic_schema(field, value):
+    report = receipt()["payload"]["report"]
+    report[field] = value
+    with pytest.raises(ValueError):
+        make_receipt(dataset_digest="a"*64, revision="b"*40,
+                     cpu_seconds=0.1, report=report)
