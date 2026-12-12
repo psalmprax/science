@@ -6,7 +6,8 @@ No referee holdout access, automatic selection, or scientific verdict.
 import numpy as np
 
 
-def compare_representations(train_x, train_y, validation_x, validation_y):
+def compare_representations(train_x, train_y, validation_x, validation_y, *, near_duplicate_atol=0.0,
+                            train_groups=None, validation_groups=None):
     """Compare equal-width linear bases: additive, product, sum-square.
 
     Each basis has four columns and uses the same rows and least-squares solver.
@@ -25,6 +26,24 @@ def compare_representations(train_x, train_y, validation_x, validation_y):
     # Exact repeated input coordinates are not independent validation evidence.
     if set(map(tuple, x)).intersection(map(tuple, v)):
         raise ValueError("development partitions share input coordinates")
+    if not np.isfinite(near_duplicate_atol) or near_duplicate_atol < 0:
+        raise ValueError("invalid near-duplicate tolerance")
+    if near_duplicate_atol:
+        # Chunked comparison bounds temporary memory; tolerance is in input units.
+        for start in range(0, len(x), 64):
+            with np.errstate(over="ignore"):
+                delta = np.abs(x[start:start+64, None, :] - v[None, :, :])
+            if np.any(np.all(delta <= near_duplicate_atol, axis=2)):
+                raise ValueError("near-duplicate development coordinates")
+    if (train_groups is None) != (validation_groups is None):
+        raise ValueError("both group partitions are required")
+    if train_groups is not None:
+        tg, vg = tuple(train_groups), tuple(validation_groups)
+        if (len(tg) != len(x) or len(vg) != len(v)
+                or any(not isinstance(g, str) or not g for g in tg + vg)):
+            raise ValueError("expected nonempty string group identifiers per row")
+        if set(tg).intersection(vg):
+            raise ValueError("development partitions share groups")
     def basis(rows, kind):
         a, b = rows.T
         with np.errstate(over="ignore", invalid="ignore"):
@@ -58,5 +77,7 @@ def compare_representations(train_x, train_y, validation_x, validation_y):
             "train_rows": len(x), "validation_rows": len(v),
             "basis_width": 4, "results": results,
             "partition_check": "EXACT_INPUT_DISJOINT",
+            "near_duplicate_atol": float(near_duplicate_atol),
+            "group_disjoint_checked": train_groups is not None,
             "independence_verified": False,
             "selected": None, "promotion": None}
