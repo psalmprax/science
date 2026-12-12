@@ -26,10 +26,15 @@ def compare_conditioning(design, target):
     def measure(matrix):
         try:
             coef, _, rank, singular = np.linalg.lstsq(matrix, y, rcond=None)
-            residual = matrix @ coef - y
-            rms = float(np.linalg.norm(residual) / np.sqrt(y.size))
-            condition = (float(singular[0] / singular[-1])
-                         if singular[-1] > 0 else None)
+            with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+                residual = matrix @ coef - y
+                if not np.isfinite(residual).all():
+                    return {"status": "UNRESOLVED"}
+                magnitude = float(np.max(np.abs(residual)))
+                rms = (magnitude * float(np.sqrt(np.mean((residual / magnitude)**2)))
+                       if magnitude else 0.0)
+                condition = (float(singular[0] / singular[-1])
+                             if singular[-1] > 0 else None)
             if not np.isfinite(rms):
                 return {"status": "UNRESOLVED"}
             return {"status": "MEASURED", "rank": int(rank),
