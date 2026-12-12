@@ -11,6 +11,7 @@ from apedp_dyn.discovery_l2.counterfactual_memory import (
     advance_authenticated_anchor,
     authenticate_checkpoint,
     history_checkpoint,
+    publish_keyed_anchor,
     publish_trusted_anchor,
     make_receipt,
     verify_authenticated_prefix,
@@ -238,3 +239,37 @@ def test_key_rotation_and_revocation(tmp_path):
     new["payload"]["key_id"] = "old"
     with pytest.raises(ValueError):
         rotated.verify(new, ledger_id="study")
+
+
+def test_keyed_authority_publication(tmp_path):
+    memory = CounterfactualMemory(tmp_path / "memory.sqlite")
+    keys = {"old": b"a"*32, "new": b"b"*32}
+    initial = AnchorKeyring(keys, active="old").sign(memory.checkpoint(), ledger_id="study")
+
+    class Authority:
+        current = initial
+        reject = False
+
+        def read(self, ledger_id):
+            return self.current
+
+        def compare_and_swap(self, ledger_id, expected, updated):
+            if self.reject or expected != self.current:
+                return False
+            self.current = updated
+            return True
+
+    authority = Authority()
+    memory.append(receipt())
+    revoked = AnchorKeyring(keys, active="new", revoked=frozenset({"old"}))
+    with pytest.raises(ValueError, match="revoked"):
+        publish_keyed_anchor(memory, authority, ledger_id="study", keyring=revoked)
+    assert authority.current == initial
+    rotated = AnchorKeyring(keys, active="new")
+    new = publish_keyed_anchor(memory, authority, ledger_id="study", keyring=rotated)
+    assert new["payload"]["key_id"] == "new"
+    assert revoked.verify(new, ledger_id="study")["payload"]["checkpoint"]["count"] == 1
+    authority.reject = True
+    with pytest.raises(ValueError, match="rejected keyed"):
+        publish_keyed_anchor(memory, authority, ledger_id="study", keyring=revoked)
+    assert authority.current == new
