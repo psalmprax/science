@@ -62,10 +62,23 @@ class CounterfactualMemory:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
         with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute(
                 "CREATE TABLE IF NOT EXISTS receipts "
                 "(digest TEXT PRIMARY KEY, body TEXT NOT NULL)"
             )
+
+            db.execute("CREATE TABLE IF NOT EXISTS chain_state "
+                       "(id INTEGER PRIMARY KEY CHECK(id=1), count INTEGER NOT NULL, head TEXT NOT NULL)")
+            if db.execute("SELECT id FROM chain_state").fetchone() is None:
+                count, head = 0, "0" * 64
+                for digest, body in db.execute("SELECT digest, body FROM receipts ORDER BY rowid"):
+                    record = json.loads(body)
+                    if not verify_receipt(record) or record["digest"] != digest:
+                        raise ValueError("invalid legacy receipt")
+                    count += 1
+                    head = _chain_step(head, count, digest)
+                db.execute("INSERT INTO chain_state VALUES (1, ?, ?)", (count, head))
 
     def append(self, receipt: dict[str, Any]) -> bool:
         """Insert once; return False for an identical existing receipt."""
@@ -82,7 +95,16 @@ class CounterfactualMemory:
                 return False
             db.execute("INSERT INTO receipts VALUES (?, ?)",
                        (receipt["digest"], body))
+            count, head = db.execute("SELECT count, head FROM chain_state WHERE id=1").fetchone()
+            db.execute("UPDATE chain_state SET count=?, head=? WHERE id=1",
+                       (count + 1, _chain_step(head, count + 1, receipt["digest"])))
             return True
+
+    def stored_checkpoint(self) -> dict[str, Any]:
+        """Read the transactional head; this is not an independent audit."""
+        with closing(sqlite3.connect(self.path)) as db:
+            count, head = db.execute("SELECT count, head FROM chain_state WHERE id=1").fetchone()
+        return {"schema": "apedp.counterfactual-checkpoint/v1", "count": count, "head": head}
 
     def iter_receipts(self) -> Iterator[dict[str, Any]]:
         """Stream a consistent read transaction; reject corrupt records."""
