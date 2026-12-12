@@ -1,0 +1,46 @@
+"""Experimental paired numerical diagnostic, not a discovery or promotion route.
+
+Compare raw and column-scaled least squares on the same development design.
+No external data access, evaluator truth, or automatic search redirection.
+"""
+import numpy as np
+
+MAX_ROWS = 4096
+MAX_COLUMNS = 64
+
+
+def compare_conditioning(design, target):
+    """Measure paired in-sample numerical behavior; no generalization claim."""
+    x = np.asarray(design, dtype=float)
+    y = np.asarray(target, dtype=float)
+    if (x.ndim != 2 or y.ndim != 1 or x.shape[0] != y.size
+            or not 1 <= x.shape[1] <= MAX_COLUMNS
+            or not x.shape[1] <= x.shape[0] <= MAX_ROWS):
+        raise ValueError("invalid or oversized development design")
+    if not np.isfinite(x).all() or not np.isfinite(y).all():
+        raise ValueError("nonfinite development data")
+    scale = np.max(np.abs(x), axis=0)
+    scale[scale == 0] = 1.0
+    z = x / scale
+
+    def measure(matrix):
+        try:
+            coef, _, rank, singular = np.linalg.lstsq(matrix, y, rcond=None)
+            residual = matrix @ coef - y
+            rms = float(np.linalg.norm(residual) / np.sqrt(y.size))
+            condition = (float(singular[0] / singular[-1])
+                         if singular[-1] > 0 else None)
+            if not np.isfinite(rms):
+                return {"status": "UNRESOLVED"}
+            return {"status": "MEASURED", "rank": int(rank),
+                    "residual_rms": rms,
+                    "condition": condition if condition is not None
+                    and np.isfinite(condition) else None}
+        except (np.linalg.LinAlgError, FloatingPointError):
+            return {"status": "UNRESOLVED"}
+
+    return {"schema": "apedp.conditioning-diagnostic/v1",
+            "scope": "DEVELOPMENT_IN_SAMPLE",
+            "rows": x.shape[0], "columns": x.shape[1],
+            "baseline": measure(x), "alternative": measure(z),
+            "causal_claim": None, "promotion": None}
