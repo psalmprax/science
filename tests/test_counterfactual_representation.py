@@ -35,3 +35,24 @@ def test_reordered_overlap_rejected():
     x = np.arange(20, dtype=float).reshape(10, 2)
     with pytest.raises(ValueError, match="share input coordinates"):
         compare_representations(x, np.ones(10), x[::-1], np.zeros(10))
+
+
+def test_near_duplicate_rejected():
+    x = np.arange(20, dtype=float).reshape(10, 2)
+    with pytest.raises(ValueError, match="near-duplicate"):
+        compare_representations(x, np.ones(10), x + 1e-8, np.ones(10),
+                                near_duplicate_atol=1e-7)
+
+
+def test_group_leakage_rejected():
+    x = np.arange(20, dtype=float).reshape(10, 2)
+    with pytest.raises(ValueError, match="share groups"):
+        compare_representations(x, np.ones(10), x + 100, np.ones(10),
+                                train_groups=["a"]*10, validation_groups=["a"]*10)
+
+
+def test_disjoint_groups_not_proof_of_independence():
+    x = np.arange(20, dtype=float).reshape(10, 2)
+    r = compare_representations(x, np.ones(10), x + 100, np.ones(10),
+                                train_groups=["a"]*10, validation_groups=["b"]*10)
+    assert r["group_disjoint_checked"] and not r["independence_verified"]
