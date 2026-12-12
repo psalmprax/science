@@ -204,12 +204,13 @@ class CounterfactualMemory:
             version = db.execute("PRAGMA user_version").fetchone()[0]
             if version not in (0, 1):
                 raise ValueError("unsupported memory schema version")
-            if version == 1:
-                tables = {row[0] for row in db.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table'"
-                )}
-                if not {"receipts", "chain_state"} <= tables:
-                    raise ValueError("missing initialized memory table")
+            tables = {row[0] for row in db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )}
+            if version == 0 and "chain_state" in tables:
+                raise ValueError("legacy version conflicts with initialized chain state")
+            if version == 1 and not {"receipts", "chain_state"} <= tables:
+                raise ValueError("missing initialized memory table")
             db.execute(
                 "CREATE TABLE IF NOT EXISTS receipts "
                 "(digest TEXT PRIMARY KEY, body TEXT NOT NULL)"
