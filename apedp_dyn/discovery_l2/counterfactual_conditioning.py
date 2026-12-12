@@ -3,13 +3,16 @@
 Compare raw and column-scaled least squares on the same development design.
 No external data access, evaluator truth, or automatic search redirection.
 """
+from typing import Any
+
 import numpy as np
+from numpy.typing import ArrayLike, NDArray
 
 MAX_ROWS = 4096
 MAX_COLUMNS = 64
 
 
-def compare_conditioning(design, target):
+def compare_conditioning(design: ArrayLike, target: ArrayLike) -> dict[str, Any]:
     """Measure paired in-sample numerical behavior; no generalization claim."""
     x = np.asarray(design, dtype=float)
     y = np.asarray(target, dtype=float)
@@ -23,7 +26,7 @@ def compare_conditioning(design, target):
     scale[scale == 0] = 1.0
     z = x / scale
 
-    def measure(matrix):
+    def measure(matrix: NDArray[np.float64]) -> dict[str, Any]:
         try:
             coef, _, rank, singular = np.linalg.lstsq(matrix, y, rcond=None)
             with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
