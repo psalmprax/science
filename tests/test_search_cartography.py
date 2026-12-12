@@ -24,3 +24,29 @@ def test_empty_trace_does_not_claim_coverage():
     assert result["audit_status"] == "INVALID"
     assert result["coverage_fraction"] is None
     assert result["counts_by_proposer"] == {}
+
+
+def test_diagnostics_do_not_infer_causes_or_gain(monkeypatch):
+    from apedp_dyn.discovery_l2 import search_cartography as module
+
+    monkeypatch.setattr(module, "map_search", lambda events: {
+        "audit_status": "VALID_COMPLETE", "run_id": "fixture",
+        "candidates": [
+            {"proposer_id": "p", "source_candidate_id": "b", "status": "FIT_FAILED"},
+            {"proposer_id": "p", "source_candidate_id": "a", "status": "FIT_FAILED"},
+            {"proposer_id": "p", "source_candidate_id": "c", "status": "POOL_SELECTED"},
+        ],
+    })
+    result = module.diagnostic_experiments([])
+    assert result["experiments"] == [{
+        "proposer_id": "p", "diagnostic": "CHECK_NUMERICAL_CONDITIONING",
+        "source_candidate_ids": ["a", "b"], "status": "UNTESTED",
+        "causal_claim": None, "expected_gain": None,
+    }]
+    assert result["unobserved_space"] == "UNKNOWN"
+
+
+def test_invalid_trace_yields_no_diagnostics():
+    from apedp_dyn.discovery_l2.search_cartography import diagnostic_experiments
+
+    assert diagnostic_experiments([])["experiments"] == []
