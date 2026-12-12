@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import sqlite3
+from collections.abc import Iterator
 from contextlib import closing
 from pathlib import Path
 from typing import Any
@@ -83,17 +84,57 @@ class CounterfactualMemory:
                        (receipt["digest"], body))
             return True
 
+    def iter_receipts(self) -> Iterator[dict[str, Any]]:
+        """Stream a consistent read transaction; reject corrupt records."""
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN")
+            for digest, body in db.execute(
+                "SELECT digest, body FROM receipts ORDER BY rowid"
+            ):
+                receipt = json.loads(body)
+                if not verify_receipt(receipt) or receipt["digest"] != digest:
+                    raise ValueError("stored receipt failed integrity check")
+                yield receipt
+
     def replay(self) -> list[dict[str, Any]]:
-        """Return verified receipts in insertion order; fail on corruption."""
-        with closing(sqlite3.connect(self.path)) as db:
-            rows = db.execute("SELECT digest, body FROM receipts ORDER BY rowid").fetchall()
-        receipts = []
-        for digest, body in rows:
-            receipt = json.loads(body)
-            if not verify_receipt(receipt) or receipt["digest"] != digest:
-                raise ValueError("stored receipt failed integrity check")
-            receipts.append(receipt)
-        return receipts
+        return list(self.iter_receipts())
+
+    def checkpoint(self) -> dict[str, Any]:
+        """Compute ordered checkpoint without loading all receipt bodies."""
+        head = "0" * 64
+        count = 0
+        for count, receipt in enumerate(self.iter_receipts(), 1):
+            head = _chain_step(head, count, receipt["digest"])
+        return {"schema": "apedp.counterfactual-checkpoint/v1",
+                "count": count, "head": head}
+
+    def verify_prefix(self, checkpoint: dict[str, Any]) -> bool:
+        """Verify an externally retained prefix and validate the remaining rows."""
+        count = checkpoint.get("count")
+        if type(count) is not int or count < 0:
+            return False
+        head = "0" * 64
+        matched = count == 0 and checkpoint == {
+            "schema": "apedp.counterfactual-checkpoint/v1", "count": 0, "head": head,
+        }
+        try:
+            for index, receipt in enumerate(self.iter_receipts(), 1):
+                if index <= count:
+                    head = _chain_step(head, index, receipt["digest"])
+                if index == count:
+                    matched = checkpoint == {
+                        "schema": "apedp.counterfactual-checkpoint/v1",
+                        "count": count, "head": head,
+                    }
+        except (ValueError, TypeError):
+            return False
+        return matched
+
+
+def _chain_step(head: str, index: int, digest: str) -> str:
+    return hashlib.sha256(_canonical({
+        "sequence": index, "previous": head, "receipt": digest,
+    })).hexdigest()
 
 
 def history_checkpoint(receipts: list[dict[str, Any]]) -> dict[str, Any]:
@@ -104,9 +145,7 @@ def history_checkpoint(receipts: list[dict[str, Any]]) -> dict[str, Any]:
         if not verify_receipt(receipt) or receipt["digest"] in seen:
             raise ValueError("invalid or duplicate history receipt")
         seen.add(receipt["digest"])
-        head = hashlib.sha256(_canonical({
-            "sequence": index, "previous": head, "receipt": receipt["digest"],
-        })).hexdigest()
+        head = _chain_step(head, index, receipt["digest"])
     return {"schema": "apedp.counterfactual-checkpoint/v1",
             "count": len(receipts), "head": head}
 
