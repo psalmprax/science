@@ -39,7 +39,7 @@ def map_search(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     }
     if not audit["valid"] or not audit["chain_verified"]:
         return result
-    counts: dict[str, Counter] = {}
+    counts: dict[str, Counter[str]] = {}
     for entry in audit["candidate_lifecycle"]:
         terminals = entry["terminal_events"]
         status = (
