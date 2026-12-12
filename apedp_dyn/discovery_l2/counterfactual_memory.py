@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import math
 import re
 import sqlite3
 from collections.abc import Iterator
@@ -17,6 +18,67 @@ def _canonical(value: Any) -> bytes:
                       allow_nan=False).encode("utf-8")
 
 
+def _validate_report(report: dict[str, Any]) -> None:
+    def require(ok: bool) -> None:
+        if not ok:
+            raise ValueError("invalid development diagnostic schema")
+
+    def number(v: Any) -> bool:
+        return type(v) in (int, float) and 0 <= v <= float("inf") and math.isfinite(v)
+
+    def integer(v: Any, low: int, high: int) -> bool:
+        return type(v) is int and low <= v <= high
+
+    def measurement(m: Any, width: int, fields: set[str]) -> None:
+        require(isinstance(m, dict))
+        if m.get("status") == "UNRESOLVED":
+            require(set(m) == {"status"})
+            return
+        require(set(m) == fields | {"status", "rank"} and m.get("status") == "MEASURED")
+        require(integer(m["rank"], 0, width))
+        for field in fields:
+            v = m[field]
+            require((field == "condition" and v is None) or number(v))
+            if field == "condition" and v is not None:
+                require(v >= 1)
+
+    require(isinstance(report, dict))
+    schema = report.get("schema")
+    if schema == "apedp.conditioning-diagnostic/v1":
+        require(set(report) == {"schema", "scope", "rows", "columns", "baseline",
+                                "alternative", "causal_claim", "promotion"})
+        require(report["scope"] == "DEVELOPMENT_IN_SAMPLE")
+        require(report["causal_claim"] is None and report["promotion"] is None)
+        require(integer(report["columns"], 1, 64))
+        require(integer(report["rows"], report["columns"], 4096))
+        for field in ("baseline", "alternative"):
+            measurement(report[field], report["columns"], {"residual_rms", "condition"})
+    elif schema == "apedp.representation-diagnostic/v1":
+        require(set(report) == {"schema", "scope", "train_rows", "validation_rows",
+                                "basis_width", "results", "partition_check",
+                                "near_duplicate_atol", "group_disjoint_checked",
+                                "temporal_disjoint_checked", "temporal_gap",
+                                "independence_verified", "selected", "promotion"})
+        require(report["scope"] == "CALLER_SUPPLIED_DEVELOPMENT_PARTITIONS")
+        require(report["selected"] is None and report["promotion"] is None)
+        require(report["independence_verified"] is False)
+        require(report["partition_check"] == "EXACT_INPUT_DISJOINT")
+        require(integer(report["basis_width"], 4, 4))
+        require(integer(report["train_rows"], 4, 4096))
+        require(integer(report["validation_rows"], 4, 4096))
+        require(number(report["near_duplicate_atol"]) and number(report["temporal_gap"]))
+        require(type(report["group_disjoint_checked"]) is bool)
+        require(type(report["temporal_disjoint_checked"]) is bool)
+        require(report["temporal_disjoint_checked"] or report["temporal_gap"] == 0)
+        results = report["results"]
+        require(isinstance(results, dict))
+        require(set(results) == {"ADDITIVE_SQUARE", "PRODUCT", "SUM_SQUARE"})
+        for result in results.values():
+            measurement(result, 4, {"train_rms", "validation_rms"})
+    else:
+        raise ValueError("unsupported development diagnostic schema")
+
+
 def make_receipt(*, dataset_digest: str, revision: str,
                  report: dict[str, Any], cpu_seconds: float) -> dict[str, Any]:
     """Bind caller-supplied provenance to a diagnostic result, not a verdict."""
@@ -26,14 +88,7 @@ def make_receipt(*, dataset_digest: str, revision: str,
         raise ValueError("expected Git revision")
     if not 0 <= cpu_seconds < float("inf"):
         raise ValueError("expected finite nonnegative CPU seconds")
-    scopes = {
-        "apedp.conditioning-diagnostic/v1": "DEVELOPMENT_IN_SAMPLE",
-        "apedp.representation-diagnostic/v1": "CALLER_SUPPLIED_DEVELOPMENT_PARTITIONS",
-    }
-    if report.get("schema") not in scopes or report.get("scope") != scopes[report["schema"]]:
-        raise ValueError("expected development diagnostic")
-    if report.get("promotion") is not None or report.get("selected") is not None:
-        raise ValueError("diagnostic cannot promote or select")
+    _validate_report(report)
     payload = {
         "schema": "apedp.counterfactual-receipt/v1",
         "dataset_digest": dataset_digest,
