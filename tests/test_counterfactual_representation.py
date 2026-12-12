@@ -93,3 +93,21 @@ def test_group_iterator_consumption_is_bounded():
         compare_representations(x, np.ones(10), x + 100, np.ones(10),
                                 train_groups=groups(), validation_groups=["b"] * 10)
     assert len(consumed) == 11
+
+
+@pytest.mark.parametrize("size", [0, 257, 100000])
+def test_invalid_group_identifier_size(size):
+    x = np.arange(20, dtype=float).reshape(10, 2)
+    with pytest.raises(ValueError, match="group identifiers"):
+        compare_representations(x, np.ones(10), x + 100, np.ones(10),
+                                train_groups=["a" * size] * 10,
+                                validation_groups=["b"] * 10)
+
+
+def test_group_identifier_size_boundary():
+    x = np.arange(20, dtype=float).reshape(10, 2)
+    report = compare_representations(x, np.ones(10), x + 100, np.ones(10),
+                                     train_groups=["a" * 256] * 10,
+                                     validation_groups=["b" * 256] * 10)
+    assert report["group_disjoint_checked"]
+    assert report["independence_verified"] is False
