@@ -77,3 +77,19 @@ def test_large_finite_validation_residual():
     for arm in report["results"].values():
         assert arm["status"] == "MEASURED"
         assert arm["validation_rms"] == pytest.approx(1e200)
+
+
+def test_group_iterator_consumption_is_bounded():
+    x = np.arange(20, dtype=float).reshape(10, 2)
+    consumed = []
+
+    def groups():
+        while True:
+            consumed.append(1)
+            assert len(consumed) <= 11
+            yield "a"
+
+    with pytest.raises(ValueError, match="group identifiers"):
+        compare_representations(x, np.ones(10), x + 100, np.ones(10),
+                                train_groups=groups(), validation_groups=["b"] * 10)
+    assert len(consumed) == 11
