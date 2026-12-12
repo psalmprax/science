@@ -63,6 +63,15 @@ class CounterfactualMemory:
         self.path = Path(path)
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+            if version not in (0, 1):
+                raise ValueError("unsupported memory schema version")
+            if version == 1:
+                tables = {row[0] for row in db.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                )}
+                if not {"receipts", "chain_state"} <= tables:
+                    raise ValueError("missing initialized memory table")
             db.execute(
                 "CREATE TABLE IF NOT EXISTS receipts "
                 "(digest TEXT PRIMARY KEY, body TEXT NOT NULL)"
@@ -71,6 +80,8 @@ class CounterfactualMemory:
             db.execute("CREATE TABLE IF NOT EXISTS chain_state "
                        "(id INTEGER PRIMARY KEY CHECK(id=1), count INTEGER NOT NULL, head TEXT NOT NULL)")
             if db.execute("SELECT id FROM chain_state").fetchone() is None:
+                if version == 1:
+                    raise ValueError("missing initialized chain state")
                 count, head = 0, "0" * 64
                 for digest, body in db.execute("SELECT digest, body FROM receipts ORDER BY rowid"):
                     record = json.loads(body)
@@ -79,6 +90,7 @@ class CounterfactualMemory:
                     count += 1
                     head = _chain_step(head, count, digest)
                 db.execute("INSERT INTO chain_state VALUES (1, ?, ?)", (count, head))
+            db.execute("PRAGMA user_version=1")
 
     def append(self, receipt: dict[str, Any]) -> bool:
         """Insert once; return False for an identical existing receipt."""
