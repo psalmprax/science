@@ -51,7 +51,7 @@ def compare_representations(
         tg = tuple(islice(train_groups, len(x) + 1))
         vg = tuple(islice(validation_groups, len(v) + 1))
         if (len(tg) != len(x) or len(vg) != len(v)
-                or any(not isinstance(g, str) or not g for g in tg + vg)):
+                or any(type(g) is not str or not 1 <= len(g) <= 256 for g in tg + vg)):
             raise ValueError("expected nonempty string group identifiers per row")
         if set(tg).intersection(vg):
             raise ValueError("development partitions share groups")
