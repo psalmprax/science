@@ -4,6 +4,9 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sqlite3
+from contextlib import closing
+from pathlib import Path
 from typing import Any
 
 
@@ -48,5 +51,46 @@ def verify_receipt(receipt: dict[str, Any]) -> bool:
                                revision=p["revision"], report=p["report"],
                                cpu_seconds=p["cpu_seconds"])
         return _canonical(receipt) == _canonical(rebuilt)
-    except (KeyError, TypeError, ValueError, OverflowError):
+    except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
         return False
+
+
+class CounterfactualMemory:
+    """Transactional receipt storage; integrity is not authentication."""
+
+    def __init__(self, path: str | Path) -> None:
+        self.path = Path(path)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS receipts "
+                "(digest TEXT PRIMARY KEY, body TEXT NOT NULL)"
+            )
+
+    def append(self, receipt: dict[str, Any]) -> bool:
+        """Insert once; return False for an identical existing receipt."""
+        if not verify_receipt(receipt):
+            raise ValueError("invalid receipt")
+        body = _canonical(receipt).decode("utf-8")
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT body FROM receipts WHERE digest = ?",
+                             (receipt["digest"],)).fetchone()
+            if row is not None:
+                if row[0] != body:
+                    raise ValueError("stored receipt mismatch")
+                return False
+            db.execute("INSERT INTO receipts VALUES (?, ?)",
+                       (receipt["digest"], body))
+            return True
+
+    def replay(self) -> list[dict[str, Any]]:
+        """Return verified receipts in insertion order; fail on corruption."""
+        with closing(sqlite3.connect(self.path)) as db:
+            rows = db.execute("SELECT digest, body FROM receipts ORDER BY rowid").fetchall()
+        receipts = []
+        for digest, body in rows:
+            receipt = json.loads(body)
+            if not verify_receipt(receipt) or receipt["digest"] != digest:
+                raise ValueError("stored receipt failed integrity check")
+            receipts.append(receipt)
+        return receipts
