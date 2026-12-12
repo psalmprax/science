@@ -235,3 +235,43 @@ def verify_authenticated_prefix(store: CounterfactualMemory, anchor: dict[str, A
         return hmac.compare_digest(anchor["mac"], expected["mac"]) and store.verify_prefix(checkpoint)
     except (AttributeError, KeyError, TypeError, ValueError):
         return False
+
+
+def advance_authenticated_anchor(
+    store: CounterfactualMemory, previous: dict[str, Any], *,
+    ledger_id: str, key: bytes,
+) -> dict[str, Any]:
+    """Advance a trusted anchor using one consistent database snapshot.
+
+    The caller must retain the latest anchor independently and serialize
+    publication. This function does not provide external durable storage.
+    """
+    try:
+        old = previous["payload"]["checkpoint"]
+        expected = authenticate_checkpoint(old, ledger_id=ledger_id, key=key)
+        if previous["payload"] != expected["payload"] or set(previous) != {"payload", "mac"}:
+            raise ValueError("invalid previous anchor")
+        if not hmac.compare_digest(previous["mac"], expected["mac"]):
+            raise ValueError("invalid previous anchor")
+    except (AttributeError, KeyError, TypeError) as exc:
+        raise ValueError("invalid previous anchor") from exc
+    count, head = 0, "0" * 64
+    matched = old["count"] == 0 and old["head"] == head
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("BEGIN")
+        for digest, body in db.execute("SELECT digest, body FROM receipts ORDER BY rowid"):
+            record = json.loads(body)
+            if not verify_receipt(record) or record["digest"] != digest:
+                raise ValueError("invalid stored receipt")
+            count += 1
+            head = _chain_step(head, count, digest)
+            if count == old["count"]:
+                matched = head == old["head"]
+        if not matched:
+            raise ValueError("history does not extend trusted anchor")
+        if db.execute("SELECT count, head FROM chain_state WHERE id=1").fetchone() != (count, head):
+            raise ValueError("chain state disagrees with receipt history")
+    return authenticate_checkpoint(
+        {"schema": "apedp.counterfactual-checkpoint/v1", "count": count, "head": head},
+        ledger_id=ledger_id, key=key,
+    )
