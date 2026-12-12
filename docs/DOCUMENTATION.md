@@ -3871,3 +3871,5 @@ above.
 ### Experimental search cartography
 
 `apedp_dyn.discovery_l2.search_cartography.map_search` re-audits raw trace events and maps observed candidate lifecycle outcomes by proposer. Invalid chains yield no candidate map; incomplete traces retain unresolved outcomes. Unobserved mathematical space is UNKNOWN and coverage fraction is null. Deduplication and exclusion are route decisions, not mathematical proofs. Audit-only; not wired into search, promotion, or holdout access.
+
+`diagnostic_experiments` groups observed failure outcomes into unranked, untested diagnostic experiment suggestions. It estimates neither causal mechanisms nor expected gains, executes no experiments, and cannot alter allocation or promotion.
