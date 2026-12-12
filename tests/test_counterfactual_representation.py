@@ -29,3 +29,9 @@ def test_nonfinite_input_rejected():
     x = np.ones((4, 2))
     with pytest.raises(ValueError):
         compare_representations(x, np.ones(4), x * np.inf, np.ones(4))
+
+
+def test_reordered_overlap_rejected():
+    x = np.arange(20, dtype=float).reshape(10, 2)
+    with pytest.raises(ValueError, match="share input coordinates"):
+        compare_representations(x, np.ones(10), x[::-1], np.zeros(10))
