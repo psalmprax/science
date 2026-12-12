@@ -275,3 +275,56 @@ def advance_authenticated_anchor(
         {"schema": "apedp.counterfactual-checkpoint/v1", "count": count, "head": head},
         ledger_id=ledger_id, key=key,
     )
+
+
+class ExternalAnchorStore:
+    """Separate SQLite anchor store; requires independently protected storage.
+
+    Local SQLite cannot prevent rollback of the entire anchor store.
+    """
+
+    def __init__(self, path: str | Path, memory: CounterfactualMemory) -> None:
+        self.path = Path(path)
+        if self.path.resolve() == memory.path.resolve() or (
+            self.path.exists() and memory.path.exists()
+            and self.path.samefile(memory.path)
+        ):
+            raise ValueError("anchor storage must be separate from receipt storage")
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("CREATE TABLE IF NOT EXISTS anchors "
+                       "(ledger_id TEXT PRIMARY KEY, body TEXT NOT NULL)")
+
+    def initialize(self, *, ledger_id: str, key: bytes) -> None:
+        anchor = authenticate_checkpoint(
+            {"schema": "apedp.counterfactual-checkpoint/v1", "count": 0, "head": "0"*64},
+            ledger_id=ledger_id, key=key,
+        )
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("INSERT INTO anchors VALUES (?, ?)",
+                       (ledger_id, _canonical(anchor).decode("utf-8")))
+
+    def read(self, ledger_id: str) -> dict[str, Any]:
+        with closing(sqlite3.connect(self.path)) as db:
+            row = db.execute("SELECT body FROM anchors WHERE ledger_id=?",
+                             (ledger_id,)).fetchone()
+        if row is None:
+            raise ValueError("missing external anchor")
+        return json.loads(row[0])
+
+    def advance(self, memory: CounterfactualMemory, expected: dict[str, Any], *,
+                ledger_id: str, key: bytes) -> dict[str, Any]:
+        """Compare-and-swap a verified extension; stale publishers fail closed."""
+        if self.path.resolve() == memory.path.resolve() or self.path.samefile(memory.path):
+            raise ValueError("anchor storage must be separate from receipt storage")
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT body FROM anchors WHERE ledger_id=?",
+                             (ledger_id,)).fetchone()
+            if row is None or row[0] != _canonical(expected).decode("utf-8"):
+                raise ValueError("missing or stale external anchor")
+            updated = advance_authenticated_anchor(
+                memory, expected, ledger_id=ledger_id, key=key,
+            )
+            db.execute("UPDATE anchors SET body=? WHERE ledger_id=?",
+                       (_canonical(updated).decode("utf-8"), ledger_id))
+            return updated
