@@ -92,6 +92,19 @@ class CounterfactualMemory:
                 db.execute("INSERT INTO chain_state VALUES (1, ?, ?)", (count, head))
             db.execute("PRAGMA user_version=1")
 
+    @staticmethod
+    def _audit_transaction(db: sqlite3.Connection) -> tuple[int, str]:
+        count, head = 0, "0" * 64
+        for digest, body in db.execute("SELECT digest, body FROM receipts ORDER BY rowid"):
+            record = json.loads(body)
+            if not verify_receipt(record) or record["digest"] != digest:
+                raise ValueError("invalid stored receipt")
+            count += 1
+            head = _chain_step(head, count, digest)
+        if db.execute("SELECT count, head FROM chain_state WHERE id=1").fetchone() != (count, head):
+            raise ValueError("chain state disagrees with receipt history")
+        return count, head
+
     def append(self, receipt: dict[str, Any]) -> bool:
         """Insert once; return False for an identical existing receipt."""
         if not verify_receipt(receipt):
@@ -99,6 +112,7 @@ class CounterfactualMemory:
         body = _canonical(receipt).decode("utf-8")
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            count, head = self._audit_transaction(db)
             row = db.execute("SELECT body FROM receipts WHERE digest = ?",
                              (receipt["digest"],)).fetchone()
             if row is not None:
@@ -107,7 +121,6 @@ class CounterfactualMemory:
                 return False
             db.execute("INSERT INTO receipts VALUES (?, ?)",
                        (receipt["digest"], body))
-            count, head = db.execute("SELECT count, head FROM chain_state WHERE id=1").fetchone()
             db.execute("UPDATE chain_state SET count=?, head=? WHERE id=1",
                        (count + 1, _chain_step(head, count + 1, receipt["digest"])))
             return True
@@ -144,6 +157,8 @@ class CounterfactualMemory:
 
     def verify_prefix(self, checkpoint: dict[str, Any]) -> bool:
         """Verify an externally retained prefix and validate the remaining rows."""
+        if not isinstance(checkpoint, dict):
+            return False
         count = checkpoint.get("count")
         if type(count) is not int or count < 0:
             return False
