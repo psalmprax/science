@@ -323,3 +323,23 @@ def test_atomic_batch_order_and_duplicates(tmp_path):
     with pytest.raises(ValueError):
         store.append_batch([first] * 257)
     assert store.replay() == [first, second]
+
+
+def test_batch_rollback_after_partial_insert(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    first = receipt()
+    second = make_receipt(dataset_digest="c"*64, revision="b"*40,
+                          cpu_seconds=0.2, report=first["payload"]["report"])
+    before = store.stored_checkpoint()
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("CREATE TRIGGER reject_second BEFORE INSERT ON receipts "
+                   "WHEN (SELECT count(*) FROM receipts) = 1 "
+                   "BEGIN SELECT RAISE(ABORT, 'injected failure'); END")
+    with pytest.raises(sqlite3.IntegrityError, match="injected failure"):
+        store.append_batch([first, second])
+    assert store.replay() == []
+    assert store.stored_checkpoint() == before
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("DROP TRIGGER reject_second")
+    assert store.append_batch([first, second]) == 2
+    assert store.checkpoint() == store.stored_checkpoint()
