@@ -1,3 +1,4 @@
+import hashlib
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
@@ -12,6 +13,7 @@ from apedp_dyn.discovery_l2.counterfactual_memory import (
     advance_authenticated_anchor,
     authenticate_checkpoint,
     history_checkpoint,
+    inspect_legacy_receipts,
     make_receipt,
     publish_keyed_anchor,
     publish_trusted_anchor,
@@ -367,3 +369,36 @@ def test_canonical_encoding_compatibility():
     assert _canonical({"a": 1 << 1023})
     with pytest.raises(ValueError, match="oversized record"):
         _canonical("\u2603" * 3000)
+
+
+def test_read_only_quarantine_inventory(tmp_path):
+    path = tmp_path / "legacy.sqlite"
+    current = receipt()
+    legacy = receipt()["payload"]
+    legacy["report"]["schema"] = "legacy/unknown"
+    digest = hashlib.sha256(_canonical(legacy)).hexdigest()
+    old = {"payload": legacy, "digest": digest}
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("CREATE TABLE receipts (digest TEXT PRIMARY KEY, body TEXT NOT NULL)")
+        db.executemany("INSERT INTO receipts VALUES (?, ?)", [
+            (current["digest"], _canonical(current).decode()),
+            (digest, _canonical(old).decode()),
+            ("bad", "{}"),
+            ("large", "x" * 20000),
+            ("forged", _canonical(current).decode()),
+        ])
+    before = path.read_bytes()
+    inventory = list(inspect_legacy_receipts(path))
+    assert [row["status"] for row in inventory] == [
+        "CURRENT_SCHEMA_VALID", "HASH_MATCH_SCHEMA_REJECTED",
+        "CORRUPT_OR_UNREADABLE", "CORRUPT_OR_UNREADABLE", "CORRUPT_OR_UNREADABLE",
+    ]
+    assert all(row["promotion"] is None and not row["provenance_verified"] for row in inventory)
+    assert path.read_bytes() == before
+
+
+def test_quarantine_missing_database_not_created(tmp_path):
+    path = tmp_path / "missing.sqlite"
+    with pytest.raises(sqlite3.OperationalError):
+        list(inspect_legacy_receipts(path))
+    assert not path.exists()
