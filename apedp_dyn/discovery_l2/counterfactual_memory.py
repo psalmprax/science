@@ -186,23 +186,34 @@ class CounterfactualMemory:
 
     def append(self, receipt: dict[str, Any]) -> bool:
         """Insert once; return False for an identical existing receipt."""
-        if not verify_receipt(receipt):
-            raise ValueError("invalid receipt")
-        body = _canonical(receipt).decode("utf-8")
+        return self.append_batch([receipt]) == 1
+
+    def append_batch(self, receipts: list[dict[str, Any]]) -> int:
+        """Audit once and atomically append up to 256 receipts in input order."""
+        if not isinstance(receipts, list) or not 1 <= len(receipts) <= 256:
+            raise ValueError("expected 1 to 256 receipts")
+        records = []
+        for receipt in receipts:
+            if not verify_receipt(receipt):
+                raise ValueError("invalid receipt")
+            records.append((receipt["digest"], _canonical(receipt).decode("utf-8")))
+        inserted = 0
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             count, head = self._audit_transaction(db)
-            row = db.execute("SELECT body FROM receipts WHERE digest = ?",
-                             (receipt["digest"],)).fetchone()
-            if row is not None:
-                if row[0] != body:
-                    raise ValueError("stored receipt mismatch")
-                return False
-            db.execute("INSERT INTO receipts VALUES (?, ?)",
-                       (receipt["digest"], body))
-            db.execute("UPDATE chain_state SET count=?, head=? WHERE id=1",
-                       (count + 1, _chain_step(head, count + 1, receipt["digest"])))
-            return True
+            for digest, body in records:
+                row = db.execute("SELECT body FROM receipts WHERE digest = ?", (digest,)).fetchone()
+                if row is not None:
+                    if row[0] != body:
+                        raise ValueError("stored receipt mismatch")
+                    continue
+                db.execute("INSERT INTO receipts VALUES (?, ?)", (digest, body))
+                count += 1
+                inserted += 1
+                head = _chain_step(head, count, digest)
+            if inserted:
+                db.execute("UPDATE chain_state SET count=?, head=? WHERE id=1", (count, head))
+        return inserted
 
     def stored_checkpoint(self) -> dict[str, Any]:
         """Read the transactional head; this is not an independent audit."""
