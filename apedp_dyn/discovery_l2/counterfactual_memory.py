@@ -169,6 +169,31 @@ def verify_receipt(receipt: dict[str, Any]) -> bool:
         return False
 
 
+def inspect_legacy_receipts(path: str | Path) -> Iterator[dict[str, Any]]:
+    """Read-only quarantine inventory; hashes are not provenance authentication."""
+    uri = Path(path).resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True)) as db:
+        db.execute("BEGIN")
+        for rowid, digest, body in db.execute(
+            "SELECT rowid, digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 "
+            "THEN body ELSE NULL END FROM receipts ORDER BY rowid"
+        ):
+            status = "CORRUPT_OR_UNREADABLE"
+            try:
+                record = _decode_record(body)
+                payload = record["payload"]
+                if (set(record) == {"payload", "digest"}
+                        and isinstance(payload, dict)
+                        and record["digest"] == digest
+                        and hashlib.sha256(_canonical(payload)).hexdigest() == digest):
+                    status = ("CURRENT_SCHEMA_VALID" if verify_receipt(record)
+                              else "HASH_MATCH_SCHEMA_REJECTED")
+            except (KeyError, TypeError, ValueError, OverflowError):
+                pass
+            yield {"rowid": rowid, "status": status, "promotion": None,
+                   "provenance_verified": False}
+
+
 class CounterfactualMemory:
     """Transactional receipt storage; integrity is not authentication."""
 
