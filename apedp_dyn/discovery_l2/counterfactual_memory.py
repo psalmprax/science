@@ -357,3 +357,62 @@ def publish_trusted_anchor(
     if not authority.compare_and_swap(ledger_id, previous, updated):
         raise ValueError("trusted authority rejected publication")
     return updated
+
+
+class AnchorKeyring:
+    """Caller-provisioned key policy; secrets are never persisted here."""
+
+    def __init__(self, keys: dict[str, bytes], *, active: str,
+                 revoked: frozenset[str] = frozenset()) -> None:
+        if any(not isinstance(k, str) or not k or not isinstance(v, bytes)
+               or len(v) < 32 for k, v in keys.items()):
+            raise ValueError("invalid keyring")
+        if active not in keys or active in revoked:
+            raise ValueError("invalid active key")
+        if len(set(keys.values())) != len(keys):
+            raise ValueError("key material must not be reused across identities")
+        self._keys = dict(keys)
+        self._active = active
+        self._revoked = frozenset(revoked)
+
+    def sign(self, checkpoint: dict[str, Any], *, ledger_id: str) -> dict[str, Any]:
+        key_id = self._active
+        key = self._keys[key_id]
+        inner = authenticate_checkpoint(checkpoint, ledger_id=ledger_id, key=key)
+        payload = {"schema": "apedp.keyed-anchor/v1", "key_id": key_id,
+                   "anchor": inner}
+        return {"payload": payload,
+                "mac": hmac.new(key, _canonical(payload), hashlib.sha256).hexdigest()}
+
+    def verify(self, envelope: dict[str, Any], *, ledger_id: str) -> dict[str, Any]:
+        """Return verified legacy-format anchor or reject unknown/revoked keys."""
+        try:
+            payload = envelope["payload"]
+            key_id = payload["key_id"]
+            if key_id in self._revoked:
+                raise ValueError("revoked key")
+            key = self._keys[key_id]
+            inner = payload["anchor"]
+            expected = authenticate_checkpoint(
+                inner["payload"]["checkpoint"], ledger_id=ledger_id, key=key,
+            )
+            if (set(envelope) != {"payload", "mac"}
+                    or set(payload) != {"schema", "key_id", "anchor"}
+                    or payload["schema"] != "apedp.keyed-anchor/v1"
+                    or inner != expected
+                    or not hmac.compare_digest(envelope["mac"], hmac.new(
+                        key, _canonical(payload), hashlib.sha256,
+                    ).hexdigest())):
+                raise ValueError("invalid keyed anchor")
+            return inner
+        except (AttributeError, KeyError, TypeError) as exc:
+            raise ValueError("invalid keyed anchor") from exc
+
+    def advance(self, memory: CounterfactualMemory, envelope: dict[str, Any], *,
+                ledger_id: str) -> dict[str, Any]:
+        inner = self.verify(envelope, ledger_id=ledger_id)
+        old_key = self._keys[envelope["payload"]["key_id"]]
+        updated = advance_authenticated_anchor(
+            memory, inner, ledger_id=ledger_id, key=old_key,
+        )
+        return self.sign(updated["payload"]["checkpoint"], ledger_id=ledger_id)
