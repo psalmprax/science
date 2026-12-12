@@ -107,3 +107,24 @@ def test_concurrent_chain_updates(tmp_path):
     with closing(sqlite3.connect(store.path)) as db, db:
         db.execute("DELETE FROM receipts WHERE digest=?", (records[0]["digest"],))
     assert store.stored_checkpoint() != store.checkpoint()
+
+
+def test_missing_initialized_chain_rejected(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    store.append(receipt())
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("DELETE FROM chain_state")
+    with pytest.raises(ValueError, match="missing initialized chain"):
+        CounterfactualMemory(store.path)
+
+
+def test_failed_chain_update_rolls_back_receipt(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    before = store.stored_checkpoint()
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("CREATE TRIGGER reject_update BEFORE UPDATE ON chain_state "
+                   "BEGIN SELECT RAISE(ABORT, 'injected failure'); END")
+    with pytest.raises(sqlite3.IntegrityError):
+        store.append(receipt())
+    assert store.replay() == []
+    assert store.stored_checkpoint() == before
