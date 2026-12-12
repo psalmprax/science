@@ -13,9 +13,32 @@ from pathlib import Path
 from typing import Any, Protocol
 
 
+MAX_RECORD_BYTES = 16384
+
+
 def _canonical(value: Any) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"),
-                      allow_nan=False).encode("utf-8")
+    try:
+        encoded = json.dumps(value, sort_keys=True, separators=(",", ":"),
+                             allow_nan=False).encode("utf-8")
+    except RecursionError as exc:
+        raise ValueError("excessive record nesting") from exc
+    if len(encoded) > MAX_RECORD_BYTES:
+        raise ValueError("oversized record")
+    return encoded
+
+
+def _decode_record(body: str) -> dict[str, Any]:
+    if not isinstance(body, str) or len(body) > MAX_RECORD_BYTES:
+        raise ValueError("oversized or invalid stored record")
+    if len(body.encode("utf-8")) > MAX_RECORD_BYTES:
+        raise ValueError("oversized stored record")
+    try:
+        result = json.loads(body)
+    except RecursionError as exc:
+        raise ValueError("excessive stored record nesting") from exc
+    if not isinstance(result, dict):
+        raise ValueError("invalid stored record")
+    return result
 
 
 def _validate_report(report: dict[str, Any]) -> None:
@@ -86,7 +109,7 @@ def make_receipt(*, dataset_digest: str, revision: str,
         raise ValueError("expected SHA-256 dataset digest")
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("expected Git revision")
-    if not 0 <= cpu_seconds < float("inf"):
+    if type(cpu_seconds) not in (int, float) or not 0 <= cpu_seconds < float("inf"):
         raise ValueError("expected finite nonnegative CPU seconds")
     _validate_report(report)
     payload = {
@@ -139,10 +162,10 @@ class CounterfactualMemory:
                 if version == 1:
                     raise ValueError("missing initialized chain state")
                 count, head = 0, "0" * 64
-                for digest, body in db.execute("SELECT digest, body FROM receipts ORDER BY rowid"):
-                    record = json.loads(body)
+                for digest, body in db.execute("SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 THEN body ELSE NULL END FROM receipts ORDER BY rowid"):
+                    record = _decode_record(body)
                     if not verify_receipt(record) or record["digest"] != digest:
-                        raise ValueError("invalid legacy receipt")
+                        raise ValueError("invalid legacy receipt; preserve original database for quarantine")
                     count += 1
                     head = _chain_step(head, count, digest)
                 db.execute("INSERT INTO chain_state VALUES (1, ?, ?)", (count, head))
@@ -151,8 +174,8 @@ class CounterfactualMemory:
     @staticmethod
     def _audit_transaction(db: sqlite3.Connection) -> tuple[int, str]:
         count, head = 0, "0" * 64
-        for digest, body in db.execute("SELECT digest, body FROM receipts ORDER BY rowid"):
-            record = json.loads(body)
+        for digest, body in db.execute("SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 THEN body ELSE NULL END FROM receipts ORDER BY rowid"):
+            record = _decode_record(body)
             if not verify_receipt(record) or record["digest"] != digest:
                 raise ValueError("invalid stored receipt")
             count += 1
@@ -192,9 +215,9 @@ class CounterfactualMemory:
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN")
             for digest, body in db.execute(
-                "SELECT digest, body FROM receipts ORDER BY rowid"
+                "SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 THEN body ELSE NULL END FROM receipts ORDER BY rowid"
             ):
-                receipt = json.loads(body)
+                receipt = _decode_record(body)
                 if not verify_receipt(receipt) or receipt["digest"] != digest:
                     raise ValueError("stored receipt failed integrity check")
                 yield receipt
@@ -314,8 +337,8 @@ def advance_authenticated_anchor(
     matched = old["count"] == 0 and old["head"] == head
     with closing(sqlite3.connect(store.path)) as db, db:
         db.execute("BEGIN")
-        for digest, body in db.execute("SELECT digest, body FROM receipts ORDER BY rowid"):
-            record = json.loads(body)
+        for digest, body in db.execute("SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 THEN body ELSE NULL END FROM receipts ORDER BY rowid"):
+            record = _decode_record(body)
             if not verify_receipt(record) or record["digest"] != digest:
                 raise ValueError("invalid stored receipt")
             count += 1
