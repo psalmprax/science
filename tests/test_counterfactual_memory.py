@@ -6,6 +6,7 @@ import pytest
 
 from apedp_dyn.discovery_l2.counterfactual_memory import (
     CounterfactualMemory,
+    ExternalAnchorStore,
     advance_authenticated_anchor,
     authenticate_checkpoint,
     history_checkpoint,
@@ -170,3 +171,20 @@ def test_anchor_advancement_rejects_rollback(tmp_path):
                                     cpu_seconds=0.1, report=receipt()["payload"]["report"]))
     with pytest.raises(ValueError, match="does not extend"):
         advance_authenticated_anchor(replacement, latest, ledger_id="study", key=key)
+
+
+def test_external_anchor_compare_and_swap(tmp_path):
+    memory = CounterfactualMemory(tmp_path / "memory.sqlite")
+    with pytest.raises(ValueError, match="separate"):
+        ExternalAnchorStore(memory.path, memory)
+    path = tmp_path / "anchor.sqlite"
+    anchors = ExternalAnchorStore(path, memory)
+    key = b"k"*32
+    anchors.initialize(ledger_id="study", key=key)
+    old = anchors.read("study")
+    memory.append(receipt())
+    new = anchors.advance(memory, old, ledger_id="study", key=key)
+    assert ExternalAnchorStore(path, memory).read("study") == new
+    with pytest.raises(ValueError, match="stale"):
+        anchors.advance(memory, old, ledger_id="study", key=key)
+    assert anchors.read("study") == new
