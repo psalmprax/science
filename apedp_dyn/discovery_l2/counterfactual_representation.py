@@ -7,7 +7,8 @@ import numpy as np
 
 
 def compare_representations(train_x, train_y, validation_x, validation_y, *, near_duplicate_atol=0.0,
-                            train_groups=None, validation_groups=None):
+                            train_groups=None, validation_groups=None,
+                            train_times=None, validation_times=None, temporal_gap=0.0):
     """Compare equal-width linear bases: additive, product, sum-square.
 
     Each basis has four columns and uses the same rows and least-squares solver.
@@ -44,6 +45,19 @@ def compare_representations(train_x, train_y, validation_x, validation_y, *, nea
             raise ValueError("expected nonempty string group identifiers per row")
         if set(tg).intersection(vg):
             raise ValueError("development partitions share groups")
+    if not np.isfinite(temporal_gap) or temporal_gap < 0:
+        raise ValueError("invalid temporal gap")
+    if (train_times is None) != (validation_times is None):
+        raise ValueError("both temporal partitions are required")
+    if train_times is None and temporal_gap:
+        raise ValueError("temporal gap requires timestamps")
+    if train_times is not None:
+        tt, vt = np.asarray(train_times, dtype=float), np.asarray(validation_times, dtype=float)
+        if (tt.shape != (len(x),) or vt.shape != (len(v),)
+                or not np.isfinite(tt).all() or not np.isfinite(vt).all()):
+            raise ValueError("expected finite timestamp per row")
+        if not float(np.max(tt)) + temporal_gap < float(np.min(vt)):
+            raise ValueError("development partitions violate temporal separation")
     def basis(rows, kind):
         a, b = rows.T
         with np.errstate(over="ignore", invalid="ignore"):
@@ -79,5 +93,7 @@ def compare_representations(train_x, train_y, validation_x, validation_y, *, nea
             "partition_check": "EXACT_INPUT_DISJOINT",
             "near_duplicate_atol": float(near_duplicate_atol),
             "group_disjoint_checked": train_groups is not None,
+            "temporal_disjoint_checked": train_times is not None,
+            "temporal_gap": float(temporal_gap),
             "independence_verified": False,
             "selected": None, "promotion": None}
