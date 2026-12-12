@@ -9,7 +9,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import closing
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 
 def _canonical(value: Any) -> bytes:
@@ -328,3 +328,32 @@ class ExternalAnchorStore:
             db.execute("UPDATE anchors SET body=? WHERE ledger_id=?",
                        (_canonical(updated).decode("utf-8"), ledger_id))
             return updated
+
+
+class MonotonicAuthority(Protocol):
+    """External trusted service; implementations must prevent state rollback."""
+
+    def read(self, ledger_id: str) -> dict[str, Any]:
+        ...
+
+    def compare_and_swap(self, ledger_id: str, expected: dict[str, Any],
+                         updated: dict[str, Any]) -> bool:
+        ...
+
+
+def publish_trusted_anchor(
+    memory: CounterfactualMemory, authority: MonotonicAuthority, *,
+    ledger_id: str, key: bytes,
+) -> dict[str, Any]:
+    """Publish only a verified extension of the authority's current anchor.
+
+    Authority transport, authentication and rollback resistance are deployment
+    requirements, not properties established by this protocol.
+    """
+    previous = authority.read(ledger_id)
+    updated = advance_authenticated_anchor(
+        memory, previous, ledger_id=ledger_id, key=key,
+    )
+    if not authority.compare_and_swap(ledger_id, previous, updated):
+        raise ValueError("trusted authority rejected publication")
+    return updated
