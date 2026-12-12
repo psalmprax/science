@@ -4,7 +4,8 @@ Maps observed candidate lifecycles, not the unenumerated mathematical space.
 No evaluator labels, holdout data, or changes to search allocation.
 """
 from collections import Counter
-from typing import Any, Iterable, Mapping
+from collections.abc import Iterable, Mapping
+from typing import Any
 
 from apedp_dyn.discovery_l2.search_trace import audit_search_trace
 
