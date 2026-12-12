@@ -94,3 +94,26 @@ class CounterfactualMemory:
                 raise ValueError("stored receipt failed integrity check")
             receipts.append(receipt)
         return receipts
+
+
+def history_checkpoint(receipts: list[dict[str, Any]]) -> dict[str, Any]:
+    """Commit to ordered receipt history; retain checkpoint outside the store."""
+    head = "0" * 64
+    seen = set()
+    for index, receipt in enumerate(receipts, 1):
+        if not verify_receipt(receipt) or receipt["digest"] in seen:
+            raise ValueError("invalid or duplicate history receipt")
+        seen.add(receipt["digest"])
+        head = hashlib.sha256(_canonical({
+            "sequence": index, "previous": head, "receipt": receipt["digest"],
+        })).hexdigest()
+    return {"schema": "apedp.counterfactual-checkpoint/v1",
+            "count": len(receipts), "head": head}
+
+
+def verify_history(receipts: list[dict[str, Any]], checkpoint: dict[str, Any]) -> bool:
+    """Compare with a previously trusted checkpoint, not a self-issued proof."""
+    try:
+        return _canonical(history_checkpoint(receipts)) == _canonical(checkpoint)
+    except (TypeError, ValueError, OverflowError):
+        return False
