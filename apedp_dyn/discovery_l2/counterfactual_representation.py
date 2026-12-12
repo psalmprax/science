@@ -4,6 +4,7 @@ Explicit train/validation partitions are caller supplied development data only.
 No referee holdout access, automatic selection, or scientific verdict.
 """
 from collections.abc import Iterable
+from itertools import islice
 from typing import Any
 
 import numpy as np
@@ -47,7 +48,8 @@ def compare_representations(
     if (train_groups is None) != (validation_groups is None):
         raise ValueError("both group partitions are required")
     if train_groups is not None and validation_groups is not None:
-        tg, vg = tuple(train_groups), tuple(validation_groups)
+        tg = tuple(islice(train_groups, len(x) + 1))
+        vg = tuple(islice(validation_groups, len(v) + 1))
         if (len(tg) != len(x) or len(vg) != len(v)
                 or any(not isinstance(g, str) or not g for g in tg + vg)):
             raise ValueError("expected nonempty string group identifiers per row")
@@ -59,7 +61,7 @@ def compare_representations(
         raise ValueError("both temporal partitions are required")
     if train_times is None and temporal_gap:
         raise ValueError("temporal gap requires timestamps")
-    if train_times is not None:
+    if train_times is not None and validation_times is not None:
         tt, vt = np.asarray(train_times, dtype=float), np.asarray(validation_times, dtype=float)
         if (tt.shape != (len(x),) or vt.shape != (len(v),)
                 or not np.isfinite(tt).all() or not np.isfinite(vt).all()):
