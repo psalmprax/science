@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import re
 import sqlite3
@@ -204,4 +205,33 @@ def verify_history(receipts: list[dict[str, Any]], checkpoint: dict[str, Any]) -
     try:
         return _canonical(history_checkpoint(receipts)) == _canonical(checkpoint)
     except (TypeError, ValueError, OverflowError):
+        return False
+
+
+def authenticate_checkpoint(checkpoint: dict[str, Any], *, ledger_id: str,
+                            key: bytes) -> dict[str, Any]:
+    """Authenticate an externally retained checkpoint with a caller-managed key."""
+    if not isinstance(key, bytes) or len(key) < 32 or not ledger_id:
+        raise ValueError("expected ledger identity and at least 32 key bytes")
+    if (set(checkpoint) != {"schema", "count", "head"}
+            or checkpoint["schema"] != "apedp.counterfactual-checkpoint/v1"
+            or type(checkpoint["count"]) is not int or checkpoint["count"] < 0
+            or not isinstance(checkpoint["head"], str)
+            or not re.fullmatch(r"[0-9a-f]{64}", checkpoint["head"])):
+        raise ValueError("invalid checkpoint")
+    payload = {"schema": "apedp.authenticated-checkpoint/v1",
+               "ledger_id": ledger_id, "checkpoint": dict(checkpoint)}
+    return {"payload": payload, "mac": hmac.new(key, _canonical(payload), hashlib.sha256).hexdigest()}
+
+
+def verify_authenticated_prefix(store: CounterfactualMemory, anchor: dict[str, Any],
+                                *, ledger_id: str, key: bytes) -> bool:
+    """Verify MAC and history against an independently supplied anchor."""
+    try:
+        checkpoint = anchor["payload"]["checkpoint"]
+        expected = authenticate_checkpoint(checkpoint, ledger_id=ledger_id, key=key)
+        if anchor["payload"] != expected["payload"] or set(anchor) != {"payload", "mac"}:
+            return False
+        return hmac.compare_digest(anchor["mac"], expected["mac"]) and store.verify_prefix(checkpoint)
+    except (AttributeError, KeyError, TypeError, ValueError):
         return False
