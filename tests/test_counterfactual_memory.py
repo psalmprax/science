@@ -292,3 +292,18 @@ def test_strict_diagnostic_schema(field, value):
     with pytest.raises(ValueError):
         make_receipt(dataset_digest="a"*64, revision="b"*40,
                      cpu_seconds=0.1, report=report)
+
+
+def test_oversized_stored_receipt_rejected(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    store.append(receipt())
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("UPDATE receipts SET body=?", ("x" * 20000,))
+    with pytest.raises(ValueError, match="oversized"):
+        store.replay()
+
+
+def test_boolean_cpu_cost_rejected():
+    with pytest.raises(ValueError):
+        make_receipt(dataset_digest="a"*64, revision="b"*40,
+                     cpu_seconds=True, report=receipt()["payload"]["report"])
