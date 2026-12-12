@@ -8,6 +8,7 @@ from apedp_dyn.discovery_l2.counterfactual_memory import (
     AnchorKeyring,
     CounterfactualMemory,
     ExternalAnchorStore,
+    _canonical,
     advance_authenticated_anchor,
     authenticate_checkpoint,
     history_checkpoint,
@@ -343,3 +344,26 @@ def test_batch_rollback_after_partial_insert(tmp_path):
         db.execute("DROP TRIGGER reject_second")
     assert store.append_batch([first, second]) == 2
     assert store.checkpoint() == store.stored_checkpoint()
+
+
+def test_canonical_structure_limits():
+    nested = None
+    for _ in range(25):
+        nested = [nested]
+    cyclic = []
+    cyclic.append(cyclic)
+    for value in (nested, cyclic, [None] * 4096, 1 << 1024, "a" * 16385):
+        with pytest.raises(ValueError):
+            _canonical(value)
+
+
+def test_canonical_encoding_compatibility():
+    import json
+
+    value = receipt()
+    expected = json.dumps(value, sort_keys=True, separators=(",", ":"),
+                          allow_nan=False).encode("utf-8")
+    assert _canonical(value) == expected
+    assert _canonical({"a": 1 << 1023})
+    with pytest.raises(ValueError, match="oversized record"):
+        _canonical("\u2603" * 3000)
