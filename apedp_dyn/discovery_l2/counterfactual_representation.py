@@ -66,6 +66,13 @@ def compare_representations(train_x, train_y, validation_x, validation_y, *, nea
                      "SUM_SQUARE": lambda: (a+b)**2}[kind]()
         return np.column_stack((np.ones(len(rows)), a, b, extra))
 
+    def stable_rms(residual):
+        if not np.isfinite(residual).all():
+            return float("inf")
+        magnitude = float(np.max(np.abs(residual)))
+        return (magnitude * float(np.sqrt(np.mean((residual / magnitude)**2)))
+                if magnitude else 0.0)
+
     results = {}
     for kind in ("ADDITIVE_SQUARE", "PRODUCT", "SUM_SQUARE"):
         a, b = basis(x, kind), basis(v, kind)
@@ -77,8 +84,8 @@ def compare_representations(train_x, train_y, validation_x, validation_y, *, nea
         try:
             with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
                 coef, _, rank, _ = np.linalg.lstsq(a / scale, y, rcond=None)
-                train_rms = float(np.linalg.norm((a / scale) @ coef - y) / np.sqrt(len(y)))
-                validation_rms = float(np.linalg.norm((b / scale) @ coef - w) / np.sqrt(len(w)))
+                train_rms = stable_rms((a / scale) @ coef - y)
+                validation_rms = stable_rms((b / scale) @ coef - w)
             if not np.isfinite([train_rms, validation_rms]).all():
                 results[kind] = {"status": "UNRESOLVED"}
                 continue
