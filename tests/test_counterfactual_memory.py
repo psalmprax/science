@@ -3,7 +3,13 @@ from contextlib import closing
 
 import pytest
 
-from apedp_dyn.discovery_l2.counterfactual_memory import CounterfactualMemory, make_receipt, verify_receipt
+from apedp_dyn.discovery_l2.counterfactual_memory import (
+    CounterfactualMemory,
+    history_checkpoint,
+    make_receipt,
+    verify_history,
+    verify_receipt,
+)
 
 
 def receipt():
@@ -52,3 +58,20 @@ def test_invalid_receipt_not_persisted(tmp_path):
     with pytest.raises(ValueError):
         store.append({})
     assert store.replay() == []
+
+
+def test_checkpoint_detects_deletion_and_reordering():
+    first = receipt()
+    second = make_receipt(dataset_digest="c"*64, revision="b"*40,
+                          cpu_seconds=0.2, report=first["payload"]["report"])
+    records = [first, second]
+    checkpoint = history_checkpoint(records)
+    assert verify_history(records, checkpoint)
+    assert not verify_history(records[::-1], checkpoint)
+    assert not verify_history(records[:1], checkpoint)
+    assert not verify_history(records[1:], checkpoint)
+    assert not verify_history([first, first], checkpoint)
+
+
+def test_empty_checkpoint():
+    assert verify_history([], history_checkpoint([]))
