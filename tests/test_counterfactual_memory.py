@@ -75,3 +75,19 @@ def test_checkpoint_detects_deletion_and_reordering():
 
 def test_empty_checkpoint():
     assert verify_history([], history_checkpoint([]))
+
+
+def test_streaming_checkpoint_and_prefix(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    first = receipt()
+    store.append(first)
+    checkpoint = store.checkpoint()
+    assert checkpoint == history_checkpoint([first])
+    second = make_receipt(dataset_digest="c"*64, revision="b"*40,
+                          cpu_seconds=0.2, report=first["payload"]["report"])
+    store.append(second)
+    assert store.verify_prefix(checkpoint)
+    assert store.checkpoint() == history_checkpoint([first, second])
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("DELETE FROM receipts WHERE digest = ?", (first["digest"],))
+    assert not store.verify_prefix(checkpoint)
