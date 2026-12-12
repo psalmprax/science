@@ -56,3 +56,15 @@ def test_disjoint_groups_not_proof_of_independence():
     r = compare_representations(x, np.ones(10), x + 100, np.ones(10),
                                 train_groups=["a"]*10, validation_groups=["b"]*10)
     assert r["group_disjoint_checked"] and not r["independence_verified"]
+
+
+def test_temporal_embargo():
+    x = np.arange(20, dtype=float).reshape(10, 2)
+    with pytest.raises(ValueError, match="temporal separation"):
+        compare_representations(x, np.ones(10), x+100, np.ones(10),
+                                train_times=np.arange(10), validation_times=np.arange(10,20),
+                                temporal_gap=2)
+    r = compare_representations(x, np.ones(10), x+100, np.ones(10),
+                                train_times=np.arange(10), validation_times=np.arange(12,22),
+                                temporal_gap=2)
+    assert r["temporal_disjoint_checked"] and not r["independence_verified"]
