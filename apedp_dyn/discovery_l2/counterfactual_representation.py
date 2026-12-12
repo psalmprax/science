@@ -22,6 +22,9 @@ def compare_representations(train_x, train_y, validation_x, validation_y):
 
     x, y = checked(train_x, train_y)
     v, w = checked(validation_x, validation_y)
+    # Exact repeated input coordinates are not independent validation evidence.
+    if set(map(tuple, x)).intersection(map(tuple, v)):
+        raise ValueError("development partitions share input coordinates")
     def basis(rows, kind):
         a, b = rows.T
         with np.errstate(over="ignore", invalid="ignore"):
@@ -54,4 +57,6 @@ def compare_representations(train_x, train_y, validation_x, validation_y):
             "scope": "CALLER_SUPPLIED_DEVELOPMENT_PARTITIONS",
             "train_rows": len(x), "validation_rows": len(v),
             "basis_width": 4, "results": results,
+            "partition_check": "EXACT_INPUT_DISJOINT",
+            "independence_verified": False,
             "selected": None, "promotion": None}
