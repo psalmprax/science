@@ -6,6 +6,7 @@ import pytest
 
 from apedp_dyn.discovery_l2.counterfactual_memory import (
     CounterfactualMemory,
+    advance_authenticated_anchor,
     authenticate_checkpoint,
     history_checkpoint,
     make_receipt,
@@ -152,3 +153,20 @@ def test_authenticated_anchor(tmp_path):
     assert not verify_authenticated_prefix(store, anchor, ledger_id="study-a", key=b"x"*32)
     anchor["payload"]["checkpoint"]["count"] = 0
     assert not verify_authenticated_prefix(store, anchor, ledger_id="study-a", key=key)
+
+
+def test_anchor_advancement_rejects_rollback(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    key = b"k" * 32
+    empty = authenticate_checkpoint(store.checkpoint(), ledger_id="study", key=key)
+    store.append(receipt())
+    latest = advance_authenticated_anchor(store, empty, ledger_id="study", key=key)
+    assert latest["payload"]["checkpoint"]["count"] == 1
+    assert advance_authenticated_anchor(store, latest, ledger_id="study", key=key) == latest
+    replacement = CounterfactualMemory(tmp_path / "replacement.sqlite")
+    with pytest.raises(ValueError, match="does not extend"):
+        advance_authenticated_anchor(replacement, latest, ledger_id="study", key=key)
+    replacement.append(make_receipt(dataset_digest="c"*64, revision="b"*40,
+                                    cpu_seconds=0.1, report=receipt()["payload"]["report"]))
+    with pytest.raises(ValueError, match="does not extend"):
+        advance_authenticated_anchor(replacement, latest, ledger_id="study", key=key)
