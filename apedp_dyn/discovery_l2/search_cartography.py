@@ -57,3 +57,48 @@ def map_search(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
         key: dict(sorted(value.items())) for key, value in sorted(counts.items())
     }
     return result
+
+
+# These are diagnostic experiments, not inferred causes or ranked proposals.
+_DIAGNOSTICS = {
+    "PARSE_FAILED": "CHECK_GRAMMAR_ENCODING",
+    "UNMAPPED": "CHECK_REPRESENTATION_MAPPING",
+    "MAPPING_FAILED": "CHECK_REPRESENTATION_MAPPING",
+    "FIT_FAILED": "CHECK_NUMERICAL_CONDITIONING",
+    "EXCLUDED": "INSPECT_EXCLUSION_REASON",
+    "DEDUPLICATED": "CHECK_EQUIVALENCE_DECISION",
+    "UNRESOLVED": "COMPLETE_TRACE",
+}
+
+
+def diagnostic_experiments(events: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """Suggest unranked, untested diagnostics from observed lifecycle outcomes.
+
+    No causal inference: a fitting failure does not establish ill-conditioning.
+    A pool selection does not establish correctness. Unknown space stays unknown.
+    """
+    observed = map_search(events)
+    experiments = []
+    if observed["audit_status"] in {"VALID_COMPLETE", "VALID_INCOMPLETE"}:
+        groups: dict[tuple[str, str], list[str]] = {}
+        for candidate in observed["candidates"]:
+            diagnostic = _DIAGNOSTICS.get(candidate["status"])
+            if diagnostic is not None:
+                key = (candidate["proposer_id"], diagnostic)
+                groups.setdefault(key, []).append(candidate["source_candidate_id"])
+        for (proposer, diagnostic), ids in sorted(groups.items()):
+            experiments.append({
+                "proposer_id": proposer,
+                "diagnostic": diagnostic,
+                "source_candidate_ids": sorted(ids),
+                "status": "UNTESTED",
+                "causal_claim": None,
+                "expected_gain": None,
+            })
+    return {
+        "schema": "apedp.search-diagnostics/v1",
+        "audit_status": observed["audit_status"],
+        "run_id": observed["run_id"],
+        "experiments": experiments,
+        "unobserved_space": "UNKNOWN",
+    }
