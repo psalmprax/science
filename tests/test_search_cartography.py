@@ -1,7 +1,8 @@
 import json
 
-from apedp_dyn.discovery_l2.search_cartography import map_search
 from test_historical_candidate_pool_replay import _write_complete_batch_trace
+
+from apedp_dyn.discovery_l2.search_cartography import map_search
 
 
 def test_observed_pool_is_not_global_coverage(tmp_path):
