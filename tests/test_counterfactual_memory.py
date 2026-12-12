@@ -307,3 +307,19 @@ def test_boolean_cpu_cost_rejected():
     with pytest.raises(ValueError):
         make_receipt(dataset_digest="a"*64, revision="b"*40,
                      cpu_seconds=True, report=receipt()["payload"]["report"])
+
+
+def test_atomic_batch_order_and_duplicates(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    first = receipt()
+    second = make_receipt(dataset_digest="c"*64, revision="b"*40,
+                          cpu_seconds=0.2, report=first["payload"]["report"])
+    assert store.append_batch([first, second, first]) == 2
+    assert store.replay() == [first, second]
+    assert store.stored_checkpoint() == history_checkpoint([first, second])
+    assert store.append_batch([second, first]) == 0
+    with pytest.raises(ValueError):
+        store.append_batch([first, {}])
+    with pytest.raises(ValueError):
+        store.append_batch([first] * 257)
+    assert store.replay() == [first, second]
