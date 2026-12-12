@@ -197,7 +197,7 @@ def inspect_legacy_receipts(path: str | Path) -> Iterator[dict[str, Any]]:
 class CounterfactualMemory:
     """Transactional receipt storage; integrity is not authentication."""
 
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: str | Path, *, legacy_checkpoint: dict[str, Any] | None = None) -> None:
         self.path = Path(path)
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -211,6 +211,11 @@ class CounterfactualMemory:
                 raise ValueError("legacy version conflicts with initialized chain state")
             if version == 1 and not {"receipts", "chain_state"} <= tables:
                 raise ValueError("missing initialized memory table")
+            legacy = version == 0 and "receipts" in tables
+            if legacy and legacy_checkpoint is None:
+                raise ValueError("legacy migration requires independently retained checkpoint")
+            if not legacy and legacy_checkpoint is not None:
+                raise ValueError("migration checkpoint supplied for nonlegacy database")
             db.execute(
                 "CREATE TABLE IF NOT EXISTS receipts "
                 "(digest TEXT PRIMARY KEY, body TEXT NOT NULL)"
@@ -228,6 +233,11 @@ class CounterfactualMemory:
                         raise ValueError("invalid legacy receipt; preserve original database for quarantine")
                     count += 1
                     head = _chain_step(head, count, digest)
+                if legacy:
+                    expected = {"schema": "apedp.counterfactual-checkpoint/v1",
+                                "count": count, "head": head}
+                    if _canonical(legacy_checkpoint) != _canonical(expected):
+                        raise ValueError("legacy migration checkpoint mismatch")
                 db.execute("INSERT INTO chain_state VALUES (1, ?, ?)", (count, head))
             db.execute("PRAGMA user_version=1")
 
