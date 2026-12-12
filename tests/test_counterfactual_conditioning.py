@@ -32,3 +32,12 @@ def test_scaling_does_not_invent_rank():
 def test_invalid_design(x, y):
     with pytest.raises(ValueError):
         compare_conditioning(x, y)
+
+
+def test_large_finite_residual_rms():
+    x = np.zeros((8, 1))
+    y = np.full(8, 1e200)
+    report = compare_conditioning(x, y)
+    for arm in ("baseline", "alternative"):
+        assert report[arm]["status"] == "MEASURED"
+        assert report[arm]["residual_rms"] == pytest.approx(1e200)
