@@ -424,12 +424,34 @@ def test_legacy_migration_requires_matching_checkpoint(tmp_path):
         db.execute("INSERT INTO receipts VALUES (?, ?)",
                    (record["digest"], _canonical(record).decode()))
     before = path.read_bytes()
-    with pytest.raises(ValueError, match="requires independently retained checkpoint"):
+    keyring = AnchorKeyring({"k": b"k" * 32}, active="k")
+
+    class Authority:
+        current = keyring.sign(history_checkpoint([]), ledger_id="study")
+
+        def read(self, ledger_id):
+            return self.current
+
+        def compare_and_swap(self, ledger_id, expected, updated):
+            return False
+
+    authority = Authority()
+    kwargs = {"legacy_authority": authority, "legacy_keyring": keyring,
+              "ledger_id": "study"}
+    with pytest.raises(ValueError, match="requires authenticated authority"):
         CounterfactualMemory(path)
     with pytest.raises(ValueError, match="checkpoint mismatch"):
-        CounterfactualMemory(path, legacy_checkpoint=history_checkpoint([]))
-    assert path.read_bytes() == before
+        CounterfactualMemory(path, **kwargs)
     expected = history_checkpoint([record])
-    store = CounterfactualMemory(path, legacy_checkpoint=expected)
+    authority.current = keyring.sign(expected, ledger_id="other")
+    with pytest.raises(ValueError):
+        CounterfactualMemory(path, **kwargs)
+    authority.current = keyring.sign(expected, ledger_id="study")
+    authority.current["mac"] = "0" * 64
+    with pytest.raises(ValueError):
+        CounterfactualMemory(path, **kwargs)
+    assert path.read_bytes() == before
+    authority.current = keyring.sign(expected, ledger_id="study")
+    store = CounterfactualMemory(path, **kwargs)
     assert store.stored_checkpoint() == expected
     assert store.replay() == [record]
