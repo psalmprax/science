@@ -3866,3 +3866,8 @@ above.
 **Workflow:** The MOSAIC-X push-only execution workflow downloads all ten candidate-pool shard artifacts, runs this collector against the frozen `benchmarks/wrong_reports/round2.json`, and retains the consolidated artifact separately from the full-search autopsy.
 
 **Tests:** `tests/test_aggregate_historical_candidate_pool_batches.py`.
+
+
+### Experimental search cartography
+
+`apedp_dyn.discovery_l2.search_cartography.map_search` re-audits raw trace events and maps observed candidate lifecycle outcomes by proposer. Invalid chains yield no candidate map; incomplete traces retain unresolved outcomes. Unobserved mathematical space is UNKNOWN and coverage fraction is null. Deduplication and exclusion are route decisions, not mathematical proofs. Audit-only; not wired into search, promotion, or holdout access.
