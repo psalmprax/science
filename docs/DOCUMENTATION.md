@@ -3875,3 +3875,5 @@ above.
 `diagnostic_experiments` groups observed failure outcomes into unranked, untested diagnostic experiment suggestions. It estimates neither causal mechanisms nor expected gains, executes no experiments, and cannot alter allocation or promotion.
 
 `apedp_dyn.discovery_l2.counterfactual_conditioning.compare_conditioning` compares raw and column-scaled least squares on identical caller-supplied development rows (maximum 4096 rows, 64 columns). Reports numerical rank, residual RMS and condition estimate only; no causal, generalization or promotion claim. Experimental and not connected to default search.
+
+`apedp_dyn.discovery_l2.counterfactual_representation.compare_representations` compares three fixed four-column bases on caller-supplied development train/validation partitions. Training-only column scaling and coefficient fitting; no automatic winner, holdout access, or promotion. Partition independence is a caller responsibility. This is a bounded diagnostic, not operator invention.
