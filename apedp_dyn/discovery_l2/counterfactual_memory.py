@@ -197,7 +197,10 @@ def inspect_legacy_receipts(path: str | Path) -> Iterator[dict[str, Any]]:
 class CounterfactualMemory:
     """Transactional receipt storage; integrity is not authentication."""
 
-    def __init__(self, path: str | Path, *, legacy_checkpoint: dict[str, Any] | None = None) -> None:
+    def __init__(self, path: str | Path, *,
+                 legacy_authority: MonotonicAuthority | None = None,
+                 legacy_keyring: AnchorKeyring | None = None,
+                 ledger_id: str | None = None) -> None:
         self.path = Path(path)
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -212,10 +215,15 @@ class CounterfactualMemory:
             if version == 1 and not {"receipts", "chain_state"} <= tables:
                 raise ValueError("missing initialized memory table")
             legacy = version == 0 and "receipts" in tables
-            if legacy and legacy_checkpoint is None:
-                raise ValueError("legacy migration requires independently retained checkpoint")
-            if not legacy and legacy_checkpoint is not None:
-                raise ValueError("migration checkpoint supplied for nonlegacy database")
+            legacy_checkpoint = None
+            if legacy:
+                if legacy_authority is None or legacy_keyring is None or not ledger_id:
+                    raise ValueError("legacy migration requires authenticated authority checkpoint")
+                envelope = legacy_authority.read(ledger_id)
+                verified = legacy_keyring.verify(envelope, ledger_id=ledger_id)
+                legacy_checkpoint = verified["payload"]["checkpoint"]
+            elif legacy_authority is not None or legacy_keyring is not None or ledger_id is not None:
+                raise ValueError("migration authorization supplied for nonlegacy database")
             db.execute(
                 "CREATE TABLE IF NOT EXISTS receipts "
                 "(digest TEXT PRIMARY KEY, body TEXT NOT NULL)"
