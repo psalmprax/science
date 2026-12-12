@@ -397,7 +397,7 @@ class ExternalAnchorStore:
                              (ledger_id,)).fetchone()
         if row is None:
             raise ValueError("missing external anchor")
-        return json.loads(row[0])
+        return _decode_record(row[0])
 
     def advance(self, memory: CounterfactualMemory, expected: dict[str, Any], *,
                 ledger_id: str, key: bytes) -> dict[str, Any]:
@@ -492,7 +492,7 @@ class AnchorKeyring:
                         key, _canonical(payload), hashlib.sha256,
                     ).hexdigest())):
                 raise ValueError("invalid keyed anchor")
-            return inner
+            return expected
         except (AttributeError, KeyError, TypeError) as exc:
             raise ValueError("invalid keyed anchor") from exc
 
