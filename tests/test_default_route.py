@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from apedp_dyn.discovery_l2 import default_route, route
+from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace
 from apedp_dyn.grammar.proposer_interface import CandidateProposal, ProposerBase
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -120,3 +121,39 @@ def test_units_reach_the_refined_route():
     out = default_route.discover_law(X, y, pool, measure, units=units, target_units={"kg": 1, "m": 2, "s": -2})
     assert out["route"] == "refined" and out["law_as_confirmed"]
     assert "m*v**2" in out["law_as_confirmed"].replace(" ", "")
+
+def test_refined_default_route_forwards_opt_in_trace_and_replay_provenance():
+    X, y, pool, measure = _problem(lambda a, b: a * np.exp(-0.37 * b))
+    trace = SearchTrace(run_id="default-route-trace")
+    source_revision = "a" * 40
+    out = default_route.discover_law(
+        X, y, pool, measure,
+        proposer=_Scripted(["a*exp(-0.37*b)", "a/b"]),
+        trace=trace,
+        dataset_id="synthetic-default-route",
+        split_id="dev-confirm-pool-v1",
+        dataset_version="fixture-v1",
+        source_revision=source_revision,
+    )
+
+    audit = audit_search_trace(trace.events)
+    assert out["route"] == "refined"
+    assert audit["status"] == "VALID_COMPLETE", audit
+    started = next(event for event in trace.events if event["event"] == "run_started")
+    assert started["dataset_id"] == "synthetic-default-route"
+    assert started["split_id"] == "dev-confirm-pool-v1"
+    assert started["dataset_version"] == "fixture-v1"
+    assert started["source_revision"] == source_revision
+    assert all(
+        "raw_y" not in event and "pool_y" not in event and "target_values" not in event
+        for event in trace.events
+    )
+
+
+def test_tracing_refuses_to_silently_ignore_an_earlier_route():
+    X, y, pool, measure = _problem(lambda a, b: a / b)
+    trace = SearchTrace(run_id="unsupported-route-trace")
+    with pytest.raises(ValueError, match="refined default route only"):
+        default_route.discover_law(
+            X, y, pool, measure, route_name="main_search", trace=trace,
+        )

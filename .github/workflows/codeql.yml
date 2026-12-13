@@ -9,6 +9,11 @@ on:
     - cron: '23 4 * * 1'
   workflow_dispatch:
 
+# Newer commits supersede checks for older revisions on the same branch/PR.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   actions: read
   contents: read

@@ -13,6 +13,13 @@ inferred releases.
 
 ## [Unreleased]
 
+### Added
+
+- Experimental exact joint categorical batch design: scores finite joint outcomes to distinguish complementary and redundant measurements, ranks by joint information gain per total cost, and uses bounded exhaustive enumeration with fail-closed caps. The likelihood product assumes conditional independence given each hypothesis; posterior updates consume observed outcomes only. Proposal-only; see docs/CROSS_DOMAIN_DISCRIMINATING_DESIGN.md and tests/test_categorical_batch_discriminating_design.py.
+- Experimental cross-domain discriminating experiment design: deterministic Gaussian expected-information-gain proposals across competing predictive hypotheses, with priors, predictive uncertainty, measurement noise, relative experiment costs, feasibility, geometric diversity, explicit abstention, and a separate Bayesian posterior update. The component proposes measurements only; it does not adjudicate truth, access confirmation holdouts, or alter any default discovery route. See docs/CROSS_DOMAIN_DISCRIMINATING_DESIGN.md and tests/test_discriminating_design.py. Added an exact finite-categorical outcome path, an experimental ODE rival adapter, and sequential Gaussian/categorical sessions that require actual observations and enforce experiment-count/cost budgets; all components remain opt-in and proposal-only.
+
+
+- **Experimental QEC dual-engine discovery experiment.** Added an APEDP-side template/random-placement arm, a separately installable Constructive QEC Universe challenger with no APEDP runtime imports, and an independent exhaustive CSS/code-capacity evaluator. The first 15-qubit task compares noise-tailored realizations of established asymmetric repetition-product codes under site-dependent independent X/Z noise; it is not a new-code, circuit-level fault-tolerance, threshold, or hardware claim. The task contract, development/held-out seeds, runner and test are under `benchmarks/qec_duel/`, `constructive_qec/`, and `tests/test_qec_duel.py`.
 ### Security
 
 - **Four faults an outside cold review found in the repaired parser and the request limits (2026-11-28, audit

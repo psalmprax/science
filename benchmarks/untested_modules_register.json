@@ -4,8 +4,8 @@
   "basis": "A module counts as referenced when a tests/ source names its dotted path, imports it, or imports its name from its package -- including a from-import that continues across lines inside parentheses. A bare word match does not count: prose and unrelated identifiers are not coverage. Import coverage from test_smoke_imports.py is separate and is not counted here, because importing a module is not testing it.",
   "pinned_ceiling": 50,
   "totals": {
-    "modules": 530,
-    "referenced": 480,
+    "modules": 559,
+    "referenced": 509,
     "unreferenced": 50
   },
   "unreferenced": [
@@ -13,7 +13,6 @@
     "apedp_dyn/epistemic/independent_trials_hybrid.py",
     "apedp_dyn/estimation/pointwise.py",
     "apedp_dyn/estimation/square_window.py",
-    "apedp_dyn/experiments/__init__.py",
     "apedp_dyn/experiments/d2a_ab.py",
     "apedp_dyn/grammar/canonicalize.py",
     "apedp_dyn/grammar/floor_rules.py",
@@ -24,6 +23,7 @@
     "apedp_dyn/pde/dispatch.py",
     "apedp_dyn/pde/higher_order_engine.py",
     "apedp_dyn/pde/referee.py",
+    "apedp_dyn/proposers/lab_transfer.py",
     "apedp_dyn/quantum_compilation/multi_structure_search.py",
     "apedp_dyn/quantum_compilation/search.py",
     "apedp_dyn/quantum_compilation/two_region_probe.py",

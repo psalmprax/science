@@ -19,6 +19,11 @@ on:
     branches: [master, main, develop, stage]
   workflow_dispatch:
 
+# Newer commits supersede checks for older revisions on the same branch/PR.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

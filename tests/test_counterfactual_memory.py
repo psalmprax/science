@@ -1,0 +1,457 @@
+import hashlib
+import sqlite3
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+
+import pytest
+
+from apedp_dyn.discovery_l2.counterfactual_memory import (
+    AnchorKeyring,
+    CounterfactualMemory,
+    ExternalAnchorStore,
+    _canonical,
+    advance_authenticated_anchor,
+    authenticate_checkpoint,
+    history_checkpoint,
+    inspect_legacy_receipts,
+    make_receipt,
+    publish_keyed_anchor,
+    publish_trusted_anchor,
+    verify_authenticated_prefix,
+    verify_history,
+    verify_receipt,
+)
+
+
+def receipt():
+    return make_receipt(dataset_digest="a"*64, revision="b"*40, cpu_seconds=0.1,
+                        report={"schema": "apedp.conditioning-diagnostic/v1",
+                                "scope": "DEVELOPMENT_IN_SAMPLE", "promotion": None,
+                                "rows": 4, "columns": 2, "causal_claim": None,
+                                "baseline": {"status": "UNRESOLVED"},
+                                "alternative": {"status": "UNRESOLVED"}})
+
+
+def test_receipt_integrity():
+    r = receipt()
+    assert verify_receipt(r)
+    assert r == receipt()
+    assert r["payload"]["provenance_verified"] is False
+    r["payload"]["cpu_seconds"] = 2
+    assert not verify_receipt(r)
+
+
+def test_reject_promotion():
+    with pytest.raises(ValueError):
+        make_receipt(dataset_digest="a"*64, revision="b"*40, cpu_seconds=0,
+                     report={"schema": "apedp.conditioning-diagnostic/v1",
+                             "scope": "DEVELOPMENT_IN_SAMPLE", "promotion": "law"})
+
+
+def test_persistence_and_duplicate(tmp_path):
+    path = tmp_path / "memory.sqlite"
+    store = CounterfactualMemory(path)
+    r = receipt()
+    assert store.append(r)
+    assert not store.append(r)
+    assert CounterfactualMemory(path).replay() == [r]
+
+
+def test_corrupt_storage_rejected(tmp_path):
+    path = tmp_path / "memory.sqlite"
+    store = CounterfactualMemory(path)
+    store.append(receipt())
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("UPDATE receipts SET body = ?", ("{}",))
+    with pytest.raises(ValueError):
+        store.replay()
+
+
+def test_invalid_receipt_not_persisted(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    with pytest.raises(ValueError):
+        store.append({})
+    assert store.replay() == []
+
+
+def test_checkpoint_detects_deletion_and_reordering():
+    first = receipt()
+    second = make_receipt(dataset_digest="c"*64, revision="b"*40,
+                          cpu_seconds=0.2, report=first["payload"]["report"])
+    records = [first, second]
+    checkpoint = history_checkpoint(records)
+    assert verify_history(records, checkpoint)
+    assert not verify_history(records[::-1], checkpoint)
+    assert not verify_history(records[:1], checkpoint)
+    assert not verify_history(records[1:], checkpoint)
+    assert not verify_history([first, first], checkpoint)
+
+
+def test_empty_checkpoint():
+    assert verify_history([], history_checkpoint([]))
+
+
+def test_streaming_checkpoint_and_prefix(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    first = receipt()
+    store.append(first)
+    checkpoint = store.checkpoint()
+    assert checkpoint == history_checkpoint([first])
+    second = make_receipt(dataset_digest="c"*64, revision="b"*40,
+                          cpu_seconds=0.2, report=first["payload"]["report"])
+    store.append(second)
+    assert store.verify_prefix(checkpoint)
+    assert store.checkpoint() == history_checkpoint([first, second])
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("DELETE FROM receipts WHERE digest = ?", (first["digest"],))
+    assert not store.verify_prefix(checkpoint)
+
+
+def test_concurrent_chain_updates(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    records = [make_receipt(dataset_digest=f"{i:064x}", revision="b"*40,
+                            cpu_seconds=0.1, report=receipt()["payload"]["report"])
+               for i in range(20)]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert all(pool.map(store.append, records))
+        assert not any(pool.map(store.append, records))
+    assert store.stored_checkpoint() == store.checkpoint()
+    assert store.stored_checkpoint()["count"] == 20
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("DELETE FROM receipts WHERE digest=?", (records[0]["digest"],))
+    assert store.stored_checkpoint() != store.checkpoint()
+
+
+def test_missing_initialized_chain_rejected(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    store.append(receipt())
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("DELETE FROM chain_state")
+    with pytest.raises(ValueError, match="missing initialized chain"):
+        CounterfactualMemory(store.path)
+
+
+def test_failed_chain_update_rolls_back_receipt(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    before = store.stored_checkpoint()
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("CREATE TRIGGER reject_update BEFORE UPDATE ON chain_state "
+                   "BEGIN SELECT RAISE(ABORT, 'injected failure'); END")
+    with pytest.raises(sqlite3.IntegrityError):
+        store.append(receipt())
+    assert store.replay() == []
+    assert store.stored_checkpoint() == before
+
+
+def test_append_rejects_corrupted_history(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    store.append(receipt())
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("DELETE FROM receipts")
+    with pytest.raises(ValueError, match="chain state disagrees"):
+        store.append(receipt())
+    assert store.replay() == []
+
+
+def test_authenticated_anchor(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    store.append(receipt())
+    key = b"k" * 32
+    anchor = authenticate_checkpoint(store.checkpoint(), ledger_id="study-a", key=key)
+    assert verify_authenticated_prefix(store, anchor, ledger_id="study-a", key=key)
+    assert not verify_authenticated_prefix(store, anchor, ledger_id="study-b", key=key)
+    assert not verify_authenticated_prefix(store, anchor, ledger_id="study-a", key=b"x"*32)
+    anchor["payload"]["checkpoint"]["count"] = 0
+    assert not verify_authenticated_prefix(store, anchor, ledger_id="study-a", key=key)
+
+
+def test_anchor_advancement_rejects_rollback(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    key = b"k" * 32
+    empty = authenticate_checkpoint(store.checkpoint(), ledger_id="study", key=key)
+    store.append(receipt())
+    latest = advance_authenticated_anchor(store, empty, ledger_id="study", key=key)
+    assert latest["payload"]["checkpoint"]["count"] == 1
+    assert advance_authenticated_anchor(store, latest, ledger_id="study", key=key) == latest
+    replacement = CounterfactualMemory(tmp_path / "replacement.sqlite")
+    with pytest.raises(ValueError, match="does not extend"):
+        advance_authenticated_anchor(replacement, latest, ledger_id="study", key=key)
+    replacement.append(make_receipt(dataset_digest="c"*64, revision="b"*40,
+                                    cpu_seconds=0.1, report=receipt()["payload"]["report"]))
+    with pytest.raises(ValueError, match="does not extend"):
+        advance_authenticated_anchor(replacement, latest, ledger_id="study", key=key)
+
+
+def test_external_anchor_compare_and_swap(tmp_path):
+    memory = CounterfactualMemory(tmp_path / "memory.sqlite")
+    with pytest.raises(ValueError, match="separate"):
+        ExternalAnchorStore(memory.path, memory)
+    path = tmp_path / "anchor.sqlite"
+    anchors = ExternalAnchorStore(path, memory)
+    key = b"k"*32
+    anchors.initialize(ledger_id="study", key=key)
+    old = anchors.read("study")
+    memory.append(receipt())
+    new = anchors.advance(memory, old, ledger_id="study", key=key)
+    assert ExternalAnchorStore(path, memory).read("study") == new
+    with pytest.raises(ValueError, match="stale"):
+        anchors.advance(memory, old, ledger_id="study", key=key)
+    assert anchors.read("study") == new
+
+
+def test_trusted_authority_publication(tmp_path):
+    memory = CounterfactualMemory(tmp_path / "memory.sqlite")
+    key = b"k" * 32
+
+    class TestAuthority:
+        current = authenticate_checkpoint(memory.checkpoint(), ledger_id="study", key=key)
+        reject = False
+
+        def read(self, ledger_id):
+            assert ledger_id == "study"
+            return self.current
+
+        def compare_and_swap(self, ledger_id, expected, updated):
+            if self.reject or expected != self.current:
+                return False
+            self.current = updated
+            return True
+
+    authority = TestAuthority()
+    memory.append(receipt())
+    latest = publish_trusted_anchor(memory, authority, ledger_id="study", key=key)
+    assert latest["payload"]["checkpoint"]["count"] == 1
+    authority.reject = True
+    with pytest.raises(ValueError, match="rejected publication"):
+        publish_trusted_anchor(memory, authority, ledger_id="study", key=key)
+    rolled_back = CounterfactualMemory(tmp_path / "rollback.sqlite")
+    with pytest.raises(ValueError, match="does not extend"):
+        publish_trusted_anchor(rolled_back, authority, ledger_id="study", key=key)
+
+
+def test_key_rotation_and_revocation(tmp_path):
+    memory = CounterfactualMemory(tmp_path / "memory.sqlite")
+    keys = {"old": b"a"*32, "new": b"b"*32}
+    old = AnchorKeyring(keys, active="old").sign(memory.checkpoint(), ledger_id="study")
+    memory.append(receipt())
+    rotated = AnchorKeyring(keys, active="new")
+    new = rotated.advance(memory, old, ledger_id="study")
+    assert new["payload"]["key_id"] == "new"
+    assert rotated.verify(new, ledger_id="study")["payload"]["checkpoint"]["count"] == 1
+    revoked = AnchorKeyring(keys, active="new", revoked=frozenset({"old"}))
+    with pytest.raises(ValueError, match="revoked"):
+        revoked.verify(old, ledger_id="study")
+    assert revoked.verify(new, ledger_id="study")
+    new["payload"]["key_id"] = "old"
+    with pytest.raises(ValueError):
+        rotated.verify(new, ledger_id="study")
+
+
+def test_keyed_authority_publication(tmp_path):
+    memory = CounterfactualMemory(tmp_path / "memory.sqlite")
+    keys = {"old": b"a"*32, "new": b"b"*32}
+    initial = AnchorKeyring(keys, active="old").sign(memory.checkpoint(), ledger_id="study")
+
+    class Authority:
+        current = initial
+        reject = False
+
+        def read(self, ledger_id):
+            return self.current
+
+        def compare_and_swap(self, ledger_id, expected, updated):
+            if self.reject or expected != self.current:
+                return False
+            self.current = updated
+            return True
+
+    authority = Authority()
+    memory.append(receipt())
+    revoked = AnchorKeyring(keys, active="new", revoked=frozenset({"old"}))
+    with pytest.raises(ValueError, match="revoked"):
+        publish_keyed_anchor(memory, authority, ledger_id="study", keyring=revoked)
+    assert authority.current == initial
+    rotated = AnchorKeyring(keys, active="new")
+    new = publish_keyed_anchor(memory, authority, ledger_id="study", keyring=rotated)
+    assert new["payload"]["key_id"] == "new"
+    assert revoked.verify(new, ledger_id="study")["payload"]["checkpoint"]["count"] == 1
+    authority.reject = True
+    with pytest.raises(ValueError, match="rejected keyed"):
+        publish_keyed_anchor(memory, authority, ledger_id="study", keyring=revoked)
+    assert authority.current == new
+
+
+@pytest.mark.parametrize("field,value", [
+    ("rows", 0), ("columns", True), ("causal_claim", "proved"),
+    ("promotion", "law"), ("baseline", {"status": "MEASURED", "rank": 3,
+                                         "residual_rms": 0.0, "condition": 1.0}),
+    ("alternative", {"status": "MEASURED", "rank": 1,
+                     "residual_rms": float("nan"), "condition": 1.0}),
+    ("unexpected", True),
+])
+def test_strict_diagnostic_schema(field, value):
+    report = receipt()["payload"]["report"]
+    report[field] = value
+    with pytest.raises(ValueError):
+        make_receipt(dataset_digest="a"*64, revision="b"*40,
+                     cpu_seconds=0.1, report=report)
+
+
+def test_oversized_stored_receipt_rejected(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    store.append(receipt())
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("UPDATE receipts SET body=?", ("x" * 20000,))
+    with pytest.raises(ValueError, match="oversized"):
+        store.replay()
+
+
+def test_boolean_cpu_cost_rejected():
+    with pytest.raises(ValueError):
+        make_receipt(dataset_digest="a"*64, revision="b"*40,
+                     cpu_seconds=True, report=receipt()["payload"]["report"])
+
+
+def test_atomic_batch_order_and_duplicates(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    first = receipt()
+    second = make_receipt(dataset_digest="c"*64, revision="b"*40,
+                          cpu_seconds=0.2, report=first["payload"]["report"])
+    assert store.append_batch([first, second, first]) == 2
+    assert store.replay() == [first, second]
+    assert store.stored_checkpoint() == history_checkpoint([first, second])
+    assert store.append_batch([second, first]) == 0
+    with pytest.raises(ValueError):
+        store.append_batch([first, {}])
+    with pytest.raises(ValueError):
+        store.append_batch([first] * 257)
+    assert store.replay() == [first, second]
+
+
+def test_batch_rollback_after_partial_insert(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    first = receipt()
+    second = make_receipt(dataset_digest="c"*64, revision="b"*40,
+                          cpu_seconds=0.2, report=first["payload"]["report"])
+    before = store.stored_checkpoint()
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("CREATE TRIGGER reject_second BEFORE INSERT ON receipts "
+                   "WHEN (SELECT count(*) FROM receipts) = 1 "
+                   "BEGIN SELECT RAISE(ABORT, 'injected failure'); END")
+    with pytest.raises(sqlite3.IntegrityError, match="injected failure"):
+        store.append_batch([first, second])
+    assert store.replay() == []
+    assert store.stored_checkpoint() == before
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("DROP TRIGGER reject_second")
+    assert store.append_batch([first, second]) == 2
+    assert store.checkpoint() == store.stored_checkpoint()
+
+
+def test_canonical_structure_limits():
+    nested = None
+    for _ in range(25):
+        nested = [nested]
+    cyclic = []
+    cyclic.append(cyclic)
+    for value in (nested, cyclic, [None] * 4096, 1 << 1024, "a" * 16385):
+        with pytest.raises(ValueError):
+            _canonical(value)
+
+
+def test_canonical_encoding_compatibility():
+    import json
+
+    value = receipt()
+    expected = json.dumps(value, sort_keys=True, separators=(",", ":"),
+                          allow_nan=False).encode("utf-8")
+    assert _canonical(value) == expected
+    assert _canonical({"a": 1 << 1023})
+    with pytest.raises(ValueError, match="oversized record"):
+        _canonical("\u2603" * 3000)
+
+
+def test_read_only_quarantine_inventory(tmp_path):
+    path = tmp_path / "legacy.sqlite"
+    current = receipt()
+    legacy = receipt()["payload"]
+    legacy["report"]["schema"] = "legacy/unknown"
+    digest = hashlib.sha256(_canonical(legacy)).hexdigest()
+    old = {"payload": legacy, "digest": digest}
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("CREATE TABLE receipts (digest TEXT PRIMARY KEY, body TEXT NOT NULL)")
+        db.executemany("INSERT INTO receipts VALUES (?, ?)", [
+            (current["digest"], _canonical(current).decode()),
+            (digest, _canonical(old).decode()),
+            ("bad", "{}"),
+            ("large", "x" * 20000),
+            ("forged", _canonical(current).decode()),
+        ])
+    before = path.read_bytes()
+    inventory = list(inspect_legacy_receipts(path))
+    assert [row["status"] for row in inventory] == [
+        "CURRENT_SCHEMA_VALID", "HASH_MATCH_SCHEMA_REJECTED",
+        "CORRUPT_OR_UNREADABLE", "CORRUPT_OR_UNREADABLE", "CORRUPT_OR_UNREADABLE",
+    ]
+    assert all(row["promotion"] is None and not row["provenance_verified"] for row in inventory)
+    assert path.read_bytes() == before
+
+
+def test_quarantine_missing_database_not_created(tmp_path):
+    path = tmp_path / "missing.sqlite"
+    with pytest.raises(sqlite3.OperationalError):
+        list(inspect_legacy_receipts(path))
+    assert not path.exists()
+
+
+def test_schema_downgrade_marker_rejected(tmp_path):
+    path = tmp_path / "memory.sqlite"
+    store = CounterfactualMemory(path)
+    store.append(receipt())
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("PRAGMA user_version=0")
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="legacy version conflicts"):
+        CounterfactualMemory(path)
+    assert path.read_bytes() == before
+
+
+def test_legacy_migration_requires_matching_checkpoint(tmp_path):
+    path = tmp_path / "legacy.sqlite"
+    record = receipt()
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("CREATE TABLE receipts (digest TEXT PRIMARY KEY, body TEXT NOT NULL)")
+        db.execute("INSERT INTO receipts VALUES (?, ?)",
+                   (record["digest"], _canonical(record).decode()))
+    before = path.read_bytes()
+    keyring = AnchorKeyring({"k": b"k" * 32}, active="k")
+
+    class Authority:
+        current = keyring.sign(history_checkpoint([]), ledger_id="study")
+
+        def read(self, ledger_id):
+            return self.current
+
+        def compare_and_swap(self, ledger_id, expected, updated):
+            return False
+
+    authority = Authority()
+    kwargs = {"legacy_authority": authority, "legacy_keyring": keyring,
+              "ledger_id": "study"}
+    with pytest.raises(ValueError, match="requires authenticated authority"):
+        CounterfactualMemory(path)
+    with pytest.raises(ValueError, match="checkpoint mismatch"):
+        CounterfactualMemory(path, **kwargs)
+    expected = history_checkpoint([record])
+    authority.current = keyring.sign(expected, ledger_id="other")
+    with pytest.raises(ValueError):
+        CounterfactualMemory(path, **kwargs)
+    authority.current = keyring.sign(expected, ledger_id="study")
+    authority.current["mac"] = "0" * 64
+    with pytest.raises(ValueError):
+        CounterfactualMemory(path, **kwargs)
+    assert path.read_bytes() == before
+    authority.current = keyring.sign(expected, ledger_id="study")
+    store = CounterfactualMemory(path, **kwargs)
+    assert store.stored_checkpoint() == expected
+    assert store.replay() == [record]

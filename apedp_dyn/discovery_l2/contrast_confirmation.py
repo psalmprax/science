@@ -122,6 +122,9 @@ class ContrastResult:
     rows_read: int
     design_sha256: str
     survivor_fit: dict[str, Any] = field(default_factory=dict)
+    not_compared: list[str] = field(default_factory=list)
+    rejected_candidate: str | None = None
+    unresolved_equivalents: list[str] = field(default_factory=list)
 
 
 def _weights(pred: np.ndarray, noise: str) -> np.ndarray:
@@ -182,8 +185,16 @@ def contrast_confirm(
     scales = [noise_scale(c, noise) for c in candidates]
     usable = [i for i, p in enumerate(preds) if np.all(np.isfinite(p)) and np.all(np.isfinite(cvar[i]))
               and np.isfinite(scales[i]) and scales[i] > 0]
+    usable_set = set(usable)
+    not_compared = [candidates[i].candidate_id for i in range(len(candidates)) if i not in usable_set]
     if not usable:
-        raise ValueError("no candidate has finite predictions on the pool and a positive development error")
+        # Refuse explicitly without reading targets: no candidate can be
+        # compared on this pool under the declared error/noise model.
+        return ContrastResult(
+            NO_SURVIVOR, None, [], [], 0, hashlib.sha256().hexdigest(),
+            {"status": "no_comparable_candidates", "rows": 0, "alpha": alpha},
+            not_compared=not_compared,
+        )
     n_rivals = max(1, len(usable) - 1)
     z = float(stats.norm.ppf(1.0 - alpha / n_rivals))
     read: dict[int, float] = {}
@@ -192,7 +203,7 @@ def contrast_confirm(
     def targets(rows: np.ndarray) -> np.ndarray:
         new = np.array([r for r in rows if int(r) not in read], dtype=int)
         if len(new):
-            design.update(new.tobytes())
+            design.update(np.ascontiguousarray(new, dtype="<i8").tobytes())
             for r, value in zip(new, np.asarray(measure(new), dtype=float), strict=True):
                 read[int(r)] = float(value)
         got: np.ndarray = np.array([read[int(r)] for r in rows], dtype=float)
@@ -235,6 +246,14 @@ def contrast_confirm(
     fit = {"f": f_stat, "p_value": p_value, "rows": len(rows_all), "alpha": alpha}
     names = [candidates[i].candidate_id for i in equivalent]
     if p_value < alpha:
-        return ContrastResult(NO_SURVIVOR, None, [], eliminated, len(read), design.hexdigest(), fit)
+        return ContrastResult(
+            NO_SURVIVOR, None, [], eliminated, len(read), design.hexdigest(), fit,
+            not_compared=not_compared,
+            rejected_candidate=cand.candidate_id,
+            unresolved_equivalents=names,
+        )
     verdict = EQUIVALENT_CLASS if names else (UNIQUE if eliminated else UNCHALLENGED)
-    return ContrastResult(verdict, cand.candidate_id, names, eliminated, len(read), design.hexdigest(), fit)
+    return ContrastResult(
+        verdict, cand.candidate_id, names, eliminated, len(read), design.hexdigest(), fit,
+        not_compared=not_compared,
+    )
