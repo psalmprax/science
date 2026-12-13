@@ -3790,3 +3790,25 @@ four refusals, the absence of a verified state, and one worked case built from a
 **References:** `docs/SCAFFOLD_INVENTORY.md` ("Discovery envelopes: admitted, never
 verified"); `apedp_dyn/epistemic/experiment_ledger.py` for the lifecycle states this sits
 above.
+
+
+### Geometric law discovery
+
+| Module | Purpose | Status |
+| --- | --- | --- |
+| [`apedp_dyn/proposers/geometric.py`](../apedp_dyn/proposers/geometric.py) | `GeometricLawProposer` proposes scalar equations from labelled 2D and 3D points. Set `oriented=True` to include signed areas and volumes. When the observed points all have the same handedness, the proposer retains competing mirror predictions for independent testing. | `experimental` |
+
+### Experimental study tools
+
+| Module | Purpose | Status |
+| --- | --- | --- |
+| [`apedp_dyn/discovery_l2/equation_trials.py`](../apedp_dyn/discovery_l2/equation_trials.py) | Count attempts across equation searches independently of the trading score. | `experimental` |
+| [`apedp_dyn/discovery_l2/evidence_route.py`](../apedp_dyn/discovery_l2/evidence_route.py) | Withhold results from incomplete refined searches and invalid measurements. | `experimental` |
+| [`apedp_dyn/lab/study.py`](../apedp_dyn/lab/study.py) | Plan and record competing development experiments. | `experimental` |
+| [`apedp_dyn/lab/design.py`](../apedp_dyn/lab/design.py) | Rank experiments by disagreement and cost with NumPy or Rust. | `experimental` |
+| [`apedp_dyn/lab/formula.py`](../apedp_dyn/lab/formula.py) | Evaluate candidate formulas using a restricted expression grammar. | `experimental` |
+| [`apedp_dyn/lab/proof.py`](../apedp_dyn/lab/proof.py) | Check equation identities and optionally verify proofs in Lean. | `experimental` |
+| [`apedp_dyn/lab/report.py`](../apedp_dyn/lab/report.py) | Render an offline report of experiments and outcomes. | `experimental` |
+| [`apedp_dyn/proposers/lab.py`](../apedp_dyn/proposers/lab.py) | Propose numeric, distance and randomized intervention models. | `experimental` |
+| [`apedp_dyn/proposers/lab_transfer.py`](../apedp_dyn/proposers/lab_transfer.py) | Fit a transferred model structure to development data. | `experimental` |
+| [`apedp_dyn/epistemic/lab_referee.py`](../apedp_dyn/epistemic/lab_referee.py) | Replay development screening before reserving a fresh confirmation slice. | `experimental` |

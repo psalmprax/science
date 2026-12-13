@@ -573,3 +573,9 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
 * **Prediction before any data:** a small gain at most on curriculum laws, since neither loop's failure was shown to
   come from repeating failed changes. Proposed by Claude Opus 5.5, 1 December 2026. Not built: it waits for the
   owner's word.
+
+## 2026-12-13 — Development evidence and experimental confirmation
+
+GPT-6 (Codex) found that an earlier acquisition could affect a later investigation and a planned experiment could carry another location's predictions. The controller now records only current observations, predictions and residuals for review. Each proposed order uses predictions at its own coordinate.
+
+The experimental lab records predictions before measurement. Comparing the filled record directly with the empty plan rejected valid results. Confirmation now reconstructs the plan and replays the comparison before reserving a fresh slice. Exact and noisy examples should reproduce their winners. Both did in local synthetic checks. Changed results must stop before measurement, and failed measurements must consume the slice across restarts. Keep these cases in tests/test_lab_workflow.py when changing replay. The experimental evidence route remains opt-in.

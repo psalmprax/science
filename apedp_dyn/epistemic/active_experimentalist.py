@@ -38,8 +38,10 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 import numpy as np
+from scipy.special import roots_hermitenorm
 
 from apedp_dyn.epistemic.active_disambiguation.policy import DEFAULT_DETECTABILITY_K
 
@@ -57,7 +59,8 @@ __all__ = [
     "referee_handoff",
 ]
 
-DOMAIN_GRID_DEFAULT = 400  # deterministic divergence grid; documented heuristic
+DOMAIN_GRID_DEFAULT = 400
+NORMAL_QUADRATURE_POINTS = 600  # deterministic divergence grid; documented heuristic
 RANGE_MERGE_GAP_FRACTION = 0.05  # cluster optima closer than 5% of the domain
 RANGE_PAD_FRACTION = 0.01  # pad each emitted range by 1% so boundary x* is reachable
 MAX_RANGES_PER_ORDER = 2
@@ -139,6 +142,14 @@ def design_experiment_orders(
     return tuple(out)
 
 
+def _real_readings(values: np.ndarray) -> np.ndarray:
+    if np.iscomplexobj(values):
+        raise ValueError("measurements must be real")
+    if np.ma.isMaskedArray(values):
+        return np.ma.asarray(values, dtype=float).filled(np.nan)
+    return np.asarray(values, dtype=float)
+
+
 def record_order_results(
     order: ExperimentOrder | DataAcquisitionOrder,
     x_new: np.ndarray,
@@ -151,8 +162,10 @@ def record_order_results(
     source that silently returns out-of-band values is a broken instrument,
     and clamping would launder its failure into referee evidence.
     """
-    x_new = np.asarray(x_new, dtype=float)
-    y_new = np.asarray(y_new, dtype=float)
+    x_new = _real_readings(x_new)
+    y_new = _real_readings(y_new)
+    if x_new.ndim != 1 or y_new.ndim != 1:
+        raise ValueError("one coordinate and one scalar reading per observation are required")
     if x_new.shape != y_new.shape:
         raise ValueError("x_new and y_new shapes differ")
     in_band: np.ndarray = np.zeros(len(x_new), dtype=bool)
@@ -173,14 +186,26 @@ def referee_handoff(
     name -> {"residuals", "predictions"}. The user of adjudicate() does the
     verdict; this layer only packages its inputs.
     """
-    x_eval = np.asarray(x_eval, dtype=float)
-    y_obs = np.asarray(y_obs, dtype=float)
+    x_eval = _real_readings(x_eval)
+    y_obs = _real_readings(y_obs)
+    if "observations" in hypotheses:
+        raise ValueError("observations is reserved for the referee handoff")
+    if x_eval.ndim != 1 or x_eval.shape != y_obs.shape:
+        raise ValueError("one scalar reading per coordinate is required")
+    if not (np.isfinite(x_eval).all() and np.isfinite(y_obs).all()):
+        raise ValueError("referee observations must be finite")
     out: dict[str, dict[str, np.ndarray]] = {
         "observations": {"x_eval": x_eval, "y_obs": y_obs}
     }
     for name, fn in hypotheses.items():
-        pred: np.ndarray = np.asarray([fn(v) for v in x_eval], dtype=float)
-        out[name] = {"residuals": y_obs - pred, "predictions": pred}
+        pred: np.ndarray = _real_readings(np.asarray([fn(v) for v in x_eval]))
+        if pred.shape != y_obs.shape or not np.isfinite(pred).all():
+            raise ValueError(f"{name} must predict one finite value at each observation")
+        with np.errstate(over="ignore"):
+            residuals = y_obs - pred
+        if not np.isfinite(residuals).all():
+            raise ValueError(f"{name} has a non-finite residual")
+        out[name] = {"residuals": residuals, "predictions": pred}
     return out
 
 
@@ -264,11 +289,24 @@ class ExperimentOrder:
     rationale: str = ""
 
 
+def _predictions_at(hypotheses: Mapping[str, Callable[[float], float]], x: float) -> np.ndarray:
+    means = _real_readings(np.asarray([fn(x) for fn in hypotheses.values()]))
+    if means.ndim != 1 or not np.isfinite(means).all():
+        raise ValueError("expected one finite prediction from each hypothesis")
+    return means
+
+
+@lru_cache
+def _normal_quadrature(n: int) -> tuple[np.ndarray, np.ndarray]:
+    nodes, weights = roots_hermitenorm(n)
+    return nodes, weights / weights.sum()
+
+
 def expected_information_gain(
     hypotheses: Mapping[str, Callable[[float], float]],
     x: float,
     sigma_noise: float,
-    n_quad: int = 600,
+    n_quad: int = NORMAL_QUADRATURE_POINTS,
 ) -> float:
     """I(H;Y|x) for Gaussian observation noise (nats), by deterministic quadrature.
 
@@ -290,29 +328,26 @@ def expected_information_gain(
         raise ValueError("experiment coordinate x must be finite")
 
     try:
-        mus: np.ndarray = np.asarray([float(hypotheses[name](float(x))) for name in hypotheses], dtype=float)
-    except (TypeError, ValueError, OverflowError, ArithmeticError):
+        mus = _predictions_at(hypotheses, float(x))
+    except (TypeError, ValueError, ArithmeticError):
         return float("-inf")
-    if mus.ndim != 1 or not np.all(np.isfinite(mus)):
-        return float("-inf")
+    return _gain_from_means(mus, sigma_noise, n_quad)
 
-    lo = float(mus.min() - 6.0 * sigma_noise)
-    hi = float(mus.max() + 6.0 * sigma_noise)
-    ys = np.linspace(lo, hi, n_quad)
-    z = (ys[None, :] - mus[:, None]) / sigma_noise
-    with np.errstate(over="ignore", under="ignore", invalid="ignore"):
-        densities = np.exp(-0.5 * z**2) / (sigma_noise * np.sqrt(2.0 * np.pi))
-    mixture = densities.mean(axis=0)
-    denominator = np.maximum(densities.sum(axis=0), np.finfo(float).tiny)
-    posterior = densities / denominator[None, :]
+
+def _gain_from_means(mus: np.ndarray, sigma_noise: float, n_quad: int) -> float:
+    # Integrate each predictive density in its own standard normal coordinates.
+    # A single grid in observation units can miss every peak for separated means.
+    z, weights = _normal_quadrature(n_quad)
     n_hypotheses = len(mus)
-    information_density = mixture * np.sum(
-        posterior * np.log(np.maximum(n_hypotheses * posterior, np.finfo(float).tiny)),
-        axis=0,
-    )
-    information = float(
-        np.sum((information_density[1:] + information_density[:-1]) * np.diff(ys) * 0.5)
-    )
+    log_count = math.log(n_hypotheses)
+    contributions = []
+    with np.errstate(over="ignore", under="ignore"):
+        for mu in mus:
+            offsets = (mu - mus) / sigma_noise
+            log_ratios = (z**2 - (z + offsets[:, None]) ** 2) / 2.0
+            log_posterior = -np.logaddexp.reduce(log_ratios, axis=0)
+            contributions.append(float(weights @ (log_count + log_posterior)))
+    information = math.fsum(contributions) / n_hypotheses
     if not np.isfinite(information):
         return float("-inf")
     # Numerical quadrature can produce tiny negative values or overshoot log(N).
@@ -378,10 +413,16 @@ def design_information_orders(
     if not feasible.any():
         return ()
 
-    mi: np.ndarray = np.asarray([
-        expected_information_gain(hypotheses, float(value), sigma_noise)
-        for value in grid
-    ], dtype=float)
+    names = tuple(hypotheses)
+    predictions: dict[int, dict[str, float]] = {}
+    mi = np.zeros(len(grid), dtype=float)
+    for index in np.flatnonzero(feasible):
+        try:
+            means = _predictions_at(hypotheses, float(grid[index]))
+        except (TypeError, ValueError, ArithmeticError) as exc:
+            raise ValueError("one or more hypotheses produced non-finite predictions in the feasible domain") from exc
+        predictions[int(index)] = dict(zip(names, means.tolist(), strict=True))
+        mi[index] = _gain_from_means(means, sigma_noise, NORMAL_QUADRATURE_POINTS)
     if not np.all(np.isfinite(mi[feasible])):
         raise ValueError("one or more hypotheses produced non-finite predictions in the feasible domain")
 
@@ -406,13 +447,6 @@ def design_information_orders(
     if not np.isfinite(utility[x_star]) or mi[x_star] <= INFO_GAIN_STOP_EPS:
         return ()
 
-    names = tuple(hypotheses)
-    x_primary = float(grid[x_star])
-    preds = {name: float(np.ravel(hypotheses[name](x_primary))[0]) for name in names}
-    gaps = max(abs(preds[left] - preds[right])
-               for i, left in enumerate(names) for right in names[i + 1:])
-    precision = gaps / DEFAULT_DETECTABILITY_K if gaps > 0 else sigma_noise
-
     # Keep only near-optimal feasible points, and never bridge an infeasible gap.
     near = feasible & (utility >= utility[x_star] - 1e-12)
     indices = np.where(near)[0]
@@ -433,6 +467,14 @@ def design_information_orders(
     pad = RANGE_PAD_FRACTION * (hi - lo)
     orders: list[ExperimentOrder] = []
     for cluster in clusters:
+        # Bind the predictions, uncertainty and cost to this feasible range.
+        selected = max(cluster, key=lambda i: utility[i])
+        x_primary = float(grid[selected])
+        preds = predictions[selected]
+        gap = max(preds.values()) - min(preds.values())
+        precision = gap / DEFAULT_DETECTABILITY_K if gap > 0 else sigma_noise
+        if not math.isfinite(precision):
+            raise ValueError("measurement precision must be finite")
         component_id = int(feasible_components[min(cluster)])
         allowed = (
             feasible_bounds[component_id]
@@ -450,16 +492,16 @@ def design_information_orders(
             target_ranges=((float(r_lo), float(r_hi)),),
             hypotheses=names,
             predicted_outcomes=preds,
-            expected_information_gain=float(mi[x_star]),
+            expected_information_gain=float(mi[selected]),
             measurement_precision=float(precision),
-            cost=float(cost_model(x_primary)) if cost_model else 0.0,
+            cost=float(costs[selected]) if cost_model is not None else 0.0,
             decision_criterion=(
                 "acquire until the independent referee adjudicates the incoming residuals, "
                 f"or the acquisition budget ends; stop when realized gain < {INFO_GAIN_STOP_EPS} nats"
             ),
             rationale=(
                 "argmax of mutual information over the frozen, feasibility- and cost-discounted grid; "
-                f"primary x*={x_primary:.6g}, I*={float(mi[x_star]):.4f} nats"
+                f"primary x*={x_primary:.6g}, I*={float(mi[selected]):.4f} nats"
             ),
         ))
     return tuple(orders)

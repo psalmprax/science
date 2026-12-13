@@ -36,6 +36,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Callable, Mapping
+from copy import deepcopy
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
@@ -49,6 +50,7 @@ from apedp_dyn.epistemic.active_experimentalist import (
     ExperimentOrder,
     design_information_orders,
     record_order_results,
+    referee_handoff,
 )
 from apedp_dyn.orchestration.model_class_selector import (
     OUTCOME_INSUFFICIENT_METADATA,
@@ -134,6 +136,8 @@ class InvestigationReport:
     belief: BeliefState
     ledger: dict[str, str]
     governance_intact: bool
+    order: ExperimentOrder | None = None
+    referee_handoff: dict[str, dict[str, tuple[float, ...]]] = field(default_factory=dict)
 
 
 class ResearchController:
@@ -255,6 +259,8 @@ class ResearchController:
         own promotions. ``acquisition(order) -> (x_new, y_new)`` is the lab.
         """
         actions: list[str] = []
+        order: ExperimentOrder | None = None
+        evidence: dict[str, dict[str, tuple[float, ...]]] = {}
         selection: ModelClassSelection | None = None
         orders: tuple[ExperimentOrder, ...] = ()
         for round_i in range(max_rounds):
@@ -277,7 +283,9 @@ class ResearchController:
                 # the audit trail must show the belief-forming action, not skip
                 # straight to the designed measurement.
                 actions.append(plan.action.value)
-            if hypotheses and len(hypotheses) >= 2 and domain and sigma_noise:
+            if hypotheses and len(hypotheses) >= 2 and domain is not None and sigma_noise is not None:
+                if "observations" in hypotheses:
+                    raise ValueError("observations is reserved for the referee handoff")
                 # A bogus noise model is refused at the planner boundary, not
                 # rescued by a silent epsilon clamp that would fake a signal.
                 if not (np.isfinite(sigma_noise) and sigma_noise > 0):
@@ -288,9 +296,10 @@ class ResearchController:
                                              design_attempted=not orders)
                 actions.append(plan.action.value)
                 if plan.action == NextAction.DESIGN_EXPERIMENT and acquisition is not None:
+                    order = deepcopy(orders[0])
                     x_new, y_new = acquisition(orders[0])
-                    _x_ok, _y_ok, n_ok, n_rej = record_order_results(
-                        orders[0], np.asarray(x_new, dtype=float), np.asarray(y_new, dtype=float))
+                    x_ok, y_ok, n_ok, n_rej = record_order_results(
+                        order, x_new, y_new)
                     self.belief.data_quality_rejections += n_rej
                     if n_ok == 0:
                         # Good instruments before more theory: the acquisition
@@ -298,6 +307,12 @@ class ResearchController:
                         plan = self.plan_next_action(selection, ())
                         actions.append(plan.action.value)
                         break
+                    # Keep accepted values, model predictions and residuals for independent review.
+                    handoff = referee_handoff(hypotheses, x_ok, y_ok)
+                    evidence = {
+                        name: {key: tuple(values.tolist()) for key, values in fields.items()}
+                        for name, fields in handoff.items()
+                    }
                     self.belief.acquired_evidence.append(
                         f"acquired {n_ok} accepted points (round {round_i}, "
                         f"{n_rej} rejected by range/integrity gate)")
@@ -318,11 +333,11 @@ class ResearchController:
         # external referee (adjudicate() stays the acceptance authority).
         if any(a == "abstain" for a in actions):
             outcome = "ABSTAINED"
-        elif any(a == "improve_data_quality" for a in actions) and not self.belief.acquired_evidence:
+        elif any(a == "improve_data_quality" for a in actions) and not evidence:
             # Refused to conclude on rejected values — an honest stop, not a
             # produced conclusion.
             outcome = "ABSTAINED"
-        elif self.belief.acquired_evidence:
+        elif evidence:
             outcome = "EVIDENCE_INTEGRATED_AWAITING_REFEREE"
         elif any(a == "inspect_problem" for a in actions):
             outcome = "BLOCKED_ON_PROBLEM_SPECIFICATION"
@@ -330,7 +345,8 @@ class ResearchController:
             outcome = "INCONCLUSIVE"
         return InvestigationReport(
             rounds=len(actions), actions=tuple(actions), outcome=outcome,
-            belief=self.belief, ledger=_ledger(self, selection),
+            belief=deepcopy(self.belief), ledger=_ledger(self, selection),
+            order=order, referee_handoff=evidence,
             governance_intact=self.governance_intact)
 
 

@@ -58,7 +58,13 @@ from typing import Any
 import numpy as np
 from fastapi import Depends, FastAPI
 
-from apedp_dyn.discovery_l2 import ask_mode, default_route, series_route, vouched_route_v2
+from apedp_dyn.discovery_l2 import (
+    ask_mode,
+    default_route,
+    evidence_route,
+    series_route,
+    vouched_route_v2,
+)
 from apedp_dyn.market.assets import compute_strictly_causal_features, load_series_with_dates
 from apedp_dyn.orchestration.competition import RETIRED_ENGINES
 from apedp_dyn.safety import plain_names
@@ -190,7 +196,8 @@ def _confirmation(out: Mapping[str, Any], candidates: Any, names: list[str], col
 
 
 def route_reading(X: Mapping[str, Any], y: Any, *, route_name: str | None = None, noise: str = "absolute",
-                  search_seconds: float | None = None, seed: int = 0, ask: bool = False) -> dict[str, Any]:
+                  search_seconds: float | None = None, seed: int = 0, ask: bool = False,
+                  evidence_checks: bool = False) -> dict[str, Any]:
     """What the discovery route concludes on tabular rows. Never raises on bad data: the record carries the reason.
 
     ``ask`` adds ``confirmation``: the first row to measure beyond the table, for a caller who can run the experiment.
@@ -210,7 +217,10 @@ def route_reading(X: Mapping[str, Any], y: Any, *, route_name: str | None = None
         dev, pool = order[:cut], order[cut:]
         pool_y = target[pool]
         proposer, stage = _proposer(_search_budget(search_seconds))
-        out = vouched_route_v2.discover_law({n: columns[dev, i] for i, n in enumerate(names)}, target[dev], columns[pool],
+        if evidence_checks and chosen != default_route.REFINED:
+            raise ValueError("experimental evidence checks require the refined route")
+        discover = evidence_route.discover_law if evidence_checks else vouched_route_v2.discover_law
+        out = discover({n: columns[dev, i] for i, n in enumerate(names)}, target[dev], columns[pool],
                                               lambda rows: pool_y[rows], ledger=None, search_id="ui", route_name=chosen,
                                          proposer=proposer, noise=noise, seed=seed)
         result = out["main_search"]
@@ -227,12 +237,20 @@ def route_reading(X: Mapping[str, Any], y: Any, *, route_name: str | None = None
             "dropped_terms": [str(t) for t in out.get("dropped_terms", [])],
             "found_by": result.found_by, "search_stage": stage, "candidates": len(result.candidates),
             # the measured route is first pass AND PySR; a reading without PySR is partial
-            "complete": proposer is not None,
+            "complete": bool(out["complete"]) if evidence_checks else proposer is not None,
             "rows_development": len(dev), "rows_pool": len(pool), "rows_read_from_pool": int(result.rows_read),
             "rejected_law": result.rejected_law,
             "adequacy": {k: (float(v) if isinstance(v, (int, float, np.floating)) and not isinstance(v, bool) else bool(v) if isinstance(v, (bool, np.bool_)) else v)
                          for k, v in (result.adequacy or {}).items()},
         })
+        if evidence_checks:
+            record.update(
+                proposer_failure_count=len(out.get("proposer_failures", ())),
+                search_proposals=out.get("search_proposals"),
+                evidence_checks_status=out.get("evidence_checks_status"),
+            )
+            if out.get("error"):
+                record["error"] = out["error"]
         if ask:
             record["confirmation"] = _confirmation(out, result.candidates, names, columns, dev, target, noise)
     except Exception as exc:  # noqa: BLE001 - a reading that cannot be made is reported in the record, not raised into the page
