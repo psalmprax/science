@@ -3950,3 +3950,6 @@ R7.2 adds `plan_rank_extension(design, candidates, costs, budget=...)`, which pr
 |---|---|---|
 | [`apedp_dyn/discovery_l2/counterfactual_memory_isolation.py`](../apedp_dyn/discovery_l2/counterfactual_memory_isolation.py) | experimental | Bounded immutable snapshot inspection; no provenance or production sandbox claim |
 | [`apedp_dyn/discovery_l2/identifiability_geometry.py`](../apedp_dyn/discovery_l2/identifiability_geometry.py) | experimental | Exact rational rank, kernel certificates and minimum-stated-cost rank extension |
+
+
+R7.2 now accepts zero-cost candidate measurements and exposes `verify_rank_extension(design, candidates, costs, plan, budget=...)`. It recomputes exact original/augmented design ranks and cost-prefix bounds without calling the producing solver, rejecting infeasible, malformed or suboptimal plans. All optimal equal-cost independent selections are acceptable. The result remains conditional on stated nonnegative additive integer costs and freely combinable exact linear measurements; no physical feasibility or experimental validation claim.

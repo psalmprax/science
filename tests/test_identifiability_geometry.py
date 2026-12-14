@@ -9,6 +9,7 @@ from apedp_dyn.discovery_l2.identifiability_geometry import (
     analyze_linear_identifiability,
     plan_rank_extension,
     verify_linear_identifiability,
+    verify_rank_extension,
 )
 
 
@@ -148,7 +149,7 @@ def test_extension_cannot_claim_unavailable_rank():
 
 
 @pytest.mark.parametrize("candidates,costs,budget", [
-    ([[1]], [1], None), ([[1, 2]], [], None), ([[1, 2]], [0], None),
+    ([[1]], [1], None), ([[1, 2]], [], None), ([[1, 2]], [-1], None),
     ([[1, 2]], [True], None), ([[1, 2]], [1], -1), ([[1, 2]], [1], False),
     ([[1, 2]] * 33, [1] * 33, None), ([[1.0, 2]], [1], None),
     ([[1, 2]], [2**32], None),
@@ -171,3 +172,60 @@ def test_rational_extension_and_zero_budget():
     assert zero.planned_rank == 1 and zero.achievable_rank == 2 and zero.selected == ()
     plan = plan_rank_extension(design, candidates, [1, 1], budget=1)
     assert plan.selected == (1,) and plan.planned_rank == 2
+
+
+def test_zero_cost_measurements_increase_rank_under_zero_budget():
+    design = [[1, 0, 0]]
+    candidates = [[2, 0, 0], [0, 1, 0], [0, 2, 0], [0, 0, 1]]
+    costs = [0, 0, 0, 1]
+    plan = plan_rank_extension(design, candidates, costs, budget=0)
+    assert plan.selected == (1,)
+    assert (plan.planned_rank, plan.achievable_rank, plan.stated_cost) == (2, 3, 0)
+    assert verify_rank_extension(design, candidates, costs, plan, budget=0)
+    assert verify_rank_extension(design, candidates, costs, replace(plan, selected=(2,)), budget=0)
+
+
+@pytest.mark.parametrize("case", [
+    "rank", "base", "achievable", "cost", "width", "bool", "index", "duplicate",
+    "dependent", "expensive", "suboptimal", "overbudget",
+])
+def test_rank_extension_verifier_rejects_forged_plans(case):
+    design = [[1, 0, 0, 0]]
+    candidates = [[0, 1, 0, 0], [0, 2, 0, 0], [0, 0, 1, 0], [0, 3, 0, 0], [0, 0, 0, 1]]
+    costs = [1, 1, 2, 3, 9]
+    plan = plan_rank_extension(design, candidates, costs, budget=5)
+    assert verify_rank_extension(design, candidates, costs, plan, budget=5)
+    modifications = {
+        "rank": {"planned_rank": 4}, "base": {"original_rank": 0},
+        "achievable": {"achievable_rank": 3}, "cost": {"stated_cost": 2},
+        "width": {"columns": 5}, "bool": {"selected": (False, 2)},
+        "index": {"selected": (0, 9)}, "duplicate": {"selected": (0, 0)},
+        "dependent": {"selected": (0, 1), "stated_cost": 2},
+        "expensive": {"selected": (3, 2), "stated_cost": 5},
+        "suboptimal": {"selected": (0,), "planned_rank": 2, "stated_cost": 1},
+        "overbudget": {"selected": (0, 2, 4), "planned_rank": 4, "stated_cost": 12},
+    }
+    assert not verify_rank_extension(design, candidates, costs, replace(plan, **modifications[case]), budget=5)
+
+
+def test_verifier_does_not_call_planner_or_producing_rank_solver(monkeypatch):
+    from apedp_dyn.discovery_l2 import identifiability_geometry as geometry
+
+    design = [[Fraction(1, 2), Fraction(2, 3)]] * 32
+    candidates = [[1, 0]] * 32
+    costs = [0] * 32
+    plan = plan_rank_extension(design, candidates, costs, budget=0)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("verification must not call the producing solver")
+
+    monkeypatch.setattr(geometry, "plan_rank_extension", forbidden)
+    monkeypatch.setattr(geometry, "analyze_linear_identifiability", forbidden)
+    assert verify_rank_extension(design, candidates, costs, plan, budget=0)
+
+
+def test_rank_extension_verifier_rejects_invalid_problem():
+    plan = plan_rank_extension([[1, 0]], [[0, 1]], [1])
+    assert not verify_rank_extension([[1, 0]], [[0, 1]], [-1], plan)
+    assert not verify_rank_extension([[True, 0]], [[0, 1]], [1], plan)
+    assert not verify_rank_extension([[1, 0]], [[0, 1]], [1], plan, budget=False)

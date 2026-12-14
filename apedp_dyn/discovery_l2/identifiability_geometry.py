@@ -6,7 +6,7 @@ identifiability, model validity, causal truth, or scientific promotion.
 """
 from dataclasses import dataclass
 from fractions import Fraction
-from math import lcm
+from math import gcd, lcm
 
 MAX_ROWS = 32
 MAX_COLUMNS = 16
@@ -187,6 +187,23 @@ class RankExtensionPlan:
         return self.columns - self.planned_rank
 
 
+def _checked_candidates(
+    candidates: list[list[int | Fraction]], costs: list[int], budget: int | None, columns: int,
+) -> list[list[Fraction]]:
+    if type(candidates) is not list or len(candidates) > MAX_ROWS:
+        raise ValueError("expected bounded candidate measurements")
+    rows = _checked_design(candidates) if candidates else []
+    if rows and len(rows[0]) != columns:
+        raise ValueError("candidate measurement width differs from design")
+    if (type(costs) is not list or len(costs) != len(rows)
+            or any(type(c) is not int or c < 0 or c.bit_length() > MAX_ENTRY_BITS for c in costs)):
+        raise ValueError("expected bounded nonnegative integer costs")
+    if budget is not None and (type(budget) is not int or budget < 0
+                               or budget > MAX_ROWS * ((1 << MAX_ENTRY_BITS) - 1)):
+        raise ValueError("invalid stated budget")
+    return rows
+
+
 def plan_rank_extension(
     design: list[list[int | Fraction]], candidates: list[list[int | Fraction]],
     costs: list[int], *, budget: int | None = None,
@@ -196,20 +213,11 @@ def plan_rank_extension(
     All candidate measurement rows are assumed individually feasible and
     freely combinable. Independent projected rows form a linear matroid;
     cost-ordered greedy gives a minimum-cost independent set of every size.
+    Zero-cost measurements are allowed.
     No claim about physical experiment feasibility, noise, or measured costs.
     """
     base = analyze_linear_identifiability(design)
-    if type(candidates) is not list or len(candidates) > MAX_ROWS:
-        raise ValueError("expected bounded candidate measurements")
-    rows = _checked_design(candidates) if candidates else []
-    if rows and len(rows[0]) != base.columns:
-        raise ValueError("candidate measurement width differs from design")
-    if (type(costs) is not list or len(costs) != len(rows)
-            or any(type(c) is not int or c <= 0 or c.bit_length() > MAX_ENTRY_BITS for c in costs)):
-        raise ValueError("expected bounded positive integer costs")
-    if budget is not None and (type(budget) is not int or budget < 0
-                               or budget > MAX_ROWS * ((1 << MAX_ENTRY_BITS) - 1)):
-        raise ValueError("invalid stated budget")
+    rows = _checked_candidates(candidates, costs, budget, base.columns)
     # Each candidate acts on the unresolved parameter directions, so a
     # projected zero row cannot increase rank. This avoids enlarging the
     # original matrix beyond the input dimension cap.
@@ -234,3 +242,84 @@ def plan_rank_extension(
             stated_cost += costs[index]
     return RankExtensionPlan(base.rank, base.rank + len(echelon), base.rank + len(selected),
                              tuple(selected), stated_cost, base.columns)
+
+
+def _integer_rank(rows: list[list[Fraction]], columns: int) -> int:
+    """Independent exact rank by integer cross-multiplication and gcd reduction."""
+    def primitive(row: list[int]) -> list[int]:
+        divisor = gcd(*row)
+        return [v // divisor for v in row] if divisor else row
+
+    matrix: list[list[int]] = []
+    for row in rows:
+        denominator = lcm(*(v.denominator for v in row))
+        matrix.append(primitive([v.numerator * (denominator // v.denominator) for v in row]))
+    rank = 0
+    for j in range(columns):
+        pivot = next((i for i in range(rank, len(matrix)) if matrix[i][j]), None)
+        if pivot is None:
+            continue
+        matrix[rank], matrix[pivot] = matrix[pivot], matrix[rank]
+        witness = matrix[rank]
+        for i in range(rank + 1, len(matrix)):
+            factor = matrix[i][j]
+            if factor:
+                matrix[i] = primitive([witness[j] * v - factor * w
+                                       for v, w in zip(matrix[i], witness, strict=True)])
+        rank += 1
+    return rank
+
+
+def verify_rank_extension(
+    design: list[list[int | Fraction]], candidates: list[list[int | Fraction]],
+    costs: list[int], plan: RankExtensionPlan, *, budget: int | None = None,
+) -> bool:
+    """Verify rank, feasibility and cost optimality without calling the planner.
+
+    Cost-prefix ranks determine the minimum cost of every independent-set
+    cardinality in the contracted linear matroid. Any optimal independent
+    selection is accepted; tie-breaking order is not a certificate condition.
+    Only stated additive costs and mathematical feasibility are checked.
+    """
+    try:
+        base = _checked_design(design)
+        columns = len(base[0])
+        rows = _checked_candidates(candidates, costs, budget, columns)
+    except ValueError:
+        return False
+    if type(plan) is not RankExtensionPlan:
+        return False
+    if any(type(value) is not int for value in (
+        plan.original_rank, plan.achievable_rank, plan.planned_rank, plan.stated_cost, plan.columns,
+    )):
+        return False
+    if (plan.columns != columns
+            or not 0 <= plan.original_rank <= plan.planned_rank <= plan.achievable_rank <= columns
+            or not _valid_indices(plan.selected, plan.planned_rank - plan.original_rank, len(rows))):
+        return False
+    cost = sum(costs[i] for i in plan.selected)
+    if cost != plan.stated_cost or (budget is not None and cost > budget):
+        return False
+    original = _integer_rank(base, columns)
+    if (plan.original_rank != original
+            or _integer_rank(base + [rows[i] for i in plan.selected], columns) != plan.planned_rank):
+        return False
+    # Each rank increment at a cost level contributes that cost to the
+    # minimum-cost basis prefix. This derives the optimum from whole-prefix
+    # ranks, not from the planner's chosen sequence or projected row basis.
+    previous = original
+    minimum_cost = 0
+    affordable_rank = original
+    affordable_cost = 0
+    prefix = list(base)
+    for level in sorted(set(costs)):
+        prefix.extend(row for row, c in zip(rows, costs, strict=True) if c == level)
+        current = _integer_rank(prefix, columns)
+        for _ in range(current - previous):
+            minimum_cost += level
+            if budget is None or minimum_cost <= budget:
+                affordable_rank += 1
+                affordable_cost = minimum_cost
+        previous = current
+    return (plan.achievable_rank == previous and plan.planned_rank == affordable_rank
+            and plan.stated_cost == affordable_cost)
