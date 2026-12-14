@@ -1351,3 +1351,61 @@ def test_combined_prefix_audit_rejects_all_invalid_requirements(tmp_path, tamper
     with pytest.raises(ValueError):
         advance_authenticated_anchor(store, anchor, ledger_id="study", key=b"k" * 32)
     assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("keyed", [False, True])
+@pytest.mark.parametrize("ack", [False, None, 1, "accepted", {"accepted": True}])
+def test_publication_requires_exact_authority_acknowledgement(tmp_path, keyed, ack):
+    store = CounterfactualMemory(tmp_path / "receipts.sqlite")
+    store.append(receipt())
+    key = b"k" * 32
+    keyring = AnchorKeyring({"k": key}, active="k")
+    empty = history_checkpoint([])
+    previous = (keyring.sign(empty, ledger_id="study") if keyed else
+                authenticate_checkpoint(empty, ledger_id="study", key=key))
+
+    class Authority:
+        def read(self, ledger_id):
+            return previous
+
+        def compare_and_swap(self, ledger_id, expected, updated):
+            return ack
+
+    with pytest.raises(ValueError, match="authority rejected"):
+        if keyed:
+            publish_keyed_anchor(store, Authority(), ledger_id="study", keyring=keyring)
+        else:
+            publish_trusted_anchor(store, Authority(), ledger_id="study", key=key)
+
+
+@pytest.mark.parametrize("keyed", [False, True])
+def test_publication_detaches_authority_arguments(tmp_path, keyed):
+    store = CounterfactualMemory(tmp_path / "receipts.sqlite")
+    store.append(receipt())
+    key = b"k" * 32
+    keyring = AnchorKeyring({"k": key}, active="k")
+    empty = history_checkpoint([])
+    previous = (keyring.sign(empty, ledger_id="study") if keyed else
+                authenticate_checkpoint(empty, ledger_id="study", key=key))
+    before = _canonical(previous)
+    final = store.checkpoint()
+    signed = (keyring.sign(final, ledger_id="study") if keyed else
+              authenticate_checkpoint(final, ledger_id="study", key=key))
+
+    class Authority:
+        def read(self, ledger_id):
+            return previous
+
+        def compare_and_swap(self, ledger_id, expected, updated):
+            assert _canonical(expected) == before
+            assert updated == signed
+            expected.clear()
+            updated.clear()
+            return True
+
+    if keyed:
+        result = publish_keyed_anchor(store, Authority(), ledger_id="study", keyring=keyring)
+    else:
+        result = publish_trusted_anchor(store, Authority(), ledger_id="study", key=key)
+    assert result == signed
+    assert _canonical(previous) == before

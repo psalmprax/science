@@ -223,3 +223,8 @@ Previous implementation held a destination write lock across external reservatio
 ### R4.5.3-K — combined authenticated prefix audit (2026-12-14)
 
 The proposed revision combines the original signed migration prefix and requested external checkpoint in a single full-snapshot audit for v2 prefix verification and anchor advancement. Exact nine-receipt instrumentation confirms one verification per receipt rather than two scans; six tampering/future-prefix controls reject invalid histories without writing. 80 selected local tests passed. Decision memory records the conditional linear full-body-read lower bound under arbitrary local body corruption, which explains why retaining full detection while claiming sublinear verification from a cached local root is unsound. Full hosted verification and independent adoption remain pending; repeated append cost and external protected storage remain open.
+
+
+### R4.5.3-F/H/J — strict authority acknowledgement (2026-12-14)
+
+Both anchor publication helpers now require exact boolean True and detach canonical read/CAS envelopes. The 12 new controls reproduced eight failures on da74f17 and all passed after the correction; 92 selected local tests passed overall. This cannot establish that an external authority actually persisted a change. Independent production trust and lost-ack reconciliation remain open. No default scientific route or frozen change.

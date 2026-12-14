@@ -759,11 +759,13 @@ def publish_trusted_anchor(
     Authority transport, authentication and rollback resistance are deployment
     requirements, not properties established by this protocol.
     """
-    previous = authority.read(ledger_id)
+    previous = json.loads(_canonical(authority.read(ledger_id)))
     updated = advance_authenticated_anchor(
         memory, previous, ledger_id=ledger_id, key=key,
     )
-    if not authority.compare_and_swap(ledger_id, previous, updated):
+    if authority.compare_and_swap(
+        ledger_id, json.loads(_canonical(previous)), json.loads(_canonical(updated)),
+    ) is not True:
         raise ValueError("trusted authority rejected publication")
     return updated
 
@@ -870,7 +872,9 @@ def publish_keyed_anchor(
     """Rotate or extend an authenticated anchor through the trusted authority."""
     previous = json.loads(_canonical(authority.read(ledger_id)))
     updated = keyring.advance(memory, previous, ledger_id=ledger_id)
-    if not authority.compare_and_swap(ledger_id, previous, updated):
+    if authority.compare_and_swap(
+        ledger_id, json.loads(_canonical(previous)), json.loads(_canonical(updated)),
+    ) is not True:
         raise ValueError("trusted authority rejected keyed publication")
     return updated
 
