@@ -1229,3 +1229,65 @@ def test_historical_serializers_golden_receipt_corpus():
     assert hashlib.sha256(b"\n".join(_canonical(r) for r in records)).hexdigest() == (
         "c867f046532f0dc0e9a0d67ebedb4961523b736999c533dc743529baf1bff63c"
     )
+
+
+def test_reservation_and_confirmation_hold_no_destination_lock(tmp_path, monkeypatch):
+    path, record, authority, permit = _migration_fixture(tmp_path)
+    observed = []
+    reserve = authority.reserve_migration
+    confirm = authority.confirm_migration
+
+    def check_no_lock(callback, *args, **kwargs):
+        with closing(sqlite3.connect(path, timeout=0)) as db, db:
+            db.execute("BEGIN EXCLUSIVE")
+            observed.append(db.execute("PRAGMA user_version").fetchone()[0])
+        return callback(*args, **kwargs)
+
+    monkeypatch.setattr(authority, "reserve_migration", lambda *a, **k: check_no_lock(reserve, *a, **k))
+    monkeypatch.setattr(authority, "confirm_migration", lambda *a, **k: check_no_lock(confirm, *a, **k))
+    store = migrate_legacy_memory(path, migration=_migration_context(authority, permit))
+    assert observed == [0, 2]
+    assert store.replay() == [record]
+    assert authority.status() == "COMMITTED"
+
+
+@pytest.mark.parametrize("change, message", [
+    ("history", "checkpoint mismatch"),
+    ("schema", "unexpected memory schema"),
+    ("replace", "destination identity changed"),
+    ("remove", "destination unavailable"),
+])
+def test_migration_revalidates_destination_after_reservation(tmp_path, monkeypatch, change, message):
+    path, record, authority, permit = _migration_fixture(tmp_path)
+    reserve = authority.reserve_migration
+    ctx = _migration_context(authority, permit)
+    after_change = []
+
+    def change_destination(*args, **kwargs):
+        assert reserve(*args, **kwargs)
+        if change == "history":
+            other = make_receipt(dataset_digest="c" * 64, revision="b" * 40,
+                                 cpu_seconds=0.1, report=record["payload"]["report"])
+            with closing(sqlite3.connect(path, timeout=0)) as db, db:
+                db.execute("INSERT INTO receipts VALUES (?, ?)", (other["digest"], _canonical(other).decode()))
+        elif change == "schema":
+            with closing(sqlite3.connect(path, timeout=0)) as db, db:
+                db.execute("CREATE TABLE unexpected (body TEXT)")
+        elif change == "replace":
+            replacement = tmp_path / "replacement.sqlite"
+            replacement.write_bytes(path.read_bytes())
+            replacement.replace(path)
+        else:
+            path.unlink()
+        after_change.append(path.read_bytes() if path.exists() else None)
+        return True
+
+    monkeypatch.setattr(authority, "reserve_migration", change_destination)
+    with pytest.raises(ValueError, match=message):
+        migrate_legacy_memory(path, migration=ctx)
+    assert authority.status() == "PREPARED"
+    assert (path.read_bytes() if path.exists() else None) == after_change[0]
+    if path.exists():
+        with closing(sqlite3.connect(path)) as db:
+            assert db.execute("PRAGMA user_version").fetchone()[0] == 0
+            assert db.execute("SELECT name FROM sqlite_master WHERE name='migration_marker'").fetchone() is None

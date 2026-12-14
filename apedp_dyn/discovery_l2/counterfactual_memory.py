@@ -928,41 +928,70 @@ def _migration_snapshot(migration: MigrationAuthorization, *, for_reservation: b
     return permit, payload, marker
 
 
+def _legacy_migration_state(db: sqlite3.Connection, checkpoint: dict[str, Any]) -> tuple[int, str]:
+    """Audit the complete legacy snapshot under the caller's transaction."""
+    _validate_memory_schema(db, 0)
+    count, head = 0, "0" * 64
+    for digest, body in db.execute(_RECEIPT_SCAN):
+        record = _decode_record(body)
+        if not verify_receipt(record) or record["digest"] != digest:
+            raise ValueError("invalid legacy receipt; preserve original database for quarantine")
+        count += 1
+        head = _chain_step(head, count, digest)
+    expected = {"schema": "apedp.counterfactual-checkpoint/v1", "count": count, "head": head}
+    if _canonical(expected) != _canonical(checkpoint):
+        raise ValueError("legacy migration checkpoint mismatch")
+    return count, head
+
+
+def _destination_identity(path: Path) -> tuple[int, int]:
+    """Detect ordinary path replacement; this is not trusted enrollment or fencing."""
+    stat = path.stat()
+    return stat.st_dev, stat.st_ino
+
+
+def _require_destination_identity(path: Path, expected: tuple[int, int]) -> None:
+    try:
+        current = _destination_identity(path)
+    except OSError as exc:
+        raise ValueError("migration destination unavailable") from exc
+    if current != expected:
+        raise ValueError("migration destination identity changed")
+
+
 def migrate_legacy_memory(path: str | Path, *, migration: MigrationAuthorization) -> CounterfactualMemory:
     """One-shot v0→v2 migration with durable operation marker.
 
-    On interruption after reservation, do not repeat the migration or release
-    the permit. If v2 committed, reopen with the same authorization to reconcile.
-    If v0 remains, the outcome is uncertain until the authority proves fencing.
-    No automatic abort/retry or local monotonic-authority claim is made.
+    Audit before reservation, release all SQLite locks for the authority call,
+    then audit again under the write lock. A changed destination leaves the
+    reservation uncertain; no automatic abort/retry or local monotonic-authority
+    claim is made. If v2 committed, reopen with the same authorization to reconcile.
     """
     destination = Path(path).resolve(strict=True)
     permit, payload, marker = _migration_snapshot(migration, for_reservation=True)
-    with closing(_open_existing(destination)) as db, db:
-        db.execute("BEGIN IMMEDIATE")
-        _validate_memory_schema(db, 0)
-        count, head = 0, "0" * 64
-        for digest, body in db.execute(
-            _RECEIPT_SCAN
-        ):
-            record = _decode_record(body)
-            if not verify_receipt(record) or record["digest"] != digest:
-                raise ValueError("invalid legacy receipt; preserve original database for quarantine")
-            count += 1
-            head = _chain_step(head, count, digest)
-        expected = {"schema": "apedp.counterfactual-checkpoint/v1", "count": count, "head": head}
-        if _canonical(expected) != _canonical(payload["checkpoint"]):
-            raise ValueError("legacy migration checkpoint mismatch")
+    identity = _destination_identity(destination)
+    with closing(_open_existing(destination)) as db:
+        with db:
+            db.execute("BEGIN")
+            _legacy_migration_state(db, payload["checkpoint"])
+        _require_destination_identity(destination, identity)
+        # No SQLite transaction is active across external authority calls.
         if migration.authority.reserve_migration(
             json.loads(_canonical(permit)), destination_id=migration.destination_id, path=destination,
         ) is not True:
             raise ValueError("migration permit reservation unavailable or rejected")
-        db.execute(_CHAIN_DDL)
-        db.execute(_MIGRATION_DDL)
-        db.execute("INSERT INTO chain_state VALUES (1, ?, ?)", (count, head))
-        db.execute("INSERT INTO migration_marker VALUES (1, ?, ?)", marker)
-        db.execute("PRAGMA user_version=2")
-        _validate_memory_schema(db, 2)
+        _require_destination_identity(destination, identity)
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            _require_destination_identity(destination, identity)
+            count, head = _legacy_migration_state(db, payload["checkpoint"])
+            db.execute(_CHAIN_DDL)
+            db.execute(_MIGRATION_DDL)
+            db.execute("INSERT INTO chain_state VALUES (1, ?, ?)", (count, head))
+            db.execute("INSERT INTO migration_marker VALUES (1, ?, ?)", marker)
+            db.execute("PRAGMA user_version=2")
+            _validate_memory_schema(db, 2)
+            _require_destination_identity(destination, identity)
     # This is deliberately outside the SQLite write transaction. Reopening with
     # the same authorization can reconcile a lost confirmation acknowledgement.
     return CounterfactualMemory(destination, migration=MigrationAuthorization(
