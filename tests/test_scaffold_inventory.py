@@ -1047,7 +1047,9 @@ def test_every_census_module_in_apedp_dyn_is_named_in_the_inventory():
     # and its momentum look-backs).
     # 25 since 2026-12-05: `discovery_l2/ask_mode.py` (the opt-in mode that asks for measurements: the sentence for
     # each verdict, and its development record, recomputed from its committed file by tests/test_ask_mode.py).
-    assert len(recorded) == 25
+    # 26 since 2026-12-14: `lab/formula.py` (the laboratory formula reader's allowlist of operators and functions,
+    # `_BINARY` and `_FUNCTIONS`; it arrived on 2026-12-13 without its record, which was added the next day).
+    assert len(recorded) == 26
 
     for module_path in recorded:
         # The census table writes paths relative to the package root.

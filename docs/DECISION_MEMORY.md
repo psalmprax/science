@@ -946,3 +946,13 @@ The experimental lab records predictions before measurement. Comparing the fille
 * **Who:** Claude Opus 5.5, 14 December 2026.
 * **How to change it:** Keep the step failing on a build error or a mismatch; do not add `continue-on-error` or a skip. A change to the kernel's arithmetic needs the parity tests to pass in CI.
 
+## D-53 The geometric law archive is developer-generated evidence pending independent replication
+
+* **Where:** `benchmarks/geometric_laws.zip`, its note `docs/GEOMETRIC_LAWS_ARCHIVE.md`, and `tests/test_benchmark_archive_provenance.py`, which fails when an archive in `benchmarks/` has no note or its note does not name the archive's current sha256.
+* **Root cause:** The archive arrived on 13 December 2026 in the commit that added the proposer it compares (`5243256`). It was designed and run by the developer (its script names "Codex (GPT-6, validation agent)"), with no frozen plan, no review on record and no document. Its manifest reports a median NRMSE of 0.00044 against 2.56 for the baseline: the kind of figure that gets repeated as a validation.
+* **Change (14 December 2026, the owner's decision):** It is classified as developer-generated evidence pending independent replication. The note records its provenance, contents and hashes, a replay, and its limits: eight of the ten laws are entries of the proposer's own feature library or differences of two; the baseline cannot represent signed laws, is unregularised and is tested at a larger scale than it was fitted on; ties count only on exact equality; there is one seed.
+* **Expected:** No one cites the archive as a validation of `GeometricLawProposer`, and a change to its bytes forces the note to be revisited.
+* **Observed:** The replay reproduces the geometric predictions bit for bit and every paired result; the baseline's predictions move by at most 1.4e-11 (8e-13 relative in any per-law number). The NRMSEs recomputed from the archived arrays agree with the record and the manifest.
+* **Who:** Claude Opus 5.5, 14 December 2026, on the owner's decision.
+* **How to change it:** Reclassify the archive only after an independent replication is on record (a party other than the developer writes the laws and the generator without reading the proposer's library, freezes a plan with its review, and adds a strong baseline) and the owner agrees. Do not weaken the provenance test to admit an archive without a note.
+

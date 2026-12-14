@@ -278,7 +278,7 @@ subclass, and each subclass implements the terms its own formula has. Reading th
 implementations against their docstring formulas is what turned "unused parameter" into
 "a caller cannot tell which arguments bind".
 
-**Static-table census for `apedp_dyn`.** Twenty-four modules outside the vendored
+**Static-table census for `apedp_dyn`.** Twenty-six modules outside the vendored
 trees read a container literal on a return path. All are catalogues, registries,
 measured records or step ladders, and none answers a question about the world:
 
@@ -293,6 +293,7 @@ measured records or step ladders, and none answers a question about the world:
 | `pde/weak_form_2d.py` | `LIBRARY_2D` (`identify`) | The eleven divergence-form terms the two-dimensional weak form can express, used to name the fitted coefficients; the coefficients themselves are computed from the field |
 | `quantum_compilation/dqi_gluzdov_v6.py` | `RECYCLING_MEASUREMENT`, `WIDTH_LEVERS_MEASURED` | Measured register-recycling records; the projection's own numbers are computed from `GluzdovV6Config` |
 | `fitting/parameter_fit.py` | `MULTISTART_SCALES` | Scale ladder for the multi-start search |
+| `lab/formula.py` | `_BINARY`, `_FUNCTIONS` (`evaluate`) | The four arithmetic operators and seven named functions (`Abs`, `sqrt`, `exp`, `log`, `sin`, `cos`, `atan2`) the laboratory's formula reader admits, mapped to their NumPy forms: an allowlist, not a model; the value is computed from the caller's columns. Recorded 14 December 2026 |
 | `grammar/candidate_ir.py` | `parent_candidates` | See the false positive below |
 | `market/law_audit.py` | `STRETCH` (`audit_settings`) | How far each number's resampling interval is widened about its estimate. Measured on simulated panels (`preregistration/POWER-LAW-AUDIT-FINANCE-2026-11/calibration.json`) and pinned to that file by `tests/test_market_law_audit.py`; the numbers themselves are computed from the panel |
 | `market/law_audit_v2.py` | `ZERO_FEE_WINDOWS` (`zero_fee_sensitivity`), `momentum_weeks` (`audit`) | The corrected finance audit's draft engine (`PREREG-LAW-AUDIT-FINANCE-CORRECTED-2026-12`, not frozen). `ZERO_FEE_WINDOWS` is the one known exchange zero-fee promotion (BTC, 2022-07-08 to 2023-03-22), used only to report how the volume and momentum numbers move when those days are masked. `momentum_weeks` is the look-back lengths of the momentum claim, set per horizon in the audit's settings. Neither decides a verdict by itself, and both are fixed when the plan is frozen |

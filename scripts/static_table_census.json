@@ -61,6 +61,10 @@
     "apedp_dyn/grammar/candidate_ir.py": [
       "parent_candidates"
     ],
+    "apedp_dyn/lab/formula.py": [
+      "_BINARY",
+      "_FUNCTIONS"
+    ],
     "apedp_dyn/market/law_audit.py": [
       "STRETCH"
     ],

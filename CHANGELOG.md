@@ -124,6 +124,31 @@ inferred releases.
 
 ### Changed
 
+- **`stage` repaired to a verifiable baseline on the owner's decision of 14 December 2026 (decisions D-51, D-52 and
+  D-53; D-15 and D-43 corrected).** Commits `5243256` and `5ad5bb2` of 13 December changed code that frozen plans hold
+  and loosened two gates, and CI never reached the tests on them because the type gate failed first.
+  - **Frozen search files restored.** `apedp_dyn/discovery_l2/main_search.py`, `contrast_confirmation.py`,
+    `default_route.py` and `apedp_dyn/proposers/composed.py` are back at the bytes that all 17 plans holding them agree
+    on (those of `2e26983`): 36 plans, 466 pins, none differing. The tracing hooks live in new modules beside them
+    (`traced_main_search.py`, `traced_contrast_confirmation.py`, `traced_default_route.py`, `traced_refined_search.py`,
+    `proposers/traced_composed.py`), which the wrong-report diagnosis runner and the candidate-pool replay use (D-51).
+  - **D-15's installation check is strict again** (`tests/test_ci_quality_contract.py` at its `2e26983` version), and the
+    two workflows that had loosened it, `mosaic-x-smoke.yml` and `qec-duel.yml`, install as D-15 says.
+  - **Runs on `stage` and `master` are no longer cancelled by a newer push** (D-43); other branches keep cancellation.
+  - **Type findings in `apedp_dyn` from 53 at `1fc7630` to 23**, against an unchanged limit of 25 and with no
+    suppression added; one import-order finding fixed in `guarded_l2.py`. The changes are annotations and narrowing
+    (`isinstance` in place of `type(...) in`, typed helpers in `geometric.py`). A replay of the geometric archive gives
+    bit-identical predictions before and after them.
+  - **The laboratory's native kernel `rust/lab-design` has a manifest and is a workspace member.** The test job builds it
+    with the pinned toolchain and lockfile and checks it against NumPy (D-52).
+  - **`benchmarks/geometric_laws.zip` is documented** as developer-generated evidence pending independent replication
+    (`docs/GEOMETRIC_LAWS_ARCHIVE.md`, D-53). `tests/test_benchmark_archive_provenance.py` requires a note naming each
+    archive's current bytes.
+  - **Bookkeeping.** Nine modules indexed in `docs/DOCUMENTATION.md` (four of 13 December, five traced copies), and the
+    diagnosis runner's row that the squash had split is whole again; `apedp_dyn/lab/formula.py`'s tables recorded in the
+    static-table census and `docs/SCAFFOLD_INVENTORY.md`; `apedp_dyn/vqc/qec_code_capacity.py` in the VQC inventory; the
+    untested-modules register regenerated.
+
 - **MMLM circuit-like ZX extraction and NNPS proposer adapter (experimental).** Replaced the identity-returning ZXDiagram.to_circuit() stub with explicit input/output boundaries, structural validation and topological extraction of the supported H/X/Z/S/Sdg/T/Tdg/CX/CZ graph form. Non-unitary, conditional, parameterised and unsupported operations now refuse explicitly. Added a separate APEDP VQC adapter for full-proof NNPS CNOT-dihedral results; the adapter independently checks candidates with adjudicate_equivalence and does not promote them.
 
 - **Six Dependabot updates applied on `stage`; three closed because `pyproject.toml` is frozen (2026-12-05, the

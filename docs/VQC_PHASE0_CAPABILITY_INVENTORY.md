@@ -56,6 +56,12 @@ have all moved, and the evidence is in [`VQC_CORE.md`](VQC_CORE.md) §4.1, §4.2
 §5.1, §6, §7 and §8 and in [`VQC_RUST_CORE.md`](VQC_RUST_CORE.md).
 Nothing in §2 was edited to retro-fit a claim — the rows say what is now true.
 
+`apedp_dyn/vqc/qec_code_capacity.py` (added on 13 December 2026, recorded here on 14 December) is the
+A/B reference of the blind QEC discovery tournament (the experimental QEC dual-engine experiment). It
+computes the exact maximum-likelihood code-capacity failure of the existing Steane CSS code under
+independent X and Z component noise, with ideal syndrome extraction. It is not a new code and not a
+circuit-level threshold. Tests: `tests/test_vqc_qec_code_capacity.py`.
+
 ## 3. Phase 1, task by task
 
 | task | status | evidence |
