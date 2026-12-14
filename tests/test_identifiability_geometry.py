@@ -630,3 +630,54 @@ def test_independent_exhaustive_reference(seed):
         budget=rng.randrange(12),
     )
     _check_prerequisite_plan([[1, 0, 0]], candidates, [rng.randrange(5) for _ in range(n)], options)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_prerequisite_verifier_propagates_32_candidate_chain(reverse):
+    n = 32
+    edges = [(i + 1, i) if reverse else (i, i + 1) for i in range(n - 1)]
+    candidates = [[0] for _ in range(n)]
+    candidates[-1 if reverse else 0] = [1]
+    options = _prerequisite_problem(n, edges)
+    plan = _check_prerequisite_plan([[0]], candidates, [1] * n,
+                                    dict(options, node_limit=65))
+    assert (plan.selected, plan.planned_rank, plan.stated_cost) == (tuple(range(n)), 1, n)
+    with pytest.raises(RankSearchLimitError):
+        verify_prerequisite_rank_extension([[0]], candidates, [1] * n, plan,
+                                           **options, node_limit=64)
+    assert not verify_prerequisite_rank_extension(
+        [[0]], candidates, [1] * n, replace(plan, stated_cost=n - 1),
+        **options, node_limit=65,
+    )
+    limited = _check_prerequisite_plan([[0]], candidates, [1] * n,
+                                       dict(options, budget=n - 1, node_limit=65))
+    assert (limited.selected, limited.planned_rank, limited.achievable_rank) == ((), 0, 1)
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_closed_subset_propagation_against_unpruned_mask_oracle(seed):
+    from itertools import combinations
+
+    from apedp_dyn.discovery_l2.identifiability_geometry import _verification_closed_subsets
+
+    rng = Random(20261214 + seed)
+    n = 8
+    order = list(range(n))
+    rng.shuffle(order)
+    edges = [(a, b) for i, a in enumerate(order) for b in order[:i] if rng.random() < 0.25]
+    conflicts = [pair for pair in combinations(range(n), 2) if rng.random() < 0.15]
+    capacities = [rng.randrange(8), rng.randrange(8)]
+    usage = [[rng.randrange(3), rng.randrange(3)] for _ in range(n)]
+    expected = set()
+    for mask in range(1 << n):
+        chosen = tuple(i for i in range(n) if mask & (1 << i))
+        if any(a in chosen and b not in chosen for a, b in edges):
+            continue
+        if any(a in chosen and b in chosen for a, b in conflicts):
+            continue
+        if any(sum(usage[i][j] for i in chosen) > cap for j, cap in enumerate(capacities)):
+            continue
+        expected.add(chosen)
+    actual = list(_verification_closed_subsets(n, edges, conflicts, capacities, usage, 1024))
+    assert len(actual) == len(set(actual))
+    assert set(actual) == expected

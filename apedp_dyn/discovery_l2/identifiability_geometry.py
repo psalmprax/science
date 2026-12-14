@@ -4,6 +4,7 @@ For noiseless observations y = A theta, indistinguishable parameters differ
 by a vector in ker(A). This does not establish practical or nonlinear
 identifiability, model validity, causal truth, or scientific promotion.
 """
+from collections.abc import Iterator
 from dataclasses import dataclass
 from fractions import Fraction
 from itertools import accumulate
@@ -837,6 +838,48 @@ def plan_prerequisite_rank_extension(
     return RankExtensionPlan(original, achievable, -best[0], best[3], best[1], columns)
 
 
+def _verification_closed_subsets(
+    size: int, prerequisites: list[tuple[int, int]], conflicts: list[tuple[int, int]],
+    capacities: list[int], usage: list[list[int]], node_limit: int,
+) -> Iterator[tuple[int, ...]]:
+    """Enumerate feasible closed subsets via independent bitset propagation."""
+    ancestors = [1 << i for i in range(size)]
+    for dependent, required in prerequisites:
+        ancestors[dependent] |= 1 << required
+    for k in range(size):
+        for i in range(size):
+            if ancestors[i] & (1 << k):
+                ancestors[i] |= ancestors[k]
+    descendants = [sum(1 << j for j in range(size) if ancestors[j] & (1 << i))
+                   for i in range(size)]
+    full = (1 << size) - 1
+    nodes = 0
+
+    def visit(included: int, omitted: int) -> Iterator[tuple[int, ...]]:
+        nonlocal nodes
+        nodes += 1
+        if nodes > node_limit:
+            raise RankSearchLimitError("prerequisite rank verification node limit exceeded")
+        selected = tuple(i for i in range(size) if included & (1 << i))
+        if any(included & (1 << a) and included & (1 << b) for a, b in conflicts):
+            return
+        if any(sum(usage[i][j] for i in selected) > cap for j, cap in enumerate(capacities)):
+            return
+        undecided = full & ~(included | omitted)
+        if not undecided:
+            yield selected
+            return
+        i = (undecided & -undecided).bit_length() - 1
+        # All supersets containing i require its ancestors; all subsets omitting
+        # i also omit its descendants. The branches partition the possibilities.
+        if not ancestors[i] & omitted:
+            yield from visit(included | ancestors[i], omitted)
+        if not descendants[i] & included:
+            yield from visit(included, omitted | descendants[i])
+
+    yield from visit(0, 0)
+
+
 def verify_prerequisite_rank_extension(
     design: list[list[int | Fraction]], candidates: list[list[int | Fraction]],
     costs: list[int], plan: RankExtensionPlan, *, prerequisites: list[tuple[int, int]],
@@ -844,10 +887,10 @@ def verify_prerequisite_rank_extension(
     conflicts: list[tuple[int, int]], capacities: list[int], usage: list[list[int]],
     budget: int | None = None, node_limit: int = MAX_RESOURCE_SEARCH_NODES,
 ) -> bool:
-    """Independent exact subset oracle: no producer ordering or pruning.
+    """Independent exact closed-subset search: no producer ordering or pruning.
 
-    Verification is deliberately bounded by the full subset count. A large
-    instance may be solved by the producer but remain uncertified.
+    The limit counts visited decision nodes, not theoretical subsets. A large
+    instance may still exhaust and remain uncertified.
     """
     try:
         base, rows, _ = _resource_problem(
@@ -871,19 +914,11 @@ def verify_prerequisite_rank_extension(
             or not original <= plan.planned_rank <= plan.achievable_rank <= columns
             or plan.stated_cost < 0):
         return False
-    if (1 << len(rows)) > node_limit:
-        raise RankSearchLimitError("prerequisite rank verification subset limit exceeded")
     best: tuple[int, int, int, tuple[int, ...]] = (-original, 0, 0, ())
     achievable = original
-    for mask in range(1 << len(rows)):
-        selected = tuple(i for i in range(len(rows)) if mask & (1 << i))
-        chosen = set(selected)
-        if any(a in chosen and b not in chosen for a, b in prerequisites):
-            continue
-        if any(a in chosen and b in chosen for a, b in conflicts):
-            continue
-        if any(sum(usage[i][j] for i in selected) > cap for j, cap in enumerate(capacities)):
-            continue
+    for selected in _verification_closed_subsets(
+        len(rows), prerequisites, conflicts, capacities, usage, node_limit,
+    ):
         groups = {g for i in selected for g in setup_groups[i]}
         cost = sum(costs[i] for i in selected) + sum(setup_costs[g] for g in groups)
         rank = _integer_rank(base + [rows[i] for i in selected], columns)
