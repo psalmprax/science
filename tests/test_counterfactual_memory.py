@@ -1419,7 +1419,7 @@ def test_publication_detaches_authority_arguments(tmp_path, keyed):
     ("remove", "destination unavailable"),
 ])
 def test_migration_revalidates_destination_after_confirmation(tmp_path, monkeypatch, change, message):
-    path, record, authority, permit = _migration_fixture(tmp_path)
+    path, _record, authority, permit = _migration_fixture(tmp_path)
     ctx = _migration_context(authority, permit)
     confirm = authority.confirm_migration
     after_change = []

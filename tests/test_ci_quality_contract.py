@@ -249,3 +249,16 @@ def test_python_matrix_preserves_all_interpreter_results():
     assert set(job["strategy"]["matrix"]["python-version"]) == {"3.10", "3.11", "3.12"}
     assert job.get("continue-on-error", "false") == "false"
     assert all(step.get("continue-on-error", "false") == "false" for step in job["steps"])
+
+
+def test_audit_register_diagnostics_preserve_failure():
+    steps = _workflow("test.yml")["jobs"]["audit-artifact-drift"]["steps"]
+    gate = next(step for step in steps if step.get("id") == "audit_drift")
+    assert gate["run"] == "python scripts/check_audit_artifact_drift.py --check"
+    assert not gate.get("continue-on-error", False)
+    diagnostic = next(step for step in steps if step.get("name") ==
+                      "Generate module register for review after drift failure")
+    assert diagnostic["if"] == "failure() && steps.audit_drift.outcome == 'failure'"
+    assert "python scripts/audit_untested_modules.py --write" in diagnostic["run"]
+    assert "git push" not in diagnostic["run"]
+    assert steps.index(diagnostic) > steps.index(gate)

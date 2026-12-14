@@ -5,7 +5,7 @@ Status: experimental, development-only. Historical R4 implementation baseline: f
 ## Governance and sequencing
 
 - PR #87 was consolidated with #88 and #89 into stage at 5ad5bb2. Use the single draft PR #90 (stage to master); no master merge until mandatory gates pass. Never merge execution-only branches.
-- Address limitations and verify each gate before advancing. Do not equate committed code, tests written, passing lint, or partial CI with completed scientific validation.
+- Address correctness and integrity defects before dependent work advances. A limitation blocks only the work that consumes the affected capability, or its release/certification. Independently testable development-only work may proceed under the dependency policy below. Do not equate code, local tests or partial CI with scientific validation.
 - APEDP-X remains an independent referee. No proposer may promote truth, alter thresholds, access frozen holdouts for rescue, or weaken abstention, forward tests or replication.
 - Do not change frozen files or bypass governance. Any canonical-spec signature mismatch requires registered trustee re-signing; verify current state separately.
 - Retain strict generated-artifact drift checks. The earlier temporary CI exception was removed.
@@ -22,13 +22,13 @@ Status: experimental, development-only. Historical R4 implementation baseline: f
 | R4.4 | Representation comparisons | Implemented, verification incomplete | Equal-width bases, disjoint development partitions, near-duplicate/group/time checks, no winner promotion |
 | R4.5.1 | Diagnostic receipts | Implemented, verification incomplete | Canonical hashes, strict schema, explicit unverified provenance |
 | R4.5.2 | Transactional persistent memory | Implemented, verification incomplete | Atomic append, duplicates, batch rollback, concurrency tests |
-| R4.5.3 | Authenticated history and resource hardening | INCOMPLETE — current gate | All subgates below resolved or explicitly externally blocked; no silent waiver |
-| R4.5.4 | Automatic dataset fingerprint and measured costs | BLOCKED | Canonical dataset identity, measured CPU/wall/memory, provenance, no caller-asserted measurements presented as verified |
-| R4.5.5 | Context fingerprinting | BLOCKED | Bind representation, units, noise, domain, split, configuration and source revision; collision and missing-metadata controls |
-| R4.5.6 | Cross-domain transfer | BLOCKED | Frozen unseen development families, negative transfer controls, independent evidence |
-| R4.5.7 | Evidence-backed strategy retrieval | BLOCKED | Retrieve competing strategies with uncertainty, abstain on unsupported context; never bypass referee |
-| R4.5.8 | Adversarial and independent validation | BLOCKED | Independent review, reproducible benchmarks, leakage and tampering traps |
-| R4.6 (proposed) | Integrated cartography evaluation | BLOCKED | Controlled equal-budget comparisons and independent frozen evaluation; report failures and uncertainty |
+| R4.5.3 | Authenticated history and resource hardening | INCOMPLETE — infrastructure track | All subgates below resolved or explicitly externally blocked; no silent waiver |
+| R4.5.4 | Automatic dataset fingerprint and measured costs | READY_DEVELOPMENT (no authenticated storage dependency) | Canonical dataset identity, measured CPU/wall/memory, provenance, no caller-asserted measurements presented as verified |
+| R4.5.5 | Context fingerprinting | READY_DEVELOPMENT (pure metadata; bind R4.5.4 identity before integration) | Bind representation, units, noise, domain, split, configuration and source revision; collision and missing-metadata controls |
+| R4.5.6 | Cross-domain transfer | READY_DEVELOPMENT (synthetic in-memory evidence only) | Frozen unseen development families, negative transfer controls, independent evidence |
+| R4.5.7 | Evidence-backed strategy retrieval | READY_DEVELOPMENT (untrusted explicit inputs; authenticated retrieval blocked) | Retrieve competing strategies with uncertainty, abstain on unsupported context; never bypass referee |
+| R4.5.8 | Adversarial and independent validation | DEVELOPMENT_OPEN; certification blocked | Independent review, reproducible benchmarks, leakage and tampering traps |
+| R4.6 (proposed) | Integrated cartography evaluation | DEVELOPMENT_OPEN; integrated acceptance blocked | Controlled equal-budget comparisons and independent frozen evaluation; report failures and uncertainty |
 
 ## R4.5.3 detailed remaining gates
 
@@ -63,7 +63,7 @@ R0: resolve PR and baseline CI. R1: distinguish 600 historical saved-pool replay
 
 ## Exit criteria and reporting
 
-For each gate record exact commit, commands, CI run, actual outcomes, negative controls, resource measurements, remaining limitations and reviewer identity where applicable. Distinguish IMPLEMENTED_UNVERIFIED, VERIFIED_DEVELOPMENT, BLOCKED_EXTERNAL and COMPLETE. R4.5.4 remains blocked until R4.5.3 is resolved; external blockers must be reported, not silently waived. Scientific superiority requires independent frozen-family comparisons and replication, not this roadmap.
+For each gate record exact commit, commands, CI run, actual outcomes, negative controls, resource measurements, remaining limitations and reviewer identity where applicable. Distinguish IMPLEMENTED_UNVERIFIED, VERIFIED_DEVELOPMENT, BLOCKED_EXTERNAL and COMPLETE. Independent development of R4.5.4 and later milestones is permitted; integration that consumes authenticated memory remains blocked until its applicable R4.5.3 requirements pass. External blockers must be reported, not silently waived. Scientific superiority requires independent frozen-family comparisons and replication, not this roadmap.
 
 
 ## 2026-12-14 consolidated implementation and verification register
@@ -144,7 +144,7 @@ Governance CI success is conditional on the existing recorded CI-only override; 
 | R1 | Full trace and replay | Separate 600 historical saved pools and 600 current-search reruns; complete identity/digest checks, missing pools reported, no conflation |
 | R2 | MOSAIC-X controlled experiment | Four-arm equal-budget evaluation, frozen protocol, negative controls, independent review |
 | R3 | Typed representation compiler | Typed transformations, domain/unit constraints, invertibility or explicit loss, equivalence and unseen-family tests |
-| R4 | Search cartography and memory | Complete R4.5.3 A–P, then R4.5.4–R4.6 in order |
+| R4 | Search cartography and memory | Develop pure fingerprint, context and transfer diagnostics independently; require applicable R4.5.3 A–P before authenticated integration or release |
 | R5 | Residual mechanism tomography | Competing residual mechanisms, noise/misspecification controls, unseen validation |
 | R6 | Operator invention | Discover reusable operators beyond supplied libraries, compare acquisition cost and transfer on unseen families |
 | R7 | Identifiability geometry | Distinguish observational equivalence, uncertainty, non-identifiability and intervention requirements |
@@ -158,15 +158,14 @@ Governance CI success is conditional on the existing recorded CI-only override; 
 
 Geometric archive limitations: eight of ten laws are in the proposer's feature library; baseline cannot represent signed laws, is unregularised and evaluated at a larger scale than fitted; one seed; exact-equality tie rule. Independent preregistered replication with stronger baselines, multiple seeds and unseen families is outstanding. No claim of superiority is warranted.
 
-R4.5.3 gates B–F are partial implementations, not completed acceptance tests. G–J (freshness permits, cross-system recovery, process crash, comprehensive concurrency), L–O (producer integration, measured resources, production trust, independent review) remain outstanding; K is partial and P is integrated but not fully verified. A remains open. R4.5.4 and later research are blocked. No external authority or trustee action is claimed.
+The historical assessment was that R4.5.3 gates A–P were incomplete. See the later evidence entries and current dependency policy for updates. R4.5.3 is not certified: real archives, independent trust/fencing, owner adoption, exact-head integration and cold review remain required. Independent experimental research is no longer globally blocked. No external authority or trustee action is claimed.
 
-### Next execution order
+### Next execution order (dependency-scoped)
 
-1. Complete current exact-head CI; repair actual failures without changing frozen files or weakening checks.
-2. Resolve remaining package audit robustness and platform checks; preserve strict matrix results.
-3. Obtain trustee signatures and independent baseline review; report external blockers explicitly.
-4. Complete R4.5.3 gates A–P with adversarial and crash tests, resource measurements and independent trust deployment.
-5. Only then proceed to R4.5.4 and subsequent research gates. Maintain single PR #90 and no master merge until mandatory gates are satisfied.
+1. In parallel by workstream, repair actual CI failures and develop independent, opt-in mathematical diagnostics. Consolidate changes on the existing corrective branch; avoid unnecessary cancellation.
+2. Finish applicable R4.5.3 engineering gates and package/platform checks; track production authority, real archives, fencing, owner adoption and cold review separately.
+3. Prioritize pure R4.5.4/R4.5.5 identity primitives, R7 exact identifiability, R5 residual mechanisms, R6 operator proposals and R10 proof-carrying transformations. Progress each only when its own direct development dependencies are met.
+4. Integrated retrieval, live memory use, promotion, preregistration/result certification and release remain subject to all applicable integrity, exact-head CI, owner and independent-review requirements. Maintain single PR #90 and no master merge without owner approval.
 
 Links: https://github.com/psalmprax/science/pull/90 ; https://github.com/psalmprax/science/actions/runs/49211937044 . This documentation update does not itself execute tests or certify the baseline.
 
@@ -238,3 +237,21 @@ The v2 constructor now audits the destination both before and after authority co
 ### R4.5.3-H — read-only lost-ack observation (2026-12-14)
 
 Added opt-in signed anchor observation after an uncertain acknowledgement. Both envelopes and local history are authenticated/validated in a single snapshot, without retrying or writing. Exact/same/later/earlier observations describe state, not operation outcome. 15 added controls and 113 selected local tests passed, including mandatory migration-prefix enforcement and verification-policy rejection before authority access. Durable operation identity, production fencing, independent monotonic authority and migration abort/reconciliation policy remain open. No default scientific route change.
+
+
+## Owner-directed dependency-scoped programme — 2026-12-14
+
+The owner approved addressing the R4.5.3 serial bottleneck. This policy supersedes earlier historical statements that *all* new research waits for memory hardening; it does not supersede AGENTS.md, frozen thresholds, referee separation, holdout restrictions, review requirements, or release checks. The technical stage baseline 393cbf5 passed its ten workflows. The later memory corrective head 7fe4ac8 failed lint and generated-artifact drift (run 49376830551); do not integrate it on the basis of prior local tests.
+
+| Track | Independent development now | Direct integration/certification dependencies |
+|---|---|---|
+| A — Infrastructure | R0, R4.5.3 local fixes, scaling, resource controls | Exact-head CI; real archives, external trust/fencing, owner adoption and cold review for authenticated migration; trustee signatures as required |
+| B — Mathematical discovery | R3 typed algebra, R5 residual diagnostics, R6 bounded operator proposals, R7 exact linear identifiability | Each consumer requires the relevant typed semantics, valid data splits and correctness controls; no default proposer or referee adoption |
+| C — Recursive intelligence | R4.5.4/5 pure identity/context primitives, R4.5.6/7 in-memory synthetic evidence, R8 experimental planning, R9/11 isolated research | Authenticated memory only when that consumer actually needs it; measured cost, budget and leakage checks for relevant runs; no unsupervised route changes |
+| D — Scientific verification | R10 bounded exact certificates, R12 conditional impossibility checks, R13 baseline harnesses | Independent cold review before freezing/recording results; R13/14 fair unseen evaluation and independent replication before superiority claims |
+
+A critical correctness defect blocks its consumers; a security issue blocks affected functionality and release; a performance issue is measured against its workload; an unavailable external dependency stays BLOCKED_EXTERNAL without waiving it. Development-only evidence may not be relabelled authenticated or independent. Keep one integration path, stage before master, no holdout access, no default changes. CI failure blocks integration, not the preparation or local testing of independent candidates. Each new component records its actual dependencies, limits, controls and evidence.
+
+### R7.1 exact linear identifiability — first independent development component
+
+Experimental module `apedp_dyn/discovery_l2/identifiability_geometry.py` computes exact rational rank and a nullspace basis of a bounded integer design for noiseless y=A theta. A coordinate or linear functional is identifiable precisely when it annihilates the nullspace. No dependency on counterfactual memory, production trust, held-out data or referee. Proposed prediction before the development controls: exact rank, known confounding direction, invariant kernel under invertible row operations/redundant rows, and rejection of malformed inputs. Locally 27/27 tests passed, including a large nearly singular integer matrix and eight known-rank constructions. These are development controls, not frozen or independent scientific experiments. Limits: at most 32 rows, 16 columns and 32-bit integer magnitude; no noisy, nonlinear, practical, global, causal or intervention identifiability claim. Next: certified rank witnesses and typed symbolic/nonlinear local geometry; separate cold review before a preregistered result. No scientific route changes.

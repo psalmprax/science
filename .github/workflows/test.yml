@@ -151,7 +151,17 @@ jobs:
       # shipped 0 circular proofs while the tree held 94; this job rebuilds every
       # artefact and fails on the diff.
       - name: Fail if any generated artefact disagrees with the tree
+        id: audit_drift
         run: python scripts/check_audit_artifact_drift.py --check
+      # Preserve the failed gate. Emit a real generated register for review,
+      # without editing the checked-in record or pushing from CI.
+      - name: Generate module register for review after drift failure
+        if: failure() && steps.audit_drift.outcome == 'failure'
+        run: |
+          python scripts/audit_untested_modules.py --write
+          echo 'BEGIN GENERATED MODULE REGISTER'
+          cat benchmarks/untested_modules_register.json
+          echo 'END GENERATED MODULE REGISTER'
 
   lean-checked:
     name: Machine-checked Lean core (kernel axiom audit)

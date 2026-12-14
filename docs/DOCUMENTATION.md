@@ -3931,3 +3931,8 @@ Experimental `discovery_l2/counterfactual_memory.py` stores development diagnost
 
 
 The experimental memory module's `inspect_anchor_publication` can observe a previously retained signed publication proposal after an uncertain acknowledgement. Supply exactly one verification policy, a trusted authority, and the attempted envelope; it checks both prefixes in one read-only local history snapshot. It reports observed state only, never retries or certifies the original operation's outcome. Fresh authenticated external reads and durable trust remain prerequisites.
+
+
+### Experimental exact linear identifiability (R7.1)
+
+`apedp_dyn.discovery_l2.identifiability_geometry.analyze_linear_identifiability` returns the exact rank and rational kernel of a bounded integer design, and `LinearIdentifiability` exposes identifiable coordinates and linear functional checks. The scope is a caller-supplied fixed noiseless linear design, not statistical precision, nonlinear/global identifiability or causal inference. No persistent memory, holdout, external access, promotion or default route. Tests: `tests/test_identifiability_geometry.py`. Independent development track; scientific and release acceptance remain gated.
