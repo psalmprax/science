@@ -86,7 +86,8 @@ def _lift(formula: str, edges: dict[str, str], degree: int) -> str:
             return edges[node.id]
         if (
             isinstance(node, ast.Constant)
-            and type(node.value) in (float, int)
+            and isinstance(node.value, (float, int))
+            and not isinstance(node.value, bool)
             and math.isfinite(node.value)
         ):
             return repr(node.value)

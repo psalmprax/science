@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
@@ -12,7 +13,7 @@ from apedp_dyn.lab.formula import evaluate, rename
 
 
 class TransferProposer(ProposerBase):
-    def __init__(self, formula: str, mapping: dict[str, str], outcome: str, source: str) -> None:
+    def __init__(self, formula: str, mapping: Mapping[str, str], outcome: str, source: str) -> None:
         self.template = rename(formula, mapping)
         self.outcome = outcome
         self.source = source

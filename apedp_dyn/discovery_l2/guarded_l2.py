@@ -32,7 +32,6 @@ from collections.abc import Mapping
 import numpy as np
 
 from apedp_dyn.discovery_l2.dimensional_types import Dimension
-
 from apedp_dyn.discovery_l2.l2_engine import L2DiscoveryEngine, L2DiscoveryResult
 from apedp_dyn.epistemic.adjudicate import DataOrigin
 

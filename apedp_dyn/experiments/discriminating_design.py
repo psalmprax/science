@@ -10,7 +10,6 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import combinations
-from typing import cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -74,7 +73,8 @@ def _logsumexp(values: np.ndarray, axis: int) -> np.ndarray:
     total = np.sum(np.exp(values - safe_maximum), axis=axis, keepdims=True)
     result: NDArray[np.float64] = safe_maximum + np.log(np.maximum(total, np.finfo(float).tiny))
     result = np.where(np.isfinite(maximum), result, -np.inf)
-    return cast(NDArray[np.float64], np.squeeze(result, axis=axis))
+    squeezed: np.ndarray = np.squeeze(result, axis=axis)
+    return squeezed
 
 
 def _gaussian_eig_nats(

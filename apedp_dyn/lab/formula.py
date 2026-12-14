@@ -9,7 +9,8 @@ import ast
 import keyword
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -56,7 +57,11 @@ def _literal(node: ast.expr) -> float:
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
         sign = -1 if isinstance(node.op, ast.USub) else 1
         node = node.operand
-    if isinstance(node, ast.Constant) and type(node.value) in (float, int):
+    if (
+        isinstance(node, ast.Constant)
+        and isinstance(node.value, (float, int))
+        and not isinstance(node.value, bool)
+    ):
         try:
             value = float(node.value)
         except OverflowError as exc:
@@ -124,7 +129,7 @@ def _parse(formula: str) -> tuple[str, ast.expr, list[ast.Name]]:
     return text, root, refs
 
 
-def rename(formula: str, mapping: dict[str, str]) -> str:
+def rename(formula: str, mapping: Mapping[str, str]) -> str:
     """Apply a simultaneous, injective rename, preserving functions and numeric tokens."""
     text, _, refs = _parse(formula)
     if not isinstance(mapping, dict):
@@ -160,7 +165,7 @@ def evaluate(formula: str, features: pd.DataFrame) -> np.ndarray:
     if any(ref.id not in columns for ref in refs):
         raise ValueError("unknown feature in formula")
 
-    def visit(node: ast.expr):
+    def visit(node: ast.expr) -> Any:
         if isinstance(node, ast.Name):
             return columns[node.id]
         if isinstance(node, ast.Constant):
@@ -181,7 +186,7 @@ def evaluate(formula: str, features: pd.DataFrame) -> np.ndarray:
 
     try:
         with np.errstate(divide="raise", over="raise", invalid="raise"):
-            result = np.broadcast_to(visit(root), (len(features),)).copy()
+            result: np.ndarray = np.broadcast_to(visit(root), (len(features),)).copy()
     except FloatingPointError as exc:
         raise ValueError("formula undefined on supplied rows") from exc
     if not np.isfinite(result).all():

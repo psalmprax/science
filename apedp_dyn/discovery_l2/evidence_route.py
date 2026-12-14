@@ -36,7 +36,7 @@ class _Measurements:
         try:
             if np.ma.is_masked(raw) or np.iscomplexobj(raw):
                 raise InvalidMeasurement("missing or non-real confirmation reading")
-            values = np.asarray(raw, dtype=float)
+            values: np.ndarray = np.asarray(raw, dtype=float)
         except (TypeError, ValueError, OverflowError) as exc:
             raise InvalidMeasurement("invalid confirmation readings") from exc
         if values.shape != rows.shape or not np.isfinite(values).all():
@@ -67,6 +67,7 @@ def contrast_confirm(
 ) -> cc.ContrastResult:
     """Return no survivor if the evidence cannot establish one."""
     readings = _Measurements(measure)
+    reason: str | None
     try:
         if not len(pool_X):
             raise InvalidMeasurement("empty confirmation pool")
@@ -97,10 +98,11 @@ class _Search(FitGuardProposer):
         self.usable = 0
 
     def fit_and_propose(
-        self, train_data: Any, target_col: str | None = None, **kwargs: Any
+        self, train_data: Any, target_col: str | None = None, guesses: Sequence[str] | None = None,
+        **kwargs: Any,
     ) -> Sequence[CandidateProposal]:
         self.ran = True
-        proposals = super().fit_and_propose(train_data, target_col=target_col, **kwargs)
+        proposals = super().fit_and_propose(train_data, target_col=target_col, guesses=guesses, **kwargs)
         symbols = {name: sp.Symbol(name) for name in train_data if name != target_col}
         known = set(symbols.values())
         for proposal in proposals:

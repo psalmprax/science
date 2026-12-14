@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Mapping, Sequence
+from concurrent.futures import Executor
 from copy import deepcopy
 from typing import Any
 
@@ -61,7 +62,7 @@ def numeric(values: Any) -> np.ndarray:
     raw = np.asarray(values)
     if raw.dtype.kind not in "iuf":
         raise ValueError("expected numeric measurements")
-    data = raw.astype(float)
+    data: np.ndarray = raw.astype(float)
     if not np.isfinite(data).all():
         raise ValueError("expected finite measurements")
     return data
@@ -101,7 +102,13 @@ def lesson(record: Record) -> Record:
     return {**data, "sha256": digest(data)}
 
 
-def _portfolio(names, points, treatment, transfers, proposers):
+def _portfolio(
+    names: Sequence[str],
+    points: Sequence[Sequence[str]] | None,
+    treatment: str | None,
+    transfers: Sequence[tuple[Record, Mapping[str, str]]],
+    proposers: Sequence[ProposerBase] | None,
+) -> list[ProposerBase]:
     if proposers is None:
         stages: list[ProposerBase] = [NumericProposer()]
         if points is not None:
@@ -144,7 +151,7 @@ def plan_study(
     trials: CandidateTrialLedger | None = None,
     workers: int = 1,
     backend: str = "numpy",
-    executor=None,
+    executor: Executor | None = None,
 ) -> Record:
     """Freeze rival predictions and the next experiments before measuring any response."""
     if (
@@ -204,7 +211,7 @@ def plan_study(
         },
     }
     fit_frame = train.assign(target=y)
-    proposals = {}
+    proposals: dict[str, Any] = {}
     stages = _portfolio(names, points, randomized_treatment, transfers, proposers)
     if not stages:
         report["failures"].append("no search stage")
@@ -243,7 +250,8 @@ def plan_study(
             report["failures"].append(f"{source} failed ({type(exc).__name__})")
         report["searches"].append({"proposer": source, "returned": len(valid), "trials": tried})
         if trials is not None:
-            for candidate in valid or [None]:
+            entries: list[Any] = list(valid) or [None]
+            for candidate in entries:
                 trials.record_trial(
                     candidate_id=candidate[0]
                     if candidate

@@ -146,8 +146,10 @@ def _real_readings(values: np.ndarray) -> np.ndarray:
     if np.iscomplexobj(values):
         raise ValueError("measurements must be real")
     if np.ma.isMaskedArray(values):
-        return np.ma.asarray(values, dtype=float).filled(np.nan)
-    return np.asarray(values, dtype=float)
+        filled: np.ndarray = np.ma.asarray(values, dtype=float).filled(np.nan)
+        return filled
+    readings: np.ndarray = np.asarray(values, dtype=float)
+    return readings
 
 
 def record_order_results(
@@ -415,7 +417,7 @@ def design_information_orders(
 
     names = tuple(hypotheses)
     predictions: dict[int, dict[str, float]] = {}
-    mi = np.zeros(len(grid), dtype=float)
+    mi: np.ndarray = np.zeros(len(grid), dtype=float)
     for index in np.flatnonzero(feasible):
         try:
             means = _predictions_at(hypotheses, float(grid[index]))

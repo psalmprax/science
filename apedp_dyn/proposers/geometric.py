@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import keyword
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import lru_cache
@@ -34,8 +34,19 @@ class _Atom:
     signed: bool = False
 
 
+def _pair(a: int, b: int) -> tuple[int, int]:
+    """Key of an edge: its two point indices in ascending order, as the length table stores them."""
+    return (a, b) if a <= b else (b, a)
+
+
+def _triple(a: int, b: int, c: int) -> tuple[int, int, int]:
+    """Key of a triangle: its three point indices in ascending order, as the area table stores them."""
+    first, second, third = sorted((a, b, c))
+    return first, second, third
+
+
 @lru_cache
-def _library(points: _Points, oriented: bool):
+def _library(points: _Points, oriented: bool) -> tuple[list[_Atom], dict[int, int], Callable[..., Any]]:
     """Compile the same expressions for training and export to the referee."""
     p = [sp.Matrix([sp.Symbol(c, real=True) for c in point]) for point in points]
     atoms: list[_Atom] = []
@@ -102,10 +113,10 @@ def _library(points: _Points, oriented: bool):
             base = triangle[:pos] + triangle[pos + 1 :]
             # Re-anchor the two ordered rays at this vertex.
             value = -double if planar and pos % 2 else double
-            product = math.prod(lengths[tuple(sorted((vertex, other)))] for other in base)
+            product = math.prod(lengths[_pair(vertex, other)] for other in base)
             label = f"({vertex};{base[0]},{base[1]})"
             emit("sine" + label, value / product)
-            emit("line_distance" + label, value / lengths[base])
+            emit("line_distance" + label, value / lengths[_pair(base[0], base[1])])
 
     if len(p[0]) == 3:
         for tetrahedron in combinations(range(len(p)), 4):
@@ -114,15 +125,15 @@ def _library(points: _Points, oriented: bool):
             determinant(f"volume({i},{j},{k},{last})", triple / 6)
             for pos, vertex in enumerate(tetrahedron):
                 face = tetrahedron[:pos] + tetrahedron[pos + 1 :]
-                product = math.prod(lengths[tuple(sorted((vertex, other)))] for other in face)
+                product = math.prod(lengths[_pair(vertex, other)] for other in face)
                 label = f"({vertex};{face[0]},{face[1]},{face[2]})"
                 anchored = -triple if pos % 2 else triple
                 determinant("normalized_volume" + label, anchored / product)
-                determinant("plane_distance" + label, -anchored / areas[face])
+                determinant("plane_distance" + label, -anchored / areas[_triple(face[0], face[1], face[2])])
 
                 # Solid angle of three rays. Use unit directions so the answer is
                 # independent of the distance from the apex to each vertex.
-                rays = [(p[q] - p[vertex]) / lengths[tuple(sorted((vertex, q)))] for q in face]
+                rays = [(p[q] - p[vertex]) / lengths[_pair(vertex, q)] for q in face]
                 denominator = 1 + sum(a.dot(b) for a, b in combinations(rays, 2))
                 determinant("solid_angle" + label, 2 * sp.atan2(anchored / product, denominator))
 
@@ -131,7 +142,7 @@ def _library(points: _Points, oriented: bool):
                 k, last = (v for v in tetrahedron if v not in (i, j))
                 axis = p[j] - p[i]
                 u, v = p[k] - p[i], p[last] - p[i]
-                norm = areas[tuple(sorted((i, j, k)))] * areas[tuple(sorted((i, j, last)))]
+                norm = areas[_triple(i, j, k)] * areas[_triple(i, j, last)]
                 label = f"({i},{j};{k},{last})"
                 cosine = axis.cross(u).dot(axis.cross(v)) / norm
                 sine = lengths[i, j] * axis.dot(u.cross(v)) / norm
@@ -143,7 +154,9 @@ def _library(points: _Points, oriented: bool):
     return atoms, partners, fn
 
 
-def _sparse_fit(table: np.ndarray, y: np.ndarray, max_terms: int, beam_width: int):
+def _sparse_fit(
+    table: np.ndarray, y: np.ndarray, max_terms: int, beam_width: int
+) -> tuple[list[int], np.ndarray, float, int] | None:
     """Beam search over distinct feature sets, ranked by extended BIC."""
     n = len(y)
     centered = table - table.mean(axis=0)

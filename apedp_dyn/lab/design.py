@@ -44,8 +44,8 @@ def _kernel(path: str) -> Any:
     if not Path(path).is_absolute():
         raise ValueError("set APEDP_LAB_DESIGN_LIB to the absolute path of the compiled library")
     fn = ctypes.CDLL(path).lab_disagreement_v1
-    matrix = np.ctypeslib.ndpointer(np.float64, ndim=2, flags=("C_CONTIGUOUS", "ALIGNED"))
-    vector = np.ctypeslib.ndpointer(np.float64, ndim=1, flags=("C_CONTIGUOUS", "ALIGNED"))
+    matrix: Any = np.ctypeslib.ndpointer(np.float64, ndim=2, flags=("C_CONTIGUOUS", "ALIGNED"))
+    vector: Any = np.ctypeslib.ndpointer(np.float64, ndim=1, flags=("C_CONTIGUOUS", "ALIGNED"))
     fn.argtypes = [matrix, vector, ctypes.c_size_t, ctypes.c_size_t, vector]
     fn.restype = ctypes.c_int
     return fn

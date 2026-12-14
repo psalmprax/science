@@ -5,7 +5,7 @@ Status: experimental
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from typing import Any
 from uuid import uuid4
@@ -43,7 +43,7 @@ def _readings(raw: Any, count: int) -> np.ndarray:
     return values
 
 
-def _relative(predicted, actual) -> float:
+def _relative(predicted: np.ndarray, actual: np.ndarray) -> float:
     residual = np.linalg.norm(predicted - actual)
     scale = np.linalg.norm(actual)
     if not (np.isfinite(residual) and np.isfinite(scale)):
@@ -53,7 +53,18 @@ def _relative(predicted, actual) -> float:
     return float(residual / scale)
 
 
-def _judge(calibration, ids, predictions, observed):
+def _forecast(j: int) -> Callable[[np.ndarray], np.ndarray]:
+    """Column j of a forecast matrix: a frozen predictor that cannot refit."""
+
+    def predict(x: np.ndarray) -> np.ndarray:
+        return x[:, [j]]
+
+    return predict
+
+
+def _judge(
+    calibration: Mapping[str, Any], ids: Sequence[str], predictions: np.ndarray, observed: np.ndarray
+) -> tuple[str, str | None, dict[str, Any]]:
     """Use the declared development predictions, never refit on new readings."""
     y = numeric(calibration["development_y"])
     train = {name: _readings(calibration["predictions"][name], len(y)) for name in ids}
@@ -66,7 +77,7 @@ def _judge(calibration, ids, predictions, observed):
         # One frozen predictor per model. The contrast receives a matrix of
         # forecasts, so it cannot change the coordinates or call a proposer.
         candidates.append(
-            cc.FittedCandidate(name, lambda x, j=j: x[:, [j]], np.ones(1), dev[:, None], y)
+            cc.FittedCandidate(name, _forecast(j), np.ones(1), dev[:, None], y)
         )
     if exact:
         matches = [
@@ -79,7 +90,7 @@ def _judge(calibration, ids, predictions, observed):
             return "no_survivor", None, evidence
         if len(matches) > 1:
             return "equivalent_class", None, evidence
-        winner = matches[0]
+        winner: str | None = matches[0]
         verdict = cc.UNIQUE if len(ids) > 1 else cc.UNCHALLENGED
     else:
         if not all(
