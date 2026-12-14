@@ -26,7 +26,7 @@ permissions:
 concurrency:
   group: nnps-qphase-adapter-${{ github.ref }}
   # Owner's decision of 14 December 2026 (D-43): runs on stage and master are never cancelled by a newer push.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/stage' && github.ref != 'refs/heads/master' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/stage' && github.ref != 'refs/heads/master' && github.head_ref != 'stage' && github.head_ref != 'master' }}
 
 jobs:
   adapter:
