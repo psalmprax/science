@@ -1,10 +1,10 @@
 # APEDP-OMEGA — R4 search cartography and computational memory roadmap
 
-Status: experimental, development-only. Baseline revision: fd9178feb55c4c18bd42c68e98f1758da7645295. This is a working roadmap, not a certification or claim of scientific superiority. The numbering below consolidates the R4 work discussed so far; future subdivisions are proposed planning identifiers.
+Status: experimental, development-only. Historical R4 implementation baseline: fd9178feb55c4c18bd42c68e98f1758da7645295. Current reviewed stage baseline: e99d561a6fd97794f37aff9171ea293e47e58dcc (2026-12-14, before this documentation commit). This is a working roadmap, not a certification or claim of scientific superiority. The numbering below consolidates the R4 work discussed so far; future subdivisions are proposed planning identifiers.
 
 ## Governance and sequencing
 
-- Work on the development PR #87 branch; stage integration only after review. Never merge execution-only branches.
+- PR #87 was consolidated with #88 and #89 into stage at 5ad5bb2. Use the single draft PR #90 (stage to master); no master merge until mandatory gates pass. Never merge execution-only branches.
 - Address limitations and verify each gate before advancing. Do not equate committed code, tests written, passing lint, or partial CI with completed scientific validation.
 - APEDP-X remains an independent referee. No proposer may promote truth, alter thresholds, access frozen holdouts for rescue, or weaken abstention, forward tests or replication.
 - Do not change frozen files or bypass governance. Any canonical-spec signature mismatch requires registered trustee re-signing; verify current state separately.
@@ -49,7 +49,7 @@ Status: experimental, development-only. Baseline revision: fd9178feb55c4c18bd42c
 | M | Measured resource cost | Benchmark CPU, wall time, peak memory, disk and scaling with reproducible environment, seeds, sample sizes and uncertainty. No unmeasured speedup claims. |
 | N | Production trust | Provision independent monotonic authority, protected keys, revocation, rotation, backup and recovery. Caller-provided authority/keyring is not independent by itself. Local HMAC cannot prevent coordinated rollback of all stores. External deployment blocker. |
 | O | Independent review | Cold reviewer validates threat model, tests, migration semantics and scientific separation. Record review and unresolved findings. External blocker. |
-| P | Integration | Resolve PR #87 conflicts against stage, preserve stage-only work, regenerate audit artifacts, rerun full checks and review. No master direct merge. |
+| P | Integration | Consolidation into stage is implemented at 5ad5bb2; subsequent repairs restored frozen files and strict checks. Complete exact-head CI and independent review of PR #90. No master direct merge. |
 
 ## Existing implementation evidence
 
@@ -64,3 +64,108 @@ R0: resolve PR and baseline CI. R1: distinguish 600 historical saved-pool replay
 ## Exit criteria and reporting
 
 For each gate record exact commit, commands, CI run, actual outcomes, negative controls, resource measurements, remaining limitations and reviewer identity where applicable. Distinguish IMPLEMENTED_UNVERIFIED, VERIFIED_DEVELOPMENT, BLOCKED_EXTERNAL and COMPLETE. R4.5.4 remains blocked until R4.5.3 is resolved; external blockers must be reported, not silently waived. Scientific superiority requires independent frozen-family comparisons and replication, not this roadmap.
+
+
+## 2026-12-14 consolidated implementation and verification register
+
+This section supersedes earlier branch and CI status descriptions. Historical observations above are retained for auditability. The project is experimental, not a certified discovery system.
+
+### Completed implementation work (not all independently verified)
+
+| Area | Implementation and evidence | Status |
+|---|---|---|
+| Search trace P0-B | Version 4 opt-in lifecycle trace, phase-aware exact/contrast reads, candidate fingerprints, digest and size checks, UNKNOWN for unsupported pre-generation causes | Implemented; complete 600-case runs not established |
+| Historical replay | Saved candidate-pool replay separated from current-search reruns; missing-pool fixture corrected at 2ac64a8 | Implemented; full evaluation pending |
+| Discriminating design | Categorical and batch experiment design, sequential session, feasibility checks | Experimental; budget enforcement and independent evaluation pending |
+| R4.1–R4.4 | Audited cartography, diagnostic grouping, scaled conditioning, equal-width representation comparisons, exact/near-duplicate/group/time partition checks, stable RMS | Implemented; not scientific superiority |
+| R4.5.1–R4.5.3 | Strict receipt schemas, canonical SHA256, SQLite atomic batch append, ordered checkpoints, HMAC, key rotation/revocation, external anchor CAS, monotonic authority protocol, bounded decoding, read-only legacy inventory, authenticated migration | Implemented components; acceptance gates A–P above remain open or partial |
+| Stage consolidation | 5ad5bb2 combines PRs 87/88/89 and preserves stage work | Implemented; PR 90 draft |
+| Frozen files | 9c8e206 restores main_search, contrast_confirmation, default_route and composed proposer; experimental traced copies separate | Reviewer reports 466/466 pins across 36 plans and 545 guard tests passed, 6 skipped |
+| CI safeguards | 8fc64e3 restores D-15 install rule and prevents cancellation of stage/master runs under D-43 | Implemented |
+| Type baseline | 6e12637, 9fd42e9, 1fc7630, 7d0c24e; lab and wrapper annotations/narrowing | Reviewer reports apedp_dyn 23/25, apedp 880/897, referee 0/0; no baseline increase |
+| Rust lab kernel | d0fe47f adds locked workspace build and NumPy parity gate | Implemented; full matrix pending |
+| Geometric evidence | 12f0f48 documents archive provenance, hashes and limitations; inventories and census corrected | Developer evidence only |
+| Facade imports | d98f68e corrects nested src-layout naming and relative import resolution | Reviewer reports 126/126 focused tests passed |
+| Installed QEC distribution | 6cd5c6d adds non-editable install and isolated import outside checkout, checks distribution path and exports | GitHub CI step passed on Linux Python 3.10/3.11/3.12 |
+| Matrix failure isolation | e99d561 sets fail-fast false for Python regression matrix | Implemented; exact-head verification pending |
+
+### Verification snapshot
+
+Reviewer-reported local suite on 12f0f48: 9,375 passed, 201 skipped, 1 expected failure, 3 failures (two facade tests subsequently corrected, one pinned Rust download blocked). Not a complete passing run on the latest head. Reviewer reported 37/37 mutants killed on the earlier revision. No independent reproduction of those local counts by this document's author.
+
+GitHub run 49211937044 on 6cd5c6d, observed at documentation time:
+
+| Job | Status |
+|---|---|
+| Referee core in isolation (numpy, scipy, pandas only) | success |
+| Python quality | success |
+| build-kernel-wheel | success |
+| Research model regressions | success |
+| Generated audit artefacts match the tree | success |
+| Rust quality | success |
+| Governance manifest covers the spec pin | success |
+| Machine-checked Lean core (kernel axiom audit) | success |
+| mutation-battery | cancelled |
+| test (3.11) | cancelled |
+| test (3.10) | cancelled |
+| test (3.12) | cancelled |
+| Everything except the trustees' signature | failure |
+| build | cancelled |
+| deploy | cancelled |
+| publish-kernel-wheel | cancelled |
+
+Exact reviewed head e99d561 workflows at documentation time:
+
+| Workflow | Run | Status |
+|---|---|---|
+| Cross-Platform Native Wheels | 49212780858 | in_progress |
+| Workflow files are valid | 49212780835 | success |
+| CodeQL | 49212780843 | in_progress |
+| Figure 12 drift | 49212780838 | success |
+| APEDP CI/CD | 49212780841 | in_progress |
+| Docker image builds | 49212780802 | success |
+| APEDP CI/CD | 49212774199 | pending |
+| QEC discovery duel | 49212774161 | in_progress |
+| Workflow files are valid | 49212774416 | success |
+| CodeQL | 49212774225 | in_progress |
+
+Governance CI success is conditional on the existing recorded CI-only override; the canonical manifest remains stale pending registered trustee signatures. Runtime governance must not be bypassed.
+
+### Remaining engineering and scientific limitations
+
+| ID | Outstanding requirement | Acceptance evidence |
+|---|---|---|
+| R0-A | Full exact-head regression matrix | All supported Python jobs complete, failures repaired, skips justified; no baseline increase |
+| R0-B | Matrix isolation verification | Workflow lint and actual independent completion; failures still fail aggregate |
+| R0-C | Package namespace collisions and nested roots | Explicit ambiguous-name detection, configuration-aware roots, negative tests; avoid silently merging unrelated import sites |
+| R0-D | Cross-platform QEC distribution | Isolated installed wheel checks on supported platforms, not just source imports |
+| R0-E | Governance signatures | Registered trustees re-sign canonical manifest; remove CI-only exception when authorized; canonical governance test passes |
+| R0-F | Independent review | Cold reviewer verifies frozen pins, changes, evidence and all mandatory gates |
+| R1 | Full trace and replay | Separate 600 historical saved pools and 600 current-search reruns; complete identity/digest checks, missing pools reported, no conflation |
+| R2 | MOSAIC-X controlled experiment | Four-arm equal-budget evaluation, frozen protocol, negative controls, independent review |
+| R3 | Typed representation compiler | Typed transformations, domain/unit constraints, invertibility or explicit loss, equivalence and unseen-family tests |
+| R4 | Search cartography and memory | Complete R4.5.3 A–P, then R4.5.4–R4.6 in order |
+| R5 | Residual mechanism tomography | Competing residual mechanisms, noise/misspecification controls, unseen validation |
+| R6 | Operator invention | Discover reusable operators beyond supplied libraries, compare acquisition cost and transfer on unseen families |
+| R7 | Identifiability geometry | Distinguish observational equivalence, uncertainty, non-identifiability and intervention requirements |
+| R8 | Experiment compiler | Calibrated likelihoods, actual CPU/wall/memory/energy costs where measurable, enforce budgets, secure bounded adapters and authenticated provenance |
+| R9 | Mathematical inheritance | Cross-domain transfer with negative-transfer controls and independent held-out families |
+| R10 | Proof-carrying transformations | Lean/SMT verification where applicable; separate formal proof from empirical evidence |
+| R11 | Recursive search invention | Synthesize search strategies under fixed budgets; never modify referee, acceptance thresholds or sealed benchmarks |
+| R12 | Discovery boundaries | Bounded impossibility certificates with explicit assumptions; no universal claims from failed searches |
+| R13 | Competitive evaluation | Fair equal-budget comparisons with PySR, SINDy, AI Feynman and tool-augmented LLMs where applicable; report uncertainty, failure and resource costs |
+| R14 | External replication | Independent implementation/reproduction, frozen unseen families, negative controls and public evidence where permitted |
+
+Geometric archive limitations: eight of ten laws are in the proposer's feature library; baseline cannot represent signed laws, is unregularised and evaluated at a larger scale than fitted; one seed; exact-equality tie rule. Independent preregistered replication with stronger baselines, multiple seeds and unseen families is outstanding. No claim of superiority is warranted.
+
+R4.5.3 gates B–F are partial implementations, not completed acceptance tests. G–J (freshness permits, cross-system recovery, process crash, comprehensive concurrency), L–O (producer integration, measured resources, production trust, independent review) remain outstanding; K is partial and P is integrated but not fully verified. A remains open. R4.5.4 and later research are blocked. No external authority or trustee action is claimed.
+
+### Next execution order
+
+1. Complete current exact-head CI; repair actual failures without changing frozen files or weakening checks.
+2. Resolve remaining package audit robustness and platform checks; preserve strict matrix results.
+3. Obtain trustee signatures and independent baseline review; report external blockers explicitly.
+4. Complete R4.5.3 gates A–P with adversarial and crash tests, resource measurements and independent trust deployment.
+5. Only then proceed to R4.5.4 and subsequent research gates. Maintain single PR #90 and no master merge until mandatory gates are satisfied.
+
+Links: https://github.com/psalmprax/science/pull/90 ; https://github.com/psalmprax/science/actions/runs/49211937044 . This documentation update does not itself execute tests or certify the baseline.
