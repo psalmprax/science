@@ -45,7 +45,10 @@ def _check_structure(value: Any) -> None:
         elif type(item) is int:
             if item.bit_length() > 1024:
                 raise ValueError("oversized record integer")
-        elif item is not None and type(item) not in (bool, float):
+        elif type(item) is float:
+            if not math.isfinite(item):
+                raise ValueError("nonfinite record number")
+        elif item is not None and type(item) is not bool:
             raise ValueError("invalid record value")
 
 
@@ -91,7 +94,10 @@ def _validate_report(report: dict[str, Any]) -> None:
             raise ValueError("invalid development diagnostic schema")
 
     def number(v: Any) -> bool:
-        return type(v) in (int, float) and 0 <= v <= float("inf") and math.isfinite(v)
+        try:
+            return type(v) in (int, float) and 0 <= v <= float("inf") and math.isfinite(v)
+        except OverflowError:
+            return False
 
     def integer(v: Any, low: int, high: int) -> bool:
         return type(v) is int and low <= v <= high
@@ -149,18 +155,26 @@ def _validate_report(report: dict[str, Any]) -> None:
 def make_receipt(*, dataset_digest: str, revision: str,
                  report: dict[str, Any], cpu_seconds: float) -> dict[str, Any]:
     """Bind caller-supplied provenance to a diagnostic result, not a verdict."""
-    if not re.fullmatch(r"[0-9a-f]{64}", dataset_digest):
+    if type(dataset_digest) is not str or len(dataset_digest) != 64 or not re.fullmatch(r"[0-9a-f]{64}", dataset_digest):
         raise ValueError("expected SHA-256 dataset digest")
-    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+    if type(revision) is not str or len(revision) != 40 or not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("expected Git revision")
-    if type(cpu_seconds) not in (int, float) or not 0 <= cpu_seconds < float("inf"):
+    if type(cpu_seconds) not in (int, float):
         raise ValueError("expected finite nonnegative CPU seconds")
+    _check_structure(cpu_seconds)
+    try:
+        seconds = float(cpu_seconds)
+    except OverflowError as exc:
+        raise ValueError("expected finite nonnegative CPU seconds") from exc
+    if not 0 <= seconds < float("inf"):
+        raise ValueError("expected finite nonnegative CPU seconds")
+    _check_structure(report)
     _validate_report(report)
     payload = {
         "schema": "apedp.counterfactual-receipt/v1",
         "dataset_digest": dataset_digest,
         "revision": revision,
-        "cpu_seconds": float(cpu_seconds),
+        "cpu_seconds": seconds,
         "provenance_verified": False,
         "report": json.loads(_canonical(report)),
     }
@@ -431,28 +445,42 @@ class CounterfactualMemory:
                 "count": count, "head": head}
 
     def verify_prefix(self, checkpoint: dict[str, Any]) -> bool:
-        """Verify an externally retained prefix and validate the remaining rows."""
+        """Verify an external prefix and reconcile the entire local snapshot.
+
+        A valid prefix does not authenticate later receipts; it does require
+        the suffix and the stored chain state to be internally consistent.
+        """
         if not isinstance(checkpoint, dict):
             return False
         count = checkpoint.get("count")
         if type(count) is not int or count < 0:
             return False
         head = "0" * 64
+        index = 0
         matched = count == 0 and checkpoint == {
             "schema": "apedp.counterfactual-checkpoint/v1", "count": 0, "head": head,
         }
         try:
-            for index, receipt in enumerate(self.iter_receipts(), 1):
-                if index <= count:
-                    head = _chain_step(head, index, receipt["digest"])
-                if index == count:
-                    matched = checkpoint == {
-                        "schema": "apedp.counterfactual-checkpoint/v1",
-                        "count": count, "head": head,
-                    }
-        except (ValueError, TypeError, sqlite3.DatabaseError):
+            with closing(_open_existing(self.path, read_only=True)) as db, db:
+                db.execute("BEGIN")
+                _validate_memory_schema(db, 1)
+                for digest, body in db.execute(
+                    "SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 "
+                    "THEN body ELSE NULL END FROM receipts ORDER BY rowid"
+                ):
+                    record = _decode_record(body)
+                    if not verify_receipt(record) or record["digest"] != digest:
+                        return False
+                    index += 1
+                    head = _chain_step(head, index, digest)
+                    if index == count:
+                        matched = checkpoint == {
+                            "schema": "apedp.counterfactual-checkpoint/v1", "count": count, "head": head,
+                        }
+                state = db.execute("SELECT count, head FROM chain_state WHERE id=1").fetchone()
+                return bool(matched and state == (index, head))
+        except (ValueError, TypeError, sqlite3.DatabaseError, OverflowError):
             return False
-        return matched
 
 
 def _chain_step(head: str, index: int, digest: str) -> str:

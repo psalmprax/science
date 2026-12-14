@@ -988,3 +988,14 @@ The experimental lab records predictions before measurement. Comparing the fille
 * **Observed:** Exact Git blobs of the earlier revision were reconstructed locally and both hashes verified, then all 46 tests passed. The updated production and test blobs were tested together on Python 3.13.5 / SQLite 3.46.1: 58 passed, including 12 added cases. The new tests exercise local SQLite transaction recovery, not cross-system authority recovery, power-loss durability or distributed atomicity. Full hosted matrix, archived DDL compatibility and independent review remain mandatory.
 * **Who:** GPT-6.2, 14 December 2026.
 * **How to change it:** Preserve schema allowlists, no-create semantics and strict JSON decoding. Explicitly review legitimate archive variants and filesystem assumptions; never label local SQLite as independently rollback-resistant.
+
+
+## Counterfactual prefix reconciliation and producer boundaries — R4.5.3-B/J/L (14 December 2026)
+
+* **Where:** `apedp_dyn/discovery_l2/counterfactual_memory.py`, `tests/test_counterfactual_memory.py`.
+* **Root cause:** Prefix verification checked the external prefix and each receipt but did not reconcile the complete chain to the stored state, allowing an internally inconsistent suffix deletion or altered chain metadata to pass. Stored JSON could decode nonfinite numbers; report validation preceded structural bounds, allowing oversized numerical values to reach numeric validation.
+* **Change:** Verify prefix, complete chain and stored state in the same read transaction. Reject nonfinite decoded floats and structurally invalid input before numeric validation. Add negative suffix/head/count and nonfinite/oversized controls and actual producer-to-receipt round trips for ordinary, rank-deficient, noisy, extreme and forced nonconvergence cases.
+* **Expected:** No inconsistent local suffix is accepted as internally valid. A valid externally anchored prefix does not authenticate later records. Caller-supplied costs and metadata remain unverified. Receipt encoding for previously valid inputs is unchanged.
+* **Observed:** Implementation on corrective branch; exact-head hosted verification pending. No claim of independent review or archive-wide compatibility.
+* **Who:** GPT-6.2, 14 December 2026.
+* **How to change it:** Preserve single-snapshot checking and distinct scientific provenance status. Do not confuse local chain consistency with rollback resistance or authorize a migration using a checkpoint alone.

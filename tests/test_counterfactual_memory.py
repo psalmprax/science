@@ -708,3 +708,115 @@ def test_oversized_or_ambiguous_anchor_body_rejected(tmp_path, body):
     with pytest.raises(ValueError, match="missing or stale"):
         anchors.advance(memory, previous, ledger_id="study", key=key)
     assert anchors.path.read_bytes() == before
+
+
+@pytest.mark.parametrize("tamper", ["delete_suffix", "rewrite_head", "rewrite_count"])
+def test_authenticated_prefix_requires_consistent_complete_chain(tmp_path, tamper):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    first = receipt()
+    second = make_receipt(dataset_digest="c" * 64, revision="b" * 40,
+                          cpu_seconds=0.2, report=first["payload"]["report"])
+    store.append(first)
+    prefix = store.checkpoint()
+    key = b"k" * 32
+    anchor = authenticate_checkpoint(prefix, ledger_id="study", key=key)
+    store.append(second)
+    assert store.verify_prefix(prefix)
+    assert verify_authenticated_prefix(store, anchor, ledger_id="study", key=key)
+    with closing(sqlite3.connect(store.path)) as db, db:
+        if tamper == "delete_suffix":
+            db.execute("DELETE FROM receipts WHERE digest=?", (second["digest"],))
+        elif tamper == "rewrite_head":
+            db.execute("UPDATE chain_state SET head=?", ("0" * 64,))
+        else:
+            db.execute("UPDATE chain_state SET count=1")
+    before = store.path.read_bytes()
+    assert not store.verify_prefix(prefix)
+    assert not verify_authenticated_prefix(store, anchor, ledger_id="study", key=key)
+    assert store.path.read_bytes() == before
+
+
+@pytest.mark.parametrize("body", ['{"x":NaN}', '{"x":Infinity}', '{"x":-Infinity}', '{"x":1e999}'])
+def test_nonfinite_stored_json_rejected(body):
+    with pytest.raises(ValueError, match="nonfinite record number"):
+        memory_module._decode_record(body)
+
+
+def test_receipt_structure_checked_before_numeric_report_validation():
+    report = receipt()["payload"]["report"]
+    report["baseline"] = {"status": "MEASURED", "rank": 1,
+                          "residual_rms": 1 << 100000, "condition": 1.0}
+    with pytest.raises(ValueError, match="oversized record integer"):
+        make_receipt(dataset_digest="a" * 64, revision="b" * 40,
+                     cpu_seconds=0.1, report=report)
+    with pytest.raises(ValueError, match="oversized record integer"):
+        make_receipt(dataset_digest="a" * 64, revision="b" * 40,
+                     cpu_seconds=1 << 100000, report=receipt()["payload"]["report"])
+    # The 1024-bit structural limit includes integers beyond finite float64.
+    with pytest.raises(ValueError, match="finite nonnegative CPU seconds"):
+        make_receipt(dataset_digest="a" * 64, revision="b" * 40,
+                     cpu_seconds=(1 << 1024) - 1, report=receipt()["payload"]["report"])
+    report["baseline"]["residual_rms"] = (1 << 1024) - 1
+    with pytest.raises(ValueError, match="invalid development diagnostic schema"):
+        make_receipt(dataset_digest="a" * 64, revision="b" * 40,
+                     cpu_seconds=0.1, report=report)
+
+
+@pytest.mark.parametrize("case", ["ordinary", "rank_deficient", "noisy", "extreme", "unresolved"])
+def test_actual_diagnostic_producers_roundtrip_receipts(tmp_path, monkeypatch, case):
+    import numpy as np
+
+    from apedp_dyn.discovery_l2.counterfactual_conditioning import compare_conditioning
+    from apedp_dyn.discovery_l2.counterfactual_representation import compare_representations
+
+    rng = np.random.default_rng(108)
+    train = rng.normal(size=(24, 2))
+    validation = rng.normal(size=(16, 2)) + 5.0
+    target = train[:, 0] + train[:, 1]
+    observed = validation[:, 0] + validation[:, 1]
+    design = train.copy()
+    if case == "rank_deficient":
+        design[:, 1] = design[:, 0]
+        train[:, 1] = train[:, 0]
+        validation[:, 1] = validation[:, 0]
+    elif case == "noisy":
+        target += rng.normal(0, 0.1, len(train))
+        observed += rng.normal(0, 0.1, len(validation))
+    elif case == "extreme":
+        design *= 1e150
+        train *= 1e200
+        validation *= 1e200
+    elif case == "unresolved":
+        def fail(*args, **kwargs):
+            raise np.linalg.LinAlgError("injected nonconvergence")
+        monkeypatch.setattr(np.linalg, "lstsq", fail)
+
+    conditioning = compare_conditioning(design, target)
+    representation = compare_representations(
+        train, target, validation, observed,
+        train_groups=["train"] * len(train), validation_groups=["validation"] * len(validation),
+        train_times=np.arange(len(train)),
+        validation_times=np.arange(len(train) + 2, len(train) + 2 + len(validation)),
+        temporal_gap=1.0,
+    )
+    assert conditioning["promotion"] is None
+    assert representation["promotion"] is None and representation["selected"] is None
+    assert not representation["independence_verified"]
+    if case == "unresolved":
+        assert conditioning["baseline"] == conditioning["alternative"] == {"status": "UNRESOLVED"}
+        assert all(r == {"status": "UNRESOLVED"} for r in representation["results"].values())
+    if case == "rank_deficient":
+        assert conditioning["alternative"]["rank"] == 1
+    if case == "extreme":
+        assert all(r == {"status": "UNRESOLVED"} for r in representation["results"].values())
+    records = [
+        make_receipt(dataset_digest=f"{i:064x}", revision="b" * 40,
+                     cpu_seconds=0.0, report=report)
+        for i, report in enumerate((conditioning, representation))
+    ]
+    assert all(verify_receipt(r) and not r["payload"]["provenance_verified"] for r in records)
+    store = CounterfactualMemory(tmp_path / "producer.sqlite")
+    assert store.append_batch(records) == 2
+    assert store.replay() == records
+    assert store.verify_prefix(history_checkpoint(records))
+    assert store.stored_checkpoint() == store.checkpoint() == history_checkpoint(records)
