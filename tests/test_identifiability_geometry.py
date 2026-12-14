@@ -1,12 +1,18 @@
+from dataclasses import replace
 from fractions import Fraction
 from random import Random
 
 import pytest
 
-from apedp_dyn.discovery_l2.identifiability_geometry import analyze_linear_identifiability
+from apedp_dyn.discovery_l2.identifiability_geometry import (
+    MAX_WITNESS_BITS,
+    analyze_linear_identifiability,
+    verify_linear_identifiability,
+)
 
 
 def check_kernel(design, result):
+    assert verify_linear_identifiability(design, result)
     free = [j for j in range(result.columns) if j not in result.pivots]
     assert len(result.nullspace) == len(free) == result.nullity
     for k, vector in enumerate(result.nullspace):
@@ -64,3 +70,56 @@ def test_constructed_rank_and_row_operation_invariance(rank):
     assert original.rank == observed.rank == rank
     assert original.nullspace == observed.nullspace
     check_kernel(transformed, observed)
+
+
+
+def test_exact_rational_design_and_functional():
+    design = [[Fraction(1, 3), Fraction(2, 5)], [Fraction(2, 3), Fraction(4, 5)]]
+    result = analyze_linear_identifiability(design)
+    assert result.rank == 1
+    assert result.nullspace == ((Fraction(-6, 5), Fraction(1)),)
+    assert result.identifies_functional([Fraction(1, 3), Fraction(2, 5)])
+    assert not result.identifies_functional([1, 1])
+    check_kernel(design, result)
+
+
+@pytest.mark.parametrize("value", [Fraction(1, 2**32), Fraction(2**32, 3), complex(1, 0), "1/2"])
+def test_invalid_rational_inputs(value):
+    with pytest.raises(ValueError):
+        analyze_linear_identifiability([[value]])
+    assert not verify_linear_identifiability([[value]], analyze_linear_identifiability([[1]]))
+
+
+@pytest.mark.parametrize("case", ["rank", "columns", "pivot", "row", "kernel", "dependent", "huge", "bool", "missing", "wrong_design"])
+def test_reject_forged_rank_certificates(case):
+    design = [[1, 2, 0], [2, 4, 0], [0, 0, 1]]
+    result = analyze_linear_identifiability(design)
+    assert verify_linear_identifiability(design, result)
+    if case == "rank":
+        result = replace(result, rank=3)
+    elif case == "columns":
+        result = replace(result, columns=4)
+    elif case == "pivot":
+        result = replace(result, pivots=(0, 0))
+    elif case == "row":
+        result = replace(result, pivot_rows=(0, 1))
+    elif case == "kernel":
+        result = replace(result, nullspace=((Fraction(-3), Fraction(1), Fraction(0)),))
+    elif case == "dependent":
+        result = replace(result, nullspace=((Fraction(0),) * 3,))
+    elif case == "huge":
+        result = replace(result, nullspace=((Fraction(1 << MAX_WITNESS_BITS), Fraction(1), Fraction(0)),))
+    elif case == "bool":
+        result = replace(result, pivot_rows=(False, 2))
+    elif case == "missing":
+        result = replace(result, nullspace=())
+    else:
+        design[0][1] = 3
+    assert not verify_linear_identifiability(design, result)
+
+
+def test_rank_witness_with_pivot_swaps():
+    design = [[0, 1, 0], [0, 0, 1], [1, 0, 0]]
+    result = analyze_linear_identifiability(design)
+    assert result.rank == 3
+    assert verify_linear_identifiability(design, result)

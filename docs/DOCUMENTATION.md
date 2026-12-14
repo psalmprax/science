@@ -3936,3 +3936,6 @@ The experimental memory module's `inspect_anchor_publication` can observe a prev
 ### Experimental exact linear identifiability (R7.1)
 
 `apedp_dyn.discovery_l2.identifiability_geometry.analyze_linear_identifiability` returns the exact rank and rational kernel of a bounded integer design, and `LinearIdentifiability` exposes identifiable coordinates and linear functional checks. The scope is a caller-supplied fixed noiseless linear design, not statistical precision, nonlinear/global identifiability or causal inference. No persistent memory, holdout, external access, promotion or default route. Tests: `tests/test_identifiability_geometry.py`. Independent development track; scientific and release acceptance remain gated.
+
+
+R7.1 additionally supports exact rational Fraction inputs and checkable rank certificates. `verify_linear_identifiability(design, result)` validates both the nonzero original-design minor and complete independent nullspace. Do not treat caller-constructed results as verified without this check. Input dimensions and numerator/denominator sizes remain bounded; no floating-point tolerance or inference of nonlinear, practical or causal identifiability.
