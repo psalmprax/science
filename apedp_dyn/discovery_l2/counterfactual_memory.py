@@ -198,11 +198,16 @@ class QuarantineInventoryError(ValueError):
     """The database schema is unsupported or the inventory could not complete."""
 
 
-_RECEIPT_COLUMNS = (
-    "CASE WHEN typeof(digest)='text' AND length(CAST(digest AS BLOB))=64 THEN digest END, "
-    "CASE WHEN typeof(body)='text' AND length(CAST(body AS BLOB))<=16384 THEN body END"
+_RECEIPT_SCAN = (
+    "SELECT CASE WHEN typeof(digest)='text' AND length(CAST(digest AS BLOB))=64 THEN digest END, "
+    "CASE WHEN typeof(body)='text' AND length(CAST(body AS BLOB))<=16384 THEN body END "
+    "FROM receipts ORDER BY rowid"
 )
-_RECEIPT_SCAN = "SELECT " + _RECEIPT_COLUMNS + " FROM receipts ORDER BY rowid"
+_QUARANTINE_SCAN = (
+    "SELECT rowid, CASE WHEN typeof(digest)='text' AND length(CAST(digest AS BLOB))=64 THEN digest END, "
+    "CASE WHEN typeof(body)='text' AND length(CAST(body AS BLOB))<=16384 THEN body END "
+    "FROM receipts ORDER BY rowid"
+)
 
 
 def inspect_legacy_receipts(path: str | Path) -> Iterator[dict[str, Any]]:
@@ -220,7 +225,7 @@ def inspect_legacy_receipts(path: str | Path) -> Iterator[dict[str, Any]]:
             if version not in (0, 1, 2) or _memory_schema(db) != _expected_memory_schema(version):
                 raise QuarantineInventoryError("unsupported quarantine database schema")
             for rowid, digest, body in db.execute(
-                "SELECT rowid, " + _RECEIPT_COLUMNS + " FROM receipts ORDER BY rowid"
+                _QUARANTINE_SCAN
             ):
                 status = "CORRUPT_OR_UNREADABLE"
                 try:
