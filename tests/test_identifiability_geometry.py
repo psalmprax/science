@@ -9,14 +9,14 @@ from apedp_dyn.discovery_l2.identifiability_geometry import (
     RankSearchLimitError,
     analyze_linear_identifiability,
     plan_constrained_rank_extension,
+    plan_prerequisite_rank_extension,
     plan_rank_extension,
     plan_resource_rank_extension,
-    plan_prerequisite_rank_extension,
     verify_constrained_rank_extension,
     verify_linear_identifiability,
+    verify_prerequisite_rank_extension,
     verify_rank_extension,
     verify_resource_rank_extension,
-    verify_prerequisite_rank_extension,
 )
 
 
