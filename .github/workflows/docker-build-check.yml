@@ -30,7 +30,8 @@ permissions:
 
 concurrency:
   group: docker-build-check-${{ github.ref }}
-  cancel-in-progress: true
+  # Owner's decision of 14 December 2026 (D-43): runs on stage and master are never cancelled by a newer push.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/stage' && github.ref != 'refs/heads/master' }}
 
 jobs:
   image:

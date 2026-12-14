@@ -274,8 +274,15 @@ The longer accounts are in `docs/SYSTEM_FLAWS_AUDIT.md`, `CHANGELOG.md` and each
   owner's word of 7 December ("fix and push"): the workflow has the standard install, and the two documents say
   what their tests hold. What to take from it: run `tests/test_ci_quality_contract.py` before pushing a workflow,
   and after a push read the test jobs, not only the first job that failed.
-* **Who:** the check is Copilot's coding agent's (October 2026). Keeping it on integration, and the repair of 7
-  December: Claude Fable 5.2.
+* **Loosened a second time, and restored (13 to 14 December 2026):** the squash of pull request 87 (`5ad5bb2`)
+  changed the check so that a job passed when any earlier step mentioned both `pip install` and `pytest`, with
+  named lists for `mosaic-x-smoke.yml` and `qec-duel.yml`. That accepts every workflow that installs pytest by
+  name, the form rejected on 5 December, and this entry was not updated. On the owner's decision of 14 December
+  ("Restore the strict D-15 installation check. I do not approve the loosening.") the test is back in its earlier
+  form, and both workflows install CPU `torch` and then `python -m pip install -e ".[dev,test]"`; the shard job's
+  full-search step adds the declared `search` extra for PySR.
+* **Who:** the check is Copilot's coding agent's (October 2026). Keeping it on integration, and the repairs of 7
+  and 14 December: Claude Fable 5.2 and Claude Opus 5.5.
 * **How to change it:** if a job truly cannot install the project (a different interpreter, a container without
   the build tools), exempt that job by name in the test with the reason beside it, as the two jobs of `test.yml`
   already are. Do not widen the pattern to "anything that installs pytest".
@@ -835,7 +842,8 @@ The experimental lab records predictions before measurement. Comparing the fille
 * **Expected:** Only the newest revision for each workflow/event/ref consumes ongoing CI capacity, while distinct manual MOSAIC-X shards remain independently executable.
 * **Observed:** The workflow change is committed; exact-head checks were queued at inspection time. Actionlint and the hosted APEDP/MOSAIC-X/QEC checks remain the verification gate. This change is not yet recorded as CI-validated.
 * **Who:** GPT-6, 8 December 2026.
-* **How to change it:** Preserve separate workflow/event/ref groups and the MOSAIC-X shard dimensions. Do not remove required gates or cancel distinct manual shards. Reassess the queue behaviour from actual run histories before changing the group keys.
+* **Corrected (14 December 2026, the owner's decision):** a newer push no longer cancels a run on `stage` or `master`. Every workflow that cancelled superseded runs now sets `cancel-in-progress: ${{ github.ref != 'refs/heads/stage' && github.ref != 'refs/heads/master' }}`: the five above, and `docker-build-check.yml`, `nnps-qphase-adapter.yml` and `sparrow-fig12-drift.yml`, which also ran on pushes to `stage` and cancelled there. Root cause of the correction: `stage` is the integration branch and `master` the released one, and a run cancelled there by the next push leaves a head that was pushed but never fully checked. Pull requests and other branches keep the cancellation. actionlint 1.7.7 (the checksum-pinned version CI uses) accepts the expression. Made by Claude Opus 5.5.
+* **How to change it:** Preserve separate workflow/event/ref groups and the MOSAIC-X shard dimensions. Do not remove required gates or cancel distinct manual shards. Do not let a run on `stage` or `master` be cancelled by a newer push; that needs the owner's word. Reassess the queue behaviour from actual run histories before changing the group keys.
 
 
 ## D-44 Composite proposer initialization must respect subclass report properties
