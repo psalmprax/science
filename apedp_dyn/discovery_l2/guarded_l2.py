@@ -27,13 +27,42 @@ Passing ``structure_rule=False`` gives the frozen engine's behaviour exactly.
 """
 from __future__ import annotations
 
-from typing import Any
+from collections.abc import Mapping
+
+import numpy as np
+
+from apedp_dyn.discovery_l2.dimensional_types import Dimension
 
 from apedp_dyn.discovery_l2.l2_engine import L2DiscoveryEngine, L2DiscoveryResult
+from apedp_dyn.epistemic.adjudicate import DataOrigin
 
 
 class GuardedL2DiscoveryEngine(L2DiscoveryEngine):
     """``L2DiscoveryEngine`` whose ``discover`` applies the structure guard unless told not to."""
 
-    def discover(self, *args: Any, structure_rule: bool = True, **kwargs: Any) -> L2DiscoveryResult:
-        return super().discover(*args, structure_rule=structure_rule, **kwargs)
+    def discover(
+        self,
+        X: Mapping[str, np.ndarray],
+        Y: np.ndarray,
+        dimensions: Mapping[str, Dimension],
+        target_dimension: Dimension,
+        t: np.ndarray | None = None,
+        target_name: str = "Y",
+        noise_sigma: float | None = None,
+        train_ratio: float = 0.5,
+        bootstrap: bool = False,
+        data_origin: str = DataOrigin.SIMULATION,
+        fit_intercept: bool = False,
+        seed: int = 42,
+        X_holdout: Mapping[str, np.ndarray] | None = None,
+        Y_holdout: np.ndarray | None = None,
+        coefficient_synthesis: bool = False,
+        structure_rule: bool = True,
+    ) -> L2DiscoveryResult:
+        return super().discover(
+            X, Y, dimensions, target_dimension, t=t, target_name=target_name,
+            noise_sigma=noise_sigma, train_ratio=train_ratio, bootstrap=bootstrap,
+            data_origin=data_origin, fit_intercept=fit_intercept, seed=seed,
+            X_holdout=X_holdout, Y_holdout=Y_holdout,
+            coefficient_synthesis=coefficient_synthesis, structure_rule=structure_rule,
+        )
