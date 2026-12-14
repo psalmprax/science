@@ -242,7 +242,7 @@ def test_shared_setup_cost_changes_optimal_choice():
     design = [[1, 0, 0]]
     candidates = [[0, 1, 0], [0, 0, 1], [0, 1, 0], [0, 0, 1]]
     costs = [1, 1, 3, 3]
-    constraints = dict(setup_ids=[0, 0, None, None], setup_costs=[3], conflicts=[])
+    constraints = {"setup_ids": [0, 0, None, None], "setup_costs": [3], "conflicts": []}
     plan = plan_constrained_rank_extension(design, candidates, costs, budget=5, **constraints)
     assert plan.selected == (0, 1) and plan.planned_rank == 3 and plan.stated_cost == 5
     assert verify_constrained_rank_extension(design, candidates, costs, plan, budget=5, **constraints)
@@ -253,7 +253,7 @@ def test_shared_setup_cost_changes_optimal_choice():
 def test_conflicts_can_reduce_achievable_rank():
     design = [[1, 0, 0]]
     candidates = [[0, 1, 0], [0, 0, 1]]
-    constraints = dict(setup_ids=[None, None], setup_costs=[], conflicts=[(0, 1)])
+    constraints = {"setup_ids": [None, None], "setup_costs": [], "conflicts": [(0, 1)]}
     plan = plan_constrained_rank_extension(design, candidates, [0, 0], **constraints)
     assert plan.selected == (0,) and plan.achievable_rank == plan.planned_rank == 2
     assert verify_constrained_rank_extension(design, candidates, [0, 0], plan, **constraints)
@@ -262,7 +262,7 @@ def test_conflicts_can_reduce_achievable_rank():
 def test_constrained_optimum_beats_cheapest_first():
     design = [[0, 0]]
     candidates = [[1, 0], [0, 1], [1, 1]]
-    constraints = dict(setup_ids=[None] * 3, setup_costs=[], conflicts=[(0, 1), (0, 2)])
+    constraints = {"setup_ids": [None] * 3, "setup_costs": [], "conflicts": [(0, 1), (0, 2)]}
     plan = plan_constrained_rank_extension(design, candidates, [0, 2, 2], budget=4, **constraints)
     assert plan.selected == (1, 2) and plan.planned_rank == 2 and plan.stated_cost == 4
     assert verify_constrained_rank_extension(design, candidates, [0, 2, 2], plan, budget=4, **constraints)
@@ -276,7 +276,7 @@ def test_constrained_optimum_beats_cheapest_first():
 ])
 def test_invalid_constraints(setup_ids, setup_costs, conflicts):
     design, candidates, costs = [[1, 0]], [[0, 1], [0, 1]], [1, 1]
-    kwargs = dict(setup_ids=setup_ids, setup_costs=setup_costs, conflicts=conflicts)
+    kwargs = {"setup_ids": setup_ids, "setup_costs": setup_costs, "conflicts": conflicts}
     with pytest.raises(ValueError):
         plan_constrained_rank_extension(design, candidates, costs, **kwargs)
     assert not verify_constrained_rank_extension(design, candidates, costs,
@@ -304,7 +304,7 @@ def test_empty_and_oversized_constrained_pools():
 ])
 def test_constrained_verifier_rejects_forged_plan(change):
     design, candidates, costs = [[1, 0, 0]], [[0, 1, 0], [0, 0, 1]], [0, 0]
-    kwargs = dict(setup_ids=[None, None], setup_costs=[], conflicts=[(0, 1)], budget=0)
+    kwargs = {"setup_ids": [None, None], "setup_costs": [], "conflicts": [(0, 1)], "budget": 0}
     plan = plan_constrained_rank_extension(design, candidates, costs, **kwargs)
     assert verify_constrained_rank_extension(design, candidates, costs, plan, **kwargs)
     assert not verify_constrained_rank_extension(design, candidates, costs, replace(plan, **change), **kwargs)
@@ -315,7 +315,7 @@ def test_constrained_verifier_independent_of_producer(monkeypatch):
 
     design = [[Fraction(1, 3), Fraction(2, 3)]]
     candidates = [[1, 0], [2, 0]]
-    kwargs = dict(setup_ids=[0, 0], setup_costs=[0], conflicts=[], budget=0)
+    kwargs = {"setup_ids": [0, 0], "setup_costs": [0], "conflicts": [], "budget": 0}
     plan = plan_constrained_rank_extension(design, candidates, [0, 0], **kwargs)
 
     def forbidden(*args, **kwargs):
@@ -330,8 +330,8 @@ def test_multi_setup_and_capacity_rank_plan():
     design = [[0, 0, 0]]
     candidates = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 0, 0]]
     costs = [1, 1, 1, 4]
-    kwargs = dict(setup_groups=[(0, 1), (1,), (0,), ()], setup_costs=[2, 1],
-                  conflicts=[], capacities=[2, 1], usage=[[1, 1], [1, 0], [1, 0], [1, 1]], budget=5)
+    kwargs = {"setup_groups": [(0, 1), (1,), (0,), ()], "setup_costs": [2, 1],
+                  "conflicts": [], "capacities": [2, 1], "usage": [[1, 1], [1, 0], [1, 0], [1, 1]], "budget": 5}
     plan = plan_resource_rank_extension(design, candidates, costs, **kwargs)
     assert plan.selected == (0, 1)
     assert (plan.achievable_rank, plan.planned_rank, plan.stated_cost) == (2, 2, 5)
@@ -343,8 +343,8 @@ def test_multi_setup_and_capacity_rank_plan():
 def test_resource_setup_charged_once_for_multiple_groups():
     design = [[0, 0]]
     candidates = [[1, 0], [0, 1]]
-    kwargs = dict(setup_groups=[(0, 1), (0, 1)], setup_costs=[3, 5], conflicts=[],
-                  capacities=[], usage=[[], []], budget=8)
+    kwargs = {"setup_groups": [(0, 1), (0, 1)], "setup_costs": [3, 5], "conflicts": [],
+                  "capacities": [], "usage": [[], []], "budget": 8}
     plan = plan_resource_rank_extension(design, candidates, [0, 0], **kwargs)
     assert plan.selected == (0, 1) and plan.stated_cost == 8
     assert verify_resource_rank_extension(design, candidates, [0, 0], plan, **kwargs)
@@ -360,7 +360,7 @@ def test_resource_setup_charged_once_for_multiple_groups():
 ])
 def test_invalid_resource_problem(change):
     design, candidates, costs = [[0, 0]], [[1, 0], [0, 1]], [0, 0]
-    kwargs = dict(setup_groups=[(0,), ()], setup_costs=[1], conflicts=[], capacities=[1], usage=[[1], [1]])
+    kwargs = {"setup_groups": [(0,), ()], "setup_costs": [1], "conflicts": [], "capacities": [1], "usage": [[1], [1]]}
     plan = plan_resource_rank_extension(design, candidates, costs, **kwargs)
     kwargs.update(change)
     with pytest.raises(ValueError):
@@ -370,7 +370,7 @@ def test_invalid_resource_problem(change):
 
 def test_resource_search_exhaustion_never_certifies():
     design, candidates, costs = [[0, 0]], [[1, 0], [0, 1]], [1, 1]
-    kwargs = dict(setup_groups=[(), ()], setup_costs=[], conflicts=[], capacities=[], usage=[[], []], budget=0)
+    kwargs = {"setup_groups": [(), ()], "setup_costs": [], "conflicts": [], "capacities": [], "usage": [[], []], "budget": 0}
     plan = plan_resource_rank_extension(design, candidates, costs, **kwargs)
     with pytest.raises(RankSearchLimitError):
         plan_resource_rank_extension(design, candidates, costs, node_limit=1, **kwargs)
@@ -382,7 +382,7 @@ def test_resource_verifier_without_producing_algorithms(monkeypatch):
     from apedp_dyn.discovery_l2 import identifiability_geometry as geometry
 
     design, candidates, costs = [[0, 0]], [[1, 0], [0, 1]], [0, 0]
-    kwargs = dict(setup_groups=[(), ()], setup_costs=[], conflicts=[], capacities=[], usage=[[], []])
+    kwargs = {"setup_groups": [(), ()], "setup_costs": [], "conflicts": [], "capacities": [], "usage": [[], []]}
     plan = plan_resource_rank_extension(design, candidates, costs, **kwargs)
 
     def forbidden(*args, **kwargs):
@@ -397,8 +397,8 @@ def test_resource_verifier_without_producing_algorithms(monkeypatch):
 def test_resource_full_size_pruned_search():
     design = [[0] * 16 for _ in range(32)]
     candidates = [[int(i % 16 == j) for j in range(16)] for i in range(32)]
-    kwargs = dict(setup_groups=[() for _ in candidates], setup_costs=[], conflicts=[],
-                  capacities=[16], usage=[[1] for _ in candidates], budget=0, node_limit=1024)
+    kwargs = {"setup_groups": [() for _ in candidates], "setup_costs": [], "conflicts": [],
+                  "capacities": [16], "usage": [[1] for _ in candidates], "budget": 0, "node_limit": 1024}
     plan = plan_resource_rank_extension(design, candidates, [0] * 32, **kwargs)
     assert plan.selected == tuple(range(16)) and plan.achievable_rank == plan.planned_rank == 16
     assert verify_resource_rank_extension(design, candidates, [0] * 32, plan, **kwargs)
@@ -408,8 +408,8 @@ def test_resource_full_size_pruned_search():
 def test_resource_tight_capacity_pruning(capacity, expected_rank):
     design = [[0] * 16 for _ in range(32)]
     candidates = [[int(i % 16 == j) for j in range(16)] for i in range(32)]
-    kwargs = dict(setup_groups=[()] * 32, setup_costs=[], conflicts=[],
-                  capacities=[capacity], usage=[[1]] * 32, budget=0, node_limit=1024)
+    kwargs = {"setup_groups": [()] * 32, "setup_costs": [], "conflicts": [],
+                  "capacities": [capacity], "usage": [[1]] * 32, "budget": 0, "node_limit": 1024}
     plan = plan_resource_rank_extension(design, candidates, [0] * 32, **kwargs)
     assert plan.selected == tuple(range(expected_rank))
     assert plan.achievable_rank == plan.planned_rank == expected_rank
@@ -419,8 +419,8 @@ def test_resource_tight_capacity_pruning(capacity, expected_rank):
 def test_resource_capacity_bound_preserves_free_usage():
     design = [[0, 0, 0]]
     candidates = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
-    kwargs = dict(setup_groups=[()] * 3, setup_costs=[], conflicts=[],
-                  capacities=[0, 1], usage=[[0, 1], [0, 0], [1, 0]], budget=0)
+    kwargs = {"setup_groups": [()] * 3, "setup_costs": [], "conflicts": [],
+                  "capacities": [0, 1], "usage": [[0, 1], [0, 0], [1, 0]], "budget": 0}
     plan = plan_resource_rank_extension(design, candidates, [0] * 3, **kwargs)
     assert plan.selected == (0, 1) and plan.achievable_rank == 2
     assert verify_resource_rank_extension(design, candidates, [0] * 3, plan, **kwargs)
@@ -436,8 +436,8 @@ def test_resource_conflict_clique_pruning(groups, expected):
     width = 32 // groups
     conflicts = [pair for g in range(groups)
                  for pair in combinations(range(g * width, (g + 1) * width), 2)]
-    kwargs = dict(setup_groups=[()] * 32, setup_costs=[], conflicts=conflicts,
-                  capacities=[], usage=[[] for _ in candidates], budget=0, node_limit=1024)
+    kwargs = {"setup_groups": [()] * 32, "setup_costs": [], "conflicts": conflicts,
+                  "capacities": [], "usage": [[] for _ in candidates], "budget": 0, "node_limit": 1024}
     plan = plan_resource_rank_extension(design, candidates, [0] * 32, **kwargs)
     assert plan.selected == expected
     assert plan.planned_rank == plan.achievable_rank == groups
@@ -447,8 +447,8 @@ def test_resource_conflict_clique_pruning(groups, expected):
 def test_conflict_cliques_do_not_treat_connected_components_as_exclusive():
     design = [[0, 0, 0]]
     candidates = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
-    kwargs = dict(setup_groups=[()] * 3, setup_costs=[], conflicts=[(0, 1), (1, 2)],
-                  capacities=[], usage=[[], [], []], budget=0)
+    kwargs = {"setup_groups": [()] * 3, "setup_costs": [], "conflicts": [(0, 1), (1, 2)],
+                  "capacities": [], "usage": [[], [], []], "budget": 0}
     plan = plan_resource_rank_extension(design, candidates, [0] * 3, **kwargs)
     assert plan.selected == (0, 2) and plan.achievable_rank == 2
     assert verify_resource_rank_extension(design, candidates, [0] * 3, plan, **kwargs)
@@ -456,7 +456,7 @@ def test_conflict_cliques_do_not_treat_connected_components_as_exclusive():
 
 def test_conflict_bound_certifies_known_optimum_at_root():
     design, candidates, costs = [[0, 0]], [[1, 0], [0, 1]], [0, 0]
-    kwargs = dict(setup_groups=[(), ()], setup_costs=[], conflicts=[(0, 1)], capacities=[], usage=[[], []])
+    kwargs = {"setup_groups": [(), ()], "setup_costs": [], "conflicts": [(0, 1)], "capacities": [], "usage": [[], []]}
     plan = plan_resource_rank_extension(design, candidates, costs, **kwargs)
     assert plan.selected == (0,) and plan.achievable_rank == 1
     assert verify_resource_rank_extension(design, candidates, costs, plan, node_limit=1, **kwargs)
@@ -469,8 +469,8 @@ def test_resource_verifier_rejects_plan_from_corrupted_producer_bound(monkeypatc
     design = [[0, 0]]
     candidates = [[1, 0], [1, 0], [0, 1]]
     costs = [4, 1, 1]
-    kwargs = dict(setup_groups=[()] * 3, setup_costs=[], conflicts=[], capacities=[2],
-                  usage=[[1]] * 3, budget=2)
+    kwargs = {"setup_groups": [()] * 3, "setup_costs": [], "conflicts": [], "capacities": [2],
+                  "usage": [[1]] * 3, "budget": 2}
     expected = plan_resource_rank_extension(design, candidates, costs, **kwargs)
     assert expected.selected == (1, 2) and expected.planned_rank == 2
 
@@ -531,8 +531,8 @@ def test_resource_bounds_against_unpruned_two_column_reference(seed):
         cost = sum(costs[i] for i in selected) + sum(setup_costs[g] for g in activated)
         if budget is None or cost <= budget:
             best = min(best, (-achieved, cost, len(selected), selected))
-    kwargs = dict(setup_groups=setup_groups, setup_costs=setup_costs, conflicts=conflicts,
-                  capacities=capacities, usage=usage, budget=budget)
+    kwargs = {"setup_groups": setup_groups, "setup_costs": setup_costs, "conflicts": conflicts,
+                  "capacities": capacities, "usage": usage, "budget": budget}
     plan = plan_resource_rank_extension(design, candidates, costs, **kwargs)
     assert (plan.original_rank, plan.achievable_rank, plan.planned_rank, plan.stated_cost,
             plan.selected) == (original, achievable, -best[0], best[1], best[3])
@@ -540,10 +540,10 @@ def test_resource_bounds_against_unpruned_two_column_reference(seed):
 
 
 def _prerequisite_problem(n, prerequisites=(), **overrides):
-    options = dict(
-        prerequisites=list(prerequisites), setup_groups=[()] * n,
-        setup_costs=[], conflicts=[], capacities=[], usage=[[] for _ in range(n)],
-    )
+    options = {
+        "prerequisites": list(prerequisites), "setup_groups": [()] * n,
+        "setup_costs": [], "conflicts": [], "capacities": [], "usage": [[] for _ in range(n)],
+    }
     options.update(overrides)
     return options
 
