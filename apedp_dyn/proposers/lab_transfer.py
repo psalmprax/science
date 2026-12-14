@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
 
@@ -10,16 +12,18 @@ from apedp_dyn.lab.formula import evaluate, rename
 
 
 class TransferProposer(ProposerBase):
-    def __init__(self, formula, mapping, outcome, source):
+    def __init__(self, formula: str, mapping: dict[str, str], outcome: str, source: str) -> None:
         self.template = rename(formula, mapping)
         self.outcome = outcome
         self.source = source
 
     @property
-    def proposer_id(self):
+    def proposer_id(self) -> str:
         return "development_transfer"
 
-    def fit_and_propose(self, train_data, target_col="target", **kwargs):
+    def fit_and_propose(
+        self, train_data: Any, target_col: str = "target", **kwargs: Any
+    ) -> list[CandidateProposal]:
         frame = pd.DataFrame(train_data)
         inputs = frame.drop(columns=target_col)
         y = frame[target_col].to_numpy(dtype=float)
