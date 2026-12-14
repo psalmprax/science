@@ -144,6 +144,12 @@ inferred releases.
   - **`benchmarks/geometric_laws.zip` is documented** as developer-generated evidence pending independent replication
     (`docs/GEOMETRIC_LAWS_ARCHIVE.md`, D-53). `tests/test_benchmark_archive_provenance.py` requires a note naming each
     archive's current bytes.
+  - **The facade contract imports a separately installable src-layout project from its import root.** Found by
+    the complete suite once the type gate let it run: `tests/test_facade_contracts.py` failed on
+    `constructive_qec.src.constructive_qec` (added on 13 December), a name that never resolves.
+    `tools/coverage_audit.py` now names such modules from `<project>/src` (`constructive_qec`), for its import-site
+    map too, and the test imports them from there. Of the repository's 2,073 Python files, only the three
+    `constructive_qec` modules change name.
   - **Bookkeeping.** Nine modules indexed in `docs/DOCUMENTATION.md` (four of 13 December, five traced copies), and the
     diagnosis runner's row that the squash had split is whole again; `apedp_dyn/lab/formula.py`'s tables recorded in the
     static-table census and `docs/SCAFFOLD_INVENTORY.md`; `apedp_dyn/vqc/qec_code_capacity.py` in the VQC inventory; the

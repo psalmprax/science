@@ -30,6 +30,7 @@ import pytest
 
 from tools.coverage_audit import (
     _iter_python_files,
+    import_root_for,
     is_reexport_facade,
     is_test_file,
     module_name_for,
@@ -38,18 +39,34 @@ from tools.coverage_audit import (
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def _facade_modules() -> list[str]:
-    """Every re-export façade in the tree, discovered by the same rule the audit uses."""
-    out = []
+def _facade_modules() -> dict[str, str]:
+    """Every re-export façade in the tree, discovered by the same rule the audit uses.
+
+    Maps each façade's import name to the directory it is imported from ("" for the
+    repository root). A separately installable src-layout project, such as
+    ``constructive_qec/src/constructive_qec``, is imported from its ``src`` directory, as
+    its own tests import it (``tools.coverage_audit.import_root_for``).
+    """
+    out: dict[str, str] = {}
     for path in _iter_python_files(ROOT):
         rel = str(path.relative_to(ROOT))
         if is_test_file(rel) or not is_reexport_facade(rel, ROOT):
             continue
-        out.append(module_name_for(rel))
-    return sorted(out)
+        name = module_name_for(rel, ROOT)
+        assert name not in out, f"two façades import as {name}: {out[name]!r} and {rel}"
+        out[name] = import_root_for(rel, ROOT)
+    return dict(sorted(out.items()))
 
 
-FACADES = _facade_modules()
+FACADE_ROOTS = _facade_modules()
+FACADES = sorted(FACADE_ROOTS)
+
+
+def _import_facade(module_name: str, monkeypatch: pytest.MonkeyPatch):
+    base = FACADE_ROOTS[module_name]
+    if base:
+        monkeypatch.syspath_prepend(str(ROOT / base))
+    return importlib.import_module(module_name)
 
 
 def test_the_facade_detector_finds_the_known_facades():
@@ -64,13 +81,15 @@ def test_the_facade_detector_finds_the_known_facades():
         f"apedp/dyn/__init__.py is a pure re-export shim and must be detected; "
         f"found {FACADES}")
     assert "apedp_dyn" in FACADES
+    assert FACADE_ROOTS["constructive_qec"] == "constructive_qec/src", (
+        "the src-layout project's façade must be found under its import name")
     assert len(FACADES) >= 10, (
         f"only {len(FACADES)} façades detected ({FACADES}); the detector has "
         "probably regressed to matching almost nothing")
 
 
 @pytest.mark.parametrize("module_name", FACADES)
-def test_facade_imports_and_every_exported_name_resolves(module_name: str):
+def test_facade_imports_and_every_exported_name_resolves(module_name: str, monkeypatch: pytest.MonkeyPatch):
     """The whole contract: importable, and ``__all__`` is not a lie.
 
     Two failure modes, both silent from the outside:
@@ -80,7 +99,7 @@ def test_facade_imports_and_every_exported_name_resolves(module_name: str):
         it. The second is the dangerous one, because the façade still imports
         fine and still looks healthy to any check that only tries importing it.
     """
-    module = importlib.import_module(module_name)
+    module = _import_facade(module_name, monkeypatch)
 
     declared = getattr(module, "__all__", None)
     assert declared is not None, (
@@ -98,9 +117,9 @@ def test_facade_imports_and_every_exported_name_resolves(module_name: str):
 
 
 @pytest.mark.parametrize("module_name", FACADES)
-def test_facade_is_not_merely_empty(module_name: str):
+def test_facade_is_not_merely_empty(module_name: str, monkeypatch: pytest.MonkeyPatch):
     """A façade that exports nothing is an empty package wearing a shim's name."""
-    module = importlib.import_module(module_name)
+    module = _import_facade(module_name, monkeypatch)
     assert len(module.__all__) > 0, f"{module_name} re-exports nothing"
 
 
