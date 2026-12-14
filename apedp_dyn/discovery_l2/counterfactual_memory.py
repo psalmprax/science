@@ -194,29 +194,50 @@ def verify_receipt(receipt: dict[str, Any]) -> bool:
         return False
 
 
+class QuarantineInventoryError(ValueError):
+    """The database schema is unsupported or the inventory could not complete."""
+
+
+_RECEIPT_COLUMNS = (
+    "CASE WHEN typeof(digest)='text' AND length(CAST(digest AS BLOB))=64 THEN digest END, "
+    "CASE WHEN typeof(body)='text' AND length(CAST(body AS BLOB))<=16384 THEN body END"
+)
+_RECEIPT_SCAN = "SELECT " + _RECEIPT_COLUMNS + " FROM receipts ORDER BY rowid"
+
+
 def inspect_legacy_receipts(path: str | Path) -> Iterator[dict[str, Any]]:
-    """Read-only quarantine inventory; hashes are not provenance authentication."""
+    """Read-only inventory of known schema variants, never authenticated evidence.
+
+    Invalid chain metadata does not prevent forensic row inventory. An invalid
+    schema or database-level read error aborts the inventory; partial results
+    are not a complete inventory. Unknown schemas are not queried as receipts.
+    """
     uri = Path(path).resolve().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True)) as db:
-        db.execute("BEGIN")
-        for rowid, digest, body in db.execute(
-            "SELECT rowid, digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 "
-            "THEN body ELSE NULL END FROM receipts ORDER BY rowid"
-        ):
-            status = "CORRUPT_OR_UNREADABLE"
-            try:
-                record = _decode_record(body)
-                payload = record["payload"]
-                if (set(record) == {"payload", "digest"}
-                        and isinstance(payload, dict)
-                        and record["digest"] == digest
-                        and hashlib.sha256(_canonical(payload)).hexdigest() == digest):
-                    status = ("CURRENT_SCHEMA_VALID" if verify_receipt(record)
-                              else "HASH_MATCH_SCHEMA_REJECTED")
-            except (KeyError, TypeError, ValueError, OverflowError):
-                pass
-            yield {"rowid": rowid, "status": status, "promotion": None,
-                   "provenance_verified": False}
+        try:
+            db.execute("BEGIN")
+            version = db.execute("PRAGMA main.user_version").fetchone()[0]
+            if version not in (0, 1, 2) or _memory_schema(db) != _expected_memory_schema(version):
+                raise QuarantineInventoryError("unsupported quarantine database schema")
+            for rowid, digest, body in db.execute(
+                "SELECT rowid, " + _RECEIPT_COLUMNS + " FROM receipts ORDER BY rowid"
+            ):
+                status = "CORRUPT_OR_UNREADABLE"
+                try:
+                    record = _decode_record(body)
+                    payload = record["payload"]
+                    if (set(record) == {"payload", "digest"}
+                            and isinstance(payload, dict)
+                            and record["digest"] == digest
+                            and hashlib.sha256(_canonical(payload)).hexdigest() == digest):
+                        status = ("CURRENT_SCHEMA_VALID" if verify_receipt(record)
+                                  else "HASH_MATCH_SCHEMA_REJECTED")
+                except (KeyError, TypeError, ValueError, OverflowError):
+                    pass
+                yield {"rowid": rowid, "status": status, "promotion": None,
+                       "provenance_verified": False}
+        except sqlite3.DatabaseError as exc:
+            raise QuarantineInventoryError("quarantine database unreadable; inventory incomplete") from exc
 
 
 _RECEIPTS_DDL = "CREATE TABLE receipts (digest TEXT PRIMARY KEY, body TEXT NOT NULL)"
@@ -242,7 +263,10 @@ def _memory_schema(db: sqlite3.Connection) -> tuple[tuple[str, str, str, tuple[s
     return tuple(
         (kind, name, table, _ddl_tokens(sql))
         for kind, name, table, sql in db.execute(
-            "SELECT type, name, tbl_name, sql FROM main.sqlite_master ORDER BY type, name"
+            "SELECT type, CASE WHEN length(CAST(name AS BLOB))<=256 THEN name ELSE '' END, "
+            "CASE WHEN length(CAST(tbl_name AS BLOB))<=256 THEN tbl_name ELSE '' END, "
+            "CASE WHEN sql IS NULL THEN NULL WHEN length(CAST(sql AS BLOB))<=16384 "
+            "THEN sql ELSE '' END FROM main.sqlite_master ORDER BY type, name LIMIT 5"
         )
     )
 
@@ -273,7 +297,10 @@ def _validate_memory_schema(db: sqlite3.Connection, version: int, *, allow_empty
     if actual != _expected_memory_schema(version):
         raise ValueError("unexpected memory schema")
     if version in (1, 2):
-        rows = db.execute("SELECT id, count, head FROM main.chain_state LIMIT 2").fetchall()
+        rows = db.execute(
+            "SELECT id, CASE WHEN typeof(count)='integer' THEN count END, "
+            "CASE WHEN length(CAST(head AS BLOB))=64 THEN head END FROM main.chain_state LIMIT 2"
+        ).fetchall()
         if not rows:
             raise ValueError("missing initialized chain state")
         if len(rows) != 1:
@@ -368,9 +395,7 @@ class CounterfactualMemory:
                 raise ValueError("migrated memory requires authority confirmation")
             if version not in (0, 1):
                 raise ValueError("unsupported memory schema version")
-            tables = {row[0] for row in db.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'"
-            )}
+            tables = {name for kind, name, _, _ in _memory_schema(db) if kind == "table"}
             if version == 0 and "chain_state" in tables:
                 raise ValueError("legacy version conflicts with initialized chain state")
             if version == 1 and not {"receipts", "chain_state"} <= tables:
@@ -389,20 +414,25 @@ class CounterfactualMemory:
             db.execute("PRAGMA user_version=1")
             _validate_memory_schema(db, 1)
 
-    def _validate_operational(self, db: sqlite3.Connection) -> None:
+    def _validate_operational(self, db: sqlite3.Connection) -> tuple[int, str] | None:
+        """Validate schema and, for v2, return the audited state of this transaction."""
         if self._migration_marker is None:
             _validate_memory_schema(db, 1)
-            return
+            return None
         _validate_memory_schema(db, 2)
         if _read_migration_marker(db) != self._migration_marker:
             raise ValueError("migration marker changed")
-        if self._migration_checkpoint is None or not _verify_prefix_transaction(db, self._migration_checkpoint):
+        if self._migration_checkpoint is None:
             raise ValueError("migration history does not extend permit checkpoint")
+        state = _audit_prefix_transaction(db, self._migration_checkpoint)
+        if state is None:
+            raise ValueError("migration history does not extend permit checkpoint")
+        return state
 
     @staticmethod
     def _audit_transaction(db: sqlite3.Connection) -> tuple[int, str]:
         count, head = 0, "0" * 64
-        for digest, body in db.execute("SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 THEN body ELSE NULL END FROM receipts ORDER BY rowid"):
+        for digest, body in db.execute(_RECEIPT_SCAN):
             record = _decode_record(body)
             if not verify_receipt(record) or record["digest"] != digest:
                 raise ValueError("invalid stored receipt")
@@ -428,8 +458,10 @@ class CounterfactualMemory:
         inserted = 0
         with closing(_open_existing(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            self._validate_operational(db)
-            count, head = self._audit_transaction(db)
+            audited = self._validate_operational(db)
+            # The v2 prefix check already audited the full receipt history in
+            # this same write transaction. Never reuse state across transactions.
+            count, head = audited if audited is not None else self._audit_transaction(db)
             for digest, body in records:
                 row = db.execute("SELECT body FROM receipts WHERE digest = ?", (digest,)).fetchone()
                 if row is not None:
@@ -462,7 +494,7 @@ class CounterfactualMemory:
             db.execute("BEGIN")
             self._validate_operational(db)
             for digest, body in db.execute(
-                "SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 THEN body ELSE NULL END FROM receipts ORDER BY rowid"
+                _RECEIPT_SCAN
             ):
                 receipt = _decode_record(body)
                 if not verify_receipt(receipt) or receipt["digest"] != digest:
@@ -497,23 +529,26 @@ class CounterfactualMemory:
 
 
 def _verify_prefix_transaction(db: sqlite3.Connection, checkpoint: dict[str, Any]) -> bool:
+    return _audit_prefix_transaction(db, checkpoint) is not None
+
+
+def _audit_prefix_transaction(db: sqlite3.Connection, checkpoint: dict[str, Any]) -> tuple[int, str] | None:
     if not isinstance(checkpoint, dict):
-        return False
+        return None
     count = checkpoint.get("count")
     if type(count) is not int or count < 0:
-        return False
+        return None
     head = "0" * 64
     index = 0
     matched = count == 0 and checkpoint == {
         "schema": "apedp.counterfactual-checkpoint/v1", "count": 0, "head": head,
     }
     for digest, body in db.execute(
-        "SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 "
-        "THEN body ELSE NULL END FROM receipts ORDER BY rowid"
+        _RECEIPT_SCAN
     ):
         record = _decode_record(body)
         if not verify_receipt(record) or record["digest"] != digest:
-            return False
+            return None
         index += 1
         head = _chain_step(head, index, digest)
         if index == count:
@@ -521,7 +556,7 @@ def _verify_prefix_transaction(db: sqlite3.Connection, checkpoint: dict[str, Any
                 "schema": "apedp.counterfactual-checkpoint/v1", "count": count, "head": head,
             }
     state = db.execute("SELECT count, head FROM chain_state WHERE id=1").fetchone()
-    return bool(matched and state == (index, head))
+    return (index, head) if matched and state == (index, head) else None
 
 
 def _chain_step(head: str, index: int, digest: str) -> str:
@@ -603,7 +638,7 @@ def advance_authenticated_anchor(
     with closing(_open_existing(store.path, read_only=True)) as db, db:
         db.execute("BEGIN")
         store._validate_operational(db)
-        for digest, body in db.execute("SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 THEN body ELSE NULL END FROM receipts ORDER BY rowid"):
+        for digest, body in db.execute(_RECEIPT_SCAN):
             record = _decode_record(body)
             if not verify_receipt(record) or record["digest"] != digest:
                 raise ValueError("invalid stored receipt")
@@ -903,8 +938,7 @@ def migrate_legacy_memory(path: str | Path, *, migration: MigrationAuthorization
         _validate_memory_schema(db, 0)
         count, head = 0, "0" * 64
         for digest, body in db.execute(
-            "SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 "
-            "THEN body ELSE NULL END FROM receipts ORDER BY rowid"
+            _RECEIPT_SCAN
         ):
             record = _decode_record(body)
             if not verify_receipt(record) or record["digest"] != digest:
