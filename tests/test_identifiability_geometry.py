@@ -7,7 +7,9 @@ import pytest
 from apedp_dyn.discovery_l2.identifiability_geometry import (
     MAX_WITNESS_BITS,
     analyze_linear_identifiability,
+    plan_constrained_rank_extension,
     plan_rank_extension,
+    verify_constrained_rank_extension,
     verify_linear_identifiability,
     verify_rank_extension,
 )
@@ -229,3 +231,91 @@ def test_rank_extension_verifier_rejects_invalid_problem():
     assert not verify_rank_extension([[1, 0]], [[0, 1]], [-1], plan)
     assert not verify_rank_extension([[True, 0]], [[0, 1]], [1], plan)
     assert not verify_rank_extension([[1, 0]], [[0, 1]], [1], plan, budget=False)
+
+
+def test_shared_setup_cost_changes_optimal_choice():
+    design = [[1, 0, 0]]
+    candidates = [[0, 1, 0], [0, 0, 1], [0, 1, 0], [0, 0, 1]]
+    costs = [1, 1, 3, 3]
+    constraints = dict(setup_ids=[0, 0, None, None], setup_costs=[3], conflicts=[])
+    plan = plan_constrained_rank_extension(design, candidates, costs, budget=5, **constraints)
+    assert plan.selected == (0, 1) and plan.planned_rank == 3 and plan.stated_cost == 5
+    assert verify_constrained_rank_extension(design, candidates, costs, plan, budget=5, **constraints)
+    partial = plan_constrained_rank_extension(design, candidates, costs, budget=3, **constraints)
+    assert partial.selected == (2,) and partial.planned_rank == 2 and partial.stated_cost == 3
+
+
+def test_conflicts_can_reduce_achievable_rank():
+    design = [[1, 0, 0]]
+    candidates = [[0, 1, 0], [0, 0, 1]]
+    constraints = dict(setup_ids=[None, None], setup_costs=[], conflicts=[(0, 1)])
+    plan = plan_constrained_rank_extension(design, candidates, [0, 0], **constraints)
+    assert plan.selected == (0,) and plan.achievable_rank == plan.planned_rank == 2
+    assert verify_constrained_rank_extension(design, candidates, [0, 0], plan, **constraints)
+
+
+def test_constrained_optimum_beats_cheapest_first():
+    design = [[0, 0]]
+    candidates = [[1, 0], [0, 1], [1, 1]]
+    constraints = dict(setup_ids=[None] * 3, setup_costs=[], conflicts=[(0, 1), (0, 2)])
+    plan = plan_constrained_rank_extension(design, candidates, [0, 2, 2], budget=4, **constraints)
+    assert plan.selected == (1, 2) and plan.planned_rank == 2 and plan.stated_cost == 4
+    assert verify_constrained_rank_extension(design, candidates, [0, 2, 2], plan, budget=4, **constraints)
+
+
+@pytest.mark.parametrize("setup_ids,setup_costs,conflicts", [
+    ([None], [], []), ([False, None], [0], []), ([1, None], [0], []),
+    ([0, None], [-1], []), ([0, None], [True], []), ([0, None], [2**32], []),
+    ([None, None], [], [(0, 0)]), ([None, None], [], [(0, 2)]),
+    ([None, None], [], [(False, 1)]), ([None, None], [], [[0, 1]]),
+])
+def test_invalid_constraints(setup_ids, setup_costs, conflicts):
+    design, candidates, costs = [[1, 0]], [[0, 1], [0, 1]], [1, 1]
+    kwargs = dict(setup_ids=setup_ids, setup_costs=setup_costs, conflicts=conflicts)
+    with pytest.raises(ValueError):
+        plan_constrained_rank_extension(design, candidates, costs, **kwargs)
+    assert not verify_constrained_rank_extension(design, candidates, costs,
+                                                 plan_rank_extension(design, candidates, costs), **kwargs)
+
+
+def test_duplicate_conflicts_rejected():
+    with pytest.raises(ValueError, match="duplicate"):
+        plan_constrained_rank_extension([[1, 0]], [[0, 1]] * 3, [0] * 3,
+                                        setup_ids=[None] * 3, setup_costs=[], conflicts=[(0, 1), (1, 0)])
+
+
+def test_empty_and_oversized_constrained_pools():
+    plan = plan_constrained_rank_extension([[1, 0]], [], [], setup_ids=[], setup_costs=[], conflicts=[])
+    assert plan.selected == () and plan.planned_rank == plan.achievable_rank == 1
+    assert verify_constrained_rank_extension([[1, 0]], [], [], plan, setup_ids=[], setup_costs=[], conflicts=[])
+    with pytest.raises(ValueError, match="too many"):
+        plan_constrained_rank_extension([[1, 0]], [[0, 1]] * 11, [0] * 11,
+                                        setup_ids=[None] * 11, setup_costs=[], conflicts=[])
+
+
+@pytest.mark.parametrize("change", [
+    {"selected": (0, 1)}, {"selected": (False,)}, {"selected": (1,)},
+    {"stated_cost": 1}, {"planned_rank": 3}, {"achievable_rank": 3}, {"columns": 4},
+])
+def test_constrained_verifier_rejects_forged_plan(change):
+    design, candidates, costs = [[1, 0, 0]], [[0, 1, 0], [0, 0, 1]], [0, 0]
+    kwargs = dict(setup_ids=[None, None], setup_costs=[], conflicts=[(0, 1)], budget=0)
+    plan = plan_constrained_rank_extension(design, candidates, costs, **kwargs)
+    assert verify_constrained_rank_extension(design, candidates, costs, plan, **kwargs)
+    assert not verify_constrained_rank_extension(design, candidates, costs, replace(plan, **change), **kwargs)
+
+
+def test_constrained_verifier_independent_of_producer(monkeypatch):
+    from apedp_dyn.discovery_l2 import identifiability_geometry as geometry
+
+    design = [[Fraction(1, 3), Fraction(2, 3)]]
+    candidates = [[1, 0], [2, 0]]
+    kwargs = dict(setup_ids=[0, 0], setup_costs=[0], conflicts=[], budget=0)
+    plan = plan_constrained_rank_extension(design, candidates, [0, 0], **kwargs)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("verification must not call producer")
+
+    monkeypatch.setattr(geometry, "analyze_linear_identifiability", forbidden)
+    monkeypatch.setattr(geometry, "plan_constrained_rank_extension", forbidden)
+    assert verify_constrained_rank_extension(design, candidates, [0, 0], plan, **kwargs)

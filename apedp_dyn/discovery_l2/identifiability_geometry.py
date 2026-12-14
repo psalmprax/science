@@ -323,3 +323,128 @@ def verify_rank_extension(
         previous = current
     return (plan.achievable_rank == previous and plan.planned_rank == affordable_rank
             and plan.stated_cost == affordable_cost)
+
+
+# Exact enumeration is deliberately bounded; this is not a general MILP solver.
+MAX_CONSTRAINED_CANDIDATES = 10
+
+
+def _checked_constraints(
+    size: int, setup_ids: list[int | None], setup_costs: list[int],
+    conflicts: list[tuple[int, int]],
+) -> tuple[frozenset[int], ...]:
+    if (type(setup_costs) is not list or len(setup_costs) > size
+            or any(type(c) is not int or c < 0 or c.bit_length() > MAX_ENTRY_BITS for c in setup_costs)):
+        raise ValueError("invalid setup costs")
+    if (type(setup_ids) is not list or len(setup_ids) != size
+            or any(g is not None and (type(g) is not int or not 0 <= g < len(setup_costs))
+                   for g in setup_ids)):
+        raise ValueError("invalid setup identifiers")
+    if type(conflicts) is not list or len(conflicts) > size * (size - 1) // 2:
+        raise ValueError("invalid measurement conflicts")
+    excluded: list[set[int]] = [set() for _ in range(size)]
+    for pair in conflicts:
+        if (type(pair) is not tuple or len(pair) != 2
+                or any(type(i) is not int or not 0 <= i < size for i in pair)):
+            raise ValueError("invalid conflict pair")
+        a, b = pair
+        if a == b or b in excluded[a]:
+            raise ValueError("self or duplicate conflict")
+        excluded[a].add(b)
+        excluded[b].add(a)
+    return tuple(frozenset(items) for items in excluded)
+
+
+def plan_constrained_rank_extension(
+    design: list[list[int | Fraction]], candidates: list[list[int | Fraction]],
+    costs: list[int], *, setup_ids: list[int | None], setup_costs: list[int],
+    conflicts: list[tuple[int, int]], budget: int | None = None,
+) -> RankExtensionPlan:
+    """Exact bounded rank maximization with shared setup costs and pair conflicts.
+
+    Among maximum affordable ranks, minimize stated cost, then number of rows,
+    then lexicographic indices. Achievable rank ignores budget, not conflicts.
+    Setup costs are charged once per activated group; all costs are nonnegative.
+    Only individually feasible supplied measurements may be considered.
+    """
+    if type(candidates) is not list or len(candidates) > MAX_CONSTRAINED_CANDIDATES:
+        raise ValueError("too many constrained measurements")
+    base = analyze_linear_identifiability(design)
+    rows = _checked_candidates(candidates, costs, budget, base.columns)
+    excluded = _checked_constraints(len(rows), setup_ids, setup_costs, conflicts)
+    projected = [[sum((a * v for a, v in zip(row, direction, strict=True)), Fraction(0))
+                  for direction in base.nullspace] for row in rows]
+    best: tuple[int, int, int, tuple[int, ...]] = (-base.rank, 0, 0, ())
+    achievable = base.rank
+
+    def visit(start: int, selected: tuple[int, ...], active: frozenset[int],
+              cost: int, basis: dict[int, list[Fraction]]) -> None:
+        nonlocal best, achievable
+        rank = base.rank + len(basis)
+        achievable = max(achievable, rank)
+        score = (-rank, cost, len(selected), selected)
+        if (budget is None or cost <= budget) and score < best:
+            best = score
+        for i in range(start, len(rows)):
+            if excluded[i].intersection(selected):
+                continue
+            vector = projected[i]
+            for pivot, witness in sorted(basis.items()):
+                factor = vector[pivot]
+                if factor:
+                    vector = [v - factor * w for v, w in zip(vector, witness, strict=True)]
+            pivot = next((j for j, v in enumerate(vector) if v), None)
+            if pivot is None:
+                # Removing redundant rows cannot increase nonnegative setup or
+                # marginal costs, create conflicts, or reduce achievable rank.
+                continue
+            group = setup_ids[i]
+            extra = 0 if group is None or group in active else setup_costs[group]
+            next_active = active if group is None else active | {group}
+            visit(i + 1, (*selected, i), next_active, cost + costs[i] + extra,
+                  {**basis, pivot: [v / vector[pivot] for v in vector]})
+
+    visit(0, (), frozenset(), 0, {})
+    return RankExtensionPlan(base.rank, achievable, -best[0], best[3], best[1], base.columns)
+
+
+def verify_constrained_rank_extension(
+    design: list[list[int | Fraction]], candidates: list[list[int | Fraction]],
+    costs: list[int], plan: RankExtensionPlan, *, setup_ids: list[int | None],
+    setup_costs: list[int], conflicts: list[tuple[int, int]], budget: int | None = None,
+) -> bool:
+    """Check every feasible subset using integer rank on original designs.
+
+    Unlike the producer, this includes redundant subsets and does not project
+    onto a computed kernel. Only a bounded finite optimization is certified.
+    """
+    try:
+        if type(candidates) is not list or len(candidates) > MAX_CONSTRAINED_CANDIDATES:
+            return False
+        base = _checked_design(design)
+        columns = len(base[0])
+        rows = _checked_candidates(candidates, costs, budget, columns)
+        _checked_constraints(len(rows), setup_ids, setup_costs, conflicts)
+    except ValueError:
+        return False
+    if type(plan) is not RankExtensionPlan or any(type(v) is not int for v in (
+        plan.original_rank, plan.achievable_rank, plan.planned_rank, plan.stated_cost, plan.columns,
+    )):
+        return False
+    original = _integer_rank(base, columns)
+    achievable = original
+    best: tuple[int, int, int, tuple[int, ...]] = (-original, 0, 0, ())
+    for mask in range(1, 1 << len(rows)):
+        if any(mask & (1 << a) and mask & (1 << b) for a, b in conflicts):
+            continue
+        selected = tuple(i for i in range(len(rows)) if mask & (1 << i))
+        groups = {setup_ids[i] for i in selected}
+        cost = sum(costs[i] for i in selected) + sum(setup_costs[g] for g in groups if g is not None)
+        rank = _integer_rank(base + [rows[i] for i in selected], columns)
+        achievable = max(achievable, rank)
+        score = (-rank, cost, len(selected), selected)
+        if (budget is None or cost <= budget) and score < best:
+            best = score
+    # Exact types before equality prevent bools impersonating integer indices.
+    return (_valid_indices(plan.selected, len(best[3]), len(rows))
+            and plan == RankExtensionPlan(original, achievable, -best[0], best[3], best[1], columns))

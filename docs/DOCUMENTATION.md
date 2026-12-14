@@ -3953,3 +3953,6 @@ R7.2 adds `plan_rank_extension(design, candidates, costs, budget=...)`, which pr
 
 
 R7.2 now accepts zero-cost candidate measurements and exposes `verify_rank_extension(design, candidates, costs, plan, budget=...)`. It recomputes exact original/augmented design ranks and cost-prefix bounds without calling the producing solver, rejecting infeasible, malformed or suboptimal plans. All optimal equal-cost independent selections are acceptable. The result remains conditional on stated nonnegative additive integer costs and freely combinable exact linear measurements; no physical feasibility or experimental validation claim.
+
+
+R7.3 adds `plan_constrained_rank_extension` and `verify_constrained_rank_extension` to the same experimental module. They handle a bounded pool of at most ten candidates, nonnegative marginal/one-time setup costs, one optional setup group per row and pairwise conflicts. The exact objective maximizes affordable rank, minimizes total stated cost and row count, then chooses lexicographically earliest indices. The verifier checks all feasible subsets without calling the producer. No arbitrary constraints, general-scale optimization, physical feasibility or experimental validation claim.
