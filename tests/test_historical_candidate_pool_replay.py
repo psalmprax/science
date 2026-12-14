@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from apedp_dyn.discovery_l2 import main_search
+from apedp_dyn.discovery_l2 import traced_main_search as main_search
 from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -43,11 +43,11 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import run_no_switch_blind as nsb  # noqa: E402 - the frozen runner's counting and reading helpers, read only
 
 from apedp_dyn.discovery_l2 import (  # noqa: E402
-    default_route,
     no_switch_route,
-    refined_search,
     vouched_route_v2,
 )
+from apedp_dyn.discovery_l2 import traced_default_route as default_route  # noqa: E402
+from apedp_dyn.discovery_l2 import traced_refined_search as refined_search  # noqa: E402
 from apedp_dyn.discovery_l2.miss_attribution import attribute_search_miss  # noqa: E402
 from apedp_dyn.discovery_l2.search_trace import SearchTrace, audit_search_trace  # noqa: E402
 from apedp_dyn.recursion import curriculum, trap_laws, trap_laws_2  # noqa: E402
