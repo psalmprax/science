@@ -968,3 +968,14 @@ The experimental lab records predictions before measurement. Comparing the fille
 * **Observed:** Implementation and regression cases prepared; hosted exact-head verification required. No runtime import tracing, configuration-aware package discovery, namespace resolution or independent review is claimed.
 * **Who:** GPT-6.2, 14 December 2026.
 * **How to change it:** Do not merge ambiguous names into a shared importer record. Model package-root configuration and namespace resolution explicitly before attributing ambiguous imports.
+
+
+## Counterfactual memory schema allowlist — R4.5.3-E (14 December 2026)
+
+* **Where:** `apedp_dyn/discovery_l2/counterfactual_memory.py`, `tests/test_counterfactual_memory.py`.
+* **Root cause:** Table-name and version checks did not verify DDL, implicit indexes, constraints or triggers. An unexpected BEFORE INSERT trigger using RAISE(IGNORE) could leave zero receipts but advance the chain count. The SQL-level failure was reproduced locally; see the PR #90 engineering audit comment 7698589223.
+* **Change:** Compare the transaction's main schema against the runtime-generated v0/v1 allowlist, preserving SQL token boundaries and implicit index identity. Check state cardinality and types. Run the guard before initialization or migration, after initialization, before append, snapshot reads and authenticated anchor advancement. Check receipt insertion and chain update rowcounts. Reject unsupported schema variants rather than silently migrate them.
+* **Expected:** Unexpected DDL and malformed chain metadata fail closed without rewriting evidence. Existing rollback tests inject a real SQL authorization failure on chain update and a failure after the second insert, instead of permitting unexpected triggers; added 11 parameterized tamper cases.
+* **Observed:** Separate schema prototype previously passed 17 local cases. This integrated revision requires its own CI and compatibility tests; no claim of external authentication, archive coverage, or production trust is made.
+* **Who:** GPT-6.2, 14 December 2026.
+* **How to change it:** Preserve transaction-scoped validation and rollback. Review additional legitimate historical DDL against independent archive evidence; do not broaden the allowlist to admit unknown triggers or constraints. The separate anchor database and quarantine inventory require their own threat-model review.

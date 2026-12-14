@@ -9,6 +9,7 @@ import re
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -194,6 +195,65 @@ def inspect_legacy_receipts(path: str | Path) -> Iterator[dict[str, Any]]:
                    "provenance_verified": False}
 
 
+_RECEIPTS_DDL = "CREATE TABLE receipts (digest TEXT PRIMARY KEY, body TEXT NOT NULL)"
+_CHAIN_DDL = ("CREATE TABLE chain_state "
+              "(id INTEGER PRIMARY KEY CHECK(id=1), count INTEGER NOT NULL, head TEXT NOT NULL)")
+
+
+def _ddl_tokens(sql: str | None) -> tuple[str, ...] | None:
+    if sql is None:
+        return None
+    # The supported DDL is ASCII and contains no quoted literals. Preserve
+    # token boundaries; never equate e.g. bodyTEXT with body TEXT.
+    if not sql.isascii():
+        return (sql,)
+    return tuple(re.findall(r"[a-z_][a-z_0-9]*|[0-9]+|[^\s]", sql.lower()))
+
+
+def _memory_schema(db: sqlite3.Connection) -> tuple[tuple[str, str, str, tuple[str, ...] | None], ...]:
+    return tuple(
+        (kind, name, table, _ddl_tokens(sql))
+        for kind, name, table, sql in db.execute(
+            "SELECT type, name, tbl_name, sql FROM main.sqlite_master ORDER BY type, name"
+        )
+    )
+
+
+@lru_cache(maxsize=2)
+def _expected_memory_schema(version: int) -> tuple[tuple[str, str, str, tuple[str, ...] | None], ...]:
+    # Ask the same SQLite runtime to generate its implicit primary-key index.
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute(_RECEIPTS_DDL)
+        if version == 1:
+            db.execute(_CHAIN_DDL)
+        return _memory_schema(db)
+
+
+def _validate_memory_schema(db: sqlite3.Connection, version: int, *, allow_empty: bool = False) -> None:
+    """Check the allowlisted schema within the caller's current transaction.
+
+    This is local structural integrity, not external authentication. Other
+    historical DDL variants must be reviewed before they can be migrated.
+    """
+    if version not in (0, 1) or db.execute("PRAGMA main.user_version").fetchone()[0] != version:
+        raise ValueError("unexpected memory schema version")
+    actual = _memory_schema(db)
+    if version == 0 and allow_empty and not actual:
+        return
+    if actual != _expected_memory_schema(version):
+        raise ValueError("unexpected memory schema")
+    if version == 1:
+        rows = db.execute("SELECT id, count, head FROM main.chain_state LIMIT 2").fetchall()
+        if not rows:
+            raise ValueError("missing initialized chain state")
+        if len(rows) != 1:
+            raise ValueError("invalid chain state cardinality")
+        ident, count, head = rows[0]
+        if (type(ident) is not int or ident != 1 or type(count) is not int or count < 0
+                or type(head) is not str or re.fullmatch(r"[0-9a-f]{64}", head) is None):
+            raise ValueError("invalid chain state")
+
+
 class CounterfactualMemory:
     """Transactional receipt storage; integrity is not authentication."""
 
@@ -215,6 +275,7 @@ class CounterfactualMemory:
             if version == 1 and not {"receipts", "chain_state"} <= tables:
                 raise ValueError("missing initialized memory table")
             legacy = version == 0 and "receipts" in tables
+            _validate_memory_schema(db, version, allow_empty=version == 0 and not legacy)
             legacy_checkpoint = None
             if legacy:
                 if legacy_authority is None or legacy_keyring is None or not ledger_id:
@@ -248,6 +309,7 @@ class CounterfactualMemory:
                         raise ValueError("legacy migration checkpoint mismatch")
                 db.execute("INSERT INTO chain_state VALUES (1, ?, ?)", (count, head))
             db.execute("PRAGMA user_version=1")
+            _validate_memory_schema(db, 1)
 
     @staticmethod
     def _audit_transaction(db: sqlite3.Connection) -> tuple[int, str]:
@@ -278,6 +340,7 @@ class CounterfactualMemory:
         inserted = 0
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            _validate_memory_schema(db, 1)
             count, head = self._audit_transaction(db)
             for digest, body in records:
                 row = db.execute("SELECT body FROM receipts WHERE digest = ?", (digest,)).fetchone()
@@ -285,17 +348,23 @@ class CounterfactualMemory:
                     if row[0] != body:
                         raise ValueError("stored receipt mismatch")
                     continue
-                db.execute("INSERT INTO receipts VALUES (?, ?)", (digest, body))
+                if db.execute("INSERT INTO receipts VALUES (?, ?)", (digest, body)).rowcount != 1:
+                    raise ValueError("receipt insertion did not affect exactly one row")
                 count += 1
                 inserted += 1
                 head = _chain_step(head, count, digest)
             if inserted:
-                db.execute("UPDATE chain_state SET count=?, head=? WHERE id=1", (count, head))
+                if db.execute(
+                    "UPDATE chain_state SET count=?, head=? WHERE id=1", (count, head),
+                ).rowcount != 1:
+                    raise ValueError("chain update did not affect exactly one row")
         return inserted
 
     def stored_checkpoint(self) -> dict[str, Any]:
         """Read the transactional head; this is not an independent audit."""
-        with closing(sqlite3.connect(self.path)) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN")
+            _validate_memory_schema(db, 1)
             count, head = db.execute("SELECT count, head FROM chain_state WHERE id=1").fetchone()
         return {"schema": "apedp.counterfactual-checkpoint/v1", "count": count, "head": head}
 
@@ -303,6 +372,7 @@ class CounterfactualMemory:
         """Stream a consistent read transaction; reject corrupt records."""
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN")
+            _validate_memory_schema(db, 1)
             for digest, body in db.execute(
                 "SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 THEN body ELSE NULL END FROM receipts ORDER BY rowid"
             ):
@@ -426,6 +496,7 @@ def advance_authenticated_anchor(
     matched = old["count"] == 0 and old["head"] == head
     with closing(sqlite3.connect(store.path)) as db, db:
         db.execute("BEGIN")
+        _validate_memory_schema(db, 1)
         for digest, body in db.execute("SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 THEN body ELSE NULL END FROM receipts ORDER BY rowid"):
             record = _decode_record(body)
             if not verify_receipt(record) or record["digest"] != digest:

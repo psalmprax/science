@@ -5,6 +5,8 @@ from contextlib import closing
 
 import pytest
 
+from apedp_dyn.discovery_l2 import counterfactual_memory as memory_module
+
 from apedp_dyn.discovery_l2.counterfactual_memory import (
     AnchorKeyring,
     CounterfactualMemory,
@@ -131,16 +133,89 @@ def test_missing_initialized_chain_rejected(tmp_path):
         CounterfactualMemory(store.path)
 
 
-def test_failed_chain_update_rolls_back_receipt(tmp_path):
+def test_failed_chain_update_rolls_back_receipt(tmp_path, monkeypatch):
     store = CounterfactualMemory(tmp_path / "memory.sqlite")
     before = store.stored_checkpoint()
-    with closing(sqlite3.connect(store.path)) as db, db:
-        db.execute("CREATE TRIGGER reject_update BEFORE UPDATE ON chain_state "
-                   "BEGIN SELECT RAISE(ABORT, 'injected failure'); END")
-    with pytest.raises(sqlite3.IntegrityError):
-        store.append(receipt())
+    connect = sqlite3.connect
+
+    def deny_update(action, arg1, arg2, database, source):
+        if action == sqlite3.SQLITE_UPDATE and arg1 == "chain_state":
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+
+    def restricted_connect(*args, **kwargs):
+        db = connect(*args, **kwargs)
+        db.set_authorizer(deny_update)
+        return db
+
+    # Inject a real SQL failure after receipt insertion without installing a
+    # trigger, which the schema guard must reject before any write.
+    with monkeypatch.context() as patch:
+        patch.setattr(sqlite3, "connect", restricted_connect)
+        with pytest.raises(sqlite3.DatabaseError, match="not authorized"):
+            store.append(receipt())
     assert store.replay() == []
     assert store.stored_checkpoint() == before
+
+
+@pytest.mark.parametrize("ddl", [
+    "CREATE TRIGGER suppress_receipt BEFORE INSERT ON receipts BEGIN SELECT RAISE(IGNORE); END",
+    "CREATE INDEX unexpected ON receipts(body)",
+    "CREATE VIEW unexpected AS SELECT * FROM receipts",
+    "CREATE TABLE unexpected (body TEXT)",
+    "ALTER TABLE receipts ADD COLUMN extra TEXT",
+    "ALTER TABLE chain_state ADD COLUMN extra TEXT",
+])
+def test_unexpected_schema_rejected_on_reopen_and_existing_handle(tmp_path, ddl):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    key = b"k" * 32
+    anchor = authenticate_checkpoint(store.checkpoint(), ledger_id="study", key=key)
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute(ddl)
+    before = store.path.read_bytes()
+    for operation in (
+        lambda: CounterfactualMemory(store.path),
+        lambda: store.append(receipt()),
+        store.replay,
+        store.stored_checkpoint,
+        store.checkpoint,
+        lambda: advance_authenticated_anchor(store, anchor, ledger_id="study", key=key),
+    ):
+        with pytest.raises(ValueError, match="unexpected memory schema"):
+            operation()
+    assert not store.verify_prefix(history_checkpoint([]))
+    assert store.path.read_bytes() == before
+
+
+@pytest.mark.parametrize("ddl", [
+    "CREATE TABLE receipts (digest TEXT, body TEXT NOT NULL)",
+    "CREATE TABLE receipts (digest TEXT PRIMARY KEY, bodyTEXT NOT NULL)",
+])
+def test_legacy_schema_constraints_rejected_without_writing(tmp_path, ddl):
+    path = tmp_path / "legacy.sqlite"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute(ddl)
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="unexpected memory schema"):
+        CounterfactualMemory(path)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("statement", [
+    "UPDATE chain_state SET count=-1",
+    "UPDATE chain_state SET count='invalid'",
+    "UPDATE chain_state SET head='not-a-hash'",
+])
+def test_invalid_chain_metadata_rejected(tmp_path, statement):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute(statement)
+    before = store.path.read_bytes()
+    with pytest.raises(ValueError, match="invalid chain state"):
+        store.append(receipt())
+    with pytest.raises(ValueError, match="invalid chain state"):
+        store.stored_checkpoint()
+    assert store.path.read_bytes() == before
 
 
 def test_append_rejects_corrupted_history(tmp_path):
@@ -328,22 +403,25 @@ def test_atomic_batch_order_and_duplicates(tmp_path):
     assert store.replay() == [first, second]
 
 
-def test_batch_rollback_after_partial_insert(tmp_path):
+def test_batch_rollback_after_partial_insert(tmp_path, monkeypatch):
     store = CounterfactualMemory(tmp_path / "memory.sqlite")
     first = receipt()
     second = make_receipt(dataset_digest="c"*64, revision="b"*40,
                           cpu_seconds=0.2, report=first["payload"]["report"])
     before = store.stored_checkpoint()
-    with closing(sqlite3.connect(store.path)) as db, db:
-        db.execute("CREATE TRIGGER reject_second BEFORE INSERT ON receipts "
-                   "WHEN (SELECT count(*) FROM receipts) = 1 "
-                   "BEGIN SELECT RAISE(ABORT, 'injected failure'); END")
-    with pytest.raises(sqlite3.IntegrityError, match="injected failure"):
-        store.append_batch([first, second])
+    chain_step = memory_module._chain_step
+
+    def fail_second(head, index, digest):
+        if index == 2:
+            raise RuntimeError("injected failure after second insert")
+        return chain_step(head, index, digest)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(memory_module, "_chain_step", fail_second)
+        with pytest.raises(RuntimeError, match="injected failure"):
+            store.append_batch([first, second])
     assert store.replay() == []
     assert store.stored_checkpoint() == before
-    with closing(sqlite3.connect(store.path)) as db, db:
-        db.execute("DROP TRIGGER reject_second")
     assert store.append_batch([first, second]) == 2
     assert store.checkpoint() == store.stored_checkpoint()
 
