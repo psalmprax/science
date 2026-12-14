@@ -169,3 +169,8 @@ R4.5.3 gates B–F are partial implementations, not completed acceptance tests. 
 5. Only then proceed to R4.5.4 and subsequent research gates. Maintain single PR #90 and no master merge until mandatory gates are satisfied.
 
 Links: https://github.com/psalmprax/science/pull/90 ; https://github.com/psalmprax/science/actions/runs/49211937044 . This documentation update does not itself execute tests or certify the baseline.
+
+
+### Exact-head verification update — 2026-12-14
+
+GitHub reports all ten returned push/PR workflows successful on `800f70f3b681f2ea7592ac0edfd5bc8b76158609`. APEDP runs [49214021045](https://github.com/psalmprax/science/actions/runs/49214021045) and [49214025669](https://github.com/psalmprax/science/actions/runs/49214025669) both report Python 3.10/3.11/3.12 regression jobs, mutation battery, quality, Lean, referee isolation, research regressions, generated artifacts and aggregate success. Build/deploy/publish jobs were skipped. Governance success remains conditional on the CI-only override. R0-A and the CI portion of R4.5.3-A are verified for that historical exact head, not for any subsequent commit. R0-B successful independent matrix completion is observed; deliberately failing a leg to validate failure isolation has not been independently demonstrated. R0-C duplicate dotted-name detection and three negative regression cases are implemented in this update; configured import roots, namespace semantics and exact-head test execution remain open. R0-E/F, the other R4.5.3 acceptance gates, and independent replication remain unresolved. Keep PR #90 draft; no new research expansion or master merge. No frozen file, threshold, referee, or governance policy is changed by this update.

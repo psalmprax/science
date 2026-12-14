@@ -356,7 +356,22 @@ def collect_import_sites(root: Path) -> dict[str, set[str]]:
     and the import is resolved against them.
     """
     files = list(_iter_python_files(root))
-    known = {module_name_for(str(f.relative_to(root)), root) for f in files}
+    # A dotted name is not an identity if several source files claim it.
+    # Refuse the audit rather than silently credit both files with one import.
+    module_paths: dict[str, list[str]] = {}
+    for file in files:
+        rel = file.relative_to(root).as_posix()
+        module = module_name_for(rel, root)
+        if module:
+            module_paths.setdefault(module, []).append(rel)
+    collisions = [
+        f"{name}: {', '.join(sorted(paths))}"
+        for name, paths in sorted(module_paths.items())
+        if len(paths) > 1
+    ]
+    if collisions:
+        raise ValueError("Ambiguous import module names: " + "; ".join(collisions))
+    known = set(module_paths)
 
     sites: dict[str, set[str]] = {}
     for file in files:

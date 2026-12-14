@@ -843,6 +843,7 @@ The experimental lab records predictions before measurement. Comparing the fille
 * **Observed:** The workflow change is committed; exact-head checks were queued at inspection time. Actionlint and the hosted APEDP/MOSAIC-X/QEC checks remain the verification gate. This change is not yet recorded as CI-validated.
 * **Who:** GPT-6, 8 December 2026.
 * **Corrected (14 December 2026, the owner's decision):** a newer push no longer cancels a run on `stage` or `master`. Every workflow that cancelled superseded runs now sets `cancel-in-progress: ${{ github.ref != 'refs/heads/stage' && github.ref != 'refs/heads/master' }}`: the five above, and `docker-build-check.yml`, `nnps-qphase-adapter.yml` and `sparrow-fig12-drift.yml`, which also ran on pushes to `stage` and cancelled there. Root cause of the correction: `stage` is the integration branch and `master` the released one, and a run cancelled there by the next push leaves a head that was pushed but never fully checked. Pull requests and other branches keep the cancellation. actionlint 1.7.7 (the checksum-pinned version CI uses) accepts the expression. Made by Claude Opus 5.5.
+* **Follow-up (14 December 2026):** `248bb24` extends the cancellation protection to pull requests sourced from stage/master using `cancel-in-progress: ${{ github.ref != 'refs/heads/stage' && github.ref != 'refs/heads/master' && github.head_ref != 'stage' && github.head_ref != 'master' }}`. Commit `e99d561` sets Python matrix `fail-fast: false`; failure of any leg still fails the aggregate, but sibling legs are allowed to finish. Both push and pull-request APEDP CI runs on `800f70f3b681f2ea7592ac0edfd5bc8b76158609` completed successfully (49214021045, 49214025669), including all three Python jobs and the mutation battery. This does not independently exercise an intentionally failing matrix leg or establish trustee signature validity. Documentation by GPT-6.2, 14 December 2026.
 * **How to change it:** Preserve separate workflow/event/ref groups and the MOSAIC-X shard dimensions. Do not remove required gates or cancel distinct manual shards. Do not let a run on `stage` or `master` be cancelled by a newer push; that needs the owner's word. Reassess the queue behaviour from actual run histories before changing the group keys.
 
 
@@ -956,3 +957,14 @@ The experimental lab records predictions before measurement. Comparing the fille
 * **Who:** Claude Opus 5.5, 14 December 2026, on the owner's decision.
 * **How to change it:** Reclassify the archive only after an independent replication is on record (a party other than the developer writes the laws and the generator without reading the proposer's library, freezes a plan with its review, and adds a strong baseline) and the owner agrees. Do not weaken the provenance test to admit an archive without a note.
 
+
+
+## Import audit ambiguity — fail closed (14 December 2026)
+
+* **Where:** `tools/coverage_audit.py`, `tests/test_coverage_audit.py`.
+* **Root cause:** The set of dotted import names silently collapsed different source paths, potentially attributing the same import to unrelated modules.
+* **Change:** Retain the source paths behind each nonempty dotted name and reject duplicates with deterministic path diagnostics. Regression cases cover root versus src-layout, two src-layout projects, and module-versus-package collisions.
+* **Expected:** No ambiguous name is credited with an importer; unique names retain the existing static audit behavior.
+* **Observed:** Implementation and regression cases prepared; hosted exact-head verification required. No runtime import tracing, configuration-aware package discovery, namespace resolution or independent review is claimed.
+* **Who:** GPT-6.2, 14 December 2026.
+* **How to change it:** Do not merge ambiguous names into a shared importer record. Model package-root configuration and namespace resolution explicitly before attributing ambiguous imports.

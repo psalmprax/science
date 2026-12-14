@@ -127,6 +127,30 @@ def test_relative_imports_in_a_src_layout_project_resolve_to_its_modules(tmp_pat
     assert "proj.src.pkg.core" not in sites
 
 
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("pkg/core.py", "proj/src/pkg/core.py"),
+        ("one/src/pkg/core.py", "two/src/pkg/core.py"),
+        ("pkg/core.py", "pkg/core/__init__.py"),
+    ],
+)
+def test_ambiguous_module_names_fail_closed(
+    tmp_path: Path, first: str, second: str
+) -> None:
+    for rel in (first, second):
+        parts = Path(rel).parts
+        if "src" in parts:
+            _write(tmp_path, f"{parts[0]}/pyproject.toml", "[project]\nname = 'pkg'\n")
+        _write(tmp_path, rel, "VALUE = 1\n")
+    _write(tmp_path, "consumer.py", "from pkg.core import VALUE\n")
+    with pytest.raises(ValueError, match="Ambiguous import module names") as error:
+        collect_import_sites(tmp_path)
+    assert "pkg.core" in str(error.value)
+    assert first in str(error.value)
+    assert second in str(error.value)
+
+
 def test_import_scan_finds_module_level_and_lazy_imports(tree: Path) -> None:
     """The regression that matters: lazy imports must count as reachable."""
     sites = collect_import_sites(tree)
