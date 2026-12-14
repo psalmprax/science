@@ -363,6 +363,16 @@ jobs:
           print("apedp_kernel", apedp_kernel.__version__, "active")
           PY
 
+      # The lab design kernel (rust/lab-design, decision D-52) is built from the locked
+      # workspace with the pinned toolchain, and its scores are checked against NumPy's.
+      # A build that fails, or a library that disagrees, fails here instead of skipping.
+      - name: Build the lab design kernel and check it against NumPy
+        run: |
+          source .venv/bin/activate
+          cargo build --release --locked -p lab-design
+          APEDP_LAB_DESIGN_LIB="$PWD/target/release/liblab_design.so" \
+            python -m pytest tests/test_lab_design.py -q -p no:cacheprovider -k kernel_parity
+
       - name: Scientific benchmark drift guardrail
         id: benchmark_drift
         run: |

@@ -2,6 +2,7 @@
 
 import itertools
 import multiprocessing
+import os
 import shutil
 import subprocess
 from concurrent.futures import ProcessPoolExecutor
@@ -131,6 +132,23 @@ def test_native_kernel_parity(tmp_path, monkeypatch):
         check=True,
     )
     monkeypatch.setenv("APEDP_LAB_DESIGN_LIB", str(library))
+    _assert_rust_matches_numpy()
+
+
+def test_workspace_built_kernel_parity():
+    """The library `cargo build --release --locked -p lab-design` makes gives NumPy's scores.
+
+    CI builds it with the repository's pinned toolchain and lockfile and sets
+    APEDP_LAB_DESIGN_LIB to it (decision D-52). Elsewhere the test has nothing to check.
+    """
+    library = os.environ.get("APEDP_LAB_DESIGN_LIB", "")
+    if not library:
+        pytest.skip("APEDP_LAB_DESIGN_LIB is not set; CI sets it after building the kernel")
+    assert Path(library).is_file(), library
+    _assert_rust_matches_numpy()
+
+
+def _assert_rust_matches_numpy() -> None:
     rng = np.random.default_rng(503)
     for rivals in (2, 3, 32, 127):
         x = rng.normal(size=(47, rivals)) + 1e12

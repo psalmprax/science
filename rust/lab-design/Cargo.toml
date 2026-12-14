@@ -1,0 +1,16 @@
+[package]
+name = "lab-design"
+version = "0.1.0"
+edition = "2021"
+description = "Optional native disagreement kernel for apedp_dyn.lab.design (backend=\"rust\")"
+license = "MIT"
+publish = false
+
+# Built with the workspace's pinned toolchain and lockfile:
+#   cargo build --release --locked -p lab-design
+# The library lands at target/release/liblab_design.so; point
+# APEDP_LAB_DESIGN_LIB at its absolute path to use it. No dependencies.
+[lib]
+name = "lab_design"
+path = "lib.rs"
+crate-type = ["cdylib"]

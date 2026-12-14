@@ -936,3 +936,13 @@ The experimental lab records predictions before measurement. Comparing the fille
 * **Who:** Claude Opus 5.5, 14 December 2026, on the owner's decision.
 * **How to change it:** Never edit a file a digest holds. Put new behaviour in a new module beside it, as here and as `vouching_v2.py` beside `vouching.py`. Readings taken through the traced copies are development evidence about the traced chain, not results of the frozen plans. Making tracing part of the route in force needs a new plan and the owner's word.
 
+## D-52 The lab design kernel is built from the locked workspace and checked against NumPy in CI
+
+* **Where:** `rust/lab-design/Cargo.toml`, the workspace members in `Cargo.toml`, `Cargo.lock`, the step "Build the lab design kernel and check it against NumPy" in `.github/workflows/test.yml`, and `tests/test_lab_design.py::test_workspace_built_kernel_parity`.
+* **Root cause:** `rust/lab-design/lib.rs` (13 December 2026) was compiled only inside `test_native_kernel_parity`, with a bare `rustc`, and that test skips when no compiler is on the path. Nothing said how the library is built, `cargo` could not build it with the pinned toolchain (`rust-toolchain.toml`, 1.99.0) and the lockfile, and CI never showed that the library a user builds gives NumPy's scores.
+* **Change (14 December 2026, the owner's decision):** A manifest for the crate (no dependencies, `cdylib`, `publish = false`) and a workspace entry; the lockfile gains only the `lab-design` package. The test job builds it with `cargo build --release --locked -p lab-design` and runs the parity tests with `APEDP_LAB_DESIGN_LIB` pointing at the built library. The new test fails, rather than skips, when the variable names a file that is not there, and skips only where the variable is unset, outside that step. The workspace's Clippy gate in the Rust quality job now covers the crate too.
+* **Expected:** A failed build or a disagreement with NumPy fails the step.
+* **Observed:** Here, with stable Rust 1.97.0 because the sandbox's proxy refuses the download of 1.99.0, the crate builds through the workspace and passes the CI's Clippy gate and `cargo fmt --check`. The workspace-built library matches NumPy for 2, 3, 32 and 127 rivals (relative tolerance: rivals times machine epsilon), with identical scores on four workers. The step first runs in CI on the commit that adds it.
+* **Who:** Claude Opus 5.5, 14 December 2026.
+* **How to change it:** Keep the step failing on a build error or a mismatch; do not add `continue-on-error` or a skip. A change to the kernel's arithmetic needs the parity tests to pass in CI.
+

@@ -13,6 +13,8 @@
 members = [
     "rust/apedp-kernel",
     "rust/apedp-vqc",
+    # The lab design kernel (decision D-52): built with this toolchain and lockfile, checked against NumPy in CI.
+    "rust/lab-design",
 ]
 resolver = "2"
 
