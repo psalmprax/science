@@ -731,7 +731,7 @@ def verify_resource_rank_extension(
                                                               available, costs, budget, claimed):
             return True
         for i in available:
-            next_rank = _integer_rank(matrix + [rows[i]], columns)
+            next_rank = _integer_rank([*matrix, rows[i]], columns)
             if next_rank > rank and not check(i + 1, (*selected, i), next_rank):
                 return False
         return True
