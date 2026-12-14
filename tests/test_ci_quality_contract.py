@@ -225,3 +225,27 @@ def test_workflows_have_no_conflicts_or_job_level_secret_conditions():
         assert not re.search(r"(?m)^(<<<<<<<|=======|>>>>>>>)", text)
         for job in _workflow(path.name)["jobs"].values():
             assert "secrets." not in job.get("if", "")
+
+
+def test_integration_workflows_preserve_running_branch_and_pr_checks():
+    """D-43 protects direct pushes and PR source branches, not pending runs."""
+    names = (
+        "test.yml", "codeql.yml", "docker-build-check.yml", "mosaic-x-smoke.yml",
+        "qec-duel.yml", "workflow-lint.yml", "sparrow-fig12-drift.yml",
+        "nnps-qphase-adapter.yml",
+    )
+    expected = (
+        "${{ github.ref != 'refs/heads/stage' && "
+        "github.ref != 'refs/heads/master' && "
+        "github.head_ref != 'stage' && github.head_ref != 'master' }}"
+    )
+    for name in names:
+        assert _workflow(name)["concurrency"]["cancel-in-progress"] == expected, name
+
+
+def test_python_matrix_preserves_all_interpreter_results():
+    job = _workflow("test.yml")["jobs"]["test"]
+    assert job["strategy"]["fail-fast"] == "false"
+    assert set(job["strategy"]["matrix"]["python-version"]) == {"3.10", "3.11", "3.12"}
+    assert job.get("continue-on-error", "false") == "false"
+    assert all(step.get("continue-on-error", "false") == "false" for step in job["steps"])
