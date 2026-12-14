@@ -3939,3 +3939,14 @@ The experimental memory module's `inspect_anchor_publication` can observe a prev
 
 
 R7.1 additionally supports exact rational Fraction inputs and checkable rank certificates. `verify_linear_identifiability(design, result)` validates both the nonzero original-design minor and complete independent nullspace. Do not treat caller-constructed results as verified without this check. Input dimensions and numerator/denominator sizes remain bounded; no floating-point tolerance or inference of nonlinear, practical or causal identifiability.
+
+
+R7.2 adds `plan_rank_extension(design, candidates, costs, budget=...)`, which proposes a minimum-stated-cost set of additional exact linear measurements for maximum affordable rank. It returns attainable versus planned rank and unresolved dimensions. Requires bounded exact rational rows, positive integer additive costs and independently feasible, freely combinable candidates. No measured-cost, physical feasibility or experimental validity claim; no experiment is executed.
+
+
+### Experimental source file index
+
+| Module | Status | Purpose |
+|---|---|---|
+| [`apedp_dyn/discovery_l2/counterfactual_memory_isolation.py`](../apedp_dyn/discovery_l2/counterfactual_memory_isolation.py) | experimental | Bounded immutable snapshot inspection; no provenance or production sandbox claim |
+| [`apedp_dyn/discovery_l2/identifiability_geometry.py`](../apedp_dyn/discovery_l2/identifiability_geometry.py) | experimental | Exact rational rank, kernel certificates and minimum-stated-cost rank extension |

@@ -169,3 +169,68 @@ def verify_linear_identifiability(design: list[list[int | Fraction]], result: Li
         if any(sum(a * b for a, b in zip(row, vector, strict=True)) != 0 for row in rows):
             return False
     return _nonzero_minor([[rows[i][j] for j in result.pivots] for i in result.pivot_rows])
+
+
+@dataclass(frozen=True)
+class RankExtensionPlan:
+    """Development design plan; costs and measurement feasibility are caller assumptions."""
+
+    original_rank: int
+    achievable_rank: int
+    planned_rank: int
+    selected: tuple[int, ...]
+    stated_cost: int
+    columns: int
+
+    @property
+    def unresolved_dimensions(self) -> int:
+        return self.columns - self.planned_rank
+
+
+def plan_rank_extension(
+    design: list[list[int | Fraction]], candidates: list[list[int | Fraction]],
+    costs: list[int], *, budget: int | None = None,
+) -> RankExtensionPlan:
+    """Maximize exact rank within stated additive costs; minimize cost for that rank.
+
+    All candidate measurement rows are assumed individually feasible and
+    freely combinable. Independent projected rows form a linear matroid;
+    cost-ordered greedy gives a minimum-cost independent set of every size.
+    No claim about physical experiment feasibility, noise, or measured costs.
+    """
+    base = analyze_linear_identifiability(design)
+    if type(candidates) is not list or len(candidates) > MAX_ROWS:
+        raise ValueError("expected bounded candidate measurements")
+    rows = _checked_design(candidates) if candidates else []
+    if rows and len(rows[0]) != base.columns:
+        raise ValueError("candidate measurement width differs from design")
+    if (type(costs) is not list or len(costs) != len(rows)
+            or any(type(c) is not int or c <= 0 or c.bit_length() > MAX_ENTRY_BITS for c in costs)):
+        raise ValueError("expected bounded positive integer costs")
+    if budget is not None and (type(budget) is not int or budget < 0
+                               or budget > MAX_ROWS * ((1 << MAX_ENTRY_BITS) - 1)):
+        raise ValueError("invalid stated budget")
+    # Each candidate acts on the unresolved parameter directions, so a
+    # projected zero row cannot increase rank. This avoids enlarging the
+    # original matrix beyond the input dimension cap.
+    projected = [[sum((a * v for a, v in zip(row, direction, strict=True)), Fraction(0))
+                  for direction in base.nullspace] for row in rows]
+    echelon: dict[int, list[Fraction]] = {}
+    selected: list[int] = []
+    stated_cost = 0
+    for index in sorted(range(len(rows)), key=lambda i: (costs[i], i)):
+        vector = projected[index]
+        for pivot, witness in sorted(echelon.items()):
+            factor = vector[pivot]
+            if factor:
+                vector = [v - factor * w for v, w in zip(vector, witness, strict=True)]
+        pivot = next((j for j, v in enumerate(vector) if v), None)
+        if pivot is None:
+            continue
+        scale = vector[pivot]
+        echelon[pivot] = [v / scale for v in vector]
+        if budget is None or stated_cost + costs[index] <= budget:
+            selected.append(index)
+            stated_cost += costs[index]
+    return RankExtensionPlan(base.rank, base.rank + len(echelon), base.rank + len(selected),
+                             tuple(selected), stated_cost, base.columns)

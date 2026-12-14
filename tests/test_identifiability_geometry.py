@@ -7,6 +7,7 @@ import pytest
 from apedp_dyn.discovery_l2.identifiability_geometry import (
     MAX_WITNESS_BITS,
     analyze_linear_identifiability,
+    plan_rank_extension,
     verify_linear_identifiability,
 )
 
@@ -72,7 +73,6 @@ def test_constructed_rank_and_row_operation_invariance(rank):
     check_kernel(transformed, observed)
 
 
-
 def test_exact_rational_design_and_functional():
     design = [[Fraction(1, 3), Fraction(2, 5)], [Fraction(2, 3), Fraction(4, 5)]]
     result = analyze_linear_identifiability(design)
@@ -123,3 +123,51 @@ def test_rank_witness_with_pivot_swaps():
     result = analyze_linear_identifiability(design)
     assert result.rank == 3
     assert verify_linear_identifiability(design, result)
+
+
+def test_cost_optimal_rank_extension_and_unresolved_dimensions():
+    design = [[1, 1, 0]]
+    candidates = [[2, 2, 0], [1, -1, 0], [0, 0, 1], [3, -3, 0]]
+    plan = plan_rank_extension(design, candidates, [1, 5, 3, 2], budget=4)
+    assert (plan.original_rank, plan.achievable_rank, plan.planned_rank) == (1, 3, 2)
+    assert plan.selected == (3,)
+    assert plan.stated_cost == 2 and plan.unresolved_dimensions == 1
+    full = plan_rank_extension(design, candidates, [1, 5, 3, 2], budget=5)
+    assert full.selected == (3, 2) and full.planned_rank == 3
+    assert full.stated_cost == 5 and full.unresolved_dimensions == 0
+
+
+def test_extension_cannot_claim_unavailable_rank():
+    plan = plan_rank_extension([[1, 0, 0]], [[2, 0, 0], [0, 1, 0]], [1, 2])
+    assert plan.achievable_rank == plan.planned_rank == 2
+    assert plan.selected == (1,) and plan.unresolved_dimensions == 1
+    empty = plan_rank_extension([[1, 0]], [], [], budget=0)
+    assert empty.achievable_rank == empty.planned_rank == 1 and empty.selected == ()
+    identified = plan_rank_extension([[1, 0], [0, 1]], [[1, 1]], [1])
+    assert identified.selected == () and identified.unresolved_dimensions == 0
+
+
+@pytest.mark.parametrize("candidates,costs,budget", [
+    ([[1]], [1], None), ([[1, 2]], [], None), ([[1, 2]], [0], None),
+    ([[1, 2]], [True], None), ([[1, 2]], [1], -1), ([[1, 2]], [1], False),
+    ([[1, 2]] * 33, [1] * 33, None), ([[1.0, 2]], [1], None),
+    ([[1, 2]], [2**32], None),
+])
+def test_extension_rejects_invalid_inputs(candidates, costs, budget):
+    with pytest.raises(ValueError):
+        plan_rank_extension([[1, 0]], candidates, costs, budget=budget)
+
+
+def test_extension_does_not_require_large_combined_design():
+    design = [[1, 0]] * 32
+    plan = plan_rank_extension(design, [[0, 1]], [1])
+    assert plan.planned_rank == 2 and plan.selected == (0,)
+
+
+def test_rational_extension_and_zero_budget():
+    design = [[Fraction(1, 3), Fraction(2, 3)]]
+    candidates = [[1, 2], [Fraction(1, 2), 0]]
+    zero = plan_rank_extension(design, candidates, [1, 1], budget=0)
+    assert zero.planned_rank == 1 and zero.achievable_rank == 2 and zero.selected == ()
+    plan = plan_rank_extension(design, candidates, [1, 1], budget=1)
+    assert plan.selected == (1,) and plan.planned_rank == 2
