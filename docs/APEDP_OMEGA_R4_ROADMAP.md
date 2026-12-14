@@ -228,3 +228,8 @@ The proposed revision combines the original signed migration prefix and requeste
 ### R4.5.3-F/H/J — strict authority acknowledgement (2026-12-14)
 
 Both anchor publication helpers now require exact boolean True and detach canonical read/CAS envelopes. The 12 new controls reproduced eight failures on da74f17 and all passed after the correction; 92 selected local tests passed overall. This cannot establish that an external authority actually persisted a change. Independent production trust and lost-ack reconciliation remain open. No default scientific route or frozen change.
+
+
+### R4.5.3-H/J — post-confirmation destination audit (2026-12-14)
+
+The v2 constructor now audits the destination both before and after authority confirmation, with best-effort file identity checks and no SQLite transaction spanning the authority call. Five negative controls previously returned a handle despite corruption, altered marker/schema, replacement or removal; all reject after correction, without undoing a committed authority state or writing over damaged evidence. A valid concurrent append remains accepted. All 98 selected local tests passed. One extra full audit per migrated open is deliberate; independent fencing, external recovery and exact-head CI remain pending.

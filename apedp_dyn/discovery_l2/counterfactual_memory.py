@@ -374,13 +374,8 @@ class CounterfactualMemory:
                 raise ValueError("conflicting migration authorization")
             self.path = self.path.resolve(strict=True)
             permit, payload, marker = _migration_snapshot(migration)
-            with closing(_open_existing(self.path, read_only=True)) as db, db:
-                db.execute("BEGIN")
-                _validate_memory_schema(db, 2)
-                if _read_migration_marker(db) != marker:
-                    raise ValueError("migration marker does not match permit")
-                if not _verify_prefix_transaction(db, payload["checkpoint"]):
-                    raise ValueError("migration history does not extend permit checkpoint")
+            identity = _destination_identity(self.path)
+            _validate_confirmed_destination(self.path, identity, marker, payload["checkpoint"])
             # An independently authenticated authority must inspect durable
             # destination evidence; a local marker is never authorization.
             if migration.authority.confirm_migration(
@@ -388,6 +383,9 @@ class CounterfactualMemory:
                 path=self.path,
             ) is not True:
                 raise ValueError("migration confirmation unavailable or rejected")
+            # Recheck after the external call, without holding a destination lock
+            # across confirmation. A successful ACK alone is not local integrity.
+            _validate_confirmed_destination(self.path, identity, marker, payload["checkpoint"])
             self._migration_marker = marker
             self._migration_checkpoint = payload["checkpoint"]
             return
@@ -970,6 +968,21 @@ def _require_destination_identity(path: Path, expected: tuple[int, int]) -> None
         raise ValueError("migration destination unavailable") from exc
     if current != expected:
         raise ValueError("migration destination identity changed")
+
+
+def _validate_confirmed_destination(
+    path: Path, identity: tuple[int, int], marker: tuple[str, str], checkpoint: dict[str, Any],
+) -> None:
+    """Audit one read-only snapshot and check ordinary destination replacement."""
+    _require_destination_identity(path, identity)
+    with closing(_open_existing(path, read_only=True)) as db, db:
+        db.execute("BEGIN")
+        _validate_memory_schema(db, 2)
+        if _read_migration_marker(db) != marker:
+            raise ValueError("migration marker does not match permit")
+        if not _verify_prefix_transaction(db, checkpoint):
+            raise ValueError("migration history does not extend permit checkpoint")
+        _require_destination_identity(path, identity)
 
 
 def migrate_legacy_memory(path: str | Path, *, migration: MigrationAuthorization) -> CounterfactualMemory:

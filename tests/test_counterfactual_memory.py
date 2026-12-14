@@ -1409,3 +1409,61 @@ def test_publication_detaches_authority_arguments(tmp_path, keyed):
         result = publish_trusted_anchor(store, Authority(), ledger_id="study", key=key)
     assert result == signed
     assert _canonical(previous) == before
+
+
+@pytest.mark.parametrize("change, message", [
+    ("history", "invalid|checkpoint"),
+    ("marker", "marker"),
+    ("schema", "schema"),
+    ("replace", "destination identity changed"),
+    ("remove", "destination unavailable"),
+])
+def test_migration_revalidates_destination_after_confirmation(tmp_path, monkeypatch, change, message):
+    path, record, authority, permit = _migration_fixture(tmp_path)
+    ctx = _migration_context(authority, permit)
+    confirm = authority.confirm_migration
+    after_change = []
+
+    def change_destination(*args, **kwargs):
+        assert confirm(*args, **kwargs)
+        if change in ("history", "marker", "schema"):
+            with closing(sqlite3.connect(path, timeout=0)) as db, db:
+                if change == "history":
+                    db.execute("UPDATE receipts SET body='{}'")
+                elif change == "marker":
+                    db.execute("UPDATE migration_marker SET operation_id=?", ("b" * 32,))
+                else:
+                    db.execute("CREATE TABLE unexpected (body TEXT)")
+        elif change == "replace":
+            replacement = tmp_path / "replacement.sqlite"
+            replacement.write_bytes(path.read_bytes())
+            replacement.replace(path)
+        else:
+            path.unlink()
+        after_change.append(path.read_bytes() if path.exists() else None)
+        return True
+
+    monkeypatch.setattr(authority, "confirm_migration", change_destination)
+    with pytest.raises(ValueError, match=message):
+        migrate_legacy_memory(path, migration=ctx)
+    assert authority.status() == "COMMITTED"
+    assert after_change == [path.read_bytes() if path.exists() else None]
+
+
+def test_confirmation_revalidation_accepts_valid_concurrent_append(tmp_path, monkeypatch):
+    path, record, authority, permit = _migration_fixture(tmp_path)
+    ctx = _migration_context(authority, permit)
+    store = migrate_legacy_memory(path, migration=ctx)
+    extra = make_receipt(dataset_digest="c" * 64, revision="b" * 40,
+                         cpu_seconds=0.1, report=record["payload"]["report"])
+    confirm = authority.confirm_migration
+
+    def confirm_and_append(*args, **kwargs):
+        assert confirm(*args, **kwargs)
+        assert store.append(extra)
+        return True
+
+    monkeypatch.setattr(authority, "confirm_migration", confirm_and_append)
+    reopened = CounterfactualMemory(path, migration=ctx)
+    assert reopened.replay() == [record, extra]
+    assert reopened.verify_prefix(history_checkpoint([record]))
