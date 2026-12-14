@@ -6,12 +6,15 @@ import pytest
 
 from apedp_dyn.discovery_l2.identifiability_geometry import (
     MAX_WITNESS_BITS,
+    RankSearchLimitError,
     analyze_linear_identifiability,
     plan_constrained_rank_extension,
     plan_rank_extension,
+    plan_resource_rank_extension,
     verify_constrained_rank_extension,
     verify_linear_identifiability,
     verify_rank_extension,
+    verify_resource_rank_extension,
 )
 
 
@@ -319,3 +322,103 @@ def test_constrained_verifier_independent_of_producer(monkeypatch):
     monkeypatch.setattr(geometry, "analyze_linear_identifiability", forbidden)
     monkeypatch.setattr(geometry, "plan_constrained_rank_extension", forbidden)
     assert verify_constrained_rank_extension(design, candidates, [0, 0], plan, **kwargs)
+
+
+def test_multi_setup_and_capacity_rank_plan():
+    design = [[0, 0, 0]]
+    candidates = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 0, 0]]
+    costs = [1, 1, 1, 4]
+    kwargs = dict(setup_groups=[(0, 1), (1,), (0,), ()], setup_costs=[2, 1],
+                  conflicts=[], capacities=[2, 1], usage=[[1, 1], [1, 0], [1, 0], [1, 1]], budget=5)
+    plan = plan_resource_rank_extension(design, candidates, costs, **kwargs)
+    assert plan.selected == (0, 1)
+    assert (plan.achievable_rank, plan.planned_rank, plan.stated_cost) == (2, 2, 5)
+    assert verify_resource_rank_extension(design, candidates, costs, plan, **kwargs)
+    assert not verify_resource_rank_extension(design, candidates, costs, replace(plan, achievable_rank=3), **kwargs)
+    assert not verify_resource_rank_extension(design, candidates, costs, replace(plan, selected=(0, 3)), **kwargs)
+
+
+def test_resource_setup_charged_once_for_multiple_groups():
+    design = [[0, 0]]
+    candidates = [[1, 0], [0, 1]]
+    kwargs = dict(setup_groups=[(0, 1), (0, 1)], setup_costs=[3, 5], conflicts=[],
+                  capacities=[], usage=[[], []], budget=8)
+    plan = plan_resource_rank_extension(design, candidates, [0, 0], **kwargs)
+    assert plan.selected == (0, 1) and plan.stated_cost == 8
+    assert verify_resource_rank_extension(design, candidates, [0, 0], plan, **kwargs)
+    assert not verify_resource_rank_extension(design, candidates, [0, 0], replace(plan, stated_cost=0), **kwargs)
+
+
+@pytest.mark.parametrize("change", [
+    {"setup_groups": [(0, 0), ()]}, {"setup_groups": [(False,), ()]},
+    {"setup_groups": [(1,), ()]}, {"setup_groups": [[0], []]},
+    {"setup_costs": [-1]}, {"capacities": [False]}, {"capacities": [-1]},
+    {"usage": [[-1], [0]]}, {"usage": [[0], []]}, {"usage": [[True], [0]]},
+    {"conflicts": [(0, 0)]}, {"budget": False}, {"node_limit": 0}, {"node_limit": 100001},
+])
+def test_invalid_resource_problem(change):
+    design, candidates, costs = [[0, 0]], [[1, 0], [0, 1]], [0, 0]
+    kwargs = dict(setup_groups=[(0,), ()], setup_costs=[1], conflicts=[], capacities=[1], usage=[[1], [1]])
+    plan = plan_resource_rank_extension(design, candidates, costs, **kwargs)
+    kwargs.update(change)
+    with pytest.raises(ValueError):
+        plan_resource_rank_extension(design, candidates, costs, **kwargs)
+    assert not verify_resource_rank_extension(design, candidates, costs, plan, **kwargs)
+
+
+def test_resource_search_exhaustion_never_certifies():
+    design, candidates, costs = [[0, 0]], [[1, 0], [0, 1]], [0, 0]
+    kwargs = dict(setup_groups=[(), ()], setup_costs=[], conflicts=[(0, 1)], capacities=[], usage=[[], []])
+    plan = plan_resource_rank_extension(design, candidates, costs, **kwargs)
+    with pytest.raises(RankSearchLimitError):
+        plan_resource_rank_extension(design, candidates, costs, node_limit=1, **kwargs)
+    with pytest.raises(RankSearchLimitError):
+        verify_resource_rank_extension(design, candidates, costs, plan, node_limit=1, **kwargs)
+
+
+def test_resource_verifier_without_producing_algorithms(monkeypatch):
+    from apedp_dyn.discovery_l2 import identifiability_geometry as geometry
+
+    design, candidates, costs = [[0, 0]], [[1, 0], [0, 1]], [0, 0]
+    kwargs = dict(setup_groups=[(), ()], setup_costs=[], conflicts=[], capacities=[], usage=[[], []])
+    plan = plan_resource_rank_extension(design, candidates, costs, **kwargs)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("verification must not call producer")
+
+    monkeypatch.setattr(geometry, "analyze_linear_identifiability", forbidden)
+    monkeypatch.setattr(geometry, "plan_resource_rank_extension", forbidden)
+    monkeypatch.setattr(geometry, "_extend_projected_basis", forbidden)
+    assert verify_resource_rank_extension(design, candidates, costs, plan, **kwargs)
+
+
+def test_resource_full_size_pruned_search():
+    design = [[0] * 16 for _ in range(32)]
+    candidates = [[int(i % 16 == j) for j in range(16)] for i in range(32)]
+    kwargs = dict(setup_groups=[() for _ in candidates], setup_costs=[], conflicts=[],
+                  capacities=[16], usage=[[1] for _ in candidates], budget=0, node_limit=1024)
+    plan = plan_resource_rank_extension(design, candidates, [0] * 32, **kwargs)
+    assert plan.selected == tuple(range(16)) and plan.achievable_rank == plan.planned_rank == 16
+    assert verify_resource_rank_extension(design, candidates, [0] * 32, plan, **kwargs)
+
+
+@pytest.mark.parametrize("capacity,expected_rank", [(0, 0), (3, 3), (8, 8), (16, 16)])
+def test_resource_tight_capacity_pruning(capacity, expected_rank):
+    design = [[0] * 16 for _ in range(32)]
+    candidates = [[int(i % 16 == j) for j in range(16)] for i in range(32)]
+    kwargs = dict(setup_groups=[()] * 32, setup_costs=[], conflicts=[],
+                  capacities=[capacity], usage=[[1]] * 32, budget=0, node_limit=1024)
+    plan = plan_resource_rank_extension(design, candidates, [0] * 32, **kwargs)
+    assert plan.selected == tuple(range(expected_rank))
+    assert plan.achievable_rank == plan.planned_rank == expected_rank
+    assert verify_resource_rank_extension(design, candidates, [0] * 32, plan, **kwargs)
+
+
+def test_resource_capacity_bound_preserves_free_usage():
+    design = [[0, 0, 0]]
+    candidates = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+    kwargs = dict(setup_groups=[()] * 3, setup_costs=[], conflicts=[],
+                  capacities=[0, 1], usage=[[0, 1], [0, 0], [1, 0]], budget=0)
+    plan = plan_resource_rank_extension(design, candidates, [0] * 3, **kwargs)
+    assert plan.selected == (0, 1) and plan.achievable_rank == 2
+    assert verify_resource_rank_extension(design, candidates, [0] * 3, plan, **kwargs)

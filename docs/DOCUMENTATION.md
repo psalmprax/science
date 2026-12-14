@@ -3956,3 +3956,6 @@ R7.2 now accepts zero-cost candidate measurements and exposes `verify_rank_exten
 
 
 R7.3 adds `plan_constrained_rank_extension` and `verify_constrained_rank_extension` to the same experimental module. They handle a bounded pool of at most ten candidates, nonnegative marginal/one-time setup costs, one optional setup group per row and pairwise conflicts. The exact objective maximizes affordable rank, minimizes total stated cost and row count, then chooses lexicographically earliest indices. The verifier checks all feasible subsets without calling the producer. No arbitrary constraints, general-scale optimization, physical feasibility or experimental validation claim.
+
+
+R7.3 resource extension: `plan_resource_rank_extension` and `verify_resource_rank_extension` support at most 32 candidates, setup groups and resource dimensions, nonnegative additive capacity usage and multiple one-time setup charges per row, with pairwise conflicts. The bounded branch-and-bound algorithms share conservative rank/cost/capacity pruning but compute rank differently. Search exhaustion raises `RankSearchLimitError`; no uncertified optimum. Feasibility is downward-closed under row deletion, not general prerequisite or minimum-usage constraints. No physical feasibility or measured-cost claim.

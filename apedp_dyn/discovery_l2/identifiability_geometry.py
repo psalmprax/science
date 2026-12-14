@@ -448,3 +448,235 @@ def verify_constrained_rank_extension(
     # Exact types before equality prevent bools impersonating integer indices.
     return (_valid_indices(plan.selected, len(best[3]), len(rows))
             and plan == RankExtensionPlan(original, achievable, -best[0], best[3], best[1], columns))
+
+
+# Node limits bound the work of exact search; exhaustion never certifies a plan.
+MAX_RESOURCE_SEARCH_NODES = 100_000
+
+
+class RankSearchLimitError(RuntimeError):
+    """The exact search exceeded its node allowance; optimality is unknown."""
+
+
+def _resource_problem(
+    design: list[list[int | Fraction]], candidates: list[list[int | Fraction]],
+    costs: list[int], setup_groups: list[tuple[int, ...]], setup_costs: list[int],
+    conflicts: list[tuple[int, int]], capacities: list[int], usage: list[list[int]],
+    budget: int | None, node_limit: int,
+) -> tuple[list[list[Fraction]], list[list[Fraction]], tuple[frozenset[int], ...]]:
+    base = _checked_design(design)
+    rows = _checked_candidates(candidates, costs, None, len(base[0]))
+    size = len(rows)
+    excluded = _checked_constraints(size, [None] * size, [], conflicts)
+
+    def nonnegative(values: list[int]) -> bool:
+        return all(type(v) is int and v >= 0 and v.bit_length() <= MAX_ENTRY_BITS for v in values)
+
+    if (type(setup_costs) is not list or len(setup_costs) > MAX_ROWS
+            or not nonnegative(setup_costs)):
+        raise ValueError("invalid resource setup costs")
+    if (type(setup_groups) is not list or len(setup_groups) != size
+            or any(type(g) is not tuple or len(g) > len(setup_costs)
+                   or not _valid_indices(g, len(g), len(setup_costs)) for g in setup_groups)):
+        raise ValueError("invalid resource setup groups")
+    if (type(capacities) is not list or len(capacities) > MAX_ROWS or not nonnegative(capacities)
+            or type(usage) is not list or len(usage) != size
+            or any(type(row) is not list or len(row) != len(capacities)
+                   or not nonnegative(row) for row in usage)):
+        raise ValueError("invalid resource capacities or usage")
+    if budget is not None and (type(budget) is not int or budget < 0
+                               or budget > 2 * MAX_ROWS * ((1 << MAX_ENTRY_BITS) - 1)):
+        raise ValueError("invalid resource budget")
+    if type(node_limit) is not int or not 1 <= node_limit <= MAX_RESOURCE_SEARCH_NODES:
+        raise ValueError("invalid node limit")
+    return base, rows, excluded
+
+
+def _extend_projected_basis(
+    vector: list[Fraction], basis: dict[int, list[Fraction]],
+) -> dict[int, list[Fraction]] | None:
+    for pivot, witness in sorted(basis.items()):
+        factor = vector[pivot]
+        if factor:
+            vector = [v - factor * w for v, w in zip(vector, witness, strict=True)]
+    pivot = next((j for j, v in enumerate(vector) if v), None)
+    if pivot is None:
+        return None
+    return {**basis, pivot: [v / vector[pivot] for v in vector]}
+
+
+def _capacity_rank_upper(
+    rank: int, upper: int, available: list[int], remaining: tuple[int, ...],
+    usage: list[list[int]],
+) -> int:
+    """Relax each capacity separately: k extra rows need k cheapest usages."""
+    extra = upper - rank
+    for j, capacity in enumerate(remaining):
+        consumed = 0
+        count = 0
+        for amount in sorted(usage[i][j] for i in available):
+            if consumed + amount > capacity:
+                break
+            consumed += amount
+            count += 1
+        extra = min(extra, count)
+    return rank + extra
+
+
+def _can_improve_rank_score(
+    rank: int, upper: int, cost: int, selected: tuple[int, ...], available: list[int],
+    costs: list[int], budget: int | None, best: tuple[int, int, int, tuple[int, ...]],
+) -> bool:
+    """Optimistic bound: ignore future setup charges and all joint constraints."""
+    if budget is not None and cost > budget:
+        return False
+    cheap = sorted(costs[i] for i in available)
+    target = -best[0]
+    if upper < target:
+        return False
+    # Rank improvement needs at least this many more independent rows.
+    if upper > target:
+        need = max(0, target + 1 - rank)
+        if budget is None or cost + sum(cheap[:need]) <= budget:
+            return True
+    need = max(0, target - rank)
+    lower_cost = cost + sum(cheap[:need])
+    if budget is not None and lower_cost > budget:
+        return False
+    # Earliest possible suffix is a lower bound for all actual index tuples.
+    return (-target, lower_cost, len(selected) + need, (*selected, *available[:need])) < best
+
+
+def plan_resource_rank_extension(
+    design: list[list[int | Fraction]], candidates: list[list[int | Fraction]],
+    costs: list[int], *, setup_groups: list[tuple[int, ...]], setup_costs: list[int],
+    conflicts: list[tuple[int, int]], capacities: list[int], usage: list[list[int]],
+    budget: int | None = None, node_limit: int = MAX_RESOURCE_SEARCH_NODES,
+) -> RankExtensionPlan:
+    """Exact branch-and-bound for downward-closed capacity and conflict constraints.
+
+    Up to 32 rows, 32 setup groups and 32 resources. A row may activate several
+    setup groups. Usage is additive and nonnegative. Rank, cost, row count and
+    index order are optimized lexicographically as in the smaller planner.
+    Search exhaustion raises RankSearchLimitError, never an uncertified optimum.
+    """
+    _, rows, excluded = _resource_problem(design, candidates, costs, setup_groups,
+                                         setup_costs, conflicts, capacities, usage, budget, node_limit)
+    base = analyze_linear_identifiability(design)
+    projected = [[sum((a * v for a, v in zip(row, direction, strict=True)), Fraction(0))
+                  for direction in base.nullspace] for row in rows]
+    best: tuple[int, int, int, tuple[int, ...]] = (-base.rank, 0, 0, ())
+    achievable = base.rank
+    nodes = 0
+
+    def visit(start: int, selected: tuple[int, ...], active: frozenset[int],
+              used: tuple[int, ...], cost: int, basis: dict[int, list[Fraction]]) -> None:
+        nonlocal best, achievable, nodes
+        nodes += 1
+        if nodes > node_limit:
+            raise RankSearchLimitError("resource rank search node limit exceeded")
+        rank = base.rank + len(basis)
+        achievable = max(achievable, rank)
+        score = (-rank, cost, len(selected), selected)
+        if (budget is None or cost <= budget) and score < best:
+            best = score
+        available = [i for i in range(start, len(rows)) if not excluded[i].intersection(selected)
+                     and all(a + b <= c for a, b, c in zip(used, usage[i], capacities, strict=True))]
+        # Relax joint feasibility to bound rank from above, exactly.
+        relaxed = basis
+        for i in available:
+            extended = _extend_projected_basis(projected[i], relaxed)
+            if extended is not None:
+                relaxed = extended
+        upper = _capacity_rank_upper(rank, base.rank + len(relaxed), available,
+                                     tuple(c - a for a, c in zip(used, capacities, strict=True)), usage)
+        if upper <= achievable and not _can_improve_rank_score(rank, upper, cost, selected,
+                                                               available, costs, budget, best):
+            return
+        for i in available:
+            extended = _extend_projected_basis(projected[i], basis)
+            if extended is None:
+                continue  # Removing a dependent row preserves downward-closed feasibility.
+            groups = frozenset(setup_groups[i])
+            extra = sum(setup_costs[g] for g in groups - active)
+            visit(i + 1, (*selected, i), active | groups,
+                  tuple(a + b for a, b in zip(used, usage[i], strict=True)),
+                  cost + costs[i] + extra, extended)
+
+    visit(0, (), frozenset(), (0,) * len(capacities), 0, {})
+    return RankExtensionPlan(base.rank, achievable, -best[0], best[3], best[1], base.columns)
+
+
+def verify_resource_rank_extension(
+    design: list[list[int | Fraction]], candidates: list[list[int | Fraction]],
+    costs: list[int], plan: RankExtensionPlan, *, setup_groups: list[tuple[int, ...]],
+    setup_costs: list[int], conflicts: list[tuple[int, int]], capacities: list[int],
+    usage: list[list[int]], budget: int | None = None,
+    node_limit: int = MAX_RESOURCE_SEARCH_NODES,
+) -> bool:
+    """Check a plan by a separate original-matrix search, not the producer.
+
+    Reject incorrect plans. Exhaustion raises RankSearchLimitError rather than
+    returning a misleading true or false. Shares only validation and the
+    conservative cost/index and capacity bounds with the producer.
+    """
+    try:
+        base, rows, _ = _resource_problem(design, candidates, costs, setup_groups,
+                                          setup_costs, conflicts, capacities, usage, budget, node_limit)
+    except ValueError:
+        return False
+    columns = len(base[0])
+    original = _integer_rank(base, columns)
+    if type(plan) is not RankExtensionPlan or any(type(v) is not int for v in (
+        plan.original_rank, plan.achievable_rank, plan.planned_rank, plan.stated_cost, plan.columns,
+    )):
+        return False
+    if (plan.columns != columns or plan.original_rank != original
+            or not original <= plan.planned_rank <= plan.achievable_rank <= columns
+            or not _valid_indices(plan.selected, plan.planned_rank - original, len(rows))
+            or tuple(sorted(plan.selected)) != plan.selected):
+        return False
+
+    def feasible(selected: tuple[int, ...]) -> bool:
+        chosen = set(selected)
+        return (not any(a in chosen and b in chosen for a, b in conflicts)
+                and all(sum(usage[i][j] for i in selected) <= c for j, c in enumerate(capacities)))
+
+    def cost_of(selected: tuple[int, ...]) -> int:
+        groups = {g for i in selected for g in setup_groups[i]}
+        return sum(costs[i] for i in selected) + sum(setup_costs[g] for g in groups)
+
+    if (not feasible(plan.selected) or cost_of(plan.selected) != plan.stated_cost
+            or (budget is not None and plan.stated_cost > budget)
+            or _integer_rank(base + [rows[i] for i in plan.selected], columns) != plan.planned_rank):
+        return False
+    claimed = (-plan.planned_rank, plan.stated_cost, len(plan.selected), plan.selected)
+    witnessed = plan.planned_rank
+    nodes = 0
+
+    def check(start: int, selected: tuple[int, ...], rank: int) -> bool:
+        nonlocal nodes, witnessed
+        nodes += 1
+        if nodes > node_limit:
+            raise RankSearchLimitError("resource rank verification node limit exceeded")
+        witnessed = max(witnessed, rank)
+        cost = cost_of(selected)
+        if rank > plan.achievable_rank or ((budget is None or cost <= budget)
+                                          and (-rank, cost, len(selected), selected) < claimed):
+            return False
+        available = [i for i in range(start, len(rows)) if feasible((*selected, i))]
+        matrix = base + [rows[i] for i in selected]
+        upper = _capacity_rank_upper(
+            rank, _integer_rank(matrix + [rows[i] for i in available], columns), available,
+            tuple(c - sum(usage[i][j] for i in selected) for j, c in enumerate(capacities)), usage,
+        )
+        if upper <= witnessed and not _can_improve_rank_score(rank, upper, cost, selected,
+                                                              available, costs, budget, claimed):
+            return True
+        for i in available:
+            next_rank = _integer_rank(matrix + [rows[i]], columns)
+            if next_rank > rank and not check(i + 1, (*selected, i), next_rank):
+                return False
+        return True
+
+    return check(0, (), original) and witnessed == plan.achievable_rank
