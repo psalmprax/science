@@ -328,7 +328,26 @@ jobs:
           python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -e ".[dev,test,orchestration]"
           python -m pip install -e packages/jetflow-video
+          python -m pip install ./constructive_qec
           python -m pytest --version
+
+      - name: Verify installed constructive QEC package outside the checkout
+        run: |
+          source .venv/bin/activate
+          cd "$RUNNER_TEMP"
+          python -I - <<'PY'
+          import importlib.metadata
+          from pathlib import Path
+          import sys
+          import constructive_qec
+
+          distribution = importlib.metadata.distribution("constructive-qec-universe")
+          expected = Path(distribution.locate_file("constructive_qec/__init__.py")).resolve()
+          actual = Path(constructive_qec.__file__).resolve()
+          assert actual == expected and actual.is_relative_to(Path(sys.prefix).resolve()), actual
+          assert constructive_qec.__all__
+          assert all(hasattr(constructive_qec, name) for name in constructive_qec.__all__)
+          PY
 
       # The ratchet's limits were measured with the full stack installed and
       # Python 3.12, so it runs once, on that entry, before the kernel build.
