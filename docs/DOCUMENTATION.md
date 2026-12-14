@@ -3959,3 +3959,6 @@ R7.3 adds `plan_constrained_rank_extension` and `verify_constrained_rank_extensi
 
 
 R7.3 resource extension: `plan_resource_rank_extension` and `verify_resource_rank_extension` support at most 32 candidates, setup groups and resource dimensions, nonnegative additive capacity usage and multiple one-time setup charges per row, with pairwise conflicts. The bounded branch-and-bound algorithms share conservative rank/cost/capacity pruning but compute rank differently. Search exhaustion raises `RankSearchLimitError`; no uncertified optimum. Feasibility is downward-closed under row deletion, not general prerequisite or minimum-usage constraints. No physical feasibility or measured-cost claim.
+
+
+Resource-constrained rank search additionally bounds feasible extra rank by a partition into pairwise-conflicting cliques, not connected components. Both algorithms retain explicit node exhaustion and the documented bounded downward-closed constraint scope.

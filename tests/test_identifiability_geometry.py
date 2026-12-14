@@ -367,8 +367,8 @@ def test_invalid_resource_problem(change):
 
 
 def test_resource_search_exhaustion_never_certifies():
-    design, candidates, costs = [[0, 0]], [[1, 0], [0, 1]], [0, 0]
-    kwargs = dict(setup_groups=[(), ()], setup_costs=[], conflicts=[(0, 1)], capacities=[], usage=[[], []])
+    design, candidates, costs = [[0, 0]], [[1, 0], [0, 1]], [1, 1]
+    kwargs = dict(setup_groups=[(), ()], setup_costs=[], conflicts=[], capacities=[], usage=[[], []], budget=0)
     plan = plan_resource_rank_extension(design, candidates, costs, **kwargs)
     with pytest.raises(RankSearchLimitError):
         plan_resource_rank_extension(design, candidates, costs, node_limit=1, **kwargs)
@@ -422,3 +422,39 @@ def test_resource_capacity_bound_preserves_free_usage():
     plan = plan_resource_rank_extension(design, candidates, [0] * 3, **kwargs)
     assert plan.selected == (0, 1) and plan.achievable_rank == 2
     assert verify_resource_rank_extension(design, candidates, [0] * 3, plan, **kwargs)
+
+
+@pytest.mark.parametrize("groups,expected", [(2, (0, 17)), (4, (0, 8, 17, 25)),
+                                               (8, (0, 4, 8, 12, 17, 21, 25, 29))])
+def test_resource_conflict_clique_pruning(groups, expected):
+    from itertools import combinations
+
+    design = [[0] * 16]
+    candidates = [[int(i % 16 == j) for j in range(16)] for i in range(32)]
+    width = 32 // groups
+    conflicts = [pair for g in range(groups)
+                 for pair in combinations(range(g * width, (g + 1) * width), 2)]
+    kwargs = dict(setup_groups=[()] * 32, setup_costs=[], conflicts=conflicts,
+                  capacities=[], usage=[[] for _ in candidates], budget=0, node_limit=1024)
+    plan = plan_resource_rank_extension(design, candidates, [0] * 32, **kwargs)
+    assert plan.selected == expected
+    assert plan.planned_rank == plan.achievable_rank == groups
+    assert verify_resource_rank_extension(design, candidates, [0] * 32, plan, **kwargs)
+
+
+def test_conflict_cliques_do_not_treat_connected_components_as_exclusive():
+    design = [[0, 0, 0]]
+    candidates = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+    kwargs = dict(setup_groups=[()] * 3, setup_costs=[], conflicts=[(0, 1), (1, 2)],
+                  capacities=[], usage=[[], [], []], budget=0)
+    plan = plan_resource_rank_extension(design, candidates, [0] * 3, **kwargs)
+    assert plan.selected == (0, 2) and plan.achievable_rank == 2
+    assert verify_resource_rank_extension(design, candidates, [0] * 3, plan, **kwargs)
+
+
+def test_conflict_bound_certifies_known_optimum_at_root():
+    design, candidates, costs = [[0, 0]], [[1, 0], [0, 1]], [0, 0]
+    kwargs = dict(setup_groups=[(), ()], setup_costs=[], conflicts=[(0, 1)], capacities=[], usage=[[], []])
+    plan = plan_resource_rank_extension(design, candidates, costs, **kwargs)
+    assert plan.selected == (0,) and plan.achievable_rank == 1
+    assert verify_resource_rank_extension(design, candidates, costs, plan, node_limit=1, **kwargs)

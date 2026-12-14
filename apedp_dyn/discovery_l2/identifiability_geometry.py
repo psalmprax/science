@@ -523,6 +523,21 @@ def _capacity_rank_upper(
     return rank + extra
 
 
+def _conflict_rank_upper(
+    rank: int, upper: int, available: list[int], excluded: tuple[frozenset[int], ...],
+) -> int:
+    """Partition available rows into conflict cliques; take at most one per clique."""
+    cliques: list[set[int]] = []
+    for i in available:
+        for clique in cliques:
+            if clique <= excluded[i]:
+                clique.add(i)
+                break
+        else:
+            cliques.append({i})
+    return min(upper, rank + len(cliques))
+
+
 def _can_improve_rank_score(
     rank: int, upper: int, cost: int, selected: tuple[int, ...], available: list[int],
     costs: list[int], budget: int | None, best: tuple[int, int, int, tuple[int, ...]],
@@ -590,6 +605,7 @@ def plan_resource_rank_extension(
                 relaxed = extended
         upper = _capacity_rank_upper(rank, base.rank + len(relaxed), available,
                                      tuple(c - a for a, c in zip(used, capacities, strict=True)), usage)
+        upper = _conflict_rank_upper(rank, upper, available, excluded)
         if upper <= achievable and not _can_improve_rank_score(rank, upper, cost, selected,
                                                                available, costs, budget, best):
             return
@@ -618,10 +634,10 @@ def verify_resource_rank_extension(
 
     Reject incorrect plans. Exhaustion raises RankSearchLimitError rather than
     returning a misleading true or false. Shares only validation and the
-    conservative cost/index and capacity bounds with the producer.
+    conservative cost/index, capacity and conflict bounds with the producer.
     """
     try:
-        base, rows, _ = _resource_problem(design, candidates, costs, setup_groups,
+        base, rows, excluded = _resource_problem(design, candidates, costs, setup_groups,
                                           setup_costs, conflicts, capacities, usage, budget, node_limit)
     except ValueError:
         return False
@@ -670,6 +686,7 @@ def verify_resource_rank_extension(
             rank, _integer_rank(matrix + [rows[i] for i in available], columns), available,
             tuple(c - sum(usage[i][j] for i in selected) for j, c in enumerate(capacities)), usage,
         )
+        upper = _conflict_rank_upper(rank, upper, available, excluded)
         if upper <= witnessed and not _can_improve_rank_score(rank, upper, cost, selected,
                                                               available, costs, budget, claimed):
             return True
