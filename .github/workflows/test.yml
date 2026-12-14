@@ -13,8 +13,9 @@ on:
 # Newer commits supersede checks for older revisions on the same branch/PR.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  # Owner's decision of 14 December 2026 (D-43): runs on stage and master are never cancelled by a newer push.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/stage' && github.ref != 'refs/heads/master' }}
+  # D-43: protect running integration branch and integration PR checks.
+  # GitHub can still replace a pending run in the same concurrency group.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/stage' && github.ref != 'refs/heads/master' && github.head_ref != 'stage' && github.head_ref != 'master' }}
 
 permissions:
   contents: read
