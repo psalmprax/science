@@ -1,4 +1,5 @@
 import hashlib
+import json
 import sqlite3
 import subprocess
 import sys
@@ -13,12 +14,14 @@ from apedp_dyn.discovery_l2.counterfactual_memory import (
     AnchorKeyring,
     CounterfactualMemory,
     ExternalAnchorStore,
+    MigrationAuthorization,
     _canonical,
     advance_authenticated_anchor,
     authenticate_checkpoint,
     history_checkpoint,
     inspect_legacy_receipts,
     make_receipt,
+    migrate_legacy_memory,
     publish_keyed_anchor,
     publish_trusted_anchor,
     verify_authenticated_prefix,
@@ -496,45 +499,292 @@ def test_schema_downgrade_marker_rejected(tmp_path):
     assert path.read_bytes() == before
 
 
-def test_legacy_migration_requires_matching_checkpoint(tmp_path):
-    path = tmp_path / "legacy.sqlite"
-    record = receipt()
+class _MigrationAuthorityFixture:
+    """Durable local test double, not a production or independent authority."""
+
+    def __init__(self, path):
+        self.path = Path(path)
+        self.keyring = AnchorKeyring({"k": b"k" * 32}, active="k")
+        self.now = 100
+
+    def initialize(self, destination, checkpoint):
+        permit = self.keyring.sign_migration_permit(
+            checkpoint, ledger_id="study", destination_id="A", operation_id="a" * 32,
+            expires_at=200,
+        )
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("CREATE TABLE operation (permit TEXT, destination TEXT, state TEXT, checkpoint TEXT)")
+            db.execute("INSERT INTO operation VALUES (?, ?, 'ISSUED', ?)",
+                       (_canonical(permit).decode(), str(destination.resolve()),
+                        _canonical(checkpoint).decode()))
+        return permit
+
+    def permit(self):
+        with closing(sqlite3.connect(self.path)) as db:
+            return json.loads(db.execute("SELECT permit FROM operation").fetchone()[0])
+
+    def status(self):
+        with closing(sqlite3.connect(self.path)) as db:
+            return db.execute("SELECT state FROM operation").fetchone()[0]
+
+    def _checked_row(self, db, permit, destination_id, path):
+        row = db.execute("SELECT permit, destination, state FROM operation").fetchone()
+        if (row is None or row[0] != _canonical(permit).decode()
+                or destination_id != "A" or row[1] != str(path.resolve())):
+            return None
+        return row
+
+    def reserve_migration(self, permit, *, destination_id, path):
+        payload = self.keyring.verify_migration_permit(
+            permit, ledger_id="study", destination_id=destination_id, for_reservation=True,
+        )
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = self._checked_row(db, permit, destination_id, path)
+            current = db.execute("SELECT checkpoint FROM operation").fetchone()
+            if (row is None or row[2] != "ISSUED" or self.now >= payload["expires_at"]
+                    or current != (_canonical(payload["checkpoint"]).decode(),)):
+                return False
+            return db.execute("UPDATE operation SET state='PREPARED' WHERE state='ISSUED'").rowcount == 1
+
+    def confirm_migration(self, permit, *, destination_id, path):
+        payload = self.keyring.verify_migration_permit(
+            permit, ledger_id="study", destination_id=destination_id,
+        )
+        marker = (payload["operation_id"], hashlib.sha256(_canonical(permit)).hexdigest())
+        with closing(sqlite3.connect(self.path)) as auth, auth:
+            auth.execute("BEGIN IMMEDIATE")
+            row = self._checked_row(auth, permit, destination_id, path)
+            if row is None or row[2] not in ("PREPARED", "COMMITTED"):
+                return False
+            with closing(memory_module._open_existing(path, read_only=True)) as db, db:
+                db.execute("BEGIN")
+                memory_module._validate_memory_schema(db, 2)
+                if memory_module._read_migration_marker(db) != marker:
+                    return False
+                if not memory_module._verify_prefix_transaction(db, payload["checkpoint"]):
+                    return False
+                if row[2] == "PREPARED":
+                    state = db.execute("SELECT count, head FROM chain_state WHERE id=1").fetchone()
+                    cp = payload["checkpoint"]
+                    if state != (cp["count"], cp["head"]):
+                        return False
+            if row[2] == "PREPARED":
+                return auth.execute(
+                    "UPDATE operation SET state='COMMITTED' WHERE state='PREPARED'"
+                ).rowcount == 1
+            return True
+
+
+def _legacy_file(path, record):
     with closing(sqlite3.connect(path)) as db, db:
         db.execute("CREATE TABLE receipts (digest TEXT PRIMARY KEY, body TEXT NOT NULL)")
         db.execute("INSERT INTO receipts VALUES (?, ?)",
                    (record["digest"], _canonical(record).decode()))
+
+
+def _migration_context(authority, permit, *, ledger="study", destination="A", keyring=None):
+    return MigrationAuthorization(
+        authority, keyring or authority.keyring, permit, ledger, destination,
+    )
+
+
+def _migration_fixture(tmp_path, *, checkpoint=None):
+    path = tmp_path / "legacy.sqlite"
+    record = receipt()
+    _legacy_file(path, record)
+    authority = _MigrationAuthorityFixture(tmp_path / "authority.sqlite")
+    permit = authority.initialize(
+        path, history_checkpoint([record]) if checkpoint is None else checkpoint,
+    )
+    return path, record, authority, permit
+
+
+def test_checkpoint_only_migration_is_rejected_without_writing(tmp_path):
+    path, record, authority, permit = _migration_fixture(tmp_path)
     before = path.read_bytes()
-    keyring = AnchorKeyring({"k": b"k" * 32}, active="k")
 
-    class Authority:
-        current = keyring.sign(history_checkpoint([]), ledger_id="study")
-
+    class OldAuthority:
         def read(self, ledger_id):
-            return self.current
+            raise AssertionError("checkpoint-only authorization must not be used")
 
-        def compare_and_swap(self, ledger_id, expected, updated):
-            return False
-
-    authority = Authority()
-    kwargs = {"legacy_authority": authority, "legacy_keyring": keyring,
-              "ledger_id": "study"}
-    with pytest.raises(ValueError, match="requires authenticated authority"):
+    with pytest.raises(ValueError, match="single-use permit"):
         CounterfactualMemory(path)
-    with pytest.raises(ValueError, match="checkpoint mismatch"):
-        CounterfactualMemory(path, **kwargs)
-    expected = history_checkpoint([record])
-    authority.current = keyring.sign(expected, ledger_id="other")
-    with pytest.raises(ValueError):
-        CounterfactualMemory(path, **kwargs)
-    authority.current = keyring.sign(expected, ledger_id="study")
-    authority.current["mac"] = "0" * 64
-    with pytest.raises(ValueError):
-        CounterfactualMemory(path, **kwargs)
+    with pytest.raises(ValueError, match="single-use permit"):
+        CounterfactualMemory(path, legacy_authority=OldAuthority(),
+                             legacy_keyring=authority.keyring, ledger_id="study")
     assert path.read_bytes() == before
-    authority.current = keyring.sign(expected, ledger_id="study")
-    store = CounterfactualMemory(path, **kwargs)
-    assert store.stored_checkpoint() == expected
+    assert authority.status() == "ISSUED"
+    store = migrate_legacy_memory(path, migration=_migration_context(authority, permit))
+    assert store.stored_checkpoint() == history_checkpoint([record])
     assert store.replay() == [record]
+    assert authority.status() == "COMMITTED"
+    with pytest.raises(ValueError, match="requires authority confirmation"):
+        CounterfactualMemory(path)
+    reopened = CounterfactualMemory(path, migration=_migration_context(authority, permit))
+    assert reopened.replay() == [record]
+    extra = make_receipt(dataset_digest="c" * 64, revision="b" * 40,
+                         cpu_seconds=0.1, report=record["payload"]["report"])
+    assert reopened.append(extra)
+    reopened = CounterfactualMemory(path, migration=_migration_context(authority, permit))
+    assert reopened.replay() == [record, extra]
+
+
+def test_migration_checkpoint_mismatch_preserves_legacy_bytes(tmp_path):
+    path, _, authority, permit = _migration_fixture(tmp_path, checkpoint=history_checkpoint([]))
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="checkpoint mismatch"):
+        migrate_legacy_memory(path, migration=_migration_context(authority, permit))
+    assert path.read_bytes() == before
+    assert authority.status() == "ISSUED"
+
+
+@pytest.mark.parametrize("case", ["ledger", "destination", "key", "revoked", "inactive", "mac", "expired"])
+def test_migration_invalid_permit_fails_closed(tmp_path, case):
+    path, _, authority, permit = _migration_fixture(tmp_path)
+    before = path.read_bytes()
+    kwargs = {}
+    if case == "ledger":
+        kwargs["ledger"] = "other"
+    elif case == "destination":
+        kwargs["destination"] = "B"
+    elif case == "key":
+        kwargs["keyring"] = AnchorKeyring({"k": b"x" * 32}, active="k")
+    elif case == "revoked":
+        kwargs["keyring"] = AnchorKeyring({"k": b"k" * 32, "n": b"n" * 32},
+                                         active="n", revoked=frozenset({"k"}))
+    elif case == "inactive":
+        kwargs["keyring"] = AnchorKeyring({"k": b"k" * 32, "n": b"n" * 32}, active="n")
+    elif case == "mac":
+        permit["mac"] = "0" * 64
+    else:
+        authority.now = 200
+    with pytest.raises(ValueError):
+        migrate_legacy_memory(path, migration=_migration_context(authority, permit, **kwargs))
+    assert path.read_bytes() == before
+    assert authority.status() == "ISSUED"
+
+
+def test_migration_stale_authoritative_checkpoint_rejected(tmp_path):
+    path, _, authority, permit = _migration_fixture(tmp_path)
+    before = path.read_bytes()
+    with closing(sqlite3.connect(authority.path)) as db, db:
+        db.execute("UPDATE operation SET checkpoint=?", (_canonical(history_checkpoint([])).decode(),))
+    with pytest.raises(ValueError, match="reservation unavailable or rejected"):
+        migrate_legacy_memory(path, migration=_migration_context(authority, permit))
+    assert path.read_bytes() == before
+    assert authority.status() == "ISSUED"
+
+
+def test_migration_lost_reservation_acknowledgement_is_uncertain(tmp_path, monkeypatch):
+    path, _, authority, permit = _migration_fixture(tmp_path)
+    ctx = _migration_context(authority, permit)
+    before = path.read_bytes()
+    reserve = authority.reserve_migration
+
+    def lost_ack(*args, **kwargs):
+        assert reserve(*args, **kwargs)
+        raise TimeoutError("lost reservation acknowledgement")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(authority, "reserve_migration", lost_ack)
+        with pytest.raises(TimeoutError, match="lost reservation acknowledgement"):
+            migrate_legacy_memory(path, migration=ctx)
+    assert authority.status() == "PREPARED"
+    assert path.read_bytes() == before
+    with pytest.raises(ValueError, match="reservation unavailable or rejected"):
+        migrate_legacy_memory(path, migration=ctx)
+    assert path.read_bytes() == before
+
+
+def test_migration_replay_after_destination_rollback_rejected(tmp_path):
+    path, _, authority, permit = _migration_fixture(tmp_path)
+    before = path.read_bytes()
+    ctx = _migration_context(authority, permit)
+    store = migrate_legacy_memory(path, migration=ctx)
+    path.write_bytes(before)
+    with pytest.raises(ValueError, match="reservation unavailable or rejected"):
+        migrate_legacy_memory(path, migration=ctx)
+    with pytest.raises(ValueError):
+        store.replay()
+    assert path.read_bytes() == before
+    assert authority.status() == "COMMITTED"
+
+
+def test_migration_wrong_enrolled_path_rejected(tmp_path):
+    path, record, authority, permit = _migration_fixture(tmp_path)
+    other = tmp_path / "other.sqlite"
+    _legacy_file(other, record)
+    before = other.read_bytes()
+    with pytest.raises(ValueError, match="reservation unavailable or rejected"):
+        migrate_legacy_memory(other, migration=_migration_context(authority, permit))
+    assert other.read_bytes() == before
+    assert authority.status() == "ISSUED"
+    assert path.exists()
+
+
+def test_migration_confirmation_failure_requires_reconciliation(tmp_path, monkeypatch):
+    path, record, authority, permit = _migration_fixture(tmp_path)
+    ctx = _migration_context(authority, permit)
+    with monkeypatch.context() as patch:
+        patch.setattr(authority, "confirm_migration", lambda *args, **kwargs: False)
+        with pytest.raises(ValueError, match="confirmation unavailable or rejected"):
+            migrate_legacy_memory(path, migration=ctx)
+    assert authority.status() == "PREPARED"
+    with pytest.raises(ValueError, match="requires authority confirmation"):
+        CounterfactualMemory(path)
+    with pytest.raises(ValueError, match="unexpected memory schema version"):
+        migrate_legacy_memory(path, migration=ctx)
+    # Expiry governs reservation, not reconciliation of a consumed reservation.
+    authority.now = 300
+    store = CounterfactualMemory(path, migration=ctx)
+    assert store.replay() == [record]
+    assert authority.status() == "COMMITTED"
+
+
+def test_migration_marker_tampering_rejected_on_existing_handle(tmp_path):
+    path, _, authority, permit = _migration_fixture(tmp_path)
+    ctx = _migration_context(authority, permit)
+    store = migrate_legacy_memory(path, migration=ctx)
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("UPDATE migration_marker SET permit_digest=?", ("0" * 64,))
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="migration marker changed"):
+        store.replay()
+    with pytest.raises(ValueError, match="migration marker does not match"):
+        CounterfactualMemory(path, migration=ctx)
+    assert not store.verify_prefix(history_checkpoint([]))
+    assert path.read_bytes() == before
+
+
+def test_migrated_store_rejects_rewritten_self_consistent_history(tmp_path):
+    path, record, authority, permit = _migration_fixture(tmp_path)
+    ctx = _migration_context(authority, permit)
+    store = migrate_legacy_memory(path, migration=ctx)
+    other = make_receipt(dataset_digest="c" * 64, revision="b" * 40,
+                         cpu_seconds=0.1, report=record["payload"]["report"])
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("UPDATE receipts SET digest=?, body=?",
+                   (other["digest"], _canonical(other).decode()))
+        db.execute("UPDATE chain_state SET head=?", (history_checkpoint([other])["head"],))
+    with pytest.raises(ValueError, match="does not extend permit checkpoint"):
+        store.replay()
+    with pytest.raises(ValueError, match="does not extend permit checkpoint"):
+        CounterfactualMemory(path, migration=ctx)
+
+
+def test_migration_authority_reservation_concurrent_winner(tmp_path):
+    path, _, authority, permit = _migration_fixture(tmp_path)
+
+    def reserve(_):
+        return authority.reserve_migration(permit, destination_id="A", path=path)
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        assert sum(pool.map(reserve, range(16))) == 1
+    assert authority.status() == "PREPARED"
+    # A reservation alone is not permission to open a v0 database as migrated.
+    with pytest.raises(ValueError):
+        CounterfactualMemory(path, migration=_migration_context(authority, permit))
 
 
 @pytest.mark.parametrize("ddl", [
@@ -643,54 +893,79 @@ def test_process_crash_append_recovery(tmp_path, phase, exit_code, expected_coun
 
 _CRASH_LEGACY = """
 import os
+import runpy
 import sys
 from apedp_dyn.discovery_l2 import counterfactual_memory as m
-path, phase = sys.argv[1:]
-from contextlib import closing
-import sqlite3
-with closing(sqlite3.connect(path)) as db:
-    record = m._decode_record(db.execute("SELECT body FROM receipts").fetchone()[0])
-keyring = m.AnchorKeyring({"k": b"k" * 32}, active="k")
-checkpoint = m.history_checkpoint([record])
-class Authority:
-    def read(self, ledger_id):
-        return keyring.sign(checkpoint, ledger_id=ledger_id)
-    def compare_and_swap(self, ledger_id, expected, updated):
-        return False
-if phase == "before_commit":
-    def interrupted(head, index, digest):
+path, phase, authority_path, test_file = sys.argv[1:]
+helpers = runpy.run_path(test_file)
+authority = helpers["_MigrationAuthorityFixture"](authority_path)
+permit = authority.permit()
+ctx = helpers["_migration_context"](authority, permit)
+if phase == "after_reservation":
+    reserve = authority.reserve_migration
+    def interrupt(*args, **kwargs):
+        assert reserve(*args, **kwargs)
         os._exit(75)
-    m._chain_step = interrupted
-m.CounterfactualMemory(path, legacy_authority=Authority(), legacy_keyring=keyring, ledger_id="study")
-os._exit(76)
+    authority.reserve_migration = interrupt
+elif phase == "before_commit":
+    validate = m._validate_memory_schema
+    def interrupt(db, version, **kwargs):
+        validate(db, version, **kwargs)
+        if version == 2:
+            os._exit(76)
+    m._validate_memory_schema = interrupt
+elif phase == "after_destination_commit":
+    def interrupt(*args, **kwargs):
+        os._exit(77)
+    authority.confirm_migration = interrupt
+elif phase == "after_authority_commit":
+    confirm = authority.confirm_migration
+    def interrupt(*args, **kwargs):
+        assert confirm(*args, **kwargs)
+        os._exit(78)
+    authority.confirm_migration = interrupt
+m.migrate_legacy_memory(path, migration=ctx)
+raise AssertionError("fault injection did not exit")
 """
 
 
-@pytest.mark.parametrize("phase,exit_code,version", [
-    ("before_commit", 75, 0), ("after_commit", 76, 1),
+@pytest.mark.parametrize("phase,exit_code,version,state", [
+    ("after_reservation", 75, 0, "PREPARED"),
+    ("before_commit", 76, 0, "PREPARED"),
+    ("after_destination_commit", 77, 2, "PREPARED"),
+    ("after_authority_commit", 78, 2, "COMMITTED"),
 ])
-def test_process_crash_legacy_sqlite_recovery(tmp_path, phase, exit_code, version):
-    path = tmp_path / "legacy.sqlite"
-    record = receipt()
-    with closing(sqlite3.connect(path)) as db, db:
-        db.execute("CREATE TABLE receipts (digest TEXT PRIMARY KEY, body TEXT NOT NULL)")
-        db.execute("INSERT INTO receipts VALUES (?, ?)", (record["digest"], _canonical(record).decode()))
+def test_process_crash_legacy_sqlite_recovery(tmp_path, phase, exit_code, version, state):
+    path, record, authority, permit = _migration_fixture(tmp_path)
+    ctx = _migration_context(authority, permit)
     result = subprocess.run(
-        [sys.executable, "-c", _CRASH_LEGACY, str(path), phase],
+        [sys.executable, "-c", _CRASH_LEGACY, str(path), phase,
+         str(authority.path), str(Path(__file__).resolve())],
         cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True,
         timeout=30, check=False,
     )
     assert result.returncode == exit_code, result.stderr
+    assert authority.status() == state
     with closing(sqlite3.connect(path)) as db:
         assert db.execute("PRAGMA user_version").fetchone()[0] == version
         assert db.execute("SELECT digest, body FROM receipts").fetchall() == [
             (record["digest"], _canonical(record).decode()),
         ]
         tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        assert tables == ({"receipts"} if version == 0 else {"receipts", "chain_state"})
-    if version == 1:
-        store = CounterfactualMemory(path)
+        assert tables == ({"receipts"} if version == 0 else {"receipts", "chain_state", "migration_marker"})
+    if version == 0:
+        # Uncertain reserved operations cannot be retried or silently released.
+        before = path.read_bytes()
+        with pytest.raises(ValueError, match="reservation unavailable or rejected"):
+            migrate_legacy_memory(path, migration=ctx)
+        assert path.read_bytes() == before
+        assert authority.status() == "PREPARED"
+    else:
+        with pytest.raises(ValueError, match="requires authority confirmation"):
+            CounterfactualMemory(path)
+        store = CounterfactualMemory(path, migration=ctx)
         assert store.stored_checkpoint() == store.checkpoint() == history_checkpoint([record])
+        assert authority.status() == "COMMITTED"
 
 
 @pytest.mark.parametrize("body", ["x" * 20000, '{"payload":{},"payload":{}}'])

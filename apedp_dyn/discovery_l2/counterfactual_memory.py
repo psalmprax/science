@@ -9,6 +9,7 @@ import re
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Protocol
@@ -222,6 +223,9 @@ _RECEIPTS_DDL = "CREATE TABLE receipts (digest TEXT PRIMARY KEY, body TEXT NOT N
 _CHAIN_DDL = ("CREATE TABLE chain_state "
               "(id INTEGER PRIMARY KEY CHECK(id=1), count INTEGER NOT NULL, head TEXT NOT NULL)")
 _ANCHORS_DDL = "CREATE TABLE anchors (ledger_id TEXT PRIMARY KEY, body TEXT NOT NULL)"
+_MIGRATION_DDL = ("CREATE TABLE migration_marker "
+                  "(id INTEGER PRIMARY KEY CHECK(id=1), operation_id TEXT NOT NULL, "
+                  "permit_digest TEXT NOT NULL)")
 
 
 def _ddl_tokens(sql: str | None) -> tuple[str, ...] | None:
@@ -243,13 +247,15 @@ def _memory_schema(db: sqlite3.Connection) -> tuple[tuple[str, str, str, tuple[s
     )
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def _expected_memory_schema(version: int) -> tuple[tuple[str, str, str, tuple[str, ...] | None], ...]:
     # Ask the same SQLite runtime to generate its implicit primary-key index.
     with closing(sqlite3.connect(":memory:")) as db:
         db.execute(_RECEIPTS_DDL)
-        if version == 1:
+        if version in (1, 2):
             db.execute(_CHAIN_DDL)
+        if version == 2:
+            db.execute(_MIGRATION_DDL)
         return _memory_schema(db)
 
 
@@ -259,14 +265,14 @@ def _validate_memory_schema(db: sqlite3.Connection, version: int, *, allow_empty
     This is local structural integrity, not external authentication. Other
     historical DDL variants must be reviewed before they can be migrated.
     """
-    if version not in (0, 1) or db.execute("PRAGMA main.user_version").fetchone()[0] != version:
+    if version not in (0, 1, 2) or db.execute("PRAGMA main.user_version").fetchone()[0] != version:
         raise ValueError("unexpected memory schema version")
     actual = _memory_schema(db)
     if version == 0 and allow_empty and not actual:
         return
     if actual != _expected_memory_schema(version):
         raise ValueError("unexpected memory schema")
-    if version == 1:
+    if version in (1, 2):
         rows = db.execute("SELECT id, count, head FROM main.chain_state LIMIT 2").fetchall()
         if not rows:
             raise ValueError("missing initialized chain state")
@@ -276,6 +282,24 @@ def _validate_memory_schema(db: sqlite3.Connection, version: int, *, allow_empty
         if (type(ident) is not int or ident != 1 or type(count) is not int or count < 0
                 or type(head) is not str or re.fullmatch(r"[0-9a-f]{64}", head) is None):
             raise ValueError("invalid chain state")
+    if version == 2:
+        _read_migration_marker(db)
+
+
+def _read_migration_marker(db: sqlite3.Connection) -> tuple[str, str]:
+    rows = db.execute(
+        "SELECT id, CASE WHEN length(CAST(operation_id AS BLOB)) <= 32 THEN operation_id END, "
+        "CASE WHEN length(CAST(permit_digest AS BLOB)) <= 64 THEN permit_digest END "
+        "FROM main.migration_marker LIMIT 2"
+    ).fetchall()
+    if len(rows) != 1:
+        raise ValueError("invalid migration marker cardinality")
+    ident, operation, digest = rows[0]
+    if (type(ident) is not int or ident != 1 or type(operation) is not str
+            or re.fullmatch(r"[0-9a-f]{32}", operation) is None or type(digest) is not str
+            or re.fullmatch(r"[0-9a-f]{64}", digest) is None):
+        raise ValueError("invalid migration marker")
+    return operation, digest
 
 
 @lru_cache(maxsize=1)
@@ -307,13 +331,41 @@ class CounterfactualMemory:
     def __init__(self, path: str | Path, *,
                  legacy_authority: MonotonicAuthority | None = None,
                  legacy_keyring: AnchorKeyring | None = None,
-                 ledger_id: str | None = None) -> None:
+                 ledger_id: str | None = None,
+                 migration: MigrationAuthorization | None = None) -> None:
         self.path = Path(path)
-        migrating = legacy_authority is not None or legacy_keyring is not None or ledger_id is not None
-        connection = _open_existing(self.path) if migrating else sqlite3.connect(self.path)
+        self._migration_marker: tuple[str, str] | None = None
+        self._migration_checkpoint: dict[str, Any] | None = None
+        legacy_args = legacy_authority is not None or legacy_keyring is not None or ledger_id is not None
+        if migration is not None:
+            if legacy_args:
+                raise ValueError("conflicting migration authorization")
+            self.path = self.path.resolve(strict=True)
+            permit, payload, marker = _migration_snapshot(migration)
+            with closing(_open_existing(self.path, read_only=True)) as db, db:
+                db.execute("BEGIN")
+                _validate_memory_schema(db, 2)
+                if _read_migration_marker(db) != marker:
+                    raise ValueError("migration marker does not match permit")
+                if not _verify_prefix_transaction(db, payload["checkpoint"]):
+                    raise ValueError("migration history does not extend permit checkpoint")
+            # An independently authenticated authority must inspect durable
+            # destination evidence; a local marker is never authorization.
+            if migration.authority.confirm_migration(
+                json.loads(_canonical(permit)), destination_id=migration.destination_id,
+                path=self.path,
+            ) is not True:
+                raise ValueError("migration confirmation unavailable or rejected")
+            self._migration_marker = marker
+            self._migration_checkpoint = payload["checkpoint"]
+            return
+
+        connection = _open_existing(self.path) if legacy_args else sqlite3.connect(self.path)
         with closing(connection) as db, db:
             db.execute("BEGIN IMMEDIATE")
             version = db.execute("PRAGMA user_version").fetchone()[0]
+            if version == 2:
+                raise ValueError("migrated memory requires authority confirmation")
             if version not in (0, 1):
                 raise ValueError("unsupported memory schema version")
             tables = {row[0] for row in db.execute(
@@ -325,42 +377,27 @@ class CounterfactualMemory:
                 raise ValueError("missing initialized memory table")
             legacy = version == 0 and "receipts" in tables
             _validate_memory_schema(db, version, allow_empty=version == 0 and not legacy)
-            legacy_checkpoint = None
             if legacy:
-                if legacy_authority is None or legacy_keyring is None or not ledger_id:
-                    raise ValueError("legacy migration requires authenticated authority checkpoint")
-                envelope = legacy_authority.read(ledger_id)
-                verified = legacy_keyring.verify(envelope, ledger_id=ledger_id)
-                legacy_checkpoint = verified["payload"]["checkpoint"]
-            elif legacy_authority is not None or legacy_keyring is not None or ledger_id is not None:
+                raise ValueError("legacy migration requires authenticated authority and single-use permit")
+            if legacy_args:
                 raise ValueError("migration authorization supplied for nonlegacy database")
             if version == 1:
                 return
-            db.execute(
-                "CREATE TABLE IF NOT EXISTS receipts "
-                "(digest TEXT PRIMARY KEY, body TEXT NOT NULL)"
-            )
-
-            db.execute("CREATE TABLE IF NOT EXISTS chain_state "
-                       "(id INTEGER PRIMARY KEY CHECK(id=1), count INTEGER NOT NULL, head TEXT NOT NULL)")
-            if db.execute("SELECT id FROM chain_state").fetchone() is None:
-                if version == 1:
-                    raise ValueError("missing initialized chain state")
-                count, head = 0, "0" * 64
-                for digest, body in db.execute("SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 THEN body ELSE NULL END FROM receipts ORDER BY rowid"):
-                    record = _decode_record(body)
-                    if not verify_receipt(record) or record["digest"] != digest:
-                        raise ValueError("invalid legacy receipt; preserve original database for quarantine")
-                    count += 1
-                    head = _chain_step(head, count, digest)
-                if legacy:
-                    expected = {"schema": "apedp.counterfactual-checkpoint/v1",
-                                "count": count, "head": head}
-                    if _canonical(legacy_checkpoint) != _canonical(expected):
-                        raise ValueError("legacy migration checkpoint mismatch")
-                db.execute("INSERT INTO chain_state VALUES (1, ?, ?)", (count, head))
+            db.execute(_RECEIPTS_DDL)
+            db.execute(_CHAIN_DDL)
+            db.execute("INSERT INTO chain_state VALUES (1, ?, ?)", (0, "0" * 64))
             db.execute("PRAGMA user_version=1")
             _validate_memory_schema(db, 1)
+
+    def _validate_operational(self, db: sqlite3.Connection) -> None:
+        if self._migration_marker is None:
+            _validate_memory_schema(db, 1)
+            return
+        _validate_memory_schema(db, 2)
+        if _read_migration_marker(db) != self._migration_marker:
+            raise ValueError("migration marker changed")
+        if self._migration_checkpoint is None or not _verify_prefix_transaction(db, self._migration_checkpoint):
+            raise ValueError("migration history does not extend permit checkpoint")
 
     @staticmethod
     def _audit_transaction(db: sqlite3.Connection) -> tuple[int, str]:
@@ -391,7 +428,7 @@ class CounterfactualMemory:
         inserted = 0
         with closing(_open_existing(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            _validate_memory_schema(db, 1)
+            self._validate_operational(db)
             count, head = self._audit_transaction(db)
             for digest, body in records:
                 row = db.execute("SELECT body FROM receipts WHERE digest = ?", (digest,)).fetchone()
@@ -415,7 +452,7 @@ class CounterfactualMemory:
         """Read the transactional head; this is not an independent audit."""
         with closing(_open_existing(self.path, read_only=True)) as db, db:
             db.execute("BEGIN")
-            _validate_memory_schema(db, 1)
+            self._validate_operational(db)
             count, head = db.execute("SELECT count, head FROM chain_state WHERE id=1").fetchone()
         return {"schema": "apedp.counterfactual-checkpoint/v1", "count": count, "head": head}
 
@@ -423,7 +460,7 @@ class CounterfactualMemory:
         """Stream a consistent read transaction; reject corrupt records."""
         with closing(_open_existing(self.path, read_only=True)) as db, db:
             db.execute("BEGIN")
-            _validate_memory_schema(db, 1)
+            self._validate_operational(db)
             for digest, body in db.execute(
                 "SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 THEN body ELSE NULL END FROM receipts ORDER BY rowid"
             ):
@@ -450,37 +487,41 @@ class CounterfactualMemory:
         A valid prefix does not authenticate later receipts; it does require
         the suffix and the stored chain state to be internally consistent.
         """
-        if not isinstance(checkpoint, dict):
-            return False
-        count = checkpoint.get("count")
-        if type(count) is not int or count < 0:
-            return False
-        head = "0" * 64
-        index = 0
-        matched = count == 0 and checkpoint == {
-            "schema": "apedp.counterfactual-checkpoint/v1", "count": 0, "head": head,
-        }
         try:
             with closing(_open_existing(self.path, read_only=True)) as db, db:
                 db.execute("BEGIN")
-                _validate_memory_schema(db, 1)
-                for digest, body in db.execute(
-                    "SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 "
-                    "THEN body ELSE NULL END FROM receipts ORDER BY rowid"
-                ):
-                    record = _decode_record(body)
-                    if not verify_receipt(record) or record["digest"] != digest:
-                        return False
-                    index += 1
-                    head = _chain_step(head, index, digest)
-                    if index == count:
-                        matched = checkpoint == {
-                            "schema": "apedp.counterfactual-checkpoint/v1", "count": count, "head": head,
-                        }
-                state = db.execute("SELECT count, head FROM chain_state WHERE id=1").fetchone()
-                return bool(matched and state == (index, head))
+                self._validate_operational(db)
+                return _verify_prefix_transaction(db, checkpoint)
         except (ValueError, TypeError, sqlite3.DatabaseError, OverflowError):
             return False
+
+
+def _verify_prefix_transaction(db: sqlite3.Connection, checkpoint: dict[str, Any]) -> bool:
+    if not isinstance(checkpoint, dict):
+        return False
+    count = checkpoint.get("count")
+    if type(count) is not int or count < 0:
+        return False
+    head = "0" * 64
+    index = 0
+    matched = count == 0 and checkpoint == {
+        "schema": "apedp.counterfactual-checkpoint/v1", "count": 0, "head": head,
+    }
+    for digest, body in db.execute(
+        "SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 "
+        "THEN body ELSE NULL END FROM receipts ORDER BY rowid"
+    ):
+        record = _decode_record(body)
+        if not verify_receipt(record) or record["digest"] != digest:
+            return False
+        index += 1
+        head = _chain_step(head, index, digest)
+        if index == count:
+            matched = checkpoint == {
+                "schema": "apedp.counterfactual-checkpoint/v1", "count": count, "head": head,
+            }
+    state = db.execute("SELECT count, head FROM chain_state WHERE id=1").fetchone()
+    return bool(matched and state == (index, head))
 
 
 def _chain_step(head: str, index: int, digest: str) -> str:
@@ -561,7 +602,7 @@ def advance_authenticated_anchor(
     matched = old["count"] == 0 and old["head"] == head
     with closing(_open_existing(store.path, read_only=True)) as db, db:
         db.execute("BEGIN")
-        _validate_memory_schema(db, 1)
+        store._validate_operational(db)
         for digest, body in db.execute("SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 THEN body ELSE NULL END FROM receipts ORDER BY rowid"):
             record = _decode_record(body)
             if not verify_receipt(record) or record["digest"] != digest:
@@ -727,6 +768,42 @@ class AnchorKeyring:
         except (AttributeError, KeyError, TypeError) as exc:
             raise ValueError("invalid keyed anchor") from exc
 
+    def sign_migration_permit(self, checkpoint: dict[str, Any], *, ledger_id: str,
+                              destination_id: str, operation_id: str,
+                              expires_at: int) -> dict[str, Any]:
+        """Authority-side signing helper; signing alone does not reserve a permit."""
+        payload = {
+            "schema": "apedp.migration-permit/v1", "key_id": self._active,
+            "ledger_id": ledger_id, "destination_id": destination_id,
+            "operation_id": operation_id, "checkpoint": checkpoint,
+            "expires_at": expires_at,
+        }
+        key = self._keys[self._active]
+        _validate_migration_payload(payload, key, ledger_id, destination_id)
+        snapshot = json.loads(_canonical(payload))
+        return {"payload": snapshot,
+                "mac": hmac.new(key, _canonical(snapshot), hashlib.sha256).hexdigest()}
+
+    def verify_migration_permit(self, envelope: dict[str, Any], *, ledger_id: str,
+                                destination_id: str, for_reservation: bool = False) -> dict[str, Any]:
+        """Verify signature and identity; the authority enforces expiry and freshness."""
+        try:
+            _check_structure(envelope)
+            if set(envelope) != {"payload", "mac"}:
+                raise ValueError("invalid migration permit envelope")
+            payload = envelope["payload"]
+            key_id = payload["key_id"]
+            if key_id in self._revoked or (for_reservation and key_id != self._active):
+                raise ValueError("revoked or inactive migration key")
+            key = self._keys[key_id]
+            _validate_migration_payload(payload, key, ledger_id, destination_id)
+            expected = hmac.new(key, _canonical(payload), hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(envelope["mac"], expected):
+                raise ValueError("invalid migration permit signature")
+            return json.loads(_canonical(payload))
+        except (AttributeError, KeyError, TypeError, OverflowError) as exc:
+            raise ValueError("invalid migration permit") from exc
+
     def advance(self, memory: CounterfactualMemory, envelope: dict[str, Any], *,
                 ledger_id: str) -> dict[str, Any]:
         inner = self.verify(envelope, ledger_id=ledger_id)
@@ -747,3 +824,108 @@ def publish_keyed_anchor(
     if not authority.compare_and_swap(ledger_id, previous, updated):
         raise ValueError("trusted authority rejected keyed publication")
     return updated
+
+
+
+def _validate_migration_payload(payload: dict[str, Any], key: bytes,
+                                ledger_id: str, destination_id: str) -> None:
+    _check_structure(payload)
+    if (set(payload) != {"schema", "key_id", "ledger_id", "destination_id",
+                         "operation_id", "checkpoint", "expires_at"}
+            or payload["schema"] != "apedp.migration-permit/v1"):
+        raise ValueError("invalid migration permit payload")
+    for value in (payload["key_id"], payload["ledger_id"], payload["destination_id"]):
+        if type(value) is not str or not 1 <= len(value) <= 256:
+            raise ValueError("invalid migration identity")
+    if payload["ledger_id"] != ledger_id or payload["destination_id"] != destination_id:
+        raise ValueError("migration permit identity mismatch")
+    if (type(payload["operation_id"]) is not str
+            or re.fullmatch(r"[0-9a-f]{32}", payload["operation_id"]) is None
+            or type(payload["expires_at"]) is not int or payload["expires_at"] <= 0):
+        raise ValueError("invalid migration operation or expiry")
+    authenticate_checkpoint(payload["checkpoint"], ledger_id=ledger_id, key=key)
+
+
+class MigrationAuthority(Protocol):
+    """External authenticated authority, not a local trust implementation.
+
+    Reservation MUST atomically check the signed permit, current authoritative
+    checkpoint, enrolled destination identity, key policy, authoritative clock,
+    and one-use operation state. A path is a locator, not an identity proof.
+    A lost acknowledgement must not make an operation reusable.
+
+    Confirmation MUST independently inspect durable destination evidence and
+    atomically finalize the reserved operation, or confirm an already-finalized
+    matching operation. It must not trust a caller-asserted commit. Production
+    adapters require independent monotonic storage, authenticated transport,
+    destination enrollment/fencing and a bounded request policy.
+    """
+
+    def reserve_migration(self, permit: dict[str, Any], *, destination_id: str, path: Path) -> bool:
+        ...
+
+    def confirm_migration(self, permit: dict[str, Any], *, destination_id: str, path: Path) -> bool:
+        ...
+
+
+@dataclass(frozen=True)
+class MigrationAuthorization:
+    authority: MigrationAuthority
+    keyring: AnchorKeyring
+    permit: dict[str, Any]
+    ledger_id: str
+    destination_id: str
+
+
+def _migration_snapshot(migration: MigrationAuthorization, *, for_reservation: bool = False
+                        ) -> tuple[dict[str, Any], dict[str, Any], tuple[str, str]]:
+    permit = json.loads(_canonical(migration.permit))
+    payload = migration.keyring.verify_migration_permit(
+        permit, ledger_id=migration.ledger_id, destination_id=migration.destination_id,
+        for_reservation=for_reservation,
+    )
+    marker = (payload["operation_id"], hashlib.sha256(_canonical(permit)).hexdigest())
+    return permit, payload, marker
+
+
+def migrate_legacy_memory(path: str | Path, *, migration: MigrationAuthorization) -> CounterfactualMemory:
+    """One-shot v0→v2 migration with durable operation marker.
+
+    On interruption after reservation, do not repeat the migration or release
+    the permit. If v2 committed, reopen with the same authorization to reconcile.
+    If v0 remains, the outcome is uncertain until the authority proves fencing.
+    No automatic abort/retry or local monotonic-authority claim is made.
+    """
+    destination = Path(path).resolve(strict=True)
+    permit, payload, marker = _migration_snapshot(migration, for_reservation=True)
+    with closing(_open_existing(destination)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        _validate_memory_schema(db, 0)
+        count, head = 0, "0" * 64
+        for digest, body in db.execute(
+            "SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 "
+            "THEN body ELSE NULL END FROM receipts ORDER BY rowid"
+        ):
+            record = _decode_record(body)
+            if not verify_receipt(record) or record["digest"] != digest:
+                raise ValueError("invalid legacy receipt; preserve original database for quarantine")
+            count += 1
+            head = _chain_step(head, count, digest)
+        expected = {"schema": "apedp.counterfactual-checkpoint/v1", "count": count, "head": head}
+        if _canonical(expected) != _canonical(payload["checkpoint"]):
+            raise ValueError("legacy migration checkpoint mismatch")
+        if migration.authority.reserve_migration(
+            json.loads(_canonical(permit)), destination_id=migration.destination_id, path=destination,
+        ) is not True:
+            raise ValueError("migration permit reservation unavailable or rejected")
+        db.execute(_CHAIN_DDL)
+        db.execute(_MIGRATION_DDL)
+        db.execute("INSERT INTO chain_state VALUES (1, ?, ?)", (count, head))
+        db.execute("INSERT INTO migration_marker VALUES (1, ?, ?)", marker)
+        db.execute("PRAGMA user_version=2")
+        _validate_memory_schema(db, 2)
+    # This is deliberately outside the SQLite write transaction. Reopening with
+    # the same authorization can reconcile a lost confirmation acknowledgement.
+    return CounterfactualMemory(destination, migration=MigrationAuthorization(
+        migration.authority, migration.keyring, permit, migration.ledger_id, migration.destination_id,
+    ))
