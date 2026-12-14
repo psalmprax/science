@@ -1291,3 +1291,63 @@ def test_migration_revalidates_destination_after_reservation(tmp_path, monkeypat
         with closing(sqlite3.connect(path)) as db:
             assert db.execute("PRAGMA user_version").fetchone()[0] == 0
             assert db.execute("SELECT name FROM sqlite_master WHERE name='migration_marker'").fetchone() is None
+
+
+def test_migrated_prefix_and_anchor_use_one_full_scan(tmp_path, monkeypatch):
+    path, record, authority, permit = _migration_fixture(tmp_path)
+    store = migrate_legacy_memory(path, migration=_migration_context(authority, permit))
+    records = [record] + [make_receipt(dataset_digest=f"{i:064x}", revision="b" * 40,
+                                      cpu_seconds=0.1, report=record["payload"]["report"])
+                          for i in range(1, 9)]
+    store.append_batch(records[1:])
+    prefix = history_checkpoint(records[:4])
+    final = history_checkpoint(records)
+    anchor = authenticate_checkpoint(prefix, ledger_id="study", key=b"k" * 32)
+    verified = []
+    original = memory_module.verify_receipt
+
+    def counted(item):
+        verified.append(item["digest"])
+        return original(item)
+
+    monkeypatch.setattr(memory_module, "verify_receipt", counted)
+    assert store.verify_prefix(prefix)
+    assert verified == [r["digest"] for r in records]
+    verified.clear()
+    updated = advance_authenticated_anchor(store, anchor, ledger_id="study", key=b"k" * 32)
+    assert updated["payload"]["checkpoint"] == final
+    assert verified == [r["digest"] for r in records]
+
+
+@pytest.mark.parametrize("tamper", ["migration_prefix", "suffix", "count", "head", "requested_prefix", "future_prefix"])
+def test_combined_prefix_audit_rejects_all_invalid_requirements(tmp_path, tamper):
+    path, record, authority, permit = _migration_fixture(tmp_path)
+    store = migrate_legacy_memory(path, migration=_migration_context(authority, permit))
+    extra = make_receipt(dataset_digest="c" * 64, revision="b" * 40,
+                         cpu_seconds=0.1, report=record["payload"]["report"])
+    store.append(extra)
+    prefix = history_checkpoint([record])
+    with closing(sqlite3.connect(path)) as db, db:
+        if tamper == "migration_prefix":
+            other = make_receipt(dataset_digest="d" * 64, revision="b" * 40,
+                                 cpu_seconds=0.1, report=record["payload"]["report"])
+            db.execute("UPDATE receipts SET digest=?, body=? WHERE digest=?",
+                       (other["digest"], _canonical(other).decode(), record["digest"]))
+            prefix = history_checkpoint([other, extra])
+            db.execute("UPDATE chain_state SET head=?", (prefix["head"],))
+        elif tamper == "suffix":
+            db.execute("UPDATE receipts SET body='{}' WHERE digest=?", (extra["digest"],))
+        elif tamper == "count":
+            db.execute("UPDATE chain_state SET count=1")
+        elif tamper == "head":
+            db.execute("UPDATE chain_state SET head=?", ("0" * 64,))
+        elif tamper == "requested_prefix":
+            prefix["head"] = "0" * 64
+        else:
+            prefix["count"] = 3
+    before = path.read_bytes()
+    anchor = authenticate_checkpoint(prefix, ledger_id="study", key=b"k" * 32)
+    assert not store.verify_prefix(prefix)
+    with pytest.raises(ValueError):
+        advance_authenticated_anchor(store, anchor, ledger_id="study", key=b"k" * 32)
+    assert path.read_bytes() == before

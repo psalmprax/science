@@ -419,8 +419,8 @@ class CounterfactualMemory:
             db.execute("PRAGMA user_version=1")
             _validate_memory_schema(db, 1)
 
-    def _validate_operational(self, db: sqlite3.Connection) -> tuple[int, str] | None:
-        """Validate schema and, for v2, return the audited state of this transaction."""
+    def _required_migration_checkpoint(self, db: sqlite3.Connection) -> dict[str, Any] | None:
+        """Validate operational schema and marker; caller must audit returned prefix."""
         if self._migration_marker is None:
             _validate_memory_schema(db, 1)
             return None
@@ -429,7 +429,14 @@ class CounterfactualMemory:
             raise ValueError("migration marker changed")
         if self._migration_checkpoint is None:
             raise ValueError("migration history does not extend permit checkpoint")
-        state = _audit_prefix_transaction(db, self._migration_checkpoint)
+        return self._migration_checkpoint
+
+    def _validate_operational(self, db: sqlite3.Connection) -> tuple[int, str] | None:
+        """Validate schema and, for v2, return the audited state of this transaction."""
+        required = self._required_migration_checkpoint(db)
+        if required is None:
+            return None
+        state = _audit_prefix_transaction(db, required)
         if state is None:
             raise ValueError("migration history does not extend permit checkpoint")
         return state
@@ -527,8 +534,9 @@ class CounterfactualMemory:
         try:
             with closing(_open_existing(self.path, read_only=True)) as db, db:
                 db.execute("BEGIN")
-                self._validate_operational(db)
-                return _verify_prefix_transaction(db, checkpoint)
+                required = self._required_migration_checkpoint(db)
+                checkpoints = (checkpoint,) if required is None else (required, checkpoint)
+                return _audit_prefixes_transaction(db, checkpoints) is not None
         except (ValueError, TypeError, sqlite3.DatabaseError, OverflowError):
             return False
 
@@ -538,30 +546,39 @@ def _verify_prefix_transaction(db: sqlite3.Connection, checkpoint: dict[str, Any
 
 
 def _audit_prefix_transaction(db: sqlite3.Connection, checkpoint: dict[str, Any]) -> tuple[int, str] | None:
-    if not isinstance(checkpoint, dict):
-        return None
-    count = checkpoint.get("count")
-    if type(count) is not int or count < 0:
-        return None
+    return _audit_prefixes_transaction(db, (checkpoint,))
+
+
+def _audit_prefixes_transaction(
+    db: sqlite3.Connection, checkpoints: tuple[dict[str, Any], ...],
+) -> tuple[int, str] | None:
+    """Check every required prefix and the complete history in one snapshot scan."""
+    required: dict[int, str] = {}
+    for checkpoint in checkpoints:
+        if not isinstance(checkpoint, dict) or set(checkpoint) != {"schema", "count", "head"}:
+            return None
+        count, digest = checkpoint["count"], checkpoint["head"]
+        if (checkpoint["schema"] != "apedp.counterfactual-checkpoint/v1"
+                or type(count) is not int or count < 0 or type(digest) is not str
+                or re.fullmatch(r"[0-9a-f]{64}", digest) is None):
+            return None
+        if count in required and required[count] != digest:
+            return None
+        required[count] = digest
     head = "0" * 64
     index = 0
-    matched = count == 0 and checkpoint == {
-        "schema": "apedp.counterfactual-checkpoint/v1", "count": 0, "head": head,
-    }
-    for digest, body in db.execute(
-        _RECEIPT_SCAN
-    ):
+    if required.get(0, head) != head:
+        return None
+    for digest, body in db.execute(_RECEIPT_SCAN):
         record = _decode_record(body)
         if not verify_receipt(record) or record["digest"] != digest:
             return None
         index += 1
         head = _chain_step(head, index, digest)
-        if index == count:
-            matched = checkpoint == {
-                "schema": "apedp.counterfactual-checkpoint/v1", "count": count, "head": head,
-            }
+        if required.get(index, head) != head:
+            return None
     state = db.execute("SELECT count, head FROM chain_state WHERE id=1").fetchone()
-    return (index, head) if matched and state == (index, head) else None
+    return (index, head) if all(count <= index for count in required) and state == (index, head) else None
 
 
 def _chain_step(head: str, index: int, digest: str) -> str:
@@ -638,23 +655,15 @@ def advance_authenticated_anchor(
             raise ValueError("invalid previous anchor")
     except (AttributeError, KeyError, TypeError) as exc:
         raise ValueError("invalid previous anchor") from exc
-    count, head = 0, "0" * 64
-    matched = old["count"] == 0 and old["head"] == head
     with closing(_open_existing(store.path, read_only=True)) as db, db:
         db.execute("BEGIN")
-        store._validate_operational(db)
-        for digest, body in db.execute(_RECEIPT_SCAN):
-            record = _decode_record(body)
-            if not verify_receipt(record) or record["digest"] != digest:
-                raise ValueError("invalid stored receipt")
-            count += 1
-            head = _chain_step(head, count, digest)
-            if count == old["count"]:
-                matched = head == old["head"]
-        if not matched:
-            raise ValueError("history does not extend trusted anchor")
-        if db.execute("SELECT count, head FROM chain_state WHERE id=1").fetchone() != (count, head):
-            raise ValueError("chain state disagrees with receipt history")
+        required = store._required_migration_checkpoint(db)
+        checkpoints = (old,) if required is None else (required, old)
+        state = _audit_prefixes_transaction(db, checkpoints)
+        if state is None:
+            raise ValueError("history does not extend trusted anchor or required migration checkpoint, "
+                             "or chain state disagrees with receipt history")
+        count, head = state
     return authenticate_checkpoint(
         {"schema": "apedp.counterfactual-checkpoint/v1", "count": count, "head": head},
         ledger_id=ledger_id, key=key,
