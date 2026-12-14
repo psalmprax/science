@@ -1159,7 +1159,9 @@ def test_quarantine_bounds_oversized_digest(tmp_path):
         db.execute("UPDATE receipts SET digest=?", ("x" * (1 << 20),))
         assert db.execute(memory_module._RECEIPT_SCAN).fetchone()[0] is None
     before = path.read_bytes()
-    assert list(inspect_legacy_receipts(path))[0]["status"] == "CORRUPT_OR_UNREADABLE"
+    inventory = list(inspect_legacy_receipts(path))
+    assert len(inventory) == 1
+    assert inventory[0]["status"] == "CORRUPT_OR_UNREADABLE"
     assert path.read_bytes() == before
 
 
