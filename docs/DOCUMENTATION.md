@@ -3962,3 +3962,6 @@ R7.3 resource extension: `plan_resource_rank_extension` and `verify_resource_ran
 
 
 Resource-constrained rank search additionally bounds feasible extra rank by a partition into pairwise-conflicting cliques, not connected components. Both algorithms retain explicit node exhaustion and the documented bounded downward-closed constraint scope.
+
+
+The resource-plan verifier computes its own clique extraction, capacity and per-cardinality objective bounds independently of producer pruning helpers. Both algorithms retain bounded exact rational/linear assumptions and explicit node exhaustion. Mutation controls exercise common-mode fault rejection; unpruned determinant reference tests are separate from both implementations. Independent scientific review remains required.

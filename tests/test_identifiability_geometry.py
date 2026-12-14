@@ -458,3 +458,80 @@ def test_conflict_bound_certifies_known_optimum_at_root():
     plan = plan_resource_rank_extension(design, candidates, costs, **kwargs)
     assert plan.selected == (0,) and plan.achievable_rank == 1
     assert verify_resource_rank_extension(design, candidates, costs, plan, node_limit=1, **kwargs)
+
+
+@pytest.mark.parametrize("bound", ["_capacity_rank_upper", "_conflict_rank_upper", "_can_improve_rank_score"])
+def test_resource_verifier_rejects_plan_from_corrupted_producer_bound(monkeypatch, bound):
+    from apedp_dyn.discovery_l2 import identifiability_geometry as geometry
+
+    design = [[0, 0]]
+    candidates = [[1, 0], [1, 0], [0, 1]]
+    costs = [4, 1, 1]
+    kwargs = dict(setup_groups=[()] * 3, setup_costs=[], conflicts=[], capacities=[2],
+                  usage=[[1]] * 3, budget=2)
+    expected = plan_resource_rank_extension(design, candidates, costs, **kwargs)
+    assert expected.selected == (1, 2) and expected.planned_rank == 2
+
+    def corrupt(*args, **kwargs):
+        return False if bound == "_can_improve_rank_score" else args[0]
+
+    monkeypatch.setattr(geometry, bound, corrupt)
+    flawed = plan_resource_rank_extension(design, candidates, costs, **kwargs)
+    assert flawed != expected
+    # Verify both before forbidding every producer helper, to detect common-mode errors.
+    assert verify_resource_rank_extension(design, candidates, costs, expected, **kwargs)
+    assert not verify_resource_rank_extension(design, candidates, costs, flawed, **kwargs)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("verification called a producer pruning helper")
+
+    for name in ("_capacity_rank_upper", "_conflict_rank_upper", "_can_improve_rank_score"):
+        monkeypatch.setattr(geometry, name, forbidden)
+    assert verify_resource_rank_extension(design, candidates, costs, expected, **kwargs)
+    assert not verify_resource_rank_extension(design, candidates, costs, flawed, **kwargs)
+
+
+@pytest.mark.parametrize("seed", range(32))
+def test_resource_bounds_against_unpruned_two_column_reference(seed):
+    from itertools import combinations
+
+    rng = Random(20261221 + seed)
+    design = [[0, 0]] if seed % 2 == 0 else [[1, 0]]
+    candidates = [[Fraction(rng.randrange(-2, 3), rng.randrange(1, 4)) for _ in range(2)]
+                  for _ in range(6)]
+    costs = [rng.randrange(4) for _ in candidates]
+    setup_costs = [rng.randrange(3), rng.randrange(3)]
+    setup_groups = [tuple(g for g in range(2) if rng.randrange(2)) for _ in candidates]
+    conflicts = [pair for pair in combinations(range(6), 2) if rng.randrange(4) == 0]
+    capacities = [rng.randrange(5), rng.randrange(5)]
+    usage = [[rng.randrange(3), rng.randrange(3)] for _ in candidates]
+    budget = None if seed % 5 == 0 else rng.randrange(9)
+
+    def rank(rows):
+        if any(a * d != b * c for (a, b), (c, d) in combinations(rows, 2)):
+            return 2
+        return int(any(a or b for a, b in rows))
+
+    original = rank(design)
+    achievable = original
+    best = (-original, 0, 0, ())
+    # Full enumeration, including dependent subsets, and a determinant oracle:
+    # no production rank or pruning functions enter this reference.
+    for mask in range(1 << len(candidates)):
+        selected = tuple(i for i in range(len(candidates)) if mask & (1 << i))
+        if any(a in selected and b in selected for a, b in conflicts):
+            continue
+        if any(sum(usage[i][j] for i in selected) > cap for j, cap in enumerate(capacities)):
+            continue
+        achieved = rank(design + [candidates[i] for i in selected])
+        achievable = max(achievable, achieved)
+        activated = {g for i in selected for g in setup_groups[i]}
+        cost = sum(costs[i] for i in selected) + sum(setup_costs[g] for g in activated)
+        if budget is None or cost <= budget:
+            best = min(best, (-achieved, cost, len(selected), selected))
+    kwargs = dict(setup_groups=setup_groups, setup_costs=setup_costs, conflicts=conflicts,
+                  capacities=capacities, usage=usage, budget=budget)
+    plan = plan_resource_rank_extension(design, candidates, costs, **kwargs)
+    assert (plan.original_rank, plan.achievable_rank, plan.planned_rank, plan.stated_cost,
+            plan.selected) == (original, achievable, -best[0], best[1], best[3])
+    assert verify_resource_rank_extension(design, candidates, costs, plan, **kwargs)

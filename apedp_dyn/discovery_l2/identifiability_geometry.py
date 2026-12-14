@@ -6,6 +6,7 @@ identifiability, model validity, causal truth, or scientific promotion.
 """
 from dataclasses import dataclass
 from fractions import Fraction
+from itertools import accumulate
 from math import gcd, lcm
 
 MAX_ROWS = 32
@@ -623,6 +624,46 @@ def plan_resource_rank_extension(
     return RankExtensionPlan(base.rank, achievable, -best[0], best[3], best[1], base.columns)
 
 
+def _verification_extra_rows(
+    available: list[int], remaining: tuple[int, ...], usage: list[list[int]],
+    conflicts: list[tuple[int, int]],
+) -> int:
+    """Independent cardinality relaxation; never call producer pruning helpers."""
+    # Partition by repeatedly extracting a clique, rather than first-fit insertion.
+    edges = {frozenset(pair) for pair in conflicts}
+    pending = set(available)
+    groups = 0
+    while pending:
+        clique: set[int] = set()
+        for i in sorted(pending, reverse=True):
+            if all(frozenset((i, j)) in edges for j in clique):
+                clique.add(i)
+        pending.difference_update(clique)
+        groups += 1
+    bound = groups
+    for j, capacity in enumerate(remaining):
+        totals = accumulate(sorted(usage[i][j] for i in available))
+        bound = min(bound, sum(total <= capacity for total in totals))
+    return bound
+
+
+def _verification_can_beat(
+    rank: int, upper: int, cost: int, selected: tuple[int, ...], available: list[int],
+    costs: list[int], budget: int | None, claimed: tuple[int, int, int, tuple[int, ...]],
+) -> bool:
+    """Test optimistic scores at every possible additional cardinality."""
+    # For k independent additions, even the k cheapest marginal charges and
+    # earliest k indices cannot beat an optimum if this lower score cannot.
+    totals = accumulate(sorted(costs[i] for i in available), initial=cost)
+    for k, lower in enumerate(totals):
+        if k > upper - rank or (budget is not None and lower > budget):
+            break
+        optimistic = (-(rank + k), lower, len(selected) + k, (*selected, *available[:k]))
+        if optimistic < claimed:
+            return True
+    return False
+
+
 def verify_resource_rank_extension(
     design: list[list[int | Fraction]], candidates: list[list[int | Fraction]],
     costs: list[int], plan: RankExtensionPlan, *, setup_groups: list[tuple[int, ...]],
@@ -633,11 +674,11 @@ def verify_resource_rank_extension(
     """Check a plan by a separate original-matrix search, not the producer.
 
     Reject incorrect plans. Exhaustion raises RankSearchLimitError rather than
-    returning a misleading true or false. Shares only validation and the
-    conservative cost/index, capacity and conflict bounds with the producer.
+    returning a misleading true or false. Computes bounds separately using
+    clique extraction and cardinality scores; shares input validation only.
     """
     try:
-        base, rows, excluded = _resource_problem(design, candidates, costs, setup_groups,
+        base, rows, _ = _resource_problem(design, candidates, costs, setup_groups,
                                           setup_costs, conflicts, capacities, usage, budget, node_limit)
     except ValueError:
         return False
@@ -682,12 +723,10 @@ def verify_resource_rank_extension(
             return False
         available = [i for i in range(start, len(rows)) if feasible((*selected, i))]
         matrix = base + [rows[i] for i in selected]
-        upper = _capacity_rank_upper(
-            rank, _integer_rank(matrix + [rows[i] for i in available], columns), available,
-            tuple(c - sum(usage[i][j] for i in selected) for j, c in enumerate(capacities)), usage,
-        )
-        upper = _conflict_rank_upper(rank, upper, available, excluded)
-        if upper <= witnessed and not _can_improve_rank_score(rank, upper, cost, selected,
+        remaining = tuple(c - sum(usage[i][j] for i in selected) for j, c in enumerate(capacities))
+        upper = min(_integer_rank(matrix + [rows[i] for i in available], columns),
+                    rank + _verification_extra_rows(available, remaining, usage, conflicts))
+        if upper <= witnessed and not _verification_can_beat(rank, upper, cost, selected,
                                                               available, costs, budget, claimed):
             return True
         for i in available:
