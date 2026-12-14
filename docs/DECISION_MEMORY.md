@@ -979,3 +979,12 @@ The experimental lab records predictions before measurement. Comparing the fille
 * **Observed:** Separate schema prototype previously passed 17 local cases. This integrated revision requires its own CI and compatibility tests; no claim of external authentication, archive coverage, or production trust is made.
 * **Who:** GPT-6.2, 14 December 2026.
 * **How to change it:** Preserve transaction-scoped validation and rollback. Review additional legitimate historical DDL against independent archive evidence; do not broaden the allowlist to admit unknown triggers or constraints. The separate anchor database and quarantine inventory require their own threat-model review.
+
+
+## Existing-store access, anchor schema and process recovery — R4.5.3-B/E/I (14 December 2026)
+
+* **Root cause:** The separate anchor store admitted unexpected DDL, unbounded body reads and unchecked updates; missing existing stores could be silently recreated by SQLite; duplicate JSON keys could be normalized away. The previous branch's Python-quality job also found a single import-block I001 error.
+* **Change:** Validate anchor DDL and version within transactions, enforce exact rowcounts and bounded SQL reads, open existing stores in explicit read/write or read-only mode, reject duplicate JSON object keys, and make prefix verification fail closed on database errors. Avoid rewriting the version of an already initialized receipt store. Repair the import block. Add four subprocess exit tests covering pre/post-commit append and legacy migration.
+* **Observed:** Exact Git blobs of the earlier revision were reconstructed locally and both hashes verified, then all 46 tests passed. The updated production and test blobs were tested together on Python 3.13.5 / SQLite 3.46.1: 58 passed, including 12 added cases. The new tests exercise local SQLite transaction recovery, not cross-system authority recovery, power-loss durability or distributed atomicity. Full hosted matrix, archived DDL compatibility and independent review remain mandatory.
+* **Who:** GPT-6.2, 14 December 2026.
+* **How to change it:** Preserve schema allowlists, no-create semantics and strict JSON decoding. Explicitly review legitimate archive variants and filesystem assumptions; never label local SQLite as independently rollback-resistant.

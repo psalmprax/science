@@ -1,12 +1,14 @@
 import hashlib
 import sqlite3
+import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from pathlib import Path
 
 import pytest
 
 from apedp_dyn.discovery_l2 import counterfactual_memory as memory_module
-
 from apedp_dyn.discovery_l2.counterfactual_memory import (
     AnchorKeyring,
     CounterfactualMemory,
@@ -533,3 +535,176 @@ def test_legacy_migration_requires_matching_checkpoint(tmp_path):
     store = CounterfactualMemory(path, **kwargs)
     assert store.stored_checkpoint() == expected
     assert store.replay() == [record]
+
+
+@pytest.mark.parametrize("ddl", [
+    "CREATE TRIGGER suppress_anchor BEFORE UPDATE ON anchors BEGIN SELECT RAISE(IGNORE); END",
+    "CREATE INDEX unexpected ON anchors(body)",
+    "CREATE TABLE unexpected (body TEXT)",
+    "ALTER TABLE anchors ADD COLUMN extra TEXT",
+])
+def test_anchor_schema_tampering_rejected(tmp_path, ddl):
+    memory = CounterfactualMemory(tmp_path / "memory.sqlite")
+    anchors = ExternalAnchorStore(tmp_path / "anchors.sqlite", memory)
+    key = b"k" * 32
+    anchors.initialize(ledger_id="study", key=key)
+    old = anchors.read("study")
+    memory.append(receipt())
+    with closing(sqlite3.connect(anchors.path)) as db, db:
+        db.execute(ddl)
+    before = anchors.path.read_bytes()
+    for operation in (
+        lambda: ExternalAnchorStore(anchors.path, memory),
+        lambda: anchors.read("study"),
+        lambda: anchors.initialize(ledger_id="other", key=key),
+        lambda: anchors.advance(memory, old, ledger_id="study", key=key),
+    ):
+        with pytest.raises(ValueError, match="unexpected anchor schema"):
+            operation()
+    assert anchors.path.read_bytes() == before
+
+
+def test_missing_existing_databases_are_not_recreated(tmp_path):
+    memory = CounterfactualMemory(tmp_path / "memory.sqlite")
+    anchors = ExternalAnchorStore(tmp_path / "anchors.sqlite", memory)
+    key = b"k" * 32
+    anchors.initialize(ledger_id="study", key=key)
+    old = anchors.read("study")
+    memory.path.unlink()
+    anchors.path.unlink()
+    for operation in (memory.replay, memory.stored_checkpoint,
+                      lambda: memory.append(receipt()), lambda: anchors.read("study"),
+                      lambda: anchors.initialize(ledger_id="other", key=key),
+                      lambda: anchors.advance(memory, old, ledger_id="study", key=key)):
+        with pytest.raises(sqlite3.OperationalError):
+            operation()
+    assert not memory.verify_prefix(history_checkpoint([]))
+    with pytest.raises(sqlite3.OperationalError):
+        CounterfactualMemory(memory.path, legacy_keyring=AnchorKeyring({"k": key}, active="k"))
+    assert not memory.path.exists() and not anchors.path.exists()
+
+
+def test_duplicate_stored_json_keys_rejected(tmp_path):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    record = receipt()
+    store.append(record)
+    body = _canonical(record).decode()
+    ambiguous = '{"digest":"ignored",' + body[1:]
+    with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("UPDATE receipts SET body=?", (ambiguous,))
+    with pytest.raises(ValueError, match="duplicate stored JSON key"):
+        store.replay()
+    with pytest.raises(ValueError, match="duplicate stored JSON key"):
+        store.append(record)
+
+
+_CRASH_APPEND = """
+import os
+import sys
+from apedp_dyn.discovery_l2 import counterfactual_memory as m
+path, phase = sys.argv[1:]
+store = m.CounterfactualMemory(path)
+report = store.replay()[0]["payload"]["report"]
+records = [m.make_receipt(dataset_digest=f"{i:064x}", revision="b" * 40,
+                          cpu_seconds=0.1, report=report) for i in (1, 2)]
+original = m._chain_step
+if phase == "before_commit":
+    def interrupted(head, index, digest):
+        if index == 3:
+            os._exit(73)
+        return original(head, index, digest)
+    m._chain_step = interrupted
+store.append_batch(records)
+os._exit(74)
+"""
+
+
+@pytest.mark.parametrize("phase,exit_code,expected_count", [
+    ("before_commit", 73, 1), ("after_commit", 74, 3),
+])
+def test_process_crash_append_recovery(tmp_path, phase, exit_code, expected_count):
+    store = CounterfactualMemory(tmp_path / "memory.sqlite")
+    first = receipt()
+    store.append(first)
+    result = subprocess.run(
+        [sys.executable, "-c", _CRASH_APPEND, str(store.path), phase],
+        cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True,
+        timeout=30, check=False,
+    )
+    assert result.returncode == exit_code, result.stderr
+    recovered = CounterfactualMemory(store.path)
+    records = recovered.replay()
+    assert len(records) == expected_count and records[0] == first
+    if expected_count == 3:
+        assert [r["payload"]["dataset_digest"] for r in records[1:]] == [f"{i:064x}" for i in (1, 2)]
+    assert recovered.stored_checkpoint() == history_checkpoint(records)
+    assert recovered.checkpoint() == recovered.stored_checkpoint()
+
+
+_CRASH_LEGACY = """
+import os
+import sys
+from apedp_dyn.discovery_l2 import counterfactual_memory as m
+path, phase = sys.argv[1:]
+from contextlib import closing
+import sqlite3
+with closing(sqlite3.connect(path)) as db:
+    record = m._decode_record(db.execute("SELECT body FROM receipts").fetchone()[0])
+keyring = m.AnchorKeyring({"k": b"k" * 32}, active="k")
+checkpoint = m.history_checkpoint([record])
+class Authority:
+    def read(self, ledger_id):
+        return keyring.sign(checkpoint, ledger_id=ledger_id)
+    def compare_and_swap(self, ledger_id, expected, updated):
+        return False
+if phase == "before_commit":
+    def interrupted(head, index, digest):
+        os._exit(75)
+    m._chain_step = interrupted
+m.CounterfactualMemory(path, legacy_authority=Authority(), legacy_keyring=keyring, ledger_id="study")
+os._exit(76)
+"""
+
+
+@pytest.mark.parametrize("phase,exit_code,version", [
+    ("before_commit", 75, 0), ("after_commit", 76, 1),
+])
+def test_process_crash_legacy_sqlite_recovery(tmp_path, phase, exit_code, version):
+    path = tmp_path / "legacy.sqlite"
+    record = receipt()
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("CREATE TABLE receipts (digest TEXT PRIMARY KEY, body TEXT NOT NULL)")
+        db.execute("INSERT INTO receipts VALUES (?, ?)", (record["digest"], _canonical(record).decode()))
+    result = subprocess.run(
+        [sys.executable, "-c", _CRASH_LEGACY, str(path), phase],
+        cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True,
+        timeout=30, check=False,
+    )
+    assert result.returncode == exit_code, result.stderr
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("PRAGMA user_version").fetchone()[0] == version
+        assert db.execute("SELECT digest, body FROM receipts").fetchall() == [
+            (record["digest"], _canonical(record).decode()),
+        ]
+        tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        assert tables == ({"receipts"} if version == 0 else {"receipts", "chain_state"})
+    if version == 1:
+        store = CounterfactualMemory(path)
+        assert store.stored_checkpoint() == store.checkpoint() == history_checkpoint([record])
+
+
+@pytest.mark.parametrize("body", ["x" * 20000, '{"payload":{},"payload":{}}'])
+def test_oversized_or_ambiguous_anchor_body_rejected(tmp_path, body):
+    memory = CounterfactualMemory(tmp_path / "memory.sqlite")
+    anchors = ExternalAnchorStore(tmp_path / "anchors.sqlite", memory)
+    key = b"k" * 32
+    anchors.initialize(ledger_id="study", key=key)
+    previous = anchors.read("study")
+    with closing(sqlite3.connect(anchors.path)) as db, db:
+        db.execute("UPDATE anchors SET body=?", (body,))
+    before = anchors.path.read_bytes()
+    with pytest.raises(ValueError):
+        anchors.read("study")
+    with pytest.raises(ValueError, match="missing or stale"):
+        anchors.advance(memory, previous, ledger_id="study", key=key)
+    assert anchors.path.read_bytes() == before

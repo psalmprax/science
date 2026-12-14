@@ -61,13 +61,22 @@ def _canonical(value: Any) -> bytes:
     return encoded
 
 
+def _unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate stored JSON key")
+        result[key] = value
+    return result
+
+
 def _decode_record(body: str) -> dict[str, Any]:
     if not isinstance(body, str) or len(body) > MAX_RECORD_BYTES:
         raise ValueError("oversized or invalid stored record")
     if len(body.encode("utf-8")) > MAX_RECORD_BYTES:
         raise ValueError("oversized stored record")
     try:
-        result = json.loads(body)
+        result = json.loads(body, object_pairs_hook=_unique_json_object)
     except RecursionError as exc:
         raise ValueError("excessive stored record nesting") from exc
     if not isinstance(result, dict):
@@ -198,6 +207,7 @@ def inspect_legacy_receipts(path: str | Path) -> Iterator[dict[str, Any]]:
 _RECEIPTS_DDL = "CREATE TABLE receipts (digest TEXT PRIMARY KEY, body TEXT NOT NULL)"
 _CHAIN_DDL = ("CREATE TABLE chain_state "
               "(id INTEGER PRIMARY KEY CHECK(id=1), count INTEGER NOT NULL, head TEXT NOT NULL)")
+_ANCHORS_DDL = "CREATE TABLE anchors (ledger_id TEXT PRIMARY KEY, body TEXT NOT NULL)"
 
 
 def _ddl_tokens(sql: str | None) -> tuple[str, ...] | None:
@@ -254,6 +264,29 @@ def _validate_memory_schema(db: sqlite3.Connection, version: int, *, allow_empty
             raise ValueError("invalid chain state")
 
 
+@lru_cache(maxsize=1)
+def _expected_anchor_schema() -> tuple[tuple[str, str, str, tuple[str, ...] | None], ...]:
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute(_ANCHORS_DDL)
+        return _memory_schema(db)
+
+
+def _validate_anchor_schema(db: sqlite3.Connection, *, allow_empty: bool = False) -> None:
+    if db.execute("PRAGMA main.user_version").fetchone()[0] != 0:
+        raise ValueError("unexpected anchor schema version")
+    actual = _memory_schema(db)
+    if allow_empty and not actual:
+        return
+    if actual != _expected_anchor_schema():
+        raise ValueError("unexpected anchor schema")
+
+
+def _open_existing(path: Path, *, read_only: bool = False) -> sqlite3.Connection:
+    """Existing-store access must never create a replacement database."""
+    mode = "ro" if read_only else "rw"
+    return sqlite3.connect(path.resolve().as_uri() + f"?mode={mode}", uri=True)
+
+
 class CounterfactualMemory:
     """Transactional receipt storage; integrity is not authentication."""
 
@@ -262,7 +295,9 @@ class CounterfactualMemory:
                  legacy_keyring: AnchorKeyring | None = None,
                  ledger_id: str | None = None) -> None:
         self.path = Path(path)
-        with closing(sqlite3.connect(self.path)) as db, db:
+        migrating = legacy_authority is not None or legacy_keyring is not None or ledger_id is not None
+        connection = _open_existing(self.path) if migrating else sqlite3.connect(self.path)
+        with closing(connection) as db, db:
             db.execute("BEGIN IMMEDIATE")
             version = db.execute("PRAGMA user_version").fetchone()[0]
             if version not in (0, 1):
@@ -285,6 +320,8 @@ class CounterfactualMemory:
                 legacy_checkpoint = verified["payload"]["checkpoint"]
             elif legacy_authority is not None or legacy_keyring is not None or ledger_id is not None:
                 raise ValueError("migration authorization supplied for nonlegacy database")
+            if version == 1:
+                return
             db.execute(
                 "CREATE TABLE IF NOT EXISTS receipts "
                 "(digest TEXT PRIMARY KEY, body TEXT NOT NULL)"
@@ -338,7 +375,7 @@ class CounterfactualMemory:
                 raise ValueError("invalid receipt")
             records.append((receipt["digest"], _canonical(receipt).decode("utf-8")))
         inserted = 0
-        with closing(sqlite3.connect(self.path)) as db, db:
+        with closing(_open_existing(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             _validate_memory_schema(db, 1)
             count, head = self._audit_transaction(db)
@@ -362,7 +399,7 @@ class CounterfactualMemory:
 
     def stored_checkpoint(self) -> dict[str, Any]:
         """Read the transactional head; this is not an independent audit."""
-        with closing(sqlite3.connect(self.path)) as db, db:
+        with closing(_open_existing(self.path, read_only=True)) as db, db:
             db.execute("BEGIN")
             _validate_memory_schema(db, 1)
             count, head = db.execute("SELECT count, head FROM chain_state WHERE id=1").fetchone()
@@ -370,7 +407,7 @@ class CounterfactualMemory:
 
     def iter_receipts(self) -> Iterator[dict[str, Any]]:
         """Stream a consistent read transaction; reject corrupt records."""
-        with closing(sqlite3.connect(self.path)) as db, db:
+        with closing(_open_existing(self.path, read_only=True)) as db, db:
             db.execute("BEGIN")
             _validate_memory_schema(db, 1)
             for digest, body in db.execute(
@@ -413,7 +450,7 @@ class CounterfactualMemory:
                         "schema": "apedp.counterfactual-checkpoint/v1",
                         "count": count, "head": head,
                     }
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, sqlite3.DatabaseError):
             return False
         return matched
 
@@ -494,7 +531,7 @@ def advance_authenticated_anchor(
         raise ValueError("invalid previous anchor") from exc
     count, head = 0, "0" * 64
     matched = old["count"] == 0 and old["head"] == head
-    with closing(sqlite3.connect(store.path)) as db, db:
+    with closing(_open_existing(store.path, read_only=True)) as db, db:
         db.execute("BEGIN")
         _validate_memory_schema(db, 1)
         for digest, body in db.execute("SELECT digest, CASE WHEN length(CAST(body AS BLOB)) <= 16384 THEN body ELSE NULL END FROM receipts ORDER BY rowid"):
@@ -529,22 +566,32 @@ class ExternalAnchorStore:
         ):
             raise ValueError("anchor storage must be separate from receipt storage")
         with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            _validate_anchor_schema(db, allow_empty=True)
             db.execute("CREATE TABLE IF NOT EXISTS anchors "
                        "(ledger_id TEXT PRIMARY KEY, body TEXT NOT NULL)")
+            _validate_anchor_schema(db)
 
     def initialize(self, *, ledger_id: str, key: bytes) -> None:
         anchor = authenticate_checkpoint(
             {"schema": "apedp.counterfactual-checkpoint/v1", "count": 0, "head": "0"*64},
             ledger_id=ledger_id, key=key,
         )
-        with closing(sqlite3.connect(self.path)) as db, db:
-            db.execute("INSERT INTO anchors VALUES (?, ?)",
-                       (ledger_id, _canonical(anchor).decode("utf-8")))
+        with closing(_open_existing(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            _validate_anchor_schema(db)
+            if db.execute("INSERT INTO anchors VALUES (?, ?)",
+                          (ledger_id, _canonical(anchor).decode("utf-8"))).rowcount != 1:
+                raise ValueError("anchor insertion did not affect exactly one row")
 
     def read(self, ledger_id: str) -> dict[str, Any]:
-        with closing(sqlite3.connect(self.path)) as db:
-            row = db.execute("SELECT body FROM anchors WHERE ledger_id=?",
-                             (ledger_id,)).fetchone()
+        with closing(_open_existing(self.path, read_only=True)) as db, db:
+            db.execute("BEGIN")
+            _validate_anchor_schema(db)
+            row = db.execute(
+                "SELECT CASE WHEN length(CAST(body AS BLOB)) <= 16384 THEN body ELSE NULL END "
+                "FROM anchors WHERE ledger_id=?", (ledger_id,),
+            ).fetchone()
         if row is None:
             raise ValueError("missing external anchor")
         return _decode_record(row[0])
@@ -552,19 +599,25 @@ class ExternalAnchorStore:
     def advance(self, memory: CounterfactualMemory, expected: dict[str, Any], *,
                 ledger_id: str, key: bytes) -> dict[str, Any]:
         """Compare-and-swap a verified extension; stale publishers fail closed."""
-        if self.path.resolve() == memory.path.resolve() or self.path.samefile(memory.path):
+        if self.path.resolve() == memory.path.resolve() or (
+            self.path.exists() and memory.path.exists() and self.path.samefile(memory.path)
+        ):
             raise ValueError("anchor storage must be separate from receipt storage")
-        with closing(sqlite3.connect(self.path)) as db, db:
+        with closing(_open_existing(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT body FROM anchors WHERE ledger_id=?",
-                             (ledger_id,)).fetchone()
+            _validate_anchor_schema(db)
+            row = db.execute(
+                "SELECT CASE WHEN length(CAST(body AS BLOB)) <= 16384 THEN body ELSE NULL END "
+                "FROM anchors WHERE ledger_id=?", (ledger_id,),
+            ).fetchone()
             if row is None or row[0] != _canonical(expected).decode("utf-8"):
                 raise ValueError("missing or stale external anchor")
             updated = advance_authenticated_anchor(
                 memory, expected, ledger_id=ledger_id, key=key,
             )
-            db.execute("UPDATE anchors SET body=? WHERE ledger_id=?",
-                       (_canonical(updated).decode("utf-8"), ledger_id))
+            if db.execute("UPDATE anchors SET body=? WHERE ledger_id=?",
+                          (_canonical(updated).decode("utf-8"), ledger_id)).rowcount != 1:
+                raise ValueError("anchor update did not affect exactly one row")
             return updated
 
 
