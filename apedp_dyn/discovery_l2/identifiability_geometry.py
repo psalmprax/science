@@ -927,3 +927,187 @@ def verify_prerequisite_rank_extension(
         if (budget is None or cost <= budget) and score < best:
             best = score
     return plan == RankExtensionPlan(original, achievable, -best[0], best[3], best[1], columns)
+
+
+class RankConstraintInfeasibleError(ValueError):
+    """No feasible selection exists within the stated budget."""
+
+
+def _checked_logic_constraints(
+    size: int, clauses: list[tuple[int, ...]], minimum_usage: list[int], capacities: list[int],
+) -> None:
+    if type(clauses) is not list or len(clauses) > MAX_ROWS * MAX_ROWS:
+        raise ValueError("invalid logic clauses")
+    for clause in clauses:
+        if (type(clause) is not tuple or not 1 <= len(clause) <= 2 * size
+                or any(type(lit) is not int or not 1 <= abs(lit) <= size for lit in clause)
+                or len(set(clause)) != len(clause)):
+            raise ValueError("invalid signed clause literals")
+    if (type(minimum_usage) is not list or len(minimum_usage) != len(capacities)
+            or any(type(low) is not int or not 0 <= low <= cap
+                   for low, cap in zip(minimum_usage, capacities, strict=True))):
+        raise ValueError("invalid minimum resource usage")
+
+
+def _logic_selections(
+    size: int, clauses: list[tuple[int, ...]], excluded: tuple[frozenset[int], ...],
+    capacities: list[int], minimum_usage: list[int], usage: list[list[int]], node_limit: int,
+) -> Iterator[tuple[int, ...]]:
+    """Forward search, retaining dependent rows and incomplete feasible prefixes."""
+    nodes = 0
+    suffix = [tuple(sum(row[j] for row in usage[i:]) for j in range(len(capacities)))
+              for i in range(size + 1)]
+
+    def visit(i: int, selected: tuple[int, ...], used: tuple[int, ...]) -> Iterator[tuple[int, ...]]:
+        nonlocal nodes
+        nodes += 1
+        if nodes > node_limit:
+            raise RankSearchLimitError("logic rank search node limit exceeded")
+        if any(not any(abs(lit) > i or ((lit > 0) == (abs(lit) - 1 in selected))
+                       for lit in clause) for clause in clauses):
+            return
+        if any(u > cap or u + remaining < low for u, cap, remaining, low in
+               zip(used, capacities, suffix[i], minimum_usage, strict=True)):
+            return
+        if i == size:
+            yield selected
+            return
+        yield from visit(i + 1, selected, used)
+        if not excluded[i].intersection(selected):
+            yield from visit(i + 1, (*selected, i),
+                             tuple(a + b for a, b in zip(used, usage[i], strict=True)))
+
+    yield from visit(0, (), (0,) * len(capacities))
+
+
+def _logic_verification_selections(
+    size: int, clauses: list[tuple[int, ...]], conflicts: list[tuple[int, int]],
+    capacities: list[int], minimum_usage: list[int], usage: list[list[int]], node_limit: int,
+) -> Iterator[tuple[int, ...]]:
+    """Reverse decision tree with independent bitmask feasibility tests."""
+    masks = [(sum(1 << (lit - 1) for lit in clause if lit > 0),
+              sum(1 << (-lit - 1) for lit in clause if lit < 0)) for clause in clauses]
+    conflict_masks = [(1 << a) | (1 << b) for a, b in conflicts]
+    full = (1 << size) - 1
+    nodes = 0
+
+    def visit(chosen: int, omitted: int) -> Iterator[tuple[int, ...]]:
+        nonlocal nodes
+        nodes += 1
+        if nodes > node_limit:
+            raise RankSearchLimitError("logic rank verification node limit exceeded")
+        if any((positive & omitted) == positive and (negative & chosen) == negative
+               for positive, negative in masks):
+            return
+        if any(chosen & pair == pair for pair in conflict_masks):
+            return
+        selected = tuple(i for i in range(size) if chosen & (1 << i))
+        possible = tuple(i for i in range(size) if not omitted & (1 << i))
+        if any(sum(usage[i][j] for i in selected) > cap
+               or sum(usage[i][j] for i in possible) < minimum_usage[j]
+               for j, cap in enumerate(capacities)):
+            return
+        undecided = full & ~(chosen | omitted)
+        if not undecided:
+            yield selected
+            return
+        bit = 1 << (undecided.bit_length() - 1)
+        yield from visit(chosen | bit, omitted)
+        yield from visit(chosen, omitted | bit)
+
+    yield from visit(0, 0)
+
+
+def plan_logic_rank_extension(
+    design: list[list[int | Fraction]], candidates: list[list[int | Fraction]],
+    costs: list[int], *, clauses: list[tuple[int, ...]], minimum_usage: list[int],
+    setup_groups: list[tuple[int, ...]], setup_costs: list[int],
+    conflicts: list[tuple[int, int]], capacities: list[int], usage: list[list[int]],
+    budget: int | None = None, node_limit: int = MAX_RESOURCE_SEARCH_NODES,
+) -> RankExtensionPlan:
+    """Experimental exact CNF selection, not execution ordering or scheduling.
+
+    Signed literal +/-k selects or excludes zero-based candidate k-1.
+    All clauses must hold, with at least one literal true in each clause.
+    Achievable rank ignores budget; the plan maximizes affordable rank then
+    minimizes cost, cardinality and sorted indices. Infeasibility and search
+    exhaustion raise distinct exceptions, rather than returning an invalid plan.
+    """
+    base, rows, excluded = _resource_problem(
+        design, candidates, costs, setup_groups, setup_costs, conflicts,
+        capacities, usage, budget, node_limit,
+    )
+    _checked_logic_constraints(len(rows), clauses, minimum_usage, capacities)
+    basis: dict[int, list[Fraction]] = {}
+    for row in base:
+        extended = _extend_projected_basis(row, basis)
+        if extended is not None:
+            basis = extended
+    original = len(basis)
+    achievable = original
+    best: tuple[int, int, int, tuple[int, ...]] | None = None
+    for selected in _logic_selections(len(rows), clauses, excluded, capacities,
+                                      minimum_usage, usage, node_limit):
+        current = basis
+        cost = 0
+        active: set[int] = set()
+        for i in selected:
+            cost += costs[i] + sum(setup_costs[g] for g in setup_groups[i] if g not in active)
+            active.update(setup_groups[i])
+            extended = _extend_projected_basis(rows[i], current)
+            if extended is not None:
+                current = extended
+        rank = len(current)
+        achievable = max(achievable, rank)
+        score = (-rank, cost, len(selected), selected)
+        if (budget is None or cost <= budget) and (best is None or score < best):
+            best = score
+    if best is None:
+        raise RankConstraintInfeasibleError("no feasible selection within stated budget")
+    return RankExtensionPlan(original, achievable, -best[0], best[3], best[1], len(base[0]))
+
+
+def verify_logic_rank_extension(
+    design: list[list[int | Fraction]], candidates: list[list[int | Fraction]],
+    costs: list[int], plan: RankExtensionPlan, *, clauses: list[tuple[int, ...]],
+    minimum_usage: list[int], setup_groups: list[tuple[int, ...]], setup_costs: list[int],
+    conflicts: list[tuple[int, int]], capacities: list[int], usage: list[list[int]],
+    budget: int | None = None, node_limit: int = MAX_RESOURCE_SEARCH_NODES,
+) -> bool:
+    """Independently verify exact optimum; exhaustion raises, not certifies."""
+    try:
+        base, rows, _ = _resource_problem(
+            design, candidates, costs, setup_groups, setup_costs, conflicts,
+            capacities, usage, budget, node_limit,
+        )
+        _checked_logic_constraints(len(rows), clauses, minimum_usage, capacities)
+    except ValueError:
+        return False
+    columns = len(base[0])
+    original = _integer_rank(base, columns)
+    if type(plan) is not RankExtensionPlan or any(type(v) is not int for v in (
+        plan.original_rank, plan.achievable_rank, plan.planned_rank,
+        plan.stated_cost, plan.columns,
+    )):
+        return False
+    if (type(plan.selected) is not tuple
+            or not _valid_indices(plan.selected, len(plan.selected), len(rows))
+            or plan.selected != tuple(sorted(plan.selected))
+            or plan.original_rank != original or plan.columns != columns
+            or not original <= plan.planned_rank <= plan.achievable_rank <= columns
+            or plan.stated_cost < 0):
+        return False
+    best: tuple[int, int, int, tuple[int, ...]] | None = None
+    achievable = original
+    for selected in _logic_verification_selections(len(rows), clauses, conflicts, capacities,
+                                                   minimum_usage, usage, node_limit):
+        groups = {g for i in selected for g in setup_groups[i]}
+        cost = sum(costs[i] for i in selected) + sum(setup_costs[g] for g in groups)
+        rank = _integer_rank([*base, *(rows[i] for i in selected)], columns)
+        achievable = max(achievable, rank)
+        score = (-rank, cost, len(selected), selected)
+        if (budget is None or cost <= budget) and (best is None or score < best):
+            best = score
+    if best is None:
+        return False
+    return plan == RankExtensionPlan(original, achievable, -best[0], best[3], best[1], columns)

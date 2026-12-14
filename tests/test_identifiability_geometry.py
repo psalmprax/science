@@ -6,14 +6,17 @@ import pytest
 
 from apedp_dyn.discovery_l2.identifiability_geometry import (
     MAX_WITNESS_BITS,
+    RankConstraintInfeasibleError,
     RankSearchLimitError,
     analyze_linear_identifiability,
     plan_constrained_rank_extension,
+    plan_logic_rank_extension,
     plan_prerequisite_rank_extension,
     plan_rank_extension,
     plan_resource_rank_extension,
     verify_constrained_rank_extension,
     verify_linear_identifiability,
+    verify_logic_rank_extension,
     verify_prerequisite_rank_extension,
     verify_rank_extension,
     verify_resource_rank_extension,
@@ -681,3 +684,169 @@ def test_closed_subset_propagation_against_unpruned_mask_oracle(seed):
     actual = list(_verification_closed_subsets(n, edges, conflicts, capacities, usage, 1024))
     assert len(actual) == len(set(actual))
     assert set(actual) == expected
+
+
+def _logic_problem(n, **overrides):
+    options = {
+        "clauses": [], "minimum_usage": [], "setup_groups": [()] * n,
+        "setup_costs": [], "conflicts": [], "capacities": [], "usage": [[] for _ in range(n)],
+    }
+    options.update(overrides)
+    return options
+
+
+def test_logic_and_or_and_conditional_exclusion():
+    design = [[0, 0]]
+    candidates = [[1, 0], [0, 1], [0, 0], [0, 0]]
+    costs = [1, 2, 1, 1]
+    options = _logic_problem(4, clauses=[(-1, 3), (-1, 2, 4), (-2, -4)])
+    plan = plan_logic_rank_extension(design, candidates, costs, **options)
+    assert (plan.selected, plan.planned_rank, plan.stated_cost) == ((0, 1, 2), 2, 4)
+    assert verify_logic_rank_extension(design, candidates, costs, plan, **options)
+    assert not verify_logic_rank_extension(
+        design, candidates, costs, replace(plan, selected=(0, 1), stated_cost=3), **options,
+    )
+
+
+def test_logic_minimum_usage_keeps_zero_rank_measurements():
+    design, candidates, costs = [[0]], [[0], [0], [1]], [1, 1, 4]
+    options = _logic_problem(3, capacities=[2], minimum_usage=[2], usage=[[1], [1], [0]], budget=2)
+    plan = plan_logic_rank_extension(design, candidates, costs, **options)
+    assert (plan.selected, plan.planned_rank, plan.achievable_rank, plan.stated_cost) == ((0, 1), 0, 1, 2)
+    assert verify_logic_rank_extension(design, candidates, costs, plan, **options)
+
+
+@pytest.mark.parametrize("extra", [
+    {"clauses": [(1,), (-1,)]},
+    {"clauses": [(1,)], "budget": 0},
+    {"capacities": [2], "minimum_usage": [2], "usage": [[1]]},
+])
+def test_logic_infeasible_does_not_return_empty_plan(extra):
+    design, candidates, costs = [[0]], [[1]], [1]
+    options = _logic_problem(1, **extra)
+    with pytest.raises(RankConstraintInfeasibleError):
+        plan_logic_rank_extension(design, candidates, costs, **options)
+    plan = plan_logic_rank_extension(design, candidates, costs, **_logic_problem(1))
+    assert not verify_logic_rank_extension(design, candidates, costs, plan, **options)
+
+
+@pytest.mark.parametrize("extra", [
+    {"clauses": [(0,)]}, {"clauses": [(2,)]}, {"clauses": [(True,)]},
+    {"clauses": [(1, 1)]}, {"clauses": [()]}, {"clauses": [[1]]},
+    {"minimum_usage": [1]}, {"capacities": [1], "minimum_usage": [2], "usage": [[1]]},
+    {"capacities": [1], "minimum_usage": [True], "usage": [[1]]},
+])
+def test_logic_malformed_constraints_fail_closed(extra):
+    design, candidates, costs = [[0]], [[1]], [1]
+    valid = plan_logic_rank_extension(design, candidates, costs, **_logic_problem(1))
+    options = _logic_problem(1, **extra)
+    with pytest.raises(ValueError) as error:
+        plan_logic_rank_extension(design, candidates, costs, **options)
+    assert not isinstance(error.value, RankConstraintInfeasibleError)
+    assert not verify_logic_rank_extension(design, candidates, costs, valid, **options)
+
+
+def test_logic_32_mandatory_candidates_and_exhaustion():
+    n = 32
+    design, candidates, costs = [[0]], [[1]] + [[0]] * (n - 1), [1] * n
+    options = _logic_problem(n, clauses=[(i + 1,) for i in range(n)])
+    plan = plan_logic_rank_extension(design, candidates, costs, **options, node_limit=65)
+    assert (plan.selected, plan.planned_rank, plan.stated_cost) == (tuple(range(n)), 1, n)
+    assert verify_logic_rank_extension(design, candidates, costs, plan, **options, node_limit=65)
+    with pytest.raises(RankSearchLimitError):
+        plan_logic_rank_extension(design, candidates, costs, **options, node_limit=64)
+    with pytest.raises(RankSearchLimitError):
+        verify_logic_rank_extension(design, candidates, costs, plan, **options, node_limit=64)
+
+
+def test_logic_empty_pool_and_tautology():
+    empty = _logic_problem(0)
+    plan = plan_logic_rank_extension([[1]], [], [], **empty, node_limit=1)
+    assert (plan.selected, plan.original_rank, plan.achievable_rank, plan.stated_cost) == ((), 1, 1, 0)
+    assert verify_logic_rank_extension([[1]], [], [], plan, **empty, node_limit=1)
+    options = _logic_problem(1, clauses=[(1, -1)])
+    assert plan_logic_rank_extension([[0]], [[1]], [0], **options).selected == (0,)
+
+
+@pytest.mark.parametrize("seed", range(80))
+def test_logic_plans_against_unpruned_determinant_oracle(seed):
+    from itertools import combinations
+
+    rng = Random(20261214 + seed)
+    n = 6 + seed % 3
+    design = [[0, 0]] if seed % 2 == 0 else [[1, 0]]
+    candidates = [[Fraction(rng.randrange(-2, 3), rng.randrange(1, 4)) for _ in range(2)]
+                  for _ in range(n)]
+    costs = [rng.randrange(5) for _ in range(n)]
+    setup_costs = [rng.randrange(4), rng.randrange(4)]
+    setup_groups = [tuple(g for g in range(2) if rng.randrange(2)) for _ in range(n)]
+    clauses = [tuple(rng.sample([*range(1, n + 1), *range(-n, 0)], rng.randrange(1, 4)))
+               for _ in range(rng.randrange(7))]
+    conflicts = [pair for pair in combinations(range(n), 2) if rng.randrange(6) == 0]
+    capacities = [rng.randrange(7), rng.randrange(7)]
+    minimum_usage = [rng.randrange(cap + 1) for cap in capacities]
+    usage = [[rng.randrange(3), rng.randrange(3)] for _ in range(n)]
+    budget = None if seed % 4 == 0 else rng.randrange(13)
+
+    def rank(rows):
+        if any(a * d != b * c for (a, b), (c, d) in combinations(rows, 2)):
+            return 2
+        return int(any(a or b for a, b in rows))
+
+    original = rank(design)
+    achievable = original
+    best = None
+    for mask in range(1 << n):
+        selected = tuple(i for i in range(n) if mask & (1 << i))
+        if not all(any((abs(lit) - 1 in selected) == (lit > 0) for lit in clause) for clause in clauses):
+            continue
+        if any(a in selected and b in selected for a, b in conflicts):
+            continue
+        if any(not low <= sum(usage[i][j] for i in selected) <= cap
+               for j, (low, cap) in enumerate(zip(minimum_usage, capacities, strict=True))):
+            continue
+        activated = {g for i in selected for g in setup_groups[i]}
+        cost = sum(costs[i] for i in selected) + sum(setup_costs[g] for g in activated)
+        reached = rank([*design, *(candidates[i] for i in selected)])
+        achievable = max(achievable, reached)
+        score = (-reached, cost, len(selected), selected)
+        if (budget is None or cost <= budget) and (best is None or score < best):
+            best = score
+    options = _logic_problem(n, clauses=clauses, setup_costs=setup_costs, setup_groups=setup_groups,
+                             conflicts=conflicts, capacities=capacities, minimum_usage=minimum_usage,
+                             usage=usage, budget=budget)
+    if best is None:
+        with pytest.raises(RankConstraintInfeasibleError):
+            plan_logic_rank_extension(design, candidates, costs, **options)
+        unconstrained = plan_logic_rank_extension(design, candidates, costs, **_logic_problem(n))
+        assert not verify_logic_rank_extension(design, candidates, costs, unconstrained, **options)
+        return
+    plan = plan_logic_rank_extension(design, candidates, costs, **options)
+    assert (plan.original_rank, plan.achievable_rank, plan.planned_rank, plan.stated_cost, plan.selected) == (
+        original, achievable, -best[0], best[1], best[3],
+    )
+    assert verify_logic_rank_extension(design, candidates, costs, plan, **options)
+
+
+def test_logic_verifier_rejects_corrupted_producer(monkeypatch):
+    import sys
+
+    module = sys.modules[plan_logic_rank_extension.__module__]
+    design, candidates, costs = [[0]], [[1]], [1]
+    options = _logic_problem(1)
+    expected = plan_logic_rank_extension(design, candidates, costs, **options)
+
+    def corrupt(*args, **kwargs):
+        return iter([()])
+
+    monkeypatch.setattr(module, "_logic_selections", corrupt)
+    flawed = plan_logic_rank_extension(design, candidates, costs, **options)
+    assert flawed != expected
+    assert not verify_logic_rank_extension(design, candidates, costs, flawed, **options)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("verification called a producer helper")
+
+    monkeypatch.setattr(module, "_logic_selections", forbidden)
+    monkeypatch.setattr(module, "_extend_projected_basis", forbidden)
+    assert verify_logic_rank_extension(design, candidates, costs, expected, **options)
