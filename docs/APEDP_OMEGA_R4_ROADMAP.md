@@ -233,3 +233,8 @@ Both anchor publication helpers now require exact boolean True and detach canoni
 ### R4.5.3-H/J — post-confirmation destination audit (2026-12-14)
 
 The v2 constructor now audits the destination both before and after authority confirmation, with best-effort file identity checks and no SQLite transaction spanning the authority call. Five negative controls previously returned a handle despite corruption, altered marker/schema, replacement or removal; all reject after correction, without undoing a committed authority state or writing over damaged evidence. A valid concurrent append remains accepted. All 98 selected local tests passed. One extra full audit per migrated open is deliberate; independent fencing, external recovery and exact-head CI remain pending.
+
+
+### R4.5.3-H — read-only lost-ack observation (2026-12-14)
+
+Added opt-in signed anchor observation after an uncertain acknowledgement. Both envelopes and local history are authenticated/validated in a single snapshot, without retrying or writing. Exact/same/later/earlier observations describe state, not operation outcome. 15 added controls and 113 selected local tests passed, including mandatory migration-prefix enforcement and verification-policy rejection before authority access. Durable operation identity, production fencing, independent monotonic authority and migration abort/reconciliation policy remain open. No default scientific route change.

@@ -878,6 +878,56 @@ def publish_keyed_anchor(
 
 
 
+def inspect_anchor_publication(
+    memory: CounterfactualMemory, authority: MonotonicAuthority, attempted: dict[str, Any], *,
+    ledger_id: str, key: bytes | None = None, keyring: AnchorKeyring | None = None,
+) -> str:
+    """Observe an attempted publication without retrying or claiming its outcome.
+
+    Retain the signed attempted envelope before CAS (using advance_authenticated_anchor
+    or AnchorKeyring.advance). Read a trusted authority after an uncertain ACK.
+    Verify both envelopes and their prefixes in a single full local snapshot.
+    The result describes observed state only, not which publisher caused it,
+    nor whether an earlier or unobserved operation committed. A later observation
+    may differ; transport, freshness and durable authority trust are prerequisites.
+    """
+    if (key is None) == (keyring is None):
+        raise ValueError("exactly one anchor verification policy required")
+
+    def checked(envelope: dict[str, Any]) -> dict[str, Any]:
+        if keyring is not None:
+            return dict(keyring.verify(envelope, ledger_id=ledger_id)["payload"]["checkpoint"])
+        if key is None:
+            raise ValueError("missing anchor key")
+        try:
+            checkpoint = envelope["payload"]["checkpoint"]
+            expected = authenticate_checkpoint(checkpoint, ledger_id=ledger_id, key=key)
+            if (set(envelope) != {"payload", "mac"} or envelope["payload"] != expected["payload"]
+                    or not hmac.compare_digest(envelope["mac"], expected["mac"])):
+                raise ValueError("invalid observed anchor")
+            return dict(checkpoint)
+        except (AttributeError, KeyError, TypeError) as exc:
+            raise ValueError("invalid observed anchor") from exc
+
+    proposed = json.loads(_canonical(attempted))
+    proposal = checked(proposed)
+    observed = json.loads(_canonical(authority.read(ledger_id)))
+    current = checked(observed)
+    with closing(_open_existing(memory.path, read_only=True)) as db, db:
+        db.execute("BEGIN")
+        required = memory._required_migration_checkpoint(db)
+        checkpoints = (proposal, current) if required is None else (required, proposal, current)
+        if _audit_prefixes_transaction(db, checkpoints) is None:
+            raise ValueError("observed or attempted anchor disagrees with local history")
+    if observed == proposed:
+        return "EXACT_ENVELOPE_OBSERVED"
+    if current["count"] == proposal["count"]:
+        return "SAME_CHECKPOINT_OBSERVED"
+    if current["count"] > proposal["count"]:
+        return "LATER_CHECKPOINT_OBSERVED"
+    return "EARLIER_CHECKPOINT_OBSERVED"
+
+
 def _validate_migration_payload(payload: dict[str, Any], key: bytes,
                                 ledger_id: str, destination_id: str) -> None:
     _check_structure(payload)

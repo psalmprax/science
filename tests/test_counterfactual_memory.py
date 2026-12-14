@@ -1467,3 +1467,138 @@ def test_confirmation_revalidation_accepts_valid_concurrent_append(tmp_path, mon
     reopened = CounterfactualMemory(path, migration=ctx)
     assert reopened.replay() == [record, extra]
     assert reopened.verify_prefix(history_checkpoint([record]))
+
+
+@pytest.mark.parametrize("keyed", [False, True])
+@pytest.mark.parametrize("committed", [False, True])
+def test_read_only_anchor_observation_after_lost_ack(tmp_path, keyed, committed):
+    store = CounterfactualMemory(tmp_path / "receipts.sqlite")
+    store.append(receipt())
+    key = b"k" * 32
+    keyring = AnchorKeyring({"k": key}, active="k")
+    previous = (keyring.sign(history_checkpoint([]), ledger_id="study") if keyed else
+                authenticate_checkpoint(history_checkpoint([]), ledger_id="study", key=key))
+    policy = {"keyring": keyring} if keyed else {"key": key}
+    attempted = (keyring.advance(store, previous, ledger_id="study") if keyed else
+                 advance_authenticated_anchor(store, previous, ledger_id="study", key=key))
+    path = tmp_path / "authority.sqlite"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("CREATE TABLE anchor (body TEXT NOT NULL)")
+        db.execute("INSERT INTO anchor VALUES (?)", (_canonical(previous).decode(),))
+
+    class Authority:
+        calls = 0
+
+        def read(self, ledger_id):
+            with closing(sqlite3.connect(path)) as db:
+                return json.loads(db.execute("SELECT body FROM anchor").fetchone()[0])
+
+        def compare_and_swap(self, ledger_id, expected, updated):
+            self.calls += 1
+            assert expected == previous and updated == attempted
+            if committed:
+                with closing(sqlite3.connect(path)) as db, db:
+                    assert db.execute("UPDATE anchor SET body=? WHERE body=?", (
+                        _canonical(updated).decode(), _canonical(expected).decode(),
+                    )).rowcount == 1
+            raise TimeoutError("lost acknowledgement")
+
+    authority = Authority()
+    with pytest.raises(TimeoutError):
+        if keyed:
+            publish_keyed_anchor(store, authority, ledger_id="study", keyring=keyring)
+        else:
+            publish_trusted_anchor(store, authority, ledger_id="study", key=key)
+    before = (path.read_bytes(), store.path.read_bytes())
+    result = memory_module.inspect_anchor_publication(store, authority, attempted, ledger_id="study", **policy)
+    assert result == ("EXACT_ENVELOPE_OBSERVED" if committed else "EARLIER_CHECKPOINT_OBSERVED")
+    assert authority.calls == 1
+    assert before == (path.read_bytes(), store.path.read_bytes())
+
+
+@pytest.mark.parametrize("case", ["rotation", "extension", "bad_mac", "wrong_ledger", "revoked", "future", "corrupt_suffix", "conflict"])
+def test_keyed_anchor_observation_requires_authenticated_history(tmp_path, case):
+    store = CounterfactualMemory(tmp_path / "receipts.sqlite")
+    first = receipt()
+    extra = make_receipt(dataset_digest="c" * 64, revision="b" * 40,
+                         cpu_seconds=0.1, report=first["payload"]["report"])
+    store.append_batch([first, extra])
+    keys = {"old": b"o" * 32, "new": b"n" * 32}
+    old = AnchorKeyring(keys, active="old")
+    current = AnchorKeyring(keys, active="new")
+    attempted = old.sign(history_checkpoint([first]), ledger_id="study")
+    observed = current.sign(history_checkpoint([first, extra]), ledger_id="study")
+    if case == "rotation":
+        observed = current.sign(history_checkpoint([first]), ledger_id="study")
+    elif case == "bad_mac":
+        observed["mac"] = "0" * 64
+    elif case == "wrong_ledger":
+        observed = current.sign(history_checkpoint([first, extra]), ledger_id="other")
+    elif case == "revoked":
+        current = AnchorKeyring(keys, active="new", revoked=frozenset({"old"}))
+    elif case == "future":
+        future = history_checkpoint([first, extra])
+        future["count"] += 1
+        observed = current.sign(future, ledger_id="study")
+    elif case == "corrupt_suffix":
+        observed = current.sign(history_checkpoint([first]), ledger_id="study")
+        with closing(sqlite3.connect(store.path)) as db, db:
+            db.execute("UPDATE receipts SET body='{}' WHERE digest=?", (extra["digest"],))
+    elif case == "conflict":
+        conflicting = history_checkpoint([extra])
+        observed = current.sign(conflicting, ledger_id="study")
+
+    class Authority:
+        def read(self, ledger_id):
+            return observed
+
+        def compare_and_swap(self, *args):
+            pytest.fail("observation must never perform CAS")
+
+    before = store.path.read_bytes()
+    if case in ("rotation", "extension"):
+        result = memory_module.inspect_anchor_publication(store, Authority(), attempted,
+                                                          ledger_id="study", keyring=current)
+        assert result == ("SAME_CHECKPOINT_OBSERVED" if case == "rotation" else "LATER_CHECKPOINT_OBSERVED")
+    else:
+        with pytest.raises(ValueError):
+            memory_module.inspect_anchor_publication(store, Authority(), attempted,
+                                                      ledger_id="study", keyring=current)
+    assert store.path.read_bytes() == before
+
+
+@pytest.mark.parametrize("both", [False, True])
+def test_anchor_observation_requires_one_policy_before_read(tmp_path, both):
+    store = CounterfactualMemory(tmp_path / "receipts.sqlite")
+    key = b"k" * 32
+    keyring = AnchorKeyring({"k": key}, active="k")
+
+    class Authority:
+        def read(self, ledger_id):
+            pytest.fail("invalid policy must not call authority")
+
+    policy = {"key": key, "keyring": keyring} if both else {}
+    with pytest.raises(ValueError, match="exactly one"):
+        memory_module.inspect_anchor_publication(store, Authority(), {}, ledger_id="study", **policy)
+
+
+def test_anchor_observation_preserves_mandatory_migration_prefix(tmp_path):
+    path, record, authority, permit = _migration_fixture(tmp_path)
+    store = migrate_legacy_memory(path, migration=_migration_context(authority, permit))
+    other = make_receipt(dataset_digest="d" * 64, revision="b" * 40,
+                         cpu_seconds=0.1, report=record["payload"]["report"])
+    checkpoint = history_checkpoint([other])
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("UPDATE receipts SET digest=?, body=?", (other["digest"], _canonical(other).decode()))
+        db.execute("UPDATE chain_state SET head=?", (checkpoint["head"],))
+    signed = authenticate_checkpoint(checkpoint, ledger_id="study", key=b"k" * 32)
+
+    class Authority:
+        def read(self, ledger_id):
+            return signed
+
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="disagrees"):
+        memory_module.inspect_anchor_publication(store, Authority(), signed,
+                                                  ledger_id="study", key=b"k" * 32)
+    assert path.read_bytes() == before
