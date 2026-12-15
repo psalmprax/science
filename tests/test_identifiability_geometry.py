@@ -993,3 +993,14 @@ def test_logic_duplicate_copies_can_both_be_required_by_resource_floor():
     plan = plan_logic_rank_extension([[0]], [[1], [1]], [0, 1], **options)
     assert (plan.selected, plan.planned_rank, plan.achievable_rank, plan.stated_cost) == ((0, 1), 1, 1, 3)
     assert verify_logic_rank_extension([[0]], [[1], [1]], [0, 1], plan, **options)
+
+def test_logic_identical_nonzero_upper_only_usage_duplicates():
+    rows = [[1, 0]] * 30 + [[0, 1], [0, 0]]
+    costs = [1] * 30 + [0, 0]
+    options = _logic_problem(32, clauses=[(31,)], conflicts=[(30, 31)],
+        capacities=[30, 1], minimum_usage=[0, 1], usage=[[1, 0]] * 30 + [[0, 1], [0, 0]],
+        setup_groups=[(0,)] * 30 + [(), ()], setup_costs=[2],
+        budget=3, node_limit=16)
+    plan = plan_logic_rank_extension([[0, 0]], rows, costs, **options)
+    assert (plan.selected, plan.planned_rank, plan.achievable_rank, plan.stated_cost) == ((0, 30), 2, 2, 3)
+    assert verify_logic_rank_extension([[0, 0]], rows, costs, plan, **options)

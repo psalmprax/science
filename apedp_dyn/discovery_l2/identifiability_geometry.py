@@ -1183,12 +1183,12 @@ def plan_logic_rank_extension(
     # identical setup sets preserve activation when replacing or dropping one.
     incident = {abs(literal) - 1 for clause in clauses for literal in clause}
     incident.update(i for edge in conflicts for i in edge)
-    seen: set[tuple[tuple[Fraction, ...], frozenset[int]]] = set()
+    seen: set[tuple[tuple[Fraction, ...], frozenset[int], tuple[int, ...]]] = set()
     dominated: set[int] = set()
     for i in sorted(range(len(rows)), key=lambda j: (costs[j], j)):
-        if i in incident or any(usage[i]):
+        if i in incident or any(used and floor for used, floor in zip(usage[i], minimum_usage)):
             continue
-        key = (tuple(rows[i]), frozenset(setup_groups[i]))
+        key = (tuple(rows[i]), frozenset(setup_groups[i]), tuple(usage[i]))
         if key in seen:
             dominated.add(i)
         else:
@@ -1295,14 +1295,14 @@ def verify_logic_rank_extension(
     # Independently test each pair of original rows, including eligibility.
     neutral = [
         i for i in range(len(rows))
-        if not any(usage[i])
+        if all(used == 0 or floor == 0 for used, floor in zip(usage[i], minimum_usage))
         and all(abs(literal) != i + 1 for clause in clauses for literal in clause)
         and all(i not in edge for edge in conflicts)
     ]
     omitted_mask = 0
     for i in neutral:
         if any(rows[j] == rows[i] and (costs[j], j) < (costs[i], i)
-               and set(setup_groups[j]) == set(setup_groups[i]) for j in neutral):
+               and usage[j] == usage[i] and set(setup_groups[j]) == set(setup_groups[i]) for j in neutral):
             omitted_mask |= 1 << i
     for selected in _logic_verification_selections(len(rows), clauses, conflicts, capacities,
                                                    minimum_usage, usage, node_limit, prune=prune, omitted_mask=omitted_mask):
