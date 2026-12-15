@@ -879,3 +879,28 @@ def test_logic_verifier_rejects_corrupted_producer(monkeypatch):
     monkeypatch.setattr(module, "_logic_selections", forbidden)
     monkeypatch.setattr(module, "_extend_projected_basis", forbidden)
     assert verify_logic_rank_extension(design, candidates, costs, expected, **options)
+
+
+def test_logic_objective_prunes_32_candidate_feasible_tree():
+    n = 32
+    design, candidates, costs = [[0]], [[1]] + [[0]] * (n - 1), [1] * n
+    options = _logic_problem(n, clauses=[(1,)])
+    plan = plan_logic_rank_extension(design, candidates, costs, **options, node_limit=63)
+    assert (plan.selected, plan.planned_rank, plan.achievable_rank, plan.stated_cost) == (
+        (0,), 1, 1, 1,
+    )
+    assert verify_logic_rank_extension(design, candidates, costs, plan, **options, node_limit=63)
+
+
+def test_logic_unaffordable_branch_still_contributes_achievable_rank():
+    design = [[0, 0]]
+    candidates, costs = [[1, 0], [0, 1], [1, 0]], [10, 0, 0]
+    options = _logic_problem(3, clauses=[(-2, 1)], budget=0)
+    plan = plan_logic_rank_extension(design, candidates, costs, **options)
+    assert (plan.selected, plan.planned_rank, plan.achievable_rank, plan.stated_cost) == (
+        (2,), 1, 2, 0,
+    )
+    assert verify_logic_rank_extension(design, candidates, costs, plan, **options)
+    assert not verify_logic_rank_extension(
+        design, candidates, costs, replace(plan, achievable_rank=1), **options,
+    )

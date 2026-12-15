@@ -4,7 +4,7 @@ For noiseless observations y = A theta, indistinguishable parameters differ
 by a vector in ker(A). This does not establish practical or nonlinear
 identifiability, model validity, causal truth, or scientific promotion.
 """
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from fractions import Fraction
 from itertools import accumulate
@@ -952,6 +952,7 @@ def _checked_logic_constraints(
 def _logic_selections(
     size: int, clauses: list[tuple[int, ...]], excluded: tuple[frozenset[int], ...],
     capacities: list[int], minimum_usage: list[int], usage: list[list[int]], node_limit: int,
+    *, prune: Callable[[tuple[int, ...], tuple[int, ...]], bool] | None = None,
 ) -> Iterator[tuple[int, ...]]:
     """Forward set-based search with forced-assignment propagation."""
     nodes = 0
@@ -998,8 +999,11 @@ def _logic_selections(
                 break
             chosen = chosen | include
             omitted = omitted | exclude
+        selected = tuple(sorted(chosen))
+        if unknown and prune is not None and prune(selected, tuple(sorted(unknown))):
+            return
         if not unknown:
-            yield tuple(sorted(chosen))
+            yield selected
             return
         i = min(unknown)
         yield from visit(chosen, omitted | {i})
@@ -1011,6 +1015,7 @@ def _logic_selections(
 def _logic_verification_selections(
     size: int, clauses: list[tuple[int, ...]], conflicts: list[tuple[int, int]],
     capacities: list[int], minimum_usage: list[int], usage: list[list[int]], node_limit: int,
+    *, prune: Callable[[tuple[int, ...], tuple[int, ...]], bool] | None = None,
 ) -> Iterator[tuple[int, ...]]:
     """Reverse bitmask search, rejecting impossible tentative assignments."""
     masks = [(sum(1 << (lit - 1) for lit in clause if lit > 0),
@@ -1055,12 +1060,22 @@ def _logic_verification_selections(
                     changed = True
             if not changed:
                 break
+        selected = tuple(i for i in range(size) if chosen & (1 << i))
         if not undecided:
-            yield tuple(i for i in range(size) if chosen & (1 << i))
+            yield selected
             return
+        if prune is not None:
+            available = tuple(i for i in range(size) if undecided & (1 << i))
+            if prune(selected, available):
+                return
         bit = 1 << (undecided.bit_length() - 1)
-        yield from visit(chosen | bit, omitted)
-        yield from visit(chosen, omitted | bit)
+        if prune is not None:
+            # Try the lower-cardinality branch first when there is an objective.
+            yield from visit(chosen, omitted | bit)
+            yield from visit(chosen | bit, omitted)
+        else:
+            yield from visit(chosen | bit, omitted)
+            yield from visit(chosen, omitted | bit)
 
     yield from visit(0, 0)
 
@@ -1093,19 +1108,41 @@ def plan_logic_rank_extension(
     original = len(basis)
     achievable = original
     best: tuple[int, int, int, tuple[int, ...]] | None = None
-    for selected in _logic_selections(len(rows), clauses, excluded, capacities,
-                                      minimum_usage, usage, node_limit):
-        current = basis
+
+    def score_cost(selected: tuple[int, ...]) -> int:
         cost = 0
         active: set[int] = set()
         for i in selected:
             cost += costs[i] + sum(setup_costs[g] for g in setup_groups[i] if g not in active)
             active.update(setup_groups[i])
+        return cost
+
+    def prune(selected: tuple[int, ...], available: tuple[int, ...]) -> bool:
+        # Extending with every undecided row relaxes all remaining constraints,
+        # so its rank bounds both the attainable and affordable objectives.
+        upper_basis = basis
+        for i in (*selected, *available):
+            extended = _extend_projected_basis(rows[i], upper_basis)
+            if extended is not None:
+                upper_basis = extended
+        upper = len(upper_basis)
+        if upper > achievable:
+            return False
+        cost = score_cost(selected)
+        return (budget is not None and cost > budget) or (
+            best is not None and (-upper, cost, len(selected), selected) >= best
+        )
+
+    for selected in _logic_selections(len(rows), clauses, excluded, capacities,
+                                      minimum_usage, usage, node_limit, prune=prune):
+        current = basis
+        for i in selected:
             extended = _extend_projected_basis(rows[i], current)
             if extended is not None:
                 current = extended
         rank = len(current)
         achievable = max(achievable, rank)
+        cost = score_cost(selected)
         score = (-rank, cost, len(selected), selected)
         if (budget is None or cost <= budget) and (best is None or score < best):
             best = score
@@ -1146,8 +1183,30 @@ def verify_logic_rank_extension(
         return False
     best: tuple[int, int, int, tuple[int, ...]] | None = None
     achievable = original
+
+    def prune(selected: tuple[int, ...], available: tuple[int, ...]) -> bool:
+        # Independent rank calculation over original rows. Do not rely on
+        # producer basis updates, branch order, or the submitted certificate.
+        relaxed_rank = _integer_rank(
+            [*base, *(rows[i] for i in selected), *(rows[i] for i in available)], columns,
+        )
+        if relaxed_rank > achievable:
+            return False
+        active_groups = {g for i in selected for g in setup_groups[i]}
+        cost_floor = sum(costs[i] for i in selected) + sum(setup_costs[g] for g in active_groups)
+        if budget is not None and cost_floor > budget:
+            return True
+        if best is None or relaxed_rank > -best[0]:
+            return False
+        if relaxed_rank < -best[0] or cost_floor > best[1]:
+            return True
+        if cost_floor < best[1]:
+            return False
+        count = len(selected)
+        return count > best[2] or (count == best[2] and selected >= best[3])
+
     for selected in _logic_verification_selections(len(rows), clauses, conflicts, capacities,
-                                                   minimum_usage, usage, node_limit):
+                                                   minimum_usage, usage, node_limit, prune=prune):
         groups = {g for i in selected for g in setup_groups[i]}
         cost = sum(costs[i] for i in selected) + sum(setup_costs[g] for g in groups)
         rank = _integer_rank([*base, *(rows[i] for i in selected)], columns)
