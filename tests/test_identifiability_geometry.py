@@ -879,3 +879,128 @@ def test_logic_verifier_rejects_corrupted_producer(monkeypatch):
     monkeypatch.setattr(module, "_logic_selections", forbidden)
     monkeypatch.setattr(module, "_extend_projected_basis", forbidden)
     assert verify_logic_rank_extension(design, candidates, costs, expected, **options)
+
+
+def test_logic_objective_prunes_32_candidate_feasible_tree():
+    n = 32
+    design, candidates, costs = [[0]], [[1]] + [[0]] * (n - 1), [1] * n
+    options = _logic_problem(n, clauses=[(1,)])
+    plan = plan_logic_rank_extension(design, candidates, costs, **options, node_limit=63)
+    assert (plan.selected, plan.planned_rank, plan.achievable_rank, plan.stated_cost) == (
+        (0,), 1, 1, 1,
+    )
+    assert verify_logic_rank_extension(design, candidates, costs, plan, **options, node_limit=63)
+
+
+def test_logic_unaffordable_branch_still_contributes_achievable_rank():
+    design = [[0, 0]]
+    candidates, costs = [[1, 0], [0, 1], [1, 0]], [10, 0, 0]
+    options = _logic_problem(3, clauses=[(-2, 1)], budget=0)
+    plan = plan_logic_rank_extension(design, candidates, costs, **options)
+    assert (plan.selected, plan.planned_rank, plan.achievable_rank, plan.stated_cost) == (
+        (2,), 1, 2, 0,
+    )
+    assert verify_logic_rank_extension(design, candidates, costs, plan, **options)
+    assert not verify_logic_rank_extension(
+        design, candidates, costs, replace(plan, achievable_rank=1), **options,
+    )
+
+
+def test_logic_budget_rank_bound_handles_many_unaffordable_rank_gains():
+    # Ten copies of each basis direction: rank three is achievable, but
+    # every rank gain needs a new measurement and only one can be paid for.
+    design = [[0, 0, 0]]
+    candidates = [[1, 0, 0], [0, 1, 0], [0, 0, 1]] * 10
+    costs = [1] * len(candidates)
+    options = _logic_problem(len(candidates), budget=1)
+    plan = plan_logic_rank_extension(design, candidates, costs, **options, node_limit=1_000)
+    assert (plan.selected, plan.planned_rank, plan.achievable_rank, plan.stated_cost) == (
+        (0,), 1, 3, 1,
+    )
+    assert verify_logic_rank_extension(design, candidates, costs, plan, **options, node_limit=100)
+    assert not verify_logic_rank_extension(
+        design, candidates, costs, replace(plan, achievable_rank=1), **options, node_limit=100,
+    )
+
+
+def test_logic_planner_finds_rank_incumbent_on_grouped_duplicate_rows():
+    design = [[0, 0, 0]]
+    candidates = [[1, 0, 0]] * 10 + [[0, 1, 0]] * 10 + [[0, 0, 1]] * 10
+    costs = [1] * len(candidates)
+    options = _logic_problem(len(candidates), budget=1)
+    plan = plan_logic_rank_extension(design, candidates, costs, **options, node_limit=150)
+    assert (plan.original_rank, plan.achievable_rank, plan.planned_rank,
+            plan.selected, plan.stated_cost, plan.columns) == (0, 3, 1, (0,), 1, 3)
+    assert verify_logic_rank_extension(design, candidates, costs, plan, **options)
+
+
+def test_logic_free_zero_cost_duplicate_rows_preserve_full_objective():
+    design = [[0, 0, 0]]
+    candidates = [[1, 0, 0]] * 16 + [[0, 1, 0]] * 8 + [[0, 0, 1]] * 8
+    costs = [0] * 16 + [2] * 16
+    options = _logic_problem(32, budget=2, node_limit=16)
+    plan = plan_logic_rank_extension(design, candidates, costs, **options)
+    assert (plan.original_rank, plan.achievable_rank, plan.planned_rank,
+            plan.selected, plan.stated_cost, plan.columns) == (0, 3, 2, (0, 16), 2, 3)
+    assert verify_logic_rank_extension(design, candidates, costs, plan, **options)
+    for wrong in [(1, 16), (0, 17), (0, 24)]:
+        assert not verify_logic_rank_extension(
+            design, candidates, costs, replace(plan, selected=wrong), **options,
+        )
+
+
+@pytest.mark.parametrize("extra", [
+    {"clauses": [(2,)]},
+    {"capacities": [1], "minimum_usage": [1], "usage": [[0], [1]]},
+    {"setup_groups": [(0,), ()], "setup_costs": [2]},
+    {"clauses": [(3,)], "conflicts": [(0, 2)]},
+])
+def test_logic_duplicates_are_not_pruned_under_coupling(extra):
+    n = 3 if "conflicts" in extra else 2
+    design = [[0]]
+    candidates, costs = [[1]] * n, [0, 1] + ([0] if n == 3 else [])
+    expected = (2,) if n == 3 else (1,)
+    options = _logic_problem(n, **extra)
+    plan = plan_logic_rank_extension(design, candidates, costs, **options)
+    assert (plan.achievable_rank, plan.planned_rank, plan.selected, plan.stated_cost) == (
+        1, 1, expected, costs[expected[0]],
+    )
+    assert verify_logic_rank_extension(design, candidates, costs, plan, **options)
+
+
+def test_logic_neutral_duplicates_with_unrelated_coupling():
+    candidates = [[1, 0]] * 30 + [[0, 1], [0, 0]]
+    costs = [1] * 30 + [0, 0]
+    options = _logic_problem(
+        32, clauses=[(31,)], conflicts=[(30, 31)],
+        capacities=[1], minimum_usage=[1], usage=[[0]] * 30 + [[1], [0]],
+        setup_groups=[(0,)] * 30 + [(), ()], setup_costs=[2],
+        budget=3, node_limit=16,
+    )
+    plan = plan_logic_rank_extension([[0, 0]], candidates, costs, **options)
+    assert (plan.selected, plan.planned_rank, plan.achievable_rank, plan.stated_cost) == (
+        (0, 30), 2, 2, 3,
+    )
+    assert verify_logic_rank_extension([[0, 0]], candidates, costs, plan, **options)
+    assert not verify_logic_rank_extension(
+        [[0, 0]], candidates, costs, replace(plan, selected=(1, 30)), **options,
+    )
+
+
+def test_logic_duplicate_copies_can_both_be_required_by_resource_floor():
+    options = _logic_problem(2, capacities=[2], minimum_usage=[2], usage=[[1], [1]],
+                             setup_groups=[(0,), (0,)], setup_costs=[2], budget=3)
+    plan = plan_logic_rank_extension([[0]], [[1], [1]], [0, 1], **options)
+    assert (plan.selected, plan.planned_rank, plan.achievable_rank, plan.stated_cost) == ((0, 1), 1, 1, 3)
+    assert verify_logic_rank_extension([[0]], [[1], [1]], [0, 1], plan, **options)
+
+def test_logic_identical_nonzero_upper_only_usage_duplicates():
+    rows = [[1, 0]] * 30 + [[0, 1], [0, 0]]
+    costs = [1] * 30 + [0, 0]
+    options = _logic_problem(32, clauses=[(31,)], conflicts=[(30, 31)],
+        capacities=[30, 1], minimum_usage=[0, 1], usage=[[1, 0]] * 30 + [[0, 1], [0, 0]],
+        setup_groups=[(0,)] * 30 + [(), ()], setup_costs=[2],
+        budget=3, node_limit=16)
+    plan = plan_logic_rank_extension([[0, 0]], rows, costs, **options)
+    assert (plan.selected, plan.planned_rank, plan.achievable_rank, plan.stated_cost) == ((0, 30), 2, 2, 3)
+    assert verify_logic_rank_extension([[0, 0]], rows, costs, plan, **options)
