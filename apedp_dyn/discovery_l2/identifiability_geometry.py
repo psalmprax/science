@@ -1006,8 +1006,9 @@ def _logic_selections(
             yield selected
             return
         i = min(unknown)
-        yield from visit(chosen, omitted | {i})
+        # Prefer inclusion to establish an unconstrained rank witness sooner.
         yield from visit(chosen | {i}, omitted)
+        yield from visit(chosen, omitted | {i})
 
     yield from visit(frozenset(), frozenset())
 

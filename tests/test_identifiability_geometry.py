@@ -921,3 +921,14 @@ def test_logic_budget_rank_bound_handles_many_unaffordable_rank_gains():
     assert not verify_logic_rank_extension(
         design, candidates, costs, replace(plan, achievable_rank=1), **options, node_limit=100,
     )
+
+
+def test_logic_planner_finds_rank_incumbent_on_grouped_duplicate_rows():
+    design = [[0, 0, 0]]
+    candidates = [[1, 0, 0]] * 10 + [[0, 1, 0]] * 10 + [[0, 0, 1]] * 10
+    costs = [1] * len(candidates)
+    options = _logic_problem(len(candidates), budget=1)
+    plan = plan_logic_rank_extension(design, candidates, costs, **options, node_limit=150)
+    assert (plan.original_rank, plan.achievable_rank, plan.planned_rank,
+            plan.selected, plan.stated_cost, plan.columns) == (0, 3, 1, (0,), 1, 3)
+    assert verify_logic_rank_extension(design, candidates, costs, plan, **options)
