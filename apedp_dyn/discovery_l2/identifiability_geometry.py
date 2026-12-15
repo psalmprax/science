@@ -1118,20 +1118,49 @@ def plan_logic_rank_extension(
         return cost
 
     def prune(selected: tuple[int, ...], available: tuple[int, ...]) -> bool:
-        # Extending with every undecided row relaxes all remaining constraints,
-        # so its rank bounds both the attainable and affordable objectives.
-        upper_basis = basis
-        for i in (*selected, *available):
+        # Unconstrained rank must include unaffordable branches. The separate
+        # affordable bound ignores every row that cannot be added even by itself.
+        selected_basis = basis
+        for i in selected:
+            extended = _extend_projected_basis(rows[i], selected_basis)
+            if extended is not None:
+                selected_basis = extended
+        upper_basis = selected_basis
+        for i in available:
             extended = _extend_projected_basis(rows[i], upper_basis)
             if extended is not None:
                 upper_basis = extended
-        upper = len(upper_basis)
-        if upper > achievable:
+        if len(upper_basis) > achievable:
             return False
         cost = score_cost(selected)
-        return (budget is not None and cost > budget) or (
-            best is not None and (-upper, cost, len(selected), selected) >= best
-        )
+        if budget is not None and cost > budget:
+            return True
+        if best is None:
+            return False
+
+        affordable = tuple(i for i in available if budget is None or costs[i] <= budget - cost)
+        if len(affordable) == len(available):
+            upper = len(upper_basis)
+        else:
+            affordable_basis = selected_basis
+            for i in affordable:
+                extended = _extend_projected_basis(rows[i], affordable_basis)
+                if extended is not None:
+                    affordable_basis = extended
+            upper = len(affordable_basis)
+
+        cheapest = sorted(costs[i] for i in affordable)
+        if budget is not None:
+            # At least one row is needed per rank gain. Relax all future setup
+            # charges and spend the remaining budget on the cheapest rows.
+            prefix_spend = tuple(accumulate(cheapest))
+            upper = min(upper, len(selected_basis) + sum(v <= budget - cost for v in prefix_spend))
+        if upper != -best[0]:
+            return upper < -best[0]
+        needed = max(0, upper - len(selected_basis))
+        lowest_cost = cost + sum(cheapest[:needed])
+        earliest = tuple(sorted((*selected, *affordable[:needed])))
+        return (-upper, lowest_cost, len(selected) + needed, earliest) >= best
 
     for selected in _logic_selections(len(rows), clauses, excluded, capacities,
                                       minimum_usage, usage, node_limit, prune=prune):
@@ -1185,25 +1214,51 @@ def verify_logic_rank_extension(
     achievable = original
 
     def prune(selected: tuple[int, ...], available: tuple[int, ...]) -> bool:
-        # Independent rank calculation over original rows. Do not rely on
-        # producer basis updates, branch order, or the submitted certificate.
-        relaxed_rank = _integer_rank(
-            [*base, *(rows[i] for i in selected), *(rows[i] for i in available)], columns,
-        )
+        # Work from integer ranks over the original rows, independent of the
+        # planner's row-reduction updates and the submitted certificate.
+        mandatory_rows = [*base, *(rows[i] for i in selected)]
+        relaxed_rank = _integer_rank([*mandatory_rows, *(rows[i] for i in available)], columns)
         if relaxed_rank > achievable:
             return False
         active_groups = {g for i in selected for g in setup_groups[i]}
         cost_floor = sum(costs[i] for i in selected) + sum(setup_costs[g] for g in active_groups)
         if budget is not None and cost_floor > budget:
             return True
-        if best is None or relaxed_rank > -best[0]:
+        if best is None:
             return False
-        if relaxed_rank < -best[0] or cost_floor > best[1]:
+        target = -best[0]
+        if relaxed_rank < target:
             return True
-        if cost_floor < best[1]:
-            return False
-        count = len(selected)
-        return count > best[2] or (count == best[2] and selected >= best[3])
+
+        committed_rank = _integer_rank(mandatory_rows, columns)
+        eligible = available
+        if budget is not None:
+            remainder = budget - cost_floor
+            eligible = tuple(i for i in available if costs[i] <= remainder)
+            if len(eligible) != len(available):
+                relaxed_rank = _integer_rank(
+                    [*mandatory_rows, *(rows[i] for i in eligible)], columns,
+                )
+        gain_costs = sorted(costs[i] for i in eligible)
+        if budget is not None:
+            spend = cost_floor
+            max_buys = 0
+            for marginal in gain_costs:
+                spend += marginal
+                if spend > budget:
+                    break
+                max_buys += 1
+            relaxed_rank = min(relaxed_rank, committed_rank + max_buys)
+        if relaxed_rank != target:
+            return relaxed_rank < target
+        need = max(0, target - committed_rank)
+        cost_floor += sum(gain_costs[:need])
+        if cost_floor != best[1]:
+            return cost_floor > best[1]
+        count_floor = len(selected) + need
+        if count_floor != best[2]:
+            return count_floor > best[2]
+        return tuple(sorted((*selected, *eligible[:need]))) >= best[3]
 
     for selected in _logic_verification_selections(len(rows), clauses, conflicts, capacities,
                                                    minimum_usage, usage, node_limit, prune=prune):

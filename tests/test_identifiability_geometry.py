@@ -904,3 +904,20 @@ def test_logic_unaffordable_branch_still_contributes_achievable_rank():
     assert not verify_logic_rank_extension(
         design, candidates, costs, replace(plan, achievable_rank=1), **options,
     )
+
+
+def test_logic_budget_rank_bound_handles_many_unaffordable_rank_gains():
+    # Ten copies of each basis direction: rank three is achievable, but
+    # every rank gain needs a new measurement and only one can be paid for.
+    design = [[0, 0, 0]]
+    candidates = [[1, 0, 0], [0, 1, 0], [0, 0, 1]] * 10
+    costs = [1] * len(candidates)
+    options = _logic_problem(len(candidates), budget=1)
+    plan = plan_logic_rank_extension(design, candidates, costs, **options, node_limit=1_000)
+    assert (plan.selected, plan.planned_rank, plan.achievable_rank, plan.stated_cost) == (
+        (0,), 1, 3, 1,
+    )
+    assert verify_logic_rank_extension(design, candidates, costs, plan, **options, node_limit=100)
+    assert not verify_logic_rank_extension(
+        design, candidates, costs, replace(plan, achievable_rank=1), **options, node_limit=100,
+    )
