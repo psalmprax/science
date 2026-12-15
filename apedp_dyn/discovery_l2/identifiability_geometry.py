@@ -953,6 +953,7 @@ def _logic_selections(
     size: int, clauses: list[tuple[int, ...]], excluded: tuple[frozenset[int], ...],
     capacities: list[int], minimum_usage: list[int], usage: list[list[int]], node_limit: int,
     *, prune: Callable[[tuple[int, ...], tuple[int, ...]], bool] | None = None,
+    prefer_include: Callable[[tuple[int, ...], int], bool] | None = None,
 ) -> Iterator[tuple[int, ...]]:
     """Forward set-based search with forced-assignment propagation."""
     nodes = 0
@@ -1006,9 +1007,14 @@ def _logic_selections(
             yield selected
             return
         i = min(unknown)
-        # Prefer inclusion to establish an unconstrained rank witness sooner.
-        yield from visit(chosen | {i}, omitted)
-        yield from visit(chosen, omitted | {i})
+        # Rank-neutral choices may still be necessary for feasibility, but
+        # explore omission first so they do not inflate the first incumbent.
+        if prefer_include is not None and prefer_include(selected, i):
+            yield from visit(chosen | {i}, omitted)
+            yield from visit(chosen, omitted | {i})
+        else:
+            yield from visit(chosen, omitted | {i})
+            yield from visit(chosen | {i}, omitted)
 
     yield from visit(frozenset(), frozenset())
 
@@ -1163,8 +1169,17 @@ def plan_logic_rank_extension(
         earliest = tuple(sorted((*selected, *affordable[:needed])))
         return (-upper, lowest_cost, len(selected) + needed, earliest) >= best
 
+    def prefer_include(selected: tuple[int, ...], i: int) -> bool:
+        current = basis
+        for j in selected:
+            extended = _extend_projected_basis(rows[j], current)
+            if extended is not None:
+                current = extended
+        return _extend_projected_basis(rows[i], current) is not None
+
     for selected in _logic_selections(len(rows), clauses, excluded, capacities,
-                                      minimum_usage, usage, node_limit, prune=prune):
+                                      minimum_usage, usage, node_limit, prune=prune,
+                                      prefer_include=prefer_include):
         current = basis
         for i in selected:
             extended = _extend_projected_basis(rows[i], current)
