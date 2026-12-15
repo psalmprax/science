@@ -953,63 +953,110 @@ def _logic_selections(
     size: int, clauses: list[tuple[int, ...]], excluded: tuple[frozenset[int], ...],
     capacities: list[int], minimum_usage: list[int], usage: list[list[int]], node_limit: int,
 ) -> Iterator[tuple[int, ...]]:
-    """Forward search, retaining dependent rows and incomplete feasible prefixes."""
+    """Forward set-based search with forced-assignment propagation."""
     nodes = 0
-    suffix = [tuple(sum(row[j] for row in usage[i:]) for j in range(len(capacities)))
-              for i in range(size + 1)]
+    universe = frozenset(range(size))
 
-    def visit(i: int, selected: tuple[int, ...], used: tuple[int, ...]) -> Iterator[tuple[int, ...]]:
+    def visit(chosen: frozenset[int], omitted: frozenset[int]) -> Iterator[tuple[int, ...]]:
         nonlocal nodes
         nodes += 1
         if nodes > node_limit:
             raise RankSearchLimitError("logic rank search node limit exceeded")
-        if any(not any(abs(lit) > i or ((lit > 0) == (abs(lit) - 1 in selected))
-                       for lit in clause) for clause in clauses):
+        while True:
+            if chosen & omitted:
+                return
+            unknown = universe - chosen - omitted
+            include: set[int] = set()
+            exclude: set[int] = set()
+            for i in chosen:
+                if excluded[i] & chosen:
+                    return
+                exclude.update(excluded[i] & unknown)
+            for clause in clauses:
+                if any((lit > 0 and abs(lit) - 1 in chosen)
+                       or (lit < 0 and abs(lit) - 1 in omitted) for lit in clause):
+                    continue
+                remaining = [lit for lit in clause if abs(lit) - 1 in unknown]
+                if not remaining:
+                    return
+                if len(remaining) == 1:
+                    lit = remaining[0]
+                    (include if lit > 0 else exclude).add(abs(lit) - 1)
+            for j, cap in enumerate(capacities):
+                used = sum(usage[i][j] for i in chosen)
+                possible = used + sum(usage[i][j] for i in unknown)
+                if used > cap or possible < minimum_usage[j]:
+                    return
+                for i in unknown:
+                    if used + usage[i][j] > cap:
+                        exclude.add(i)
+                    if possible - usage[i][j] < minimum_usage[j]:
+                        include.add(i)
+            if include & exclude:
+                return
+            if not include and not exclude:
+                break
+            chosen = chosen | include
+            omitted = omitted | exclude
+        if not unknown:
+            yield tuple(sorted(chosen))
             return
-        if any(u > cap or u + remaining < low for u, cap, remaining, low in
-               zip(used, capacities, suffix[i], minimum_usage, strict=True)):
-            return
-        if i == size:
-            yield selected
-            return
-        yield from visit(i + 1, selected, used)
-        if not excluded[i].intersection(selected):
-            yield from visit(i + 1, (*selected, i),
-                             tuple(a + b for a, b in zip(used, usage[i], strict=True)))
+        i = min(unknown)
+        yield from visit(chosen, omitted | {i})
+        yield from visit(chosen | {i}, omitted)
 
-    yield from visit(0, (), (0,) * len(capacities))
+    yield from visit(frozenset(), frozenset())
 
 
 def _logic_verification_selections(
     size: int, clauses: list[tuple[int, ...]], conflicts: list[tuple[int, int]],
     capacities: list[int], minimum_usage: list[int], usage: list[list[int]], node_limit: int,
 ) -> Iterator[tuple[int, ...]]:
-    """Reverse decision tree with independent bitmask feasibility tests."""
+    """Reverse bitmask search, rejecting impossible tentative assignments."""
     masks = [(sum(1 << (lit - 1) for lit in clause if lit > 0),
               sum(1 << (-lit - 1) for lit in clause if lit < 0)) for clause in clauses]
     conflict_masks = [(1 << a) | (1 << b) for a, b in conflicts]
     full = (1 << size) - 1
     nodes = 0
 
+    def feasible(chosen: int, omitted: int) -> bool:
+        if any((positive & omitted) == positive and (negative & chosen) == negative
+               for positive, negative in masks):
+            return False
+        if any(chosen & pair == pair for pair in conflict_masks):
+            return False
+        return all(sum(usage[i][j] for i in range(size) if chosen & (1 << i)) <= cap
+                   and sum(usage[i][j] for i in range(size) if not omitted & (1 << i))
+                   >= minimum_usage[j] for j, cap in enumerate(capacities))
+
     def visit(chosen: int, omitted: int) -> Iterator[tuple[int, ...]]:
         nonlocal nodes
         nodes += 1
         if nodes > node_limit:
             raise RankSearchLimitError("logic rank verification node limit exceeded")
-        if any((positive & omitted) == positive and (negative & chosen) == negative
-               for positive, negative in masks):
+        if not feasible(chosen, omitted):
             return
-        if any(chosen & pair == pair for pair in conflict_masks):
-            return
-        selected = tuple(i for i in range(size) if chosen & (1 << i))
-        possible = tuple(i for i in range(size) if not omitted & (1 << i))
-        if any(sum(usage[i][j] for i in selected) > cap
-               or sum(usage[i][j] for i in possible) < minimum_usage[j]
-               for j, cap in enumerate(capacities)):
-            return
-        undecided = full & ~(chosen | omitted)
+        while True:
+            undecided = full & ~(chosen | omitted)
+            changed = False
+            for i in range(size - 1, -1, -1):
+                bit = 1 << i
+                if not undecided & bit:
+                    continue
+                can_include = feasible(chosen | bit, omitted)
+                can_exclude = feasible(chosen, omitted | bit)
+                if not can_include and not can_exclude:
+                    return
+                if not can_include:
+                    omitted |= bit
+                    changed = True
+                elif not can_exclude:
+                    chosen |= bit
+                    changed = True
+            if not changed:
+                break
         if not undecided:
-            yield selected
+            yield tuple(i for i in range(size) if chosen & (1 << i))
             return
         bit = 1 << (undecided.bit_length() - 1)
         yield from visit(chosen | bit, omitted)

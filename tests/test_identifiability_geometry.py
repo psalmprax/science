@@ -750,13 +750,42 @@ def test_logic_32_mandatory_candidates_and_exhaustion():
     n = 32
     design, candidates, costs = [[0]], [[1]] + [[0]] * (n - 1), [1] * n
     options = _logic_problem(n, clauses=[(i + 1,) for i in range(n)])
-    plan = plan_logic_rank_extension(design, candidates, costs, **options, node_limit=65)
+    plan = plan_logic_rank_extension(design, candidates, costs, **options, node_limit=1)
     assert (plan.selected, plan.planned_rank, plan.stated_cost) == (tuple(range(n)), 1, n)
-    assert verify_logic_rank_extension(design, candidates, costs, plan, **options, node_limit=65)
+    assert verify_logic_rank_extension(design, candidates, costs, plan, **options, node_limit=1)
+    free = _logic_problem(1)
+    valid = plan_logic_rank_extension([[0]], [[1]], [1], **free)
     with pytest.raises(RankSearchLimitError):
-        plan_logic_rank_extension(design, candidates, costs, **options, node_limit=64)
+        plan_logic_rank_extension([[0]], [[1]], [1], **free, node_limit=1)
     with pytest.raises(RankSearchLimitError):
-        verify_logic_rank_extension(design, candidates, costs, plan, **options, node_limit=64)
+        verify_logic_rank_extension([[0]], [[1]], [1], valid, **free, node_limit=1)
+
+
+@pytest.mark.parametrize("kind", ["chain", "minimum", "maximum", "conflict", "contradiction"])
+def test_logic_forced_assignments_at_root(kind):
+    n = 32
+    design, candidates, costs = [[0]], [[1]] + [[0]] * (n - 1), [1] * n
+    expected = tuple(range(n))
+    if kind == "chain":
+        options = _logic_problem(n, clauses=[(32,), *((-i - 1, i) for i in range(1, n))])
+    elif kind == "minimum":
+        options = _logic_problem(n, capacities=[32], minimum_usage=[32], usage=[[1]] * n)
+    elif kind == "maximum":
+        options = _logic_problem(n, capacities=[0], minimum_usage=[0], usage=[[1]] * n)
+        expected = ()
+    elif kind == "conflict":
+        options = _logic_problem(n, clauses=[(1,)], conflicts=[(0, i) for i in range(1, n)])
+        expected = (0,)
+    else:
+        options = _logic_problem(n, clauses=[(1,), (-1,)])
+        with pytest.raises(RankConstraintInfeasibleError):
+            plan_logic_rank_extension(design, candidates, costs, **options, node_limit=1)
+        valid = plan_logic_rank_extension([[0]], [[1]], [1], **_logic_problem(1))
+        assert not verify_logic_rank_extension(design, candidates, costs, valid, **options, node_limit=1)
+        return
+    plan = plan_logic_rank_extension(design, candidates, costs, **options, node_limit=1)
+    assert plan.selected == expected
+    assert verify_logic_rank_extension(design, candidates, costs, plan, **options, node_limit=1)
 
 
 def test_logic_empty_pool_and_tautology():
