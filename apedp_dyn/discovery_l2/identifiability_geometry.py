@@ -1186,7 +1186,9 @@ def plan_logic_rank_extension(
     seen: set[tuple[tuple[Fraction, ...], frozenset[int], tuple[int, ...]]] = set()
     dominated: set[int] = set()
     for i in sorted(range(len(rows)), key=lambda j: (costs[j], j)):
-        if i in incident or any(used and floor for used, floor in zip(usage[i], minimum_usage)):
+        if i in incident or any(
+            used and floor for used, floor in zip(usage[i], minimum_usage, strict=True)
+        ):
             continue
         key = (tuple(rows[i]), frozenset(setup_groups[i]), tuple(usage[i]))
         if key in seen:
@@ -1295,7 +1297,10 @@ def verify_logic_rank_extension(
     # Independently test each pair of original rows, including eligibility.
     neutral = [
         i for i in range(len(rows))
-        if all(used == 0 or floor == 0 for used, floor in zip(usage[i], minimum_usage))
+        if all(
+            used == 0 or floor == 0
+            for used, floor in zip(usage[i], minimum_usage, strict=True)
+        )
         and all(abs(literal) != i + 1 for clause in clauses for literal in clause)
         and all(i not in edge for edge in conflicts)
     ]
