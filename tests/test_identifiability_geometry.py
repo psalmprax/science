@@ -966,3 +966,30 @@ def test_logic_duplicates_are_not_pruned_under_coupling(extra):
         1, 1, expected, costs[expected[0]],
     )
     assert verify_logic_rank_extension(design, candidates, costs, plan, **options)
+
+
+def test_logic_neutral_duplicates_with_unrelated_coupling():
+    candidates = [[1, 0]] * 30 + [[0, 1], [0, 0]]
+    costs = [1] * 30 + [0, 0]
+    options = _logic_problem(
+        32, clauses=[(31,)], conflicts=[(30, 31)],
+        capacities=[1], minimum_usage=[1], usage=[[0]] * 30 + [[1], [0]],
+        setup_groups=[(0,)] * 30 + [(), ()], setup_costs=[2],
+        budget=3, node_limit=16,
+    )
+    plan = plan_logic_rank_extension([[0, 0]], candidates, costs, **options)
+    assert (plan.selected, plan.planned_rank, plan.achievable_rank, plan.stated_cost) == (
+        (0, 30), 2, 2, 3,
+    )
+    assert verify_logic_rank_extension([[0, 0]], candidates, costs, plan, **options)
+    assert not verify_logic_rank_extension(
+        [[0, 0]], candidates, costs, replace(plan, selected=(1, 30)), **options,
+    )
+
+
+def test_logic_duplicate_copies_can_both_be_required_by_resource_floor():
+    options = _logic_problem(2, capacities=[2], minimum_usage=[2], usage=[[1], [1]],
+                             setup_groups=[(0,), (0,)], setup_costs=[2], budget=3)
+    plan = plan_logic_rank_extension([[0]], [[1], [1]], [0, 1], **options)
+    assert (plan.selected, plan.planned_rank, plan.achievable_rank, plan.stated_cost) == ((0, 1), 1, 1, 3)
+    assert verify_logic_rank_extension([[0]], [[1], [1]], [0, 1], plan, **options)

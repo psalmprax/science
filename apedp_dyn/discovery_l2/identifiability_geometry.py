@@ -1179,18 +1179,20 @@ def plan_logic_rank_extension(
                 current = extended
         return _extend_projected_basis(rows[i], current) is not None
 
-    # With no coupling constraints, an exact duplicate can be replaced by
-    # the cheapest, then earliest copy with no effect on span or feasibility.
-    # Selecting both never improves rank and worsens cardinality.
+    # Neutral exact duplicates preserve CNF, conflicts and resource usage;
+    # identical setup sets preserve activation when replacing or dropping one.
+    incident = {abs(literal) - 1 for clause in clauses for literal in clause}
+    incident.update(i for edge in conflicts for i in edge)
+    seen: set[tuple[tuple[Fraction, ...], frozenset[int]]] = set()
     dominated: set[int] = set()
-    if not (clauses or conflicts or capacities or minimum_usage or any(setup_groups)):
-        representatives: dict[tuple[Fraction, ...], int] = {}
-        for i in sorted(range(len(rows)), key=lambda j: (costs[j], j)):
-            key = tuple(rows[i])
-            if key in representatives:
-                dominated.add(i)
-            else:
-                representatives[key] = i
+    for i in sorted(range(len(rows)), key=lambda j: (costs[j], j)):
+        if i in incident or any(usage[i]):
+            continue
+        key = (tuple(rows[i]), frozenset(setup_groups[i]))
+        if key in seen:
+            dominated.add(i)
+        else:
+            seen.add(key)
     for selected in _logic_selections(len(rows), clauses, excluded, capacities,
                                       minimum_usage, usage, node_limit, prune=prune,
                                       prefer_include=prefer_include, initial_omitted=frozenset(dominated)):
@@ -1290,14 +1292,18 @@ def verify_logic_rank_extension(
             return count_floor > best[2]
         return tuple(sorted((*selected, *eligible[:need]))) >= best[3]
 
-    # Independently identify a strictly preferable exact duplicate through
-    # pairwise comparison; never rely on the planner's retained representatives.
+    # Independently test each pair of original rows, including eligibility.
+    neutral = [
+        i for i in range(len(rows))
+        if not any(usage[i])
+        and all(abs(literal) != i + 1 for clause in clauses for literal in clause)
+        and all(i not in edge for edge in conflicts)
+    ]
     omitted_mask = 0
-    if not (clauses or conflicts or capacities or minimum_usage or any(setup_groups)):
-        for i, row in enumerate(rows):
-            if any(other == row and (costs[j], j) < (costs[i], i)
-                   for j, other in enumerate(rows)):
-                omitted_mask |= 1 << i
+    for i in neutral:
+        if any(rows[j] == rows[i] and (costs[j], j) < (costs[i], i)
+               and set(setup_groups[j]) == set(setup_groups[i]) for j in neutral):
+            omitted_mask |= 1 << i
     for selected in _logic_verification_selections(len(rows), clauses, conflicts, capacities,
                                                    minimum_usage, usage, node_limit, prune=prune, omitted_mask=omitted_mask):
         groups = {g for i in selected for g in setup_groups[i]}
