@@ -230,8 +230,8 @@ def plan_rank_extension(
     stated_cost = 0
     for index in sorted(range(len(rows)), key=lambda i: (costs[i], i)):
         vector = projected[index]
-        for pivot, witness in sorted(echelon.items()):
-            factor = vector[pivot]
+        for existing_pivot, witness in sorted(echelon.items()):
+            factor = vector[existing_pivot]
             if factor:
                 vector = [v - factor * w for v, w in zip(vector, witness, strict=True)]
         pivot = next((j for j, v in enumerate(vector) if v), None)
@@ -391,8 +391,8 @@ def plan_constrained_rank_extension(
             if excluded[i].intersection(selected):
                 continue
             vector = projected[i]
-            for pivot, witness in sorted(basis.items()):
-                factor = vector[pivot]
+            for existing_pivot, witness in sorted(basis.items()):
+                factor = vector[existing_pivot]
                 if factor:
                     vector = [v - factor * w for v, w in zip(vector, witness, strict=True)]
             pivot = next((j for j, v in enumerate(vector) if v), None)
@@ -497,8 +497,8 @@ def _resource_problem(
 def _extend_projected_basis(
     vector: list[Fraction], basis: dict[int, list[Fraction]],
 ) -> dict[int, list[Fraction]] | None:
-    for pivot, witness in sorted(basis.items()):
-        factor = vector[pivot]
+    for existing_pivot, witness in sorted(basis.items()):
+        factor = vector[existing_pivot]
         if factor:
             vector = [v - factor * w for v, w in zip(vector, witness, strict=True)]
     pivot = next((j for j, v in enumerate(vector) if v), None)
