@@ -5,10 +5,10 @@ by a vector in ker(A). This does not establish practical or nonlinear
 identifiability, model validity, causal truth, or scientific promotion.
 """
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
-from itertools import accumulate
-from math import gcd, lcm
+from itertools import accumulate, combinations
+from math import comb, gcd, lcm
 
 MAX_ROWS = 32
 MAX_COLUMNS = 16
@@ -1321,3 +1321,130 @@ def verify_logic_rank_extension(
     if best is None:
         return False
     return plan == RankExtensionPlan(original, achievable, -best[0], best[3], best[1], columns)
+
+
+MAX_AOPT_PARAMETERS = 8
+MAX_AOPT_COMBINATIONS = 4096
+
+
+@dataclass(frozen=True)
+class NoiseAwarePlan:
+    rank_plan: RankExtensionPlan
+    expected_squared_parameter_error: Fraction
+
+
+def _aopt_preflight(n: int, d: int, k: int, limit: int) -> None:
+    if type(limit) is not int or not 1 <= limit <= MAX_AOPT_COMBINATIONS:
+        raise ValueError("invalid A-optimal combination limit")
+    if not 1 <= d <= MAX_AOPT_PARAMETERS:
+        raise ValueError("A-optimal prototype supports one to eight parameters")
+    if comb(n, k) > limit:
+        raise RankSearchLimitError("A-optimal tie class preflight exceeds limit")
+
+
+def _aopt_determinant(matrix: list[list[Fraction]]) -> Fraction:
+    a = [list(row) for row in matrix]
+    determinant = Fraction(1)
+    for k in range(len(a)):
+        pivot = next((i for i in range(k, len(a)) if a[i][k]), None)
+        if pivot is None:
+            return Fraction(0)
+        if pivot != k:
+            a[pivot], a[k] = a[k], a[pivot]
+            determinant = -determinant
+        leading = a[k][k]
+        determinant *= leading
+        for i in range(k+1,len(a)):
+            factor = a[i][k] / leading
+            for j in range(k+1,len(a)):
+                a[i][j] -= factor*a[k][j]
+    return determinant
+
+
+def _aopt_cofactors(rows: list[list[int | Fraction]], columns: int) -> Fraction | None:
+    gram = [[sum((Fraction(row[i])*Fraction(row[j]) for row in rows), Fraction(0))
+             for j in range(columns)] for i in range(columns)]
+    den = _aopt_determinant(gram)
+    if not den:
+        return None
+    return sum((_aopt_determinant([[gram[i][j] for j in range(columns) if j!=k]
+                                  for i in range(columns) if i!=k])
+                for k in range(columns)), Fraction(0))/den
+
+
+def _aopt_independent_inverse(rows: list[list[int | Fraction]], columns: int) -> Fraction | None:
+    matrix = [[Fraction(int(j == i+columns)) for j in range(2*columns)] for i in range(columns)]
+    for row in rows:
+        for i in range(columns):
+            for j in range(columns):
+                matrix[i][j] += Fraction(row[i])*Fraction(row[j])
+    for k in range(columns):
+        pivot = next((i for i in range(k,columns) if matrix[i][k]),None)
+        if pivot is None:
+            return None
+        matrix[k],matrix[pivot] = matrix[pivot],matrix[k]
+        lead = matrix[k][k]
+        matrix[k] = [v/lead for v in matrix[k]]
+        for i in range(columns):
+            if i != k and matrix[i][k]:
+                factor = matrix[i][k]
+                matrix[i] = [a-factor*b for a,b in zip(matrix[i],matrix[k],strict=True)]
+    return sum((matrix[i][columns+i] for i in range(columns)), Fraction(0))
+
+
+def plan_rank_extension_aoptimal(
+    design: list[list[int | Fraction]], candidates: list[list[int | Fraction]],
+    costs: list[int], *, budget: int | None = None,
+    combination_limit: int = MAX_AOPT_COMBINATIONS,
+) -> NoiseAwarePlan:
+    """Break equal full-rank additive-cost/cardinality ties by exact variance.
+
+    Assumes independent unit-variance noise in all base and new observations.
+    The units/weights are those of the given linear parameterization. This
+    opt-in diagnostic does not change rank selection, scheduling or science
+    defaults, and is not an optimum for arbitrary constraints or noise.
+    """
+    primary = plan_rank_extension(design,candidates,costs,budget=budget)
+    d = primary.columns
+    if primary.planned_rank != d:
+        raise RankConstraintInfeasibleError("full rank required for finite A-optimal variance")
+    k = d-primary.original_rank
+    _aopt_preflight(len(candidates),d,k,combination_limit)
+    best = None
+    for indices in combinations(range(len(candidates)), k):
+        if sum(costs[i] for i in indices) != primary.stated_cost:
+            continue
+        v = _aopt_cofactors([*design,*(candidates[i] for i in indices)],d)
+        if v is not None and (best is None or (v,indices)<best):
+            best=(v,indices)
+    if best is None:
+        raise ArithmeticError("primary optimum has no eligible full-rank tie")
+    return NoiseAwarePlan(replace(primary, selected=best[1]),best[0])
+
+
+def verify_rank_extension_aoptimal(
+    design: list[list[int | Fraction]], candidates: list[list[int | Fraction]],
+    costs: list[int], result: NoiseAwarePlan, *, budget: int | None = None,
+    combination_limit: int = MAX_AOPT_COMBINATIONS,
+) -> bool:
+    """Verify the original exact rank/cost proof then independently replay ties."""
+    if type(result) is not NoiseAwarePlan or type(result.expected_squared_parameter_error) is not Fraction:
+        return False
+    p=result.rank_plan
+    if not verify_rank_extension(design,candidates,costs,p,budget=budget):
+        return False
+    d=p.columns
+    if p.planned_rank!=d or len(p.selected)!=d-p.original_rank:
+        return False
+    _aopt_preflight(len(candidates),d,len(p.selected),combination_limit)
+    wanted=(result.expected_squared_parameter_error,p.selected)
+    actual=_aopt_independent_inverse([*design,*(candidates[i] for i in p.selected)],d)
+    if actual!=wanted[0]:
+        return False
+    for indices in combinations(range(len(candidates)),len(p.selected)):
+        if sum(costs[i] for i in indices)!=p.stated_cost:
+            continue
+        v=_aopt_independent_inverse([*design,*(candidates[i] for i in indices)],d)
+        if v is not None and (v,indices)<wanted:
+            return False
+    return True

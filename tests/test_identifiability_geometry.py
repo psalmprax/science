@@ -1004,3 +1004,42 @@ def test_logic_identical_nonzero_upper_only_usage_duplicates():
     plan = plan_logic_rank_extension([[0, 0]], rows, costs, **options)
     assert (plan.selected, plan.planned_rank, plan.achievable_rank, plan.stated_cost) == ((0, 30), 2, 2, 3)
     assert verify_logic_rank_extension([[0, 0]], rows, costs, plan, **options)
+
+
+def test_aoptimal_tie_break_finds_noise_conditioning_without_changing_primary(monkeypatch):
+    from apedp_dyn.discovery_l2 import identifiability_geometry as geo
+    x = [Fraction(0), Fraction(1,8), Fraction(-1,8), Fraction(1,4), Fraction(-1,4),
+         Fraction(1,2), Fraction(-1,2), Fraction(3,4), Fraction(-3,4), Fraction(1), Fraction(-1)]
+    candidates = [[1,t,t*t] for t in x]
+    design,costs = [[0,0,0]],[1]*len(candidates)
+    old = plan_rank_extension(design,candidates,costs,budget=3)
+    new = geo.plan_rank_extension_aoptimal(design,candidates,costs,budget=3,combination_limit=165)
+    assert old.selected == (0,1,2)
+    assert new.rank_plan == replace(old,selected=(0,9,10))
+    assert new.expected_squared_parameter_error == Fraction(3)
+    assert geo.verify_rank_extension_aoptimal(design,candidates,costs,new,budget=3)
+    with pytest.raises(RankSearchLimitError):
+        geo.plan_rank_extension_aoptimal(design,candidates,costs,budget=3,combination_limit=164)
+    with pytest.raises(RankSearchLimitError):
+        geo.verify_rank_extension_aoptimal(design,candidates,costs,new,budget=3,combination_limit=164)
+    forged=replace(new,expected_squared_parameter_error=Fraction(0))
+    assert not geo.verify_rank_extension_aoptimal(design,candidates,costs,forged,budget=3)
+    lexicographic=geo.NoiseAwarePlan(old,Fraction(6177))
+    assert not geo.verify_rank_extension_aoptimal(design,candidates,costs,lexicographic,budget=3)
+    def disabled(*args):
+        pytest.fail("the verifier called the producer's cofactor routine")
+    monkeypatch.setattr(geo,"_aopt_cofactors",disabled)
+    assert geo.verify_rank_extension_aoptimal(design,candidates,costs,new,budget=3)
+
+
+def test_aoptimal_decay_control_and_singular_refusal():
+    from apedp_dyn.discovery_l2 import identifiability_geometry as geo
+    q=Fraction(3,4)
+    candidates=[[q**t,t*q**(t-1),1] for t in range(11)]
+    design,costs=[[0,0,0]],[1]*len(candidates)
+    p=geo.plan_rank_extension_aoptimal(design,candidates,costs,budget=3)
+    assert p.rank_plan.selected==(0,2,10)
+    assert Fraction(646,100)<p.expected_squared_parameter_error<Fraction(647,100)
+    assert geo.verify_rank_extension_aoptimal(design,candidates,costs,p,budget=3)
+    with pytest.raises(RankConstraintInfeasibleError,match="full rank"):
+        geo.plan_rank_extension_aoptimal(design,candidates,costs,budget=2)
