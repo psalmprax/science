@@ -949,6 +949,35 @@ def test_logic_free_zero_cost_duplicate_rows_preserve_full_objective():
         )
 
 
+
+def test_logic_proportional_neutral_rows_preserve_objective_at_tight_budget():
+    design = [[0, 0, 0]]
+    candidates = ([[(-1)**i * (i+1), 0, 0] for i in range(16)]
+                  + [[0, Fraction(1, i+1), 0] for i in range(8)]
+                  + [[0, 0, i+1] for i in range(8)])
+    costs = [0] * 16 + [2] * 16
+    options = _logic_problem(32, budget=2, node_limit=16)
+    plan = plan_logic_rank_extension(design, candidates, costs, **options)
+    assert (plan.original_rank, plan.achievable_rank, plan.planned_rank,
+            plan.selected, plan.stated_cost, plan.columns) == (0, 3, 2, (0, 16), 2, 3)
+    assert verify_logic_rank_extension(design, candidates, costs, plan, **options)
+    for wrong in [(1, 16), (0, 17), (0, 24)]:
+        assert not verify_logic_rank_extension(
+            design, candidates, costs, replace(plan, selected=wrong), **options,
+        )
+
+
+def test_logic_proportional_rows_with_positive_resource_floor_are_not_collapsed():
+    design = [[0, 0]]
+    candidates = [[2, -4], [-1, 2], [0, 0]]
+    options = _logic_problem(3, capacities=[2], minimum_usage=[2], usage=[[1], [1], [0]],
+                             setup_groups=[(0,), (0,), ()], setup_costs=[1], budget=4)
+    costs = [1, 2, 0]
+    plan = plan_logic_rank_extension(design, candidates, costs, **options)
+    assert (plan.selected, plan.planned_rank, plan.achievable_rank, plan.stated_cost) == ((0, 1), 1, 1, 4)
+    assert verify_logic_rank_extension(design, candidates, costs, plan, **options)
+
+
 @pytest.mark.parametrize("extra", [
     {"clauses": [(2,)]},
     {"capacities": [1], "minimum_usage": [1], "usage": [[0], [1]]},

@@ -1179,8 +1179,11 @@ def plan_logic_rank_extension(
                 current = extended
         return _extend_projected_basis(rows[i], current) is not None
 
-    # Neutral exact duplicates preserve CNF, conflicts and resource usage;
-    # identical setup sets preserve activation when replacing or dropping one.
+    # Neutral rows on the same rational line have the same span. A cheaper
+    # (then earlier) representative can replace a row, or make it redundant
+    # when already selected. Equal setup sets preserve activation; identical
+    # usage and no incident clauses/conflicts or positive floor preserve
+    # feasibility even when dropping a second copy lowers upper-only usage.
     incident = {abs(literal) - 1 for clause in clauses for literal in clause}
     incident.update(i for edge in conflicts for i in edge)
     seen: set[tuple[tuple[Fraction, ...], frozenset[int], tuple[int, ...]]] = set()
@@ -1190,7 +1193,9 @@ def plan_logic_rank_extension(
             used and floor for used, floor in zip(usage[i], minimum_usage, strict=True)
         ):
             continue
-        key = (tuple(rows[i]), frozenset(setup_groups[i]), tuple(usage[i]))
+        pivot = next((value for value in rows[i] if value), Fraction(1))
+        direction = tuple(value / pivot for value in rows[i])
+        key = (direction, frozenset(setup_groups[i]), tuple(usage[i]))
         if key in seen:
             dominated.add(i)
         else:
@@ -1304,9 +1309,19 @@ def verify_logic_rank_extension(
         and all(abs(literal) != i + 1 for clause in clauses for literal in clause)
         and all(i not in edge for edge in conflicts)
     ]
+    def same_span(left: list[Fraction], right: list[Fraction]) -> bool:
+        # Independently check parallelism by exact cross products, without
+        # using the producer's quotient keys or projected rank state.
+        pivot = next((k for k, value in enumerate(left) if value), None)
+        if pivot is None:
+            return not any(right)
+        return bool(right[pivot]) and all(
+            a * right[pivot] == b * left[pivot] for a, b in zip(left, right, strict=True)
+        )
+
     omitted_mask = 0
     for i in neutral:
-        if any(rows[j] == rows[i] and (costs[j], j) < (costs[i], i)
+        if any(same_span(rows[j], rows[i]) and (costs[j], j) < (costs[i], i)
                and usage[j] == usage[i] and set(setup_groups[j]) == set(setup_groups[i]) for j in neutral):
             omitted_mask |= 1 << i
     for selected in _logic_verification_selections(len(rows), clauses, conflicts, capacities,
