@@ -1179,22 +1179,37 @@ def plan_logic_rank_extension(
                 current = extended
         return _extend_projected_basis(rows[i], current) is not None
 
-    # Neutral exact duplicates preserve CNF, conflicts and resource usage;
-    # identical setup sets preserve activation when replacing or dropping one.
+    # Neutral rows on the same rational line have the same span. A cheaper
+    # (then earlier) representative can replace a row if it activates no new
+    # setups and consumes no more upper-only resource. If already selected,
+    # dropping the redundant row preserves rank and improves the objective.
+    # No row touched by a clause, conflict or positive floor is eliminated.
     incident = {abs(literal) - 1 for clause in clauses for literal in clause}
     incident.update(i for edge in conflicts for i in edge)
-    seen: set[tuple[tuple[Fraction, ...], frozenset[int], tuple[int, ...]]] = set()
+    representatives: dict[tuple[bool, tuple[Fraction, ...]], list[int]] = {}
     dominated: set[int] = set()
     for i in sorted(range(len(rows)), key=lambda j: (costs[j], j)):
         if i in incident or any(
             used and floor for used, floor in zip(usage[i], minimum_usage, strict=True)
         ):
             continue
-        key = (tuple(rows[i]), frozenset(setup_groups[i]), tuple(usage[i]))
-        if key in seen:
+        # Rank after any extension depends only on the quotient by the
+        # permanent base. Normalize only the newly added pivot row.
+        quotient = _extend_projected_basis(rows[i], basis)
+        if quotient is not None:
+            pivot_index = next(iter(quotient.keys() - basis.keys()))
+            direction = (True, tuple(quotient[pivot_index]))
+        else:
+            pivot = next((value for value in rows[i] if value), Fraction(1))
+            direction = (False, tuple(value / pivot for value in rows[i]))
+        eligible = representatives.setdefault(direction, [])
+        groups = frozenset(setup_groups[i])
+        if any(groups.issuperset(setup_groups[j])
+               and all(a <= b for a, b in zip(usage[j], usage[i], strict=True))
+               for j in eligible):
             dominated.add(i)
         else:
-            seen.add(key)
+            eligible.append(i)
     for selected in _logic_selections(len(rows), clauses, excluded, capacities,
                                       minimum_usage, usage, node_limit, prune=prune,
                                       prefer_include=prefer_include, initial_omitted=frozenset(dominated)):
@@ -1304,10 +1319,31 @@ def verify_logic_rank_extension(
         and all(abs(literal) != i + 1 for clause in clauses for literal in clause)
         and all(i not in edge for edge in conflicts)
     ]
+    def same_span(left: list[Fraction], right: list[Fraction]) -> bool:
+        # Independently check parallelism by exact cross products, without
+        # using the producer's quotient keys or projected rank state.
+        pivot = next((k for k, value in enumerate(left) if value), None)
+        if pivot is None:
+            return not any(right)
+        return bool(right[pivot]) and all(
+            a * right[pivot] == b * left[pivot] for a, b in zip(left, right, strict=True)
+        )
+
+    # Independent quotient check uses original coordinates and exact
+    # integer ranks, not the producer's reduced pivot rows.
+    gains = {i: _integer_rank([*base, rows[i]], columns) > original for i in neutral} if original else {}
+
+    def same_quotient(i: int, j: int) -> bool:
+        if gains.get(i, False) and gains.get(j, False):
+            return _integer_rank([*base, rows[i], rows[j]], columns) == original + 1
+        return same_span(rows[i], rows[j])
+
     omitted_mask = 0
     for i in neutral:
-        if any(rows[j] == rows[i] and (costs[j], j) < (costs[i], i)
-               and usage[j] == usage[i] and set(setup_groups[j]) == set(setup_groups[i]) for j in neutral):
+        if any((costs[j], j) < (costs[i], i)
+               and set(setup_groups[j]).issubset(setup_groups[i])
+               and all(a <= b for a, b in zip(usage[j], usage[i], strict=True))
+               and same_quotient(i, j) for j in neutral):
             omitted_mask |= 1 << i
     for selected in _logic_verification_selections(len(rows), clauses, conflicts, capacities,
                                                    minimum_usage, usage, node_limit, prune=prune, omitted_mask=omitted_mask):
