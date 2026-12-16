@@ -38,7 +38,7 @@ class TestDiscriminationReadiness(unittest.TestCase):
         self.assertAlmostEqual(pair_diagnostic(d, [.10]*6, [1]*6)[1], .6479875454274)
         self.assertEqual(balanced_necessary(d, [.10]*6, .80), 5)
         self.assertEqual(balanced_necessary(d, [.10]*3+[.15]*3, .80), 8)
-        kwargs = dict(rho=[.2]*6, offset_sd=.05)
+        kwargs = {"rho": [.2]*6, "offset_sd": .05}
         optimum = best_unit_budget(d, [.10]*3+[.15]*3, 12, **kwargs)
         self.assertEqual(optimum[3], 462)
         self.assertAlmostEqual(optimum[2], .6456317647041)
