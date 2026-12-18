@@ -30,6 +30,11 @@ This module is what the endpoints call for that. It decides nothing itself:
 * ``mount`` registers ``POST /api/discover/route`` on the app: the routes on a
   table the caller sends. (Registered directly, not through an ``APIRouter``,
   so the endpoint is listed in ``/api/status`` on every FastAPI version.)
+* A request with ``"ask": true`` also opens a check by measurement
+  (``discovery_l2/ask_mode.py``; the owner's decision of 2026-12-05): the reply
+  names a row beyond the table to measure, and ``POST /api/discover/confirm``
+  takes the readings one at a time and says whether the report stands. Opt-in
+  and experimental; the reading itself is unchanged.
 
 The endpoint and the status fields live here and not in ``ui/server.py``
 because that file is at its size ceiling (``scripts/audit_exception_hygiene.py``)
@@ -53,7 +58,13 @@ from typing import Any
 import numpy as np
 from fastapi import Depends, FastAPI
 
-from apedp_dyn.discovery_l2 import default_route, series_route, vouched_route_v2
+from apedp_dyn.discovery_l2 import (
+    ask_mode,
+    default_route,
+    evidence_route,
+    series_route,
+    vouched_route_v2,
+)
 from apedp_dyn.market.assets import compute_strictly_causal_features, load_series_with_dates
 from apedp_dyn.orchestration.competition import RETIRED_ENGINES
 from apedp_dyn.safety import plain_names
@@ -145,9 +156,52 @@ def _clean(X: Mapping[str, Any], y: Any) -> tuple[list[str], np.ndarray, np.ndar
     return names, columns[keep], target[keep]
 
 
+#: What a reported formula is called (the owner's decision of 2026-12-01; docs/DECISION_MEMORY.md, D-13). On one table
+#: the route cannot tell the law from an approximation that agrees with every rival, so a report is a screened
+#: predictive equation, never "the law"; that word is kept for evidence beyond one table. The key stays "law" so that
+#: callers keep working.
+LABEL = "screened predictive equation"
+#: The route in force on development tables, counted by the owner's rule of 2026-11-29, from TRACK_RECORD_SOURCE (the
+#: record behind README.md's first table; tests/test_dyn_ui_route_endpoint.py ties the two).
+TRACK_RECORD_SOURCE = "benchmarks/no_switch/rehearsal.json"
+TRACK_RECORD: dict[str, dict[str, int]] = {
+    "noise 0": {"tables": 120, "reported": 70, "the law": 70, "accurate, not the law": 0, "wrong": 0},
+    "noise 1 %": {"tables": 120, "reported": 72, "the law": 15, "accurate, not the law": 33, "wrong": 24},
+}
+
+
+def _track_record() -> dict[str, Any]:
+    return {**{k: dict(v) for k, v in TRACK_RECORD.items()}, "source": TRACK_RECORD_SOURCE,
+            "counted": ("a report that is not the law's own form is wrong unless it stays accurate on rows from a range "
+                        "twice as wide"),
+            "note": ("development tables from one generator; the noise of your table is not known to this record. "
+                     "Read the valid range in measured_range.")}
+
+
+#: Checks by measurement that are open (``ask_mode.Store``): in this process only, so no formula comes back from a caller.
+_ASKED = ask_mode.Store()
+
+
+def _confirmation(out: Mapping[str, Any], candidates: Any, names: list[str], columns: np.ndarray, dev: np.ndarray,
+                  target: np.ndarray, noise: str) -> dict[str, Any]:
+    """The first step of a check by measurement on the route's report: the row to measure, under a name to send back."""
+    try:
+        context = ask_mode.opened(str(out["law"]) if out["reported"] and out["law"] else None,
+                                  [str(c.get("formula")) for c in candidates if c.get("formula")],
+                                  names, columns[dev], target[dev], columns, noise=noise)
+        first = ask_mode.step(context)
+        return {"id": _ASKED.put(context) if first["status"] == "ask" else None, **first}
+    except Exception as exc:  # noqa: BLE001 - the check is an addition to the reading; its failure is said in its own block
+        return {"id": None, "status": "not available", "error": f"{type(exc).__name__}: {exc}"[:200]}
+
+
 def route_reading(X: Mapping[str, Any], y: Any, *, route_name: str | None = None, noise: str = "absolute",
-                  search_seconds: float | None = None, seed: int = 0) -> dict[str, Any]:
-    """What the discovery route concludes on tabular rows. Never raises on bad data: the record carries the reason."""
+                  search_seconds: float | None = None, seed: int = 0, ask: bool = False,
+                  evidence_checks: bool = False) -> dict[str, Any]:
+    """What the discovery route concludes on tabular rows. Never raises on bad data: the record carries the reason.
+
+    ``ask`` adds ``confirmation``: the first row to measure beyond the table, for a caller who can run the experiment.
+    """
     started = time.perf_counter()
     record: dict[str, Any] = {"route": route_name, "default_route": default_route.DEFAULT_ROUTE, "action": "not_run",
                               "law": None, "law_as_confirmed": None, "reported": False}
@@ -163,7 +217,10 @@ def route_reading(X: Mapping[str, Any], y: Any, *, route_name: str | None = None
         dev, pool = order[:cut], order[cut:]
         pool_y = target[pool]
         proposer, stage = _proposer(_search_budget(search_seconds))
-        out = vouched_route_v2.discover_law({n: columns[dev, i] for i, n in enumerate(names)}, target[dev], columns[pool],
+        if evidence_checks and chosen != default_route.REFINED:
+            raise ValueError("experimental evidence checks require the refined route")
+        discover = evidence_route.discover_law if evidence_checks else vouched_route_v2.discover_law
+        out = discover({n: columns[dev, i] for i, n in enumerate(names)}, target[dev], columns[pool],
                                               lambda rows: pool_y[rows], ledger=None, search_id="ui", route_name=chosen,
                                          proposer=proposer, noise=noise, seed=seed)
         result = out["main_search"]
@@ -180,17 +237,29 @@ def route_reading(X: Mapping[str, Any], y: Any, *, route_name: str | None = None
             "dropped_terms": [str(t) for t in out.get("dropped_terms", [])],
             "found_by": result.found_by, "search_stage": stage, "candidates": len(result.candidates),
             # the measured route is first pass AND PySR; a reading without PySR is partial
-            "complete": proposer is not None,
+            "complete": bool(out["complete"]) if evidence_checks else proposer is not None,
             "rows_development": len(dev), "rows_pool": len(pool), "rows_read_from_pool": int(result.rows_read),
             "rejected_law": result.rejected_law,
             "adequacy": {k: (float(v) if isinstance(v, (int, float, np.floating)) and not isinstance(v, bool) else bool(v) if isinstance(v, (bool, np.bool_)) else v)
                          for k, v in (result.adequacy or {}).items()},
         })
+        if evidence_checks:
+            record.update(
+                proposer_failure_count=len(out.get("proposer_failures", ())),
+                search_proposals=out.get("search_proposals"),
+                evidence_checks_status=out.get("evidence_checks_status"),
+            )
+            if out.get("error"):
+                record["error"] = out["error"]
+        if ask:
+            record["confirmation"] = _confirmation(out, result.candidates, names, columns, dev, target, noise)
     except Exception as exc:  # noqa: BLE001 - a reading that cannot be made is reported in the record, not raised into the page
         record.update({"action": "not_run", "error": f"{type(exc).__name__}: {exc}"[:300]})
     record["seconds"] = round(time.perf_counter() - started, 2)
     record["evidence"] = (default_route.EVIDENCE if record["route"] == default_route.REFINED
                           else "preregistration/RESULT-MAIN-SEARCH-2026-11.md")
+    record["label"] = LABEL if record.get("reported") else None
+    record["track_record"] = _track_record()
     return record
 
 
@@ -219,6 +288,8 @@ def series_reading(X: Mapping[str, Any], y: Any, *, search_seconds: float | None
         record.update({"action": "not_run", "error": f"{type(exc).__name__}: {exc}"[:300]})
     record["seconds"] = round(time.perf_counter() - started, 2)
     record["evidence"] = "preregistration/RESULT-MARKET-PLANTED-2026-11.md"
+    record["label"] = LABEL if record.get("reported") else None
+    record["track_record"] = None  # not measured with the three kinds of report; see the evidence above
     return record
 
 
@@ -238,7 +309,24 @@ def route_request(req: Mapping[str, Any]) -> dict[str, Any]:
     budget = float(seconds) if isinstance(seconds, (int, float)) and not isinstance(seconds, bool) else None
     if bool(req.get("time_ordered")):
         return series_reading(columns, target, search_seconds=budget)
-    return route_reading(columns, target, search_seconds=budget)
+    return route_reading(columns, target, search_seconds=budget, ask=req.get("ask") is True)
+
+
+def confirm_request(req: Mapping[str, Any]) -> dict[str, Any]:
+    """The next row to measure, or what the readings left of the report, for a check opened with ``"ask": true``."""
+    name, readings = req.get("id"), req.get("measurements", [])
+    context = _ASKED.get(name)
+    if context is None:
+        return {"id": None, "status": "not available",
+                "error": "no check is open under this id; send the table again with 'ask': true"}
+    if (not isinstance(readings, (list, tuple)) or len(readings) > ask_mode.MEASUREMENTS
+            or not all(isinstance(r, Mapping) for r in readings)):
+        return {"id": name, "status": "not available",
+                "error": f"'measurements' is a list of at most {ask_mode.MEASUREMENTS} readings, each with 'row' and 'value'"}
+    try:
+        return {"id": name, **ask_mode.step(context, readings)}
+    except (KeyError, TypeError, ValueError) as exc:
+        return {"id": name, "status": "not available", "error": str(exc)[:200]}
 
 
 def discover_route(req: dict[str, Any]) -> dict[str, Any]:
@@ -254,6 +342,19 @@ def discover_route(req: dict[str, Any]) -> dict[str, Any]:
     return safe
 
 
+def discover_confirm(req: dict[str, Any]) -> dict[str, Any]:
+    """A check by measurement, one reading at a time (opt-in, experimental; ``discovery_l2/ask_mode.py``).
+
+    Body: ``id`` (from the ``confirmation`` of ``/api/discover/route`` asked with ``"ask": true``) and
+    ``measurements``: the readings so far, in the order asked, each ``{"row": {column: value}, "value": number or null}``.
+    The reply asks for the next row, or says whether the route's report stands.
+    """
+    out = confirm_request(req)
+    _audit("discover/confirm", {"verdict": str(out.get("status")), "data_origin": "caller"})
+    safe: dict[str, Any] = _json_obj(out)
+    return safe
+
+
 def mount(app: FastAPI) -> None:
     """Register this module's endpoint on the UI app, behind the same key check as the others.
 
@@ -264,6 +365,7 @@ def mount(app: FastAPI) -> None:
 
     request_limits.install(app)
     app.post("/api/discover/route", dependencies=[Depends(_require_api_key)])(discover_route)
+    app.post("/api/discover/confirm", dependencies=[Depends(_require_api_key)])(discover_confirm)
 
 
 def market_series_reading(asset: str, window: Any) -> dict[str, Any]:

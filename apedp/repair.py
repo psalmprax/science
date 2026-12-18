@@ -480,6 +480,7 @@ class AgnosticClosedLoopAssuranceSystem:
         critical_values: dict[str, list[float]] | None = None,
         limit_timeout: float = 2.0,
         strict_units: bool = False,
+        parsed: Any = None,
     ) -> dict[str, Any]:
         """Autonomously parses, audits for boundary singularities, and synthesizes regularized equations.
 
@@ -495,12 +496,11 @@ class AgnosticClosedLoopAssuranceSystem:
         velocity-like symbols probe ``c_light`` when present; ±oo is not
         probed (unbounded growth there is not a defect).
 
-        All parsing uses :func:`apedp.safety.safe_parse_expr` and all
-        ``sp.limit`` calls are bounded by ``limit_timeout`` seconds.
-        Repaired results include Tier-3 asymptotic distortion
-        (``max_distortion`` on an operational grid), the ``eps_*`` symbols
-        introduced, and a ``validity_domain`` statement. Callers must supply
-        numeric values for ``eps_*`` symbols when evaluating repaired models.
+        All parsing uses :func:`apedp.safety.safe_parse_expr`, unless ``parsed`` is given: the formula as
+        :func:`apedp.safety.parse_within` parsed it in a bounded process (the web routes). All ``sp.limit`` calls
+        are bounded by ``limit_timeout`` seconds. Repaired results include Tier-3 asymptotic distortion (``max_distortion``
+        on an operational grid), the ``eps_*`` symbols introduced, and a ``validity_domain`` statement. Callers
+        must supply numeric values for ``eps_*`` symbols when evaluating repaired models.
 
         PDE/ODE residuals (``Derivative``/``Integral`` forms) are not repaired:
         they are template-matched via :mod:`apedp.pde_templates` and returned
@@ -511,7 +511,7 @@ class AgnosticClosedLoopAssuranceSystem:
             from apedp.safety import safe_parse_pde
 
             try:
-                pde_expr = safe_parse_pde(formula_str)
+                pde_expr = parsed if parsed is not None else safe_parse_pde(formula_str)
             except (TypeError, ValueError) as e:
                 logger.warning("Stress test rejected PDE formula '%s': %s", formula_str[:80], e)
                 return {"status": "REJECTED", "error": str(e)}
@@ -530,7 +530,7 @@ class AgnosticClosedLoopAssuranceSystem:
                 "PDE shape matched no known template; see eval_extended.",
             )
         try:
-            expr = safe_parse_expr(formula_str)
+            expr = parsed if parsed is not None else safe_parse_expr(formula_str)
             var_units = self.infer_units_for_expression(expr, variable_units, strict=strict_units)
             original_unit = self.compute_expression_dimensionality(expr, var_units)
 

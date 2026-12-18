@@ -282,13 +282,49 @@ class ModuleVerdict:
         }
 
 
-def module_name_for(path: str) -> str:
-    """``apedp/decision/policy.py`` -> ``apedp.decision.policy``."""
-    p = Path(path)
-    parts = list(p.with_suffix("").parts)
-    if parts and parts[-1] == "__init__":
-        parts.pop()
-    return ".".join(parts)
+def import_root_for(path: str, root: str | Path) -> str:
+    """The directory ``path`` is imported from, relative to ``root``; ``""`` for ``root`` itself.
+
+    A separately installable project in a src layout keeps its ``pyproject.toml`` beside
+    ``src/<package>``, and its modules import as ``<package>...`` once ``<project>/src`` is on
+    ``sys.path`` (its own tests put it there). Named from the root they would read
+    ``<project>.src.<package>``, a name that never resolves, which is how
+    ``constructive_qec/src/constructive_qec`` came to fail the facade contract (14 December 2026).
+    The root's own ``src`` directory is not such a project: it holds scripts named from the root.
+    """
+    parts = Path(path).parts
+    for index in range(1, len(parts) - 1):
+        if parts[index] == "src" and (Path(root, *parts[:index]) / "pyproject.toml").is_file():
+            return Path(*parts[:index + 1]).as_posix()
+    return ""
+
+
+def _importable_path(path: str, root: str | Path | None) -> Path:
+    """``path`` relative to its import root (:func:`import_root_for`), or as given without ``root``."""
+    base = import_root_for(path, root) if root is not None else ""
+    return Path(path).relative_to(base) if base else Path(path)
+
+
+def module_name_for(path: str, root: str | Path | None = None) -> str:
+    """``apedp/decision/policy.py`` -> ``apedp.decision.policy``.
+
+    Given ``root``, a module of a separately installable src-layout project is named from its
+    import root: ``constructive_qec/src/constructive_qec/core.py`` -> ``constructive_qec.core``.
+    """
+    def dotted(p: Path) -> str:
+        parts = list(p.with_suffix("").parts)
+        if parts and parts[-1] == "__init__":
+            parts.pop()
+        return ".".join(parts)
+
+    # A file directly in a src directory names no package; keep the name the path gives.
+    return dotted(_importable_path(path, root)) or dotted(Path(path))
+
+
+def package_for(path: str, root: str | Path | None = None) -> str:
+    """The package a relative import in ``path`` is anchored to: its directory, dotted from its import root."""
+    parent = _importable_path(path, root).parent.as_posix()
+    return "" if parent == "." else parent.replace("/", ".")
 
 
 def _iter_python_files(root: Path) -> Iterator[Path]:
@@ -320,7 +356,22 @@ def collect_import_sites(root: Path) -> dict[str, set[str]]:
     and the import is resolved against them.
     """
     files = list(_iter_python_files(root))
-    known = {module_name_for(str(f.relative_to(root))) for f in files}
+    # A dotted name is not an identity if several source files claim it.
+    # Refuse the audit rather than silently credit both files with one import.
+    module_paths: dict[str, list[str]] = {}
+    for file in files:
+        rel = file.relative_to(root).as_posix()
+        module = module_name_for(rel, root)
+        if module:
+            module_paths.setdefault(module, []).append(rel)
+    collisions = [
+        f"{name}: {', '.join(sorted(paths))}"
+        for name, paths in sorted(module_paths.items())
+        if len(paths) > 1
+    ]
+    if collisions:
+        raise ValueError("Ambiguous import module names: " + "; ".join(collisions))
+    known = set(module_paths)
 
     sites: dict[str, set[str]] = {}
     for file in files:
@@ -329,7 +380,7 @@ def collect_import_sites(root: Path) -> dict[str, set[str]]:
         except (SyntaxError, ValueError):
             continue
         rel = str(file.relative_to(root))
-        package = rel.rsplit("/", 1)[0].replace("/", ".") if "/" in rel else ""
+        package = package_for(rel, root)
         for node in ast.walk(tree):
             targets: list[str] = []
             if isinstance(node, ast.Import):
@@ -394,7 +445,7 @@ def audit(coverage_json: str | Path, root: str | Path = ".",
         if is_test_file(rel):
             continue
         summary = record.get("summary", {})
-        module = module_name_for(rel)
+        module = module_name_for(rel, root)
         # A package __init__ is imported by its own submodules; attribute the
         # union of its parts' importers so "no importer" stays meaningful.
         importers = set(_importers_for(module, sites))

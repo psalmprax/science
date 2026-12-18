@@ -13,6 +13,13 @@ inferred releases.
 
 ## [Unreleased]
 
+### Added
+
+- Experimental exact joint categorical batch design: scores finite joint outcomes to distinguish complementary and redundant measurements, ranks by joint information gain per total cost, and uses bounded exhaustive enumeration with fail-closed caps. The likelihood product assumes conditional independence given each hypothesis; posterior updates consume observed outcomes only. Proposal-only; see docs/CROSS_DOMAIN_DISCRIMINATING_DESIGN.md and tests/test_categorical_batch_discriminating_design.py.
+- Experimental cross-domain discriminating experiment design: deterministic Gaussian expected-information-gain proposals across competing predictive hypotheses, with priors, predictive uncertainty, measurement noise, relative experiment costs, feasibility, geometric diversity, explicit abstention, and a separate Bayesian posterior update. The component proposes measurements only; it does not adjudicate truth, access confirmation holdouts, or alter any default discovery route. See docs/CROSS_DOMAIN_DISCRIMINATING_DESIGN.md and tests/test_discriminating_design.py. Added an exact finite-categorical outcome path, an experimental ODE rival adapter, and sequential Gaussian/categorical sessions that require actual observations and enforce experiment-count/cost budgets; all components remain opt-in and proposal-only.
+
+
+- **Experimental QEC dual-engine discovery experiment.** Added an APEDP-side template/random-placement arm, a separately installable Constructive QEC Universe challenger with no APEDP runtime imports, and an independent exhaustive CSS/code-capacity evaluator. The first 15-qubit task compares noise-tailored realizations of established asymmetric repetition-product codes under site-dependent independent X/Z noise; it is not a new-code, circuit-level fault-tolerance, threshold, or hardware claim. The task contract, development/held-out seeds, runner and test are under `benchmarks/qec_duel/`, `constructive_qec/`, and `tests/test_qec_duel.py`.
 ### Security
 
 - **Four faults an outside cold review found in the repaired parser and the request limits (2026-11-28, audit
@@ -117,6 +124,77 @@ inferred releases.
 
 ### Changed
 
+- **`stage` repaired to a verifiable baseline on the owner's decision of 14 December 2026 (decisions D-51, D-52 and
+  D-53; D-15 and D-43 corrected).** Commits `5243256` and `5ad5bb2` of 13 December changed code that frozen plans hold
+  and loosened two gates, and CI never reached the tests on them because the type gate failed first.
+  - **Frozen search files restored.** `apedp_dyn/discovery_l2/main_search.py`, `contrast_confirmation.py`,
+    `default_route.py` and `apedp_dyn/proposers/composed.py` are back at the bytes that all 17 plans holding them agree
+    on (those of `2e26983`): 36 plans, 466 pins, none differing. The tracing hooks live in new modules beside them
+    (`traced_main_search.py`, `traced_contrast_confirmation.py`, `traced_default_route.py`, `traced_refined_search.py`,
+    `proposers/traced_composed.py`), which the wrong-report diagnosis runner and the candidate-pool replay use (D-51).
+  - **D-15's installation check is strict again** (`tests/test_ci_quality_contract.py` at its `2e26983` version), and the
+    two workflows that had loosened it, `mosaic-x-smoke.yml` and `qec-duel.yml`, install as D-15 says.
+  - **Runs on `stage` and `master` are no longer cancelled by a newer push** (D-43); other branches keep cancellation.
+  - **Type findings in `apedp_dyn` from 53 at `1fc7630` to 23**, against an unchanged limit of 25 and with no
+    suppression added; one import-order finding fixed in `guarded_l2.py`. The changes are annotations and narrowing
+    (`isinstance` in place of `type(...) in`, typed helpers in `geometric.py`). A replay of the geometric archive gives
+    bit-identical predictions before and after them.
+  - **The laboratory's native kernel `rust/lab-design` has a manifest and is a workspace member.** The test job builds it
+    with the pinned toolchain and lockfile and checks it against NumPy (D-52).
+  - **`benchmarks/geometric_laws.zip` is documented** as developer-generated evidence pending independent replication
+    (`docs/GEOMETRIC_LAWS_ARCHIVE.md`, D-53). `tests/test_benchmark_archive_provenance.py` requires a note naming each
+    archive's current bytes.
+  - **The facade contract imports a separately installable src-layout project from its import root.** Found by
+    the complete suite once the type gate let it run: `tests/test_facade_contracts.py` failed on
+    `constructive_qec.src.constructive_qec` (added on 13 December), a name that never resolves.
+    `tools/coverage_audit.py` now names such modules from `<project>/src` (`constructive_qec`), for its import-site
+    map too, and the test imports them from there. Of the repository's 2,073 Python files, only the three
+    `constructive_qec` modules change name.
+  - **Bookkeeping.** Nine modules indexed in `docs/DOCUMENTATION.md` (four of 13 December, five traced copies), and the
+    diagnosis runner's row that the squash had split is whole again; `apedp_dyn/lab/formula.py`'s tables recorded in the
+    static-table census and `docs/SCAFFOLD_INVENTORY.md`; `apedp_dyn/vqc/qec_code_capacity.py` in the VQC inventory; the
+    untested-modules register regenerated.
+
+- **MMLM circuit-like ZX extraction and NNPS proposer adapter (experimental).** Replaced the identity-returning ZXDiagram.to_circuit() stub with explicit input/output boundaries, structural validation and topological extraction of the supported H/X/Z/S/Sdg/T/Tdg/CX/CZ graph form. Non-unitary, conditional, parameterised and unsupported operations now refuse explicitly. Added a separate APEDP VQC adapter for full-proof NNPS CNOT-dihedral results; the adapter independently checks candidates with adjudicate_equivalence and does not promote them.
+
+- **Six Dependabot updates applied on `stage`; three closed because `pyproject.toml` is frozen (2026-12-05, the
+  owner's word: "resolve all the PR").** Dependabot opens its pull requests against `master`, which takes nothing
+  directly, so each update was applied here and its pull request closed.
+  - Pull requests 67 to 71: `.github/workflows/red-team.yml`, `red-team-checks.yml` and `sparrow-fig12-drift.yml`
+    move to `actions/checkout@v7`, `setup-python@v7`, `upload-artifact@v7`, `download-artifact@v8` and `cache@v6`.
+    The other workflows already used these versions. No frozen plan holds the three files.
+  - Pull request 76: `sha2` 0.11.1 to 0.11.3 in `Cargo.lock`. `cargo check --locked --all-targets` and
+    `cargo test --locked` pass.
+  - Pull requests 72, 73 and 74 (PyYAML 6.0.4, pytest-cov 7.1.0, ruff 0.17.6) are closed unapplied. Each edits
+    `pyproject.toml`, which `preregistration/DIGEST-VIDEO-HYBRID.json` holds byte for byte and
+    `tests/test_video_hybrid_prereg.py` checks. Lifting that freeze is the owner's decision.
+- **A report that is accurate and not the law's own form no longer counts for a new step (2026-11-29, the owner's
+  decision: "take the best the decision", point 1).** Asked what the author would decide, the answer was: such a
+  report is not a discovery; keep the line that defines a wrong report, so that no recorded result moves; judge a
+  new step by the laws it finds in their own form; and hold every other report it adds to rows from a range twice
+  as wide. The owner adopted it. **Three named thresholds**, `WIDER_ROWS_WIDEN` (0.5), `WIDER_ROWS_CAP` (10) and
+  `WIDER_ROWS_MIN` (200), in a new file, `specifications/discovery_checks_additions_v1.json`, pinned by
+  `apedp_dyn/conf/discovery_checks_additions.py` (`d6df5247…bc7a50`). They are in a second file because
+  `discovery_checks_v1.json` and its pinning module are held byte for byte by PREREG-MMLM-ORDER-2026-11 since 27
+  November, and the first is one of the two files of the trustees' signing request; the six older thresholds are
+  untouched. The values are those of the audit of 21 November (`scripts/check_recoveries_out_of_range.py`, M-23),
+  unchanged, and a test holds them equal. `apedp_dyn/discovery_l2/wider_rows.py` applies them: a reported law
+  counts as the law, wrong, accurate beyond its table, or accurate and not testable beyond its table, and "wrong"
+  now also means accurate on its own range, not the law, and not accurate on the wider rows. For plans frozen from
+  this date; no recorded result is judged again, and nothing the route in force reports has changed. The two plans
+  drafted on 28 November are rewritten to it (`PREREG-NEXT-MEMBER-2026-11`, which is now folded into the plan of a
+  new route version and is not to be frozen, and `PREREG-IMPLICIT-STAGE-2026-11`). Not under the trustees' seal.
+  `tests/test_wider_rows.py` (10), `tests/test_discovery_checks_additions.py` (6).
+  `docs/OWNER_DECISIONS_2026-11-29.md` has each point as it was put, what it does not cover and what undoes it.
+- **`stage` merged into `master` (2026-11-29, on the owner's word; pull request #75).** `master` was the code of 24
+  November and had none of the security repairs of 27 and 28 November. It is now `01c5f76`, a merge commit with
+  exactly the files of `stage` at `ef6002c`, whose checks had run: the full suite passed on Python 3.10, 3.11 and
+  3.12 and every job was green but the trustees' signature. Nothing is published or deployed by it: the image is
+  built by the main workflow only once every gate is green, and `DEPLOY_TO_FLY` is not set. **An error corrected
+  first:** the answer the owner acted on said that `master` was the code of 16 November, 415 commits behind, and
+  that the merge decided on 24 November was never made. That merge was made (#66) and `master` was 139 commits
+  behind. The working copy fetched `stage` only, so its record of `master` was eight days old; it now fetches both.
+  The owner was told before the merge.
 - **Three of the referee's rules, repaired on the owner's word (2026-11-28, "try all of these", decision 3;
   audit M-45).** An outside audit found them on 27 November; they waited because they change what the
   promotion referee decides. **Zero turnover:** Stage 5 demanded a finite break-even fee, and a strategy that
@@ -225,6 +303,512 @@ inferred releases.
 
 ### Added
 
+- **A reader of one-input laws by the differential equations they satisfy, three pieces around it, and a ternary
+  network for Track S; nothing in force changed (2026-12-09; the owner asked to "build all for the ternary llm and
+  science language model", in APEDP-X, everything tested on a CPU with Colab notebooks for a GPU).**
+  `apedp_dyn/proposers/differential_form.py` finds, by linear algebra on the weak form of the rows, a short linear
+  differential equation with polynomial coefficients that the target satisfies, solves it when it is first order, has
+  constant coefficients, is equidimensional or only fixes a polynomial, refits every number and proposes the solutions
+  by BIC; `exact=True` marks an equation that fits within the noise with no rival as good. Development
+  (`scripts/study_differential_form.py`, `benchmarks/outside_proposals/dev_differential_form.json`, the builder's 15
+  laws, not blind): the law first in 65/65 tables without noise, 57, 51 and 42 of 65 at 0.1 %, 1 % and 5 % noise,
+  against 64, 64, 65 and 64 for a library search told the family was among its twenty; the exact flag raised 65, 48,
+  20 and 7 times and wrong once (at 5 %), never on the two laws out of reach. Around it, all experimental and called
+  by nothing but their tests: `discovery_l2/precision_route.py` (which reading the rows' noise suggests: exact, ranked
+  beside the search, or the search alone; advice only), `discovery_l2/slice_measurement.py` (one-input-at-a-time lines
+  through a point, each read by the proposer), and `proposers/operator_bank.py` (banked equations of confirmed laws
+  proposed again on new rows; admits a law only on the candidate's tracker, passed on the referee's own evidence
+  through out-of-sample transfer, decision memory D-23). `apedp_mmlm/ternary_equation_model.py` is a small transformer
+  over Track S's dialect with ternary weights; on the 133 SRBench formulas (`scripts/study_ternary_equation_model.py`,
+  `benchmarks/ternary_equation_model_dev_study.json`) it does not beat the counting automaton (36.8 bits per held-out
+  equation, 34.8 at 16 bits, automaton 33.7), and the weights kept came after 50 or 100 steps: the corpus is too small
+  for it. `notebooks/mmlm_ternary_equation_colab.ipynb` runs the same study for wider networks and more seeds on a
+  GPU. Tests: `tests/test_differential_form_proposer.py` (15), `tests/test_precision_route_and_slices.py` (7),
+  `tests/test_operator_bank.py` (14), `tests/test_mmlm_ternary_equation_model.py` (5).
+- **The OVERMIND-X experiment is on `stage` as experimental work (2026-12-05, pull request 77, the owner's word:
+  "Merge into stage").** Another assistant's work from the branch `overmind-x-discovery-experiment`, merged at its
+  head `4a8988e`: one module, `apedp_dyn/ode/active_design.py` (picks states to measure next so that rival ODE laws
+  can be told apart; proposes, decides nothing, and no route calls it), nine benchmark and diagnostic scripts, nine
+  test files, nine workflows and fifteen notes. Nothing in force changed. Index and review record:
+  `docs/OVERMIND_X_EXPERIMENT_2026-12-05.md`.
+  - **What it found, by its own notes.** Chosen follow-up points identify the true law among two supplied rivals
+    more often than random ones (83.0 % against 78.7 % at 1 % noise; exploratory). A wider term library for sparse
+    regression fails twice and then works under changed conditions. Its candidates, given to the ODE route in
+    force, are reported without one component more than 5 % wrong on untouched trajectories. The one change to the
+    route it tried on fresh seeds, a floor on the contrast's noise scale, **missed the mark its plan fixed**
+    (complete systems 14 to 16 and 9 to 9; p = 0.25), and the route stays as it is. A further run on fresh seeds
+    (INTEGRATION-008) had not been run when this was merged.
+  - **Standing.** Its `PREREG-` and `RESULT-` notes are in `docs/`, with no digest and no cold review. They are
+    development records with fixed seeds, not preregistrations of this repository (AGENTS.md 1.6). In four of the
+    experiments the runner changed between the plan's commit and the recorded run; one of the notes says so.
+  - **Changed on integration.** `tests/test_ci_quality_contract.py` keeps `stage`'s rule; the branch had loosened
+    it to accept any job that installs `pytest` by name, and its workflows now install the project the way every
+    other workflow does (`docs/DECISION_MEMORY.md` D-15). The workflows no longer start on every pull request to
+    `master`, and use `actions/upload-artifact@v7`. The selector's distance step is computed in blocks, so its
+    memory no longer grows with the number of observed states (2 GB twice at 20,000); every number is the same to
+    the last bit (`tests/test_ode_active_design_bounds.py`, 8 tests).
+  - **Checked.** Seven recorded results were rerun here on `stage`'s tree and each came out as its note records
+    it, one sentence apart (the 007 note quotes one kind of candidate's count, 104 of 360, as the experiment's;
+    the other is 113 of 360). The branch's 45 tests pass under Python 3.13 and 3.11. Not checked: the generators
+    and scorers line by line, the raw artifacts on GitHub, and INTEGRATION-008, which was left for its own first
+    run.
+
+- **Round 3 of the wrong-report loop: every measuring arm is killed on the traps, none on the fresh tables
+  (2026-12-05).** Records `benchmarks/wrong_reports/round3.json`, `traps3.json` and
+  `benchmarks/search_recall/s8_run3.json`; the arms' counts in `benchmarks/wrong_reports/round3_arms.json`; the result
+  in `docs/WRONG_REPORTS_LEDGER.md` and `docs/SEARCH_RECALL_LEDGER.md`. The arms, their predictions and their pass
+  marks had been committed before any record was fetched.
+  - **Fresh tables.** On 299 curriculum tables whose structures no earlier round had, the route in force reports
+    196 = 60 the law + 72 accurate + 64 wrong. With measurements: verify 98 = 59 + 35 + 4, choose 169 = 78 + 86 + 5,
+    the hybrid 178 = 79 + 93 + 6. Every arm meets its marks there.
+  - **Traps of a second generator.** The route reports 87 = 38 + 19 + 30. Verify keeps 26 of 38 true laws, choose
+    reports 33 against 38, and the hybrid leaves 4 wrong of 69. Each misses a mark. Nothing is promoted and nothing
+    in force changes.
+  - **The views (S8)** survive their kill criterion, with the law among the candidates on 17 more tables of 300, and
+    add no true laws at the end of the line.
+  - The asking mode's `track_record` shows this round beside its development numbers (decision memory D-14).
+  - `summarise` in `scripts/run_search_recall.py` counts the views arm once a set's readings are on record, and no
+    longer fails on a set recorded with one reading a table. `scripts/eval_contrast_beyond.py` saves the formula each
+    arm reported.
+  - **Recorded, not repaired:** the search in force raised `LinAlgError` on one table of 300, and the form test counts
+    some formulas much larger than the law as the law.
+- **The product has an opt-in mode that asks for measurements (2026-12-05, the owner's decision: "do all the 3").**
+  `"ask": true` on `POST /api/discover/route` adds a `confirmation` that names a row beyond the table to measure;
+  `POST /api/discover/confirm` takes the readings one at a time and says whether the route's report stands
+  (`apedp_dyn/discovery_l2/ask_mode.py`, `apedp_dyn/ui/route_endpoint.py`). The check is idea 12's *verify*: at most
+  two readings, no formula swapped in, and a confirmed formula is still called a screened predictive equation.
+  - **The default reading is unchanged**, field for field. The dashboard and the server file are frozen and do not
+    show the mode.
+  - **Experimental.** Its record is development evidence, it failed its own pass marks on trap tables, and its
+    constants are a prototype's: the pinned thresholds file could not be edited from this session.
+  - Open checks live in the server's memory under a random name, so no formula comes back from a caller to be parsed.
+  - `docs/OWNER_DECISIONS_2026-12-05.md` records the three decisions and what undoes each; decision memory D-14.
+- **A hybrid of the measuring mode, and round 3's arms fixed before its data (2026-12-05, the owner's question: "is
+  a hybrid possible?").** `contrast_beyond.hybrid` spends at most four measurements. It learns a report its table
+  does not pin down (a reading where the report is least sure, and its constants fitted again), then chooses among
+  the contenders, and confirms one only by readings asked to test it while it led.
+  - Development, on the recorded sets at 1 % noise (475 tables, one draw, in-sample): the route in force reports
+    333 = 121 the law + 125 accurate + 87 wrong; the hybrid 314 = 164 + 141 + 9, keeping 117 of the route's 121 true
+    laws, all 24 trap laws among them; plain choosing with four measurements 295 = 157 + 135 + 3.
+  - Learning brings back the trap laws and, with them, 6 wrong reports that were loose. Verifying the route's report
+    first found fewer true laws for the same number of wrong ones and is kept as an option only.
+  - `docs/WRONG_REPORTS_LEDGER.md` names four kinds of hybrid, and fixes round 3's arms (verify with two
+    measurements, choose with four, the hybrid with four, each with and without the views' candidates), their
+    predictions and their pass marks. No record of round 3 had been fetched.
+- **S8 built: views of the target (2026-12-05, the owner's word).** `apedp_dyn/recursion/view_search.py` searches
+  log y, 1/y, y² and √y as sums of the value-once search's leaves, turns each model back into a formula for `y` and
+  judges it there. On made-up products, quotients, roots and squares of sums the law comes first. A development check
+  on round 2's 160 tables where the law was on no list adds the law on 5. An extension with logarithms of shifted
+  leaves was tried on made-up laws and dropped. The search-recall runner has an arm `with views` and reads round 3's
+  tables on branch `search-recall-run-3`. Nothing in force calls it.
+- **Round 3 of the wrong-report loop started (2026-12-05, the owner's word: "do all the 3").** A fresh screening run
+  for idea 12 and its hybrids: 300 curriculum tables at 1 % noise whose structures are in neither earlier round, and
+  120 tables of a second trap generator aimed at the mode (`apedp_dyn/recursion/trap_laws_2.py`). One reading each
+  by the search and route in force (`scripts/run_wrong_report_diagnosis.py --set drawn3` and `traps3`; branches
+  `wrong-report-run-3` and `wrong-report-traps-3`). No record of it is fetched before the arms, predictions and pass
+  marks are in the ledger. Nothing in force changed.
+- **Two ideas borrowed from the non-neural program search project, planned before their data (2026-12-05, the
+  owner's word).**
+  - **Idea 12, ask for a measurement beyond the table** (`docs/WRONG_REPORTS_LEDGER.md`). That project's build of
+    5 December keeps several fits, groups them by what they give on rows without an answer, and asks for the one or two
+    rows that split them (26.6 % right to 79.7 % and 92.2 % on its own set). This repository's contrast confirmation
+    does the same inside the table's range. Idea 12 aims it at the range twice as wide, where a report is judged, with
+    at most two measurements. Its protocol, predictions and kill criteria are fixed before any scoring.
+  - **S8, views and splitting** (`docs/SEARCH_RECALL_LEDGER.md`), after that project's study 31: search for log y, 1/y,
+    y² and √y as sums of pieces, so that products, quotients and nested forms become plain sums. Planned, not built.
+  - **Idea 12 built, and its protocol changed before any scoring** (`apedp_dyn/discovery_l2/contrast_beyond.py`,
+    experimental; `scripts/eval_contrast_beyond.py`, audit-only; tests for both). Two made-up tables showed the first
+    wording too weak. A four-term look-alike was confirmed at rows where it predicts sharply, though its own error
+    bars are wide over part of the range; and a rigid wrong formula was confirmed because its sharp rows avoid the
+    corner where it is most wrong. So a contender now takes part only if the table **pins it down** over the range
+    twice as wide, and the first check is the row furthest outside the table, sharp or not. The ledger records each
+    change and why. On 120 fresh curriculum laws in their true form, 113 were confirmed and 7 not pinned at 1 % noise,
+    none refuted; all 120 at noise 0.
+  - **Idea 13, a by-product that needs no measurement:** withhold a report its own table does not pin down beyond
+    itself (`contrast_beyond.pinned_beyond`). Prediction and kill criterion are in the ledger, before its data.
+  - **First run (development; `benchmarks/wrong_reports/idea12_run1.json`).** Over rounds 1 and 2 and the traps (654
+    tables already inspected) the route in force reports 435 = 211 the law + 134 accurate + 90 wrong.
+    - *Verify*, two measurements: 272 = 200 + 70 + 2, asking about one measurement for a table. Over five draws of
+      the rows and the readings' noise it leaves 1 to 4 wrong reports, each wrong by a hair (R² beyond the table
+      0.997 to 0.999).
+    - *Choose*, with the other search's candidates: 278 true laws against 211, with 15 wrong. When the law is on a
+      list it is picked on 81 % of tables (the route: 61.5 %) and no wrong formula is reported; every wrong report
+      is on a table where the law is on no list.
+    - **Both are killed by their own criteria on the traps.** Verify withholds 8 of 24 trap laws at 1 % noise
+      because their tables do not pin them down, and choose reports 6 wrong there. Idea 13 passes on rounds 1 and 2
+      and fails on the traps the same way.
+    - Nothing in force changed. The mode spends measurements a fixed table does not have, so its numbers are not
+      comparable with the static filters'. Fresh tables, traps from another generator and the owner's decision come
+      before any claim.
+- **Idea 11b checked by a second model; a red CI gate repaired (2026-12-05).** Rerun with its own script, every
+  number of the adversarial identifiability certifier reproduces (round 1: 0 wrong of 98; traps: 0 of 52; round 2: 5 of
+  113; round 2 with S5's rivals: 4 of 103). The check, recorded in `docs/WRONG_REPORTS_LEDGER.md`, adds what the entry
+  below leaves out:
+  - its own kill criterion is met on the traps (45 of 52 laws kept, 86.5 %, under the 90 % it set) and with S5's
+    rivals on round 2 (65 of 74);
+  - round 1 and the traps were used to tune it, and its rival families are the trap generator's six;
+  - on round 2 its gain over the existing filter is one or two reports, which the ledger does not count;
+  - the compaction step alone keeps the most laws, and the perturbation step adds nothing on any set.
+
+  So it is a candidate, not a result, and no promotion run is justified. Commit 44b6b99 failed the gate "Generated
+  audit artefacts match the tree": `apedp_dyn/market/law_audit_v2.py` holds two static tables that were not recorded.
+  They are now in `scripts/static_table_census.json` and `docs/SCAFFOLD_INVENTORY.md` (24 modules), and
+  `benchmarks/untested_modules_register.json` is regenerated.
+- **Adversarial identifiability certifier (Idea 11b) and Finance Audit v2 engine built, verified, and benchmarked (2026-12-04, development).**
+  - **Adversarial Rival Synthesis + Identifiability Certifier (Ideas 11 & 11b, not in force):** added
+    `apedp_dyn/discovery_l2/adversarial_identifiability.py`, offline three-bucket evaluator
+    `scripts/eval_adversarial_identifiability.py`, and 11 unit/OOV stress tests in
+    `tests/test_adversarial_identifiability.py`. Combines (1) fast positive-domain algebraic compaction of bloated
+    pool rivals (`factor_terms`/`cancel`/`powsimp`), (2) a pole/boundary-guarded, vocabulary-free GSVD
+    parameter-perturbation certificate inside the canonical `1 - LAST_CHECKS_TEST_LEVEL` (99 %) F-confidence
+    ellipsoid, and (3) active adversarial rival synthesis strictly within PySR's fair vocabulary (polynomials,
+    Padé `[1/1]`/`[2/1]`, complex-pole Padé `[0/2]` Lorentzian, powers, exp, late peak, logistic saturation,
+    shifted log/sqrt, slow sin, plus multi-D AST common-factor/additive swaps and additive/rational backfit) judged
+    by a one-sided paired squared-residual `t`-test at canonical `LAST_CHECKS_TEST_LEVEL` (0.01). Offline evaluation
+    logged in `docs/WRONG_REPORTS_LEDGER.md`: `round1.json` **0/98 wrong (0.0 %, UB 3.0 %), 83/85 (97.6 %) kept**
+    (1 % noise alone: 0/34 wrong, UB 8.4 %, 21/23 kept); `traps1.json` **0/52 wrong (0.0 %, UB 5.6 %, 20/20 red-team
+    traps caught), 45/52 (86.5 %) kept**; unseen `round2.json` without S5 **5/113 wrong (4.4 %, UB 9.1 %), 67/74
+    (90.5 %) kept**; `round2.json + s7_run2.json` **4/103 wrong (3.9 %, UB 8.7 %), 65/74 (87.8 %) kept**; unseen OOV
+    blind unit traps (`erf`, `arctan`, `softplus`) **3/3 caught**. No frozen route or default changed.
+  - **Finance Audit v2 engine, null/signal worlds, and runner (PREREG-LAW-AUDIT-FINANCE-CORRECTED-2026-12, draft /
+    unfrozen):** added `apedp_dyn/market/law_audit_v2.py`, `apedp_dyn/market/law_audit_v2_worlds.py`,
+    `scripts/run_law_audit_finance_v2.py`, and 22 passing tests in `tests/test_market_law_audit_v2.py`, addressing
+    all 18 defects of flaw M-54 (exact centered Pearson sufficient statistics, quote-volume split-clean loader with
+    `gap >= 1d` & `|log jump| > log 3`, per-segment `SKIP_FIRST`, halt-reset EWMA, frozen duplicate exclusion list,
+    market-index vs. idiosyncratic leverage decomposition, causal volatility-standardized residual tail test vs.
+    Exponential & Truncated Log-Normal rivals with `SV-Gaussian` and `SV-t8` null worlds, raw-return asymmetry,
+    strict intra-block window containment with `block_days > max_confirmatory_span`, empirically matched-dependence
+    `common=0.63`/`common_volatility=0.65` & Markov-regime worlds, LTW liquidity-weighted Q5–Q1 momentum with
+    `HOLD_SIMPLE_RETURN_CAP = 5.0`, matched-triplet partial `flow`, finite-variance single-scale `GARCH(1,1)` null
+    world & ceiling for `cascade`, unified Holm FWER at canonical `0.01`, `calibration.json` wiring into `power` and
+    `run`, `PredictionLedger` filing/resolution helpers, positive-projection `form_tests` memory guard, direct
+    rolling sums, `BETA_GRID` clamping, post-filter subgroup medians, and zero-fee sensitivity). Verified 40-rep 1y
+    smoke calibration (`momentum` stretch 2.1, GARCH ceiling 0.113) and 15-draw 1y/2y 4,000-resample specificity
+    (0/75 false survivals at each horizon). All frozen v1 modules remain byte-identical; `panel_holdout.csv.gz` is
+    never opened or named; `PREREG-LAW-AUDIT-FINANCE-CORRECTED-2026-12.md` remains draft/unfrozen pending full
+    1,000-replicate calibration, independent cold review, and owner approval. Indexed all five new modules/scripts
+    in `docs/DOCUMENTATION.md`.
+- **Finance audit records, cold-review gate, `PredictionLedger` and corrected-plan draft fixed (2026-12-04, owner's word).**
+  - Fixed inverted `asymmetry` sign in `preregistration/RESULT-LAW-AUDIT-FINANCE-MORE-2026-11.md` and `DRAFT.md`
+    (demeaning shifted `asymmetry` about 0.017 toward gains, from +0.0051 raw to −0.0117 demeaned, not toward losses).
+  - Renumbered the finance-audit flaw from duplicate `M-53` to `M-54` across `docs/SYSTEM_FLAWS_AUDIT.md`, `README.md`,
+    `docs/MEASURED_STATUS.md`, `CHANGELOG.md`, `RESULT-LAW-AUDIT-FINANCE-*.md`, `REVIEW-LAW-AUDIT-FINANCE-*.md`, and
+    `PREREG-LAW-AUDIT-FINANCE-CORRECTED-2026-12.md` (preserving `M-53` for the Rust-kernel flaw).
+  - Updated `docs/DOCUMENTATION.md`: removed the duplicate false `"conditional heavy tails survive"` sentence and stale
+    `"not run"` labels, and indexed the recorded finance `RESULT-`, `REVIEW-`, and draft `PREREG-` files.
+  - Hardened `tests/test_cold_reviews_are_on_record.py` (Decision Memory D-12) to key pre-rule exemptions and review
+    lookups on full dated plan IDs (supporting `-2026-12` and blocking stem-reuse bypasses).
+  - Extended `apedp_dyn/epistemic/prediction_ledger.py` with open/closed two-sided scalar and interval-verdict
+    directions (`above`, `below`, `between`, `strictly_between`, `interval_within`, `interval_strictly_within`,
+    `interval_overlaps`, `interval_outside`) plus stricter validation in `verify()` and `resolve()` (tests in
+    `tests/test_prediction_ledger.py`).
+  - Revised draft `preregistration/PREREG-LAW-AUDIT-FINANCE-CORRECTED-2026-12.md` (stays draft, not frozen): resolved
+    the 30-day block vs. 36–40 day window contradiction, tightened the split rule to `gap >= 1 day` with
+    `|log jump| > log 3`, added defects #14–#18, pinned `PredictionLedger` filing terms, and recorded resolutions to
+    the five open questions.
+- **Finance audits recorded; no claim filed; a corrected audit drafted (2026-12-02, the owner's word).**
+  `preregistration/RESULT-LAW-AUDIT-FINANCE-2026-11.md` and `RESULT-LAW-AUDIT-FINANCE-MORE-2026-11.md` record the
+  1 December run with the corrected numbers. Each states what its "survives" does not show:
+  - `tail` passes Gaussian shocks with stochastic volatility;
+  - `momentum` is not the published metric;
+  - `cascade` is not separated from GARCH;
+  - correlations are uncentred.
+
+  Deviation: the plans' dated filings are not made. The frozen code cannot decide on new bars before about July 2027,
+  and terms fixed at filing would be chosen after the result. `PREREG-LAW-AUDIT-FINANCE-CORRECTED-2026-12.md` is a
+  draft, not frozen. It fixes each defect of flaw M-54, decides on data no one has scored, and fixes its filing terms
+  before that data. It waits for a cold review and the owner's word. README and `docs/MEASURED_STATUS.md` updated.
+- **Finance audits: the second reviewer's third pass recorded; flaw M-54 (2026-12-02).** Kept verbatim (not blind:
+  written after both reviews were public). The author checked in the frozen code:
+  - correlations are uncentred;
+  - `asymmetry` uses demeaned returns;
+  - `tail_cubic` is outside the headline error rate;
+  - no filing can be decided before about 256 days of new bars.
+
+  The reviewer also reports:
+  - Gaussian shocks with stochastic volatility pass `tail` 20 times in 20;
+  - pooled `leverage` cancels a market and an idiosyncratic effect;
+  - the panel joins coins across redenominations.
+
+  The draft says what each "survives" does not show. The frozen code's defects are entered as M-54. Nothing is filed;
+  a corrected audit needs a new plan reviewed before freezing.
+- **Finance audits: two blind cold reviews on record; the draft corrected (2026-12-01).** Two automated reviewers ran
+  the draft's ten checks blind to each other. One was a fresh, zero-context Claude agent session; the other was
+  Antigravity, run by the owner. Each also wrote an adversarial critique. Both full texts are kept verbatim
+  (`preregistration/RESULT-LAW-AUDIT-FINANCE-2026-11/COLD-REVIEW-1.md`, `COLD-REVIEW-2.md`), and their findings and
+  what was done are in both `REVIEW-LAW-AUDIT-FINANCE-*` files under "Before the result". No verdict, control or
+  denominator changes. Corrected in the draft:
+  - three interval bounds off by 0.001;
+  - batch 1's search clause, which had been attributed to `momentum`;
+  - `leverage`, rescored as not established.
+
+  Added: caveats on `momentum` (equal-weighted log ranks, not the published portfolio metric), `flow` (the daily
+  reversal), `cascade` (not separated from GARCH) and the intervals (real dependence beyond the calibration worlds).
+  A false CHANGELOG sentence ("conditional heavy tails survive") is corrected. No filing is made until the owner fixes
+  its terms, because the frozen code cannot decide on a few months of new bars.
+- **A report on one table is a "screened predictive equation" (2026-12-01, the owner's decision).** Every reading
+  of `apedp_dyn/ui/route_endpoint.py` now carries `label` ("screened predictive equation" when something is reported,
+  never "the law"). The table route's reading also carries `track_record`: the route in force's three kinds of report
+  at noise 0 and 1 %, beside the valid range it already gave. The key `law` is kept so that callers keep working.
+  The record is copied into `TRACK_RECORD`, because the image does not ship `benchmarks/`. It is recorded in the
+  static-table census and `docs/SCAFFOLD_INVENTORY.md`, and recomputed from `benchmarks/no_switch/rehearsal.json` by
+  `tests/test_dyn_ui_route_endpoint.py`. The dashboard and server are pinned by a frozen plan and keep their wording
+  for now. `docs/DECISION_MEMORY.md`, D-13.
+- **Second outside review of round 2; the finance cold-review checklist made self-contained (2026-12-01).**
+  Idea 10's 5 remaining wrong reports split 3 in-vocabulary and 2 tanh. On in-vocabulary tables it reports 105 with 3
+  wrong (2.9 %, upper bound 7.2 %). A 300-report promotion run would pass with probability about 0.51, so none is
+  planned yet. tanh becomes a regression arm, no longer a blind out-of-vocabulary one. The finance draft's reviewer
+  checklist grows from 4 to 10 points that a reviewer with no context can check from the public repository: digests,
+  data hash, raw-output checksums, denominators, controls, verdicts, expectations, consequences, and nothing else run.
+  Synthetic tuning is paused until that review is on record.
+- **The owner's outside review of round 2 acted on (2026-12-01).** Every summary now gives all three kinds of
+  report: round 2 with S5's rivals is 65 the law, 41 accurate but not the law and 5 wrong, of 111. Idea 10's rivals are
+  confirmed tanh-free. A read-only breakdown of laws found but not reported (`scripts/analyse_wrong_reports.py
+  --lost`): of 97 on the first reading's list, 74 reported. Of the 23 lost, 9 went to a shorter lookalike, 7 to no
+  report, 5 to a lookalike no shorter, and 2 to a later replacement. On 11 the law is shorter in bits than the choice.
+  Screening rounds no longer promote anything. A promotion run must be sized for at least 300 reports with a 95 % upper
+  bound of 5 % (sizes checked against `report_share.upper_bound`), and must carry an out-of-vocabulary trap arm. The
+  "validated predictive equation" label and tanh wait for the owner. Test: `tests/test_analyse_wrong_reports.py` (7).
+- **S7 and idea 10 hold on fresh tables (2026-12-01, development).** On round 2's 295 tables at 1 % noise
+  (`benchmarks/search_recall/s7_run2.json`), one reading of the search in force plus S5 has the law among its
+  candidates on 135 tables against 101 for two readings (+34; prediction +10 to +30; +33 without tanh laws). With S5's
+  candidates as rivals, identifiability at slack 0.5 leaves 5 wrong of 111 (4.5 %, upper bound 9.2 %) and keeps 65 of
+  67 laws: prediction held, kill criterion survived, the 5 % bar not yet met. A blind test is proposed, not started.
+- **Wrong-report round 2 scored, the tanh gap found, idea 10 measured (2026-12-01, development).** On 295 fresh
+  tables at 1 % noise, identifiability at slack 0.5 reports 122 laws with 7 wrong (5.7 %, upper bound 10.5 %) and
+  keeps 67 of 74 true laws. Its prediction held, but its kill criterion (wrong share at most 5 %) failed narrowly.
+  All 7 wrong reports are search failures, three of them tanh laws. The search in force has no tanh and has never had
+  a tanh law among its candidates (0 of 78 across rounds 1 and 2), though the curriculum draws one in seven; recall is
+  now also reported without them. Idea 10 (another search's candidates as rivals) is measured on the recorded
+  candidates (`scripts/analyse_wrong_reports.py --rivals`): with S5's, wrong reports fall from 4 to 1 on the traps and
+  from 1 to 0 on round 1, keeping 129 of 131 laws. Its round 2 prediction is written before the data. The outside
+  review the owner pasted is mapped point by point in the search-recall ledger. Test:
+  `tests/test_analyse_wrong_reports.py` (6).
+- **CI: the test job's time limit raised from 75 to 100 minutes (2026-12-01).** The suite's legs now take 39 to 75
+  minutes. The 3.10 leg ran 74:56 on ad8f6a2 and was cancelled at 99 % on 316bd5b, which failed the job
+  "Everything except the trustees' signature" with no test failing. The measurements are in the workflow's comment.
+- **Search recall: S5 killed alone, S7 planned (2026-12-01, development).** The value-once search on 360
+  development tables (`benchmarks/search_recall/s5_run1.json`, GitHub run 46574405605). With the search in force's
+  functions it had the law among its candidates on 18 of 120 tables at 1 % noise (prediction 30 to 55; search in
+  force 30), and on 6 of the 56 learnable misses (kill criterion: under 10). So S5 alone is killed. Unpredicted: one
+  reading of the search in force plus S5 has the law on the list more often than two readings everywhere (+18 tables
+  at noise 0, +7 at 1 %, +16 and +6 on the traps) at about half the CPU. That is planned as S7 on round 2's 300 fresh
+  tables, with its prediction and kill criterion before the run. `scripts/run_search_recall.py` gains `--sets`
+  and `--arms`; round 2's record is saved as `benchmarks/wrong_reports/round2.json`.
+- **Wrong-report loop: idea 7 set aside, the four wrong trap reports read, round 3 proposed (2026-12-01).**
+  The replay of round 1 (`benchmarks/wrong_reports/replay1.json`) gives the same verdict on 237 of 239 tables, but
+  the same text on only 205, so the bench's earlier claim of reproducing every report is corrected in the ledger.
+  Pooling both searches' candidates (idea 7) gives 84 true laws and 18 wrong against 84 and 19: no gain, set aside.
+  The four wrong reports identifiability leaves on the trap tables are all search failures: two tanh traps (the
+  search in force has no tanh), one true form found only bloated, one with no rival. Round 3 proposes simplifying
+  candidates before comparing (idea 9) and S5's candidates as rivals (idea 10), each with a prediction and a kill
+  criterion before data.
+- **Search recall, idea S5 built: a value-once bottom-up formula search (2026-12-01, development).**
+  `apedp_dyn/recursion/value_once_search.py` (experimental): scale-and-shift pieces on grids set by each input's
+  range, shifted inverses, products, each value vector kept once, a beam over sums of up to four terms in three lanes,
+  refinement by variable projection, cancelling models dropped, ranking by description length. On three checks at
+  1 % noise it finds a sum of two sines and a product of three pieces exactly, and for two poles it reports the one-pole
+  form the table cannot tell apart from them. `scripts/run_search_recall.py` and
+  `.github/workflows/search-recall.yml` run it on the 360 development tables against the search in force, with the main arm restricted to the search in force's functions (it
+  has no tanh) and an arm with tanh beside it. S5 was
+  revised before any data on the owner's question (one inner constant was read off the development generator), and
+  its prediction was rewritten and pushed before the run. Tests: `tests/test_value_once_search.py` (6),
+  `tests/test_run_search_recall.py` (2).
+- **Search recall ledger: ideas S5 and S6 from the owner's non-neural program search project (2026-12-01).** That
+  project measured that a plain bottom-up search keeping each value once beats a learned search per CPU second
+  (its study 25), and that a small value scorer with relations made from the vocabulary pays inside it (studies 26
+  and 27). S5 carries that search over to formulas: one-constant pieces with the inner constant fitted per table,
+  combined bottom-up, each value vector kept once. S6 orders it by such a scorer. Both have predictions and kill
+  criteria written before any data. Every missed curriculum law is built from such pieces with inner constants from
+  the curriculum's eight values, so S5 fits constants freely and is also measured on the trap tables.
+- **Search recall: where the search fails, and research on what to build (2026-12-01, the owner's word).**
+  `docs/SEARCH_RECALL_LEDGER.md`. On round 1's tables the true law is among the search's candidates on 64 of 119
+  tables at noise 0 and 31 of 120 at 1 %. A new check (`scripts/analyse_wrong_reports.py --learnability`) splits the
+  misses by whether the table prefers the true law by description length. Every miss at noise 0 (55) and 56 of the 89
+  at 1 % are search failures on learnable laws; 33 at 1 % are not learnable from their table. The ledger sets out
+  recent research and five ideas, each with a prediction and a kill criterion, measured against the same CPU spent on
+  a longer search: unique-expression search by description length with e-graphs, a quality-diversity archive,
+  description-length selection, and denoising first. Test (`tests/test_analyse_wrong_reports.py`, 5).
+- **Wrong-report loop, round 1: one idea clears the bar on development tables, pooled (2026-12-01).** The record of
+  240 fresh development tables read twice (`benchmarks/wrong_reports/round1.json`) was scored offline against kill
+  criteria and predictions written before the data (`docs/WRONG_REPORTS_LEDGER.md`).
+  - **Route in force:** 14.4 % wrong reports, all of them at 1 % noise (27 % there).
+  - **Identifiability:** withhold a law when a candidate no larger, fitting within half again its error on the table,
+    disagrees with it beyond the table. It left 1 wrong report in 98 and kept 82 of 85 true laws.
+  - **Killed:** stability by form, the description-length margins, and one combination.
+  - **At 1 % noise alone nothing meets the bar yet:** too few reports for the bound, and 87 % of laws kept.
+  - **Round 2 tests the chosen setting** on a fresh draw of 300 tables, all at 1 % noise, with a kill criterion and
+    prediction fixed first. The analysis now scores each idea at each noise level.
+  - **Trap tables** (`benchmarks/wrong_reports/traps1.json`): the route in force reported 20 wrong of 81, and
+    identifiability 4 of 61, keeping 49 of 52 laws. It carries over to laws built to fool it, but not to the bar.
+
+  Development: nothing in force changes.
+- **The headline says what the system does at each noise level (2026-12-01, the owner's word, after an outside
+  review).** `README.md` and `docs/MEASURED_STATUS.md` now open with one table: the route in force behind the
+  product's own search, on 240 fresh development tables, counted by the owner's rule of 29 November. At noise 0 it
+  reports on 58 % of tables and every report is the law. At 1 % noise it reports on 60 %: 21 % of reports are the
+  law, 46 % accurate beyond the table without being the law, and **33 % wrong**, against a 5 % limit. The pooled
+  16.9 % quoted earlier hid that split. The refined path's SRBench row now says that 38 of its 212 reports are
+  approximations, not the law. `tests/test_headline_traces_to_its_record.py` ties the table to its record.
+- **The two finance law audits ran, once (2026-12-01, the owner's word: "Run the finance audit").** GitHub run
+  46549588581 on branch `law-audit-finance-run-1` ran both frozen batches in one job, on the pinned development panel
+  (SHA-256 as preregistered; the holdout file not opened), with every frozen file matching its digest. Raw outputs
+  are in `preregistration/RESULT-LAW-AUDIT-FINANCE-2026-11/` and `...-MORE-2026-11/` with a draft for the cold review.
+  **Nothing is recorded as a result yet**: under AGENTS.md 1.6 and its test, the `RESULT-` files wait for the outside
+  reviewer. In the draft:
+  - both controls behave and both machinery checks hold;
+  - momentum across coins fails, reversed in sign (−0.050, interval [−0.079, −0.020]);
+  - power-law tails (index 2.68), time-scale asymmetry and the residual heavy-tail machinery check (`still_heavy`) survive (corrected 2026-12-01 after the cold review: conditional heavy tails, `conditional`, is not rejected), as does the volume
+    control;
+  - the rest are not rejected;
+  - the author's expectations: 6 of 7 held in the first batch (one in sign only) and 3 of 7 in the second.
+- **Cold reviews on record, enforced (2026-12-01, the owner's word, after an outside review).** AGENTS.md 1.6 asked
+  for a separate cold review before a plan is frozen and before its result is recorded. The rule was asserted, and
+  mostly done by the plan's own author. Now each review is a committed `preregistration/REVIEW-<plan>.md` with the
+  sections **Before freezing** and **Before the result**, naming the reviewer and the checks done, and
+  `tests/test_cold_reviews_are_on_record.py` refuses a frozen plan or a recorded result without its section. The 35
+  plans and 33 results recorded before the rule are listed by name, and the list is pinned. The first review file is
+  PREREG-NO-SWITCH-2026-11's. The finance audits' results, now running, are the first held to it. Decision memory
+  D-12.
+- **The referee tried against faults and random use (2026-12-01, the owner's word, after an outside review).**
+  `apedp_referee/tests/test_referee_under_fault_and_random_use.py` (7 tests) checks the two claims everything else
+  rests on. A damaged holdout ledger fails closed: every truncation at any byte, every single-bit flip at any byte,
+  every reordering, deletion or duplication of a line, and every damage to the head marker raises
+  `LedgerIntegrityError`. Random use cannot break the bookkeeping: random sequences of exposures, burns and reloads
+  never undo a burn, and random sequences of stage attempts never skip or repeat a stage, never undo a halt, and leave
+  a journal that gives the same tracker back. The sequences are shown to reach every stage. No fault was found. The
+  tests use a seeded generator, not Hypothesis, because the referee's own test environment allows no other package.
+- **A decision memory read by every model, and predictions before data (2026-12-01, the owner's word).** After
+  Google's Self-Improvement Memory (arXiv 2611.18856), which found that a harness handed to another model without the
+  reasons for its changes did worse, and that a record of problems alone did worse than the full record.
+  `docs/DECISION_MEMORY.md` records why each safeguard exists: where it lives, the incident behind it, what was done
+  and why, what was expected and observed, who made it, and how to change it. It has eleven entries and one proposal
+  not built (P-1: give the repository's own improvement loops such a record). AGENTS.md gains section 1.8: read the
+  entry before loosening or repairing a safeguard, update it in the same commit, and state a prediction and who ran
+  it before an experiment's data. `docs/WRONG_REPORTS_LEDGER.md` now carries a prediction for each idea, written
+  before round 1's data was read, and who ran each step. After an outside review of 1 December, the ledger adds idea 8 (calibrated selective reporting: a reporting threshold chosen on half the development tables so that the 95 % upper bound on the wrong share is at most 10 %, judged on the other half and on the trap tables) and reports every idea as precision against coverage.
+- **The wrong-report research loop begins (2026-11-30, the owner's word: "do not stop until you find a top notch
+  solution").** `docs/WRONG_REPORTS_LEDGER.md` holds the system's main open problem: 16.9 % of reports wrong behind
+  the product's search on ordinary development tables, against a 5 % limit. It sets the bar for a solution, records
+  what is known, and gives every idea a kill criterion before it is tried. The records so far keep counts only, so
+  round 1 collects data: `scripts/run_wrong_report_diagnosis.py` (`.github/workflows/wrong-report-diagnosis.yml`)
+  reads 240 fresh development tables twice each and keeps every candidate, refitted and counted, and each step's
+  report with its reason; `scripts/analyse_wrong_reports.py` then tries each idea offline on those readings against its kill criterion, and `scripts/replay_wrong_reports.py` (`.github/workflows/wrong-report-replay.yml`) replays the recorded candidates through variants of the route with no search, which gave the route's recorded report again on every development table tried. The red-team arm AGENTS.md 1.6 will ask of any blind test is ready: `apedp_dyn/recursion/trap_laws.py`, a second generator whose laws turn just beyond the table. Tests: `tests/test_wrong_report_diagnosis.py` (4), `tests/test_analyse_wrong_reports.py` (4), `tests/test_replay_wrong_reports.py` (2), `tests/test_trap_laws.py` (3). Nothing in force changes.
+- **A fourth outside review: the parser, the formula routes and the Lean check repaired; PREREG-NO-SWITCH-2026-11
+  frozen (2026-11-30, the owner's word).** The owner passed on a cold review of `e29194b`. Parser (audit M-51): every
+  number a formula builds is now looked at once built and refused past 20,000 bits, a decimal by its integer part and
+  a constant such as `exp(10**9)` by its value, so `((1e300)**1000)**1000 // 1` (a 996-million-bit integer) and
+  `Heaviside(sin(exp(10**9)))` (a sign worked out without end) are refused at once; a constant given to a function is
+  held to 1,000 bits like an exact number; `&`, `|` and `~` are read again, which the single parse had left out; and a random sweep after the repair found `re(cos(y)**1000)` holding the parser (it was so before), so the whole powers in an argument of `re` or `im` may add up to 100 at most. All
+  53,659 repository formula strings parse as before. `/repair/anomalies` parses in a process of its own, and neither
+  it nor the tournament route parses the formula a second time in the server's process
+  (`AgnosticClosedLoopAssuranceSystem.autonomous_stress_test_and_repair(..., parsed=...)`, `apedp.safety.formula_kind`).
+  Lean check (M-52): one lexer that reads names whole (`sorry'x'` is not `sorry`), names in guillemets as names, and
+  the code in an interpolation's braces with its own comments. The no-switch plan: the review's findings applied (the
+  drawn arm's own `W >= 2 L`, every kind of switched report counted apart, a drawn law that was a rehearsal law
+  marked, reviewer laws checked against what the plan allows) and recorded in its section 7; the plan, its runner, the
+  step, a new final-run workflow (`.github/workflows/no-switch-final.yml`) and what draws and counts the tables frozen
+  by `preregistration/DIGEST-NO-SWITCH.json`. Not run: it waits for the reviewer's laws. Nothing in force changes.
+- **How deep a formula may nest is now its own bound; the rehearsal of the no-switch plan (2026-11-30).** The stage
+  branch's CI accepted `"-" * 1900 + "x"` in one test worker: the only bound on chains of signs or operators had been
+  the RecursionError the interpreter's recursion limit raises, and something in that worker had raised the limit.
+  `MAX_FORMULA_DEPTH = 500` levels of the parsed code's syntax tree, counted without recursion, is now checked before
+  the formula is evaluated, so the answer is the same at any recursion limit. The deepest formula text in the
+  repository nests 30 levels; brackets were already stopped at 200 by Python's tokenizer. A test runs the deep cases at
+  recursion limits 1,000 and 50,000. The rehearsal of `preregistration/PREREG-NO-SWITCH-2026-11.md` (240 development
+  tables, `benchmarks/no_switch/rehearsal.json`): the switch reported 35 times, 15 wrong, 1 the law, 19 accurate
+  beyond the table, all on tables with 1 % noise and none without noise; the drawn arm stays at 240 tables. The plan
+  is not frozen; it goes to the outside reviewer with two questions the rehearsal raised.
+- **The formula parser rebuilt as one bounded parse; the Lean check reads raw and interpolated strings; a blind test of
+  the route without its switch drafted (2026-11-30, the owner's word).** A third outside review reproduced 20 more ways
+  past the parser's bounds, in four classes, and a raw-string way past the Lean check; all were real. The parser no
+  longer checks one parse and evaluates another: SymPy's parser only rewrites the text, and `_BoundedEvaluation` runs
+  the resulting line operation by operation as `eval` would, checking each step first. All 53,659 repository formula
+  strings parse to the same expression; 800 random large-number formulas parse in under 0.75 s; the literal exponent
+  limit is now 308. `parse_within` parses in a separate process stopped after 5 s or 1 GiB, and the older API's two
+  formula routes use it (audit M-51). The Lean check reads raw strings and interpolated strings as Lean does and counts
+  three more names as trusting compiled code (M-52). The edge test is dropped from further runs (deprecated, its
+  faults recorded). `apedp_dyn/discovery_l2/no_switch_route.py`, `scripts/run_no_switch_blind.py` and
+  `preregistration/PREREG-NO-SWITCH-2026-11.md`: a blind test of the route without its switch, drafted for the outside
+  reviewer's cold review, with a rehearsal on development laws first. Nothing in force changes.
+- **The run of 30 November: no version of the last step meets the limit (development).**
+  `benchmarks/edge_rows/dev_run1.json`: the 216 development tables, one search each by the stage in force, four
+  last steps (reported / the law / wrong): the route in force 56 / 28 / 16; never switching to another law where
+  the taken one fails a test 43 / 28 / 11, with no law lost; the edge test 54 / 28 / 14; both 43 / 28 / 11. 10 of
+  the 11 wrong reports left are accurate on the table and fail only beyond it, none at a pole: no test of the
+  table's rows can see them. No blind test is proposed. Over two runs the switch reported 28 laws, 15 of them wrong.
+- **The parser's bounds widened after a second outside review, and a development run of two last-step changes
+  (2026-11-30; the owner approved the run).** The review found two more ways to hold the formula parser
+  (`sin(1e9999*I)`, a long product of `1000!`); a sweep of all 35 allowed functions found more of the same kind
+  (complex arguments to `cos`, `tan`, `tanh`, `erf`, `erfc`, `gamma`, `zeta`, `Abs` and `sqrt`; roots of large
+  exact integers; primality tests SymPy runs on large integer arguments). `apedp_dyn/safety.py` now holds both parts
+  of a decimal or complex constant argument to `MAX_COMPUTED_ARGUMENT` (1e100), an exact argument or a root to
+  `MAX_EXACT_ARGUMENT_BITS` (1,000 bits), and exact products and sums to 20,000 bits (audit M-51). The 53,659
+  repository strings parse as before. One line of the morning's fix is reversed: `exp(10**900)` is now refused.
+  The run: `apedp_dyn/discovery_l2/edge_rows.py`, an edge test of a reported law (each input's lowest and highest
+  15 % of rows held out in turn, constants refitted on the rest, a predictive F test on the held-out rows), and
+  `scripts/run_edge_rows_dev.py` with `.github/workflows/edge-rows-dev.yml`, which reads the 216 development tables
+  behind the stage in force with four last steps: the route in force's, without its switch, with the edge test,
+  and both. Development only; nothing is in force. Adding the edge share to the pinned file of thresholds was
+  refused in this session, so it is a setting of the run.
+- **An outside diagnosis of the search, checked; two bugs it found repaired (2026-11-30; the owner passed it on).**
+  `docs/OUTSIDE_PROPOSALS_CHECKED_2026-11-30.md`. Both bugs it called live are real and are repaired: an exponential
+  of a huge decimal number held the formula parser for more than 20 seconds (`apedp_dyn/safety.py`,
+  `MAX_EXPONENTIAL_ARGUMENT`; audit M-51), and a Lean source that used `sorryAx` by its full name passed stage 1
+  (`apedp_referee/proof_evidence.py`; audit M-52). Every claim of its diagnosis that was checked holds. The most
+  useful: 10 of the route in force's 17 wrong reports behind the search came from its last checks' switch; counted
+  from the record, withholding instead of switching would leave 45 reports, 32 the law and 7 wrong, against 60, 35
+  and 17. Not built, not in force. Three Rust functions that do not do what their names say are recorded and not
+  repaired (M-53). Its two designs are assessed; one development run is proposed for the owner's word.
+- **The run behind the product's search: none of the repairs is a gain (2026-11-29, development; the owner's
+  decision, point 2).** `scripts/run_search_repairs_dev.py` read 216 development tables on GitHub's runners at 30
+  seconds a search (`benchmarks/search_repairs/dev_run1.json`). Counted as decided the same day (reported / the
+  law / wrong / accurate beyond the table): **the route in force 60 / 35 / 17 / 8.** On the same readings, the
+  three repairs to the last step: 79 / 38 / 26 / 15, three more laws and nine more wrong reports. Comparing beyond
+  the table, which had lowered the wrong reports on the lists handed in: 19 / 12 / 4 / 3. It withholds 23 of the
+  35 laws to remove 13 of the 17 wrong reports, because a search hands over many laws that pass every test on a
+  table and the rule cannot tell which of them is the law. **No version of the route goes to a blind test.**
+  The repaired search stage: 53 / 33 / 12 / 8, three tables gained and five lost; its searches ended within 72
+  seconds on every table, where the stage in force took up to 304 on tables of three inputs. The implicit
+  proposer's three formulas in the stage's last three places: 57 / 36 / 12 / 9, four tables gained and three lost.
+  By the rule the point was adopted with, the outside note's engine has not earned its build. **What nobody
+  asked:** by the new counting the route in force is at 17 wrong reports in 60 on these tables, which were chosen
+  for being hard and are not its rate (audit M-48); and on 4 of the 216 readings a proposal would have ended its
+  reading in an error (audit M-49). What is in force is what was in force.
+- **The outside note's repairs, built and measured in development; none is in force (2026-11-29, the owner's
+  decision: "take the best the decision", point 2).** Three things were built on that word.
+  **(a) The route.** `apedp_dyn/discovery_l2/fitted_class_route.py` has the three repairs the answer named: the
+  last checks handed every other law of a class in fitted form, a proposal that would end the reading dropped
+  first (`proposers/path_fit_screen.py`), and the class's next law tried when the shortest fails. **Measured, the
+  three do not do what the answer said they would.** On the 122 tables the second family run left without a law,
+  with lists handed in three ways (366 readings) and reports counted as decided the same day, the route in force
+  reported 111 laws and 14 wrong ones; the three repairs as first built 113 and 24. Fitted rivals pass the checks'
+  tests more often, and the frozen checks then report the smallest law that passed in the failed one's place, which
+  with fitted rivals is often an approximation. A fourth change, which the owner's word did not name, lowers the
+  wrong reports in every combination: the frozen checks' class rule compares beyond the table as well, on rows
+  from a range twice as wide (alone: 104 laws, 5 wrong; with the next law: 107 and 7; with all three changes: 102
+  and 5). It costs laws. Each change can be switched off, and with both repairs off the module's last step came to
+  the route in force's own on all 366 readings (`scripts/study_fitted_class_route.py`,
+  `benchmarks/family_stream/dev_fitted_class_route.json`). The lists were handed in, with the true form's exact
+  constants, so this is not how the changes behave behind a search; and on lists without the true form every last
+  step misses the limit on the share of wrong reports (audit M-48).
+  **(b) The search stage.** `discovery_l2/search_stage_repaired.py`: the deeper pass with the searches' own budget
+  (`proposers/deep_pass_budgeted.py`), a fourth search that rules out a function inside its own kind and hands its
+  equations over across sizes (`proposers/pysr_across_sizes.py`), and copies taken out before the ten places are
+  filled (`proposers/one_of_each_fit.py`). PySR does not run where they were written: built and unit-tested, not
+  measured.
+  **(c) The engine's first test, and the run that measures (a) and (b) behind a search.**
+  `scripts/run_search_repairs_dev.py`, started by `.github/workflows/search-repairs-dev.yml`, reads 216
+  development tables on GitHub's runners three ways (the stage in force; the same with the implicit proposer's
+  first three formulas in its last three places; the repaired stage), each by eight last steps. Development: no
+  result is recorded from it.
+  Nothing is in force, no plan is frozen, and nobody but the author has reviewed any of it.
+  `tests/test_fitted_class_route.py` (28), `tests/test_path_fit_screen.py` (8), `tests/test_one_of_each_fit.py`
+  (6), `tests/test_pysr_across_sizes.py` (8), `tests/test_deep_pass_budgeted.py` (6),
+  `tests/test_search_stage_repaired.py` (6).
+  **Corrected the same evening:** one of the new tests asserted something that depends on the NumPy version and
+  failed the Python 3.11 leg of `stage` on the first push (audit M-50); the assertion is gone, and the new tests
+  were run under that leg's versions before the next push.
 - **An outside review of the search, checked (2026-11-28; the owner passed two files on).** Its nine claims about
   why the search in force is "average" were each checked against the code and the committed records
   (`docs/OUTSIDE_REVIEW_OF_THE_SEARCH_2026-11-28.md`). All nine hold in substance: among them, the deeper
@@ -2602,6 +3186,77 @@ inferred releases.
 
 ### Fixed
 
+- **The diagram extractor reads a Hadamard edge wherever it is, has a size limit and holds its state to its
+  types; the other project's reader is as strict (7 December, the owner's word: "address these").** The four
+  points the repair of a few hours before had left open (the entry below), each closed for its class.
+  - **A Hadamard edge on a wire is an H gate at that point of the wire** (`apedp_mmlm/quantum_discovery.py`,
+    `ZXDiagram.extract_circuit`): before a phase, an X, a spider of a CX or a CZ, straight from an input to an
+    output, or last before the output. The first repair's refusal became a reading. On 24,000 changed diagrams,
+    against the first repair's code: 6,080 that were refused for a Hadamard edge are read, each to its own map by
+    the tensor judge; 3,536 that were read are read as the same gates in the same order; 14,384 stay refused;
+    none wrong, none ending in another error.
+  - **A diagram holds at most `MAX_ZX_SPIDERS` = 30,000 spiders, and at most three edges at a spider.** A circuit
+    of ten million gates, or a diagram said to have a billion qubits, gave no answer in 8 s; each is refused
+    before anything is walked. At the limit each of the three calls takes at most 0.4 s.
+  - **The state is held to its types, and a refusal is brief.** Of 64 hostile inputs, each in its own process, 33
+    ended in an error that is not a refusal, four refusals were 3 to 10 million characters long, and **a circuit
+    whose operations were a one-shot iterator came out as the identity**. Now 62 are refused by name and 2 are
+    read correctly; the longest refusal has 138 characters.
+  - **The other project** (`psalmprax/non-neural-program-search`, `25b4d64` on its `stage`) has one strict
+    reader for its three QPhase modules. Of 17 loosely typed operations they had read 11, 11 and 8 as a gate,
+    and its Z3 referee had called X on "qubit 1.9" equivalent to X on qubit 1; all 17 are refused.
+  - **What it costs.** These were accepted and are refused: a diagram or circuit over 30,000 spiders (200,000
+    gates took 3.4 s), operations given as an iterator, `ZXDiagram(True)`, and `remove_edge` on a spider the
+    diagram does not hold. `add_spider` no longer replaces a record written by hand under the id it would give.
+  - **Not done.** Three forms of spider that `from_circuit` does not write stay refused, though each has a
+    reading in these gates: 369 of 3,000 changed diagrams. `docs/MMLM_ZX_EXTRACTION.md` and decision memory D-16
+    say which.
+  `tests/test_mmlm_zx_refusals.py` (122 tests; 72 of the 121 that can be run on the first repair's code fail there).
+- **The new diagram extractor and the NNPS adapter no longer drop, round or bend what they are given (7 December,
+  the owner's word: "close these gaps").** Both gaps were found on review the same day and are closed by class.
+  - **`apedp_mmlm/quantum_discovery.py`, `ZXDiagram`.** A diagram was worked out as a tensor network, which
+    shares no code with the extractor, and 3,000 diagrams were changed at random. Before: 462 extracted to a
+    circuit that was not the diagram's map, 179 ended in a `KeyError`. After: none of either, over 24,000
+    diagrams. The cause was that `extract_circuit` read a wire edge's kind only on the way into a phase spider,
+    so a Hadamard edge anywhere else was left out, and that `add_spider` rounded a fractional phase down. Now a
+    Hadamard edge is read in one place only (into a zero-phase Z spider with no cross-wire edge, the H gate) and
+    refused everywhere else, and a phase is a whole number of eighth-turns or the spider is refused. The wire walk
+    is linear (32,000 gates on one qubit: 0.2 s each way, was about 3 s).
+  - **`apedp_dyn/vqc/nnps_proposer.py`.** The caller could pass the referee's tolerance, and at 10 a wrong
+    candidate was `VALID`: it may now be tightened and never loosened past the referee's own default. Targets
+    given as `[0.9, 1.2]`, as the text `"01"` or as booleans were read as qubits, and `True` passed for the schema
+    version: a field is now the value the contract names, or the proposal is refused, and an operation with a
+    key the adapter does not read (a condition, a parameter) is refused. Two million operations held the caller
+    for 112 s: a candidate now has at most 10,000, and a refusal reads through and quotes nothing longer than a
+    supported name or wider than a supported gate.
+  - **Unchanged for sound input.** 2,000 random circuits are read back as the same gates, before and after. On
+    3,000 well-formed proposals the adapter's verdict is the same as before. A result in the other project's own
+    format passes as before.
+  - **What it costs.** Two diagrams of 12,000 that used to be extracted correctly are refused now: their dropped
+    Hadamard edges had happened to cancel.
+  - Tests: `tests/test_mmlm_zx_refusals.py` (36; 27 fail on the extractor as it was) and
+    `tests/test_vqc_nnps_proposer_contract.py` (62). Record: `docs/DECISION_MEMORY.md` D-16,
+    `docs/MMLM_ZX_EXTRACTION.md`.
+- **`stage`'s checks, red from 6 December 02:04 (repaired 7 December, the owner's word: "fix and push").** Three
+  small faults came in with the 13 commits pushed to `stage` on 6 December, and the first hid the other two:
+  - `.github/workflows/nnps-qphase-adapter.yml` installed `numpy pytest` and then ran tests, which the install
+    rule refuses (`tests/test_ci_quality_contract.py`; `docs/DECISION_MEMORY.md` D-15). The Python quality job
+    failed, the test jobs wait for it, and so **no test ran on `stage`'s head**. The workflow now has the standard
+    install, and 15 minutes in place of 5.
+  - The row of `apedp_mmlm/quantum_discovery.py` in `docs/DOCUMENTATION.md` had been rewritten, rightly, from
+    "Universal ZX-calculus" to an experimental circuit-like subset, and lost the measured sentence on graph-state
+    synthesis that `test_mmlm_graph_state_figures_in_the_index_match_the_record` holds. The sentence is back, word
+    for word, in the row of its record, with the two things the rewrite had dropped: that 77% of the saving is one
+    family, and the measured negative result of the plateau walk.
+  - `apedp_dyn/vqc/nnps_proposer.py` was not in `docs/VQC_PHASE0_CAPABILITY_INVENTORY.md`
+    (`tests/test_vqc_phase0_inventory.py`). It has a row.
+  - **Reviewed, and recorded where it will be read** (D-16; `docs/MMLM_ZX_EXTRACTION.md`): the new diagram code
+    replaces a method that always returned an empty circuit, and reads 2,000 random circuits back correctly, but
+    drops a Hadamard edge without a refusal in four places of a hand-built diagram and rounds a fractional phase
+    to zero; the adapter's caller can widen the referee's tolerance until a wrong candidate passes. **None of
+    that code is changed here.**
+  - Run before the push: the 124 test files that touch the changed code or scan the tree, without stopping at a
+    failure: 3 failed before, none after. The suite collects (8,796 tests).
 - **Two frozen video tests that fail depending on which tests share their process (found and fixed
   27 November).** They came to light once stage's suite ran to its end again, and they correct the entry
   below: something *had* gone wrong behind the hidden test. (1) The video comparison module keys its call

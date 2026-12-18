@@ -8,6 +8,18 @@ below is frozen, no law is drawn and nothing has run. The step is a module that 
 If it is frozen, it is frozen by `preregistration/DIGEST-NEXT-MEMBER.json` after a review's
 findings are answered, and it then runs once on GitHub Actions.
 
+**Changed on 29 November 2026 by the owner's decision** (`docs/OWNER_DECISIONS_2026-11-29.md`).
+Two things:
+
+1. *Point 4 below is settled.* An accurate law that is not the law does not count for the step.
+   A step is judged by the laws it finds in their own form, and a report that is not the law
+   counts as wrong unless it is still accurate on rows from a range twice as wide
+   (`apedp_dyn/discovery_l2/wider_rows.py`). The criterion under "What each outcome would
+   propose" was written before that and reads "accurate"; it no longer stands as written.
+2. *The step is not tested by a plan of its own.* It is one of three repairs of a new version of
+   the route, and that version's plan tests the three together and each apart. This draft stays
+   as the record of what was drafted on 28 November and is not to be frozen.
+
 ## What is tested
 
 The route in force for tables (`discovery_l2/vouched_route_v2.py`) hands its candidates to the

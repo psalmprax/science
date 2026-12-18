@@ -39,7 +39,7 @@ _MYPY_ERROR = re.compile(r"^\S.*: error: ", re.M)
 # reproduce the environment before they can start; the first run of this gate
 # on a hosted runner (2026-11-16) failed exactly that way.
 _DETAILS: dict[tuple[str, str], list[str]] = {}
-_DETAIL_LIMIT = 200
+_DETAIL_LIMIT = 1000
 
 
 def _run(cmd: list[str]) -> subprocess.CompletedProcess[str]:

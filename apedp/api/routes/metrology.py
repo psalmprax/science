@@ -1,6 +1,7 @@
 """Metrology endpoints — uncertainty propagation and calibration traceability."""
 from __future__ import annotations
 
+import asyncio
 import logging
 
 from fastapi import APIRouter, HTTPException
@@ -11,7 +12,7 @@ from apedp.metrology import (
     CalibrationTraceabilityChain,
     has_singularity_risk,
 )
-from apedp.safety import safe_parse_expr
+from apedp.safety import parse_within
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -45,7 +46,7 @@ class UncertaintyResponse(BaseModel):
 @router.post("/metrology/propagate", response_model=UncertaintyResponse)
 async def propagate_uncertainty(req: UncertaintyRequest) -> UncertaintyResponse:
     try:
-        expr = safe_parse_expr(req.expression)
+        expr = await asyncio.to_thread(parse_within, req.expression)      # its own process, stopped after a few seconds
     except (ValueError, TypeError) as e:
         raise HTTPException(status_code=422, detail=f"Unparseable expression: {e}") from e
     if req.method not in ("gum", "monte_carlo", "auto"):

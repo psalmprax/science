@@ -1,0 +1,931 @@
+{
+ "audit": {
+  "asset_days": 593331,
+  "assets": 488,
+  "numbers": {
+   "blocks": 20,
+   "curves": {
+    "autocorrelation": [
+     -0.03456216272109672,
+     -0.016111540177184774,
+     0.003184248923307147,
+     0.006536466150275569
+    ],
+    "leverage_curve": [
+     0.004300486510652959,
+     0.0014909754538954634,
+     0.0005833276781947259,
+     0.0035655676174670484,
+     0.016054583596326926,
+     -0.0033811799159919353,
+     -0.0013042305651282705,
+     -0.0034975883832983924,
+     0.01482570298719967,
+     0.01508058517301428
+    ],
+    "variogram": [
+     0.8439482845876652,
+     0.8702125639209216,
+     0.8885972424230604,
+     0.8823469524805718,
+     0.9024637431176789,
+     0.8918585666019846,
+     0.8941203468913057,
+     0.9101467752336808,
+     0.911971253898094,
+     0.9333561795817066,
+     0.9079272021341218,
+     0.9219572030849431,
+     0.9339907579916702,
+     0.9207271832291095,
+     0.9200626149141834,
+     0.9342517216932641,
+     0.9269497395204068,
+     0.933860972197538,
+     0.9422251502712248,
+     0.9185587182452035,
+     0.9226152123095143,
+     0.949452359239138,
+     0.9385254308379779,
+     0.9449775857036546,
+     0.9367346762102511,
+     0.9425754277660009,
+     0.9295823669438495,
+     0.9243116272105653,
+     0.9308125478550077,
+     0.9263209358368925,
+     0.9497024541191444,
+     0.9231518623292765,
+     0.9475913332334892,
+     0.9508304382891376,
+     0.9262496485432147,
+     0.9342907265064734,
+     0.9506492723966518,
+     0.9508275348147623,
+     0.9638702608363668,
+     0.9640714096225261
+    ],
+    "variogram_abs": [
+     0.7758195991643317,
+     0.8168842179779875,
+     0.8635684216440258,
+     0.859006172187112,
+     0.8824105140423273,
+     0.8849837713980124,
+     0.8860051544791898,
+     0.906331744227085,
+     0.9072250462148033,
+     0.9213171845699226,
+     0.9079206242794879,
+     0.9166744490447932,
+     0.928302994751747,
+     0.9195397777644503,
+     0.921031416694896,
+     0.9407928965907714,
+     0.9419345995546019,
+     0.9364407727873596,
+     0.9555316190094107,
+     0.9513577912878404,
+     0.9433014575625013,
+     0.9701909691885824,
+     0.9573151742067748,
+     0.9550176192900558,
+     0.962614337738064,
+     0.9681987036639539,
+     0.9598421013347065,
+     0.9393733039969253,
+     0.9602850682363111,
+     0.9436845068123679,
+     0.9750410713501728,
+     0.9501478689453993,
+     0.9540594044607628,
+     0.9751815049995426,
+     0.9438632673065235,
+     0.9546165380431229,
+     0.9541893296595982,
+     0.9538154681969286,
+     0.9826277953746615,
+     0.9824319494863183
+    ]
+   },
+   "independent": {
+    "estimate": 0.1562310862003771,
+    "percentile": [
+     0.10927912726036837,
+     0.21829094509726377
+    ],
+    "yearly": [
+     0.22466649910616518,
+     0.1967581488354677,
+     0.21076795358058376,
+     0.10559967930064756,
+     0.08215286067422621
+    ]
+   },
+   "leverage": {
+    "estimate": 0.004771823015233248,
+    "percentile": [
+     -0.02076415132412497,
+     0.028011867262829372
+    ],
+    "yearly": [
+     0.023502106510833797,
+     -0.022245246698137412,
+     0.02332092126926388,
+     0.0024716801670079864,
+     0.005261577691929195
+    ]
+   },
+   "memory": {
+    "estimate": 0.14,
+    "percentile": [
+     -0.39,
+     0.73
+    ],
+    "yearly": [
+     -0.07,
+     0.5,
+     0.07000000000000006,
+     -0.21999999999999997,
+     0.5800000000000001
+    ]
+   },
+   "memory_abs": {
+    "estimate": 0.22999999999999998,
+    "percentile": [
+     -0.21999999999999997,
+     1.010050000000001
+    ],
+    "yearly": [
+     0.25,
+     0.54,
+     0.5,
+     0.72,
+     0.49
+    ]
+   },
+   "random": {
+    "estimate": 0.9305286770323795,
+    "percentile": [
+     0.844723275031854,
+     1.0004819392278175
+    ],
+    "yearly": [
+     0.7984411692945814,
+     0.9487480002507004,
+     0.941688346267552,
+     1.0097226559984862,
+     0.8922246601554589
+    ]
+   },
+   "tail": {
+    "estimate": 2.6807780829631485,
+    "percentile": [
+     2.459347383349195,
+     2.993026562518112
+    ],
+    "yearly": [
+     2.539050111756438,
+     2.578375437104592,
+     2.7561553575991717,
+     2.8788955504833798,
+     2.8138510962446324
+    ]
+   },
+   "tail_cells": 29819.0,
+   "tail_neg": {
+    "estimate": 2.9083263091548717,
+    "percentile": [
+     2.4599528327171147,
+     3.6550052699657494
+    ],
+    "yearly": [
+     2.7908681320418705,
+     2.6905583947391474,
+     3.808975878205323,
+     3.2178013191947774,
+     2.8574566308711424
+    ]
+   },
+   "tail_pos": {
+    "estimate": 2.494521685992057,
+    "percentile": [
+     2.362996086738497,
+     2.651678399190677
+    ],
+    "yearly": [
+     2.3687695463644376,
+     2.4409189617720197,
+     2.3658225037696177,
+     2.6455656517758834,
+     2.761599315619223
+    ]
+   },
+   "volume": {
+    "estimate": 0.3457747661510707,
+    "percentile": [
+     0.3118423669507846,
+     0.3792303695448874
+    ],
+    "yearly": [
+     0.31713256108105414,
+     0.37513226291723145,
+     0.3769473453685051,
+     0.3150752008497666,
+     0.3400927854146615
+    ]
+   },
+   "years": 5
+  },
+  "readings": {
+   "independent": {
+    "claim": "independent",
+    "estimate": 0.1562310862003771,
+    "high": 0.23690890276632975,
+    "low": 0.09519353957836575,
+    "published": [
+     0.0,
+     0.0
+    ],
+    "stretch": 1.3,
+    "verdict": "fails"
+   },
+   "leverage": {
+    "claim": "leverage",
+    "estimate": 0.004771823015233248,
+    "high": 0.034983880537108214,
+    "low": -0.02842494362593244,
+    "published": [
+     -Infinity,
+     0.0
+    ],
+    "stretch": 1.3,
+    "verdict": "not_rejected"
+   },
+   "memory": {
+    "claim": "memory",
+    "estimate": 0.14,
+    "high": 0.907,
+    "low": -0.549,
+    "published": [
+     0.2,
+     0.4
+    ],
+    "stretch": 1.3,
+    "verdict": "not_rejected"
+   },
+   "random": {
+    "claim": "random",
+    "estimate": 0.9305286770323795,
+    "high": 1.0354585703255363,
+    "low": 0.8018205740315911,
+    "published": [
+     1.0,
+     1.0
+    ],
+    "stretch": 1.5,
+    "verdict": "not_rejected"
+   },
+   "tail": {
+    "claim": "tail",
+    "estimate": 2.6807780829631485,
+    "high": 3.3989495859395644,
+    "low": 2.1714874738510552,
+    "published": [
+     2.0,
+     5.0
+    ],
+    "stretch": 2.3,
+    "verdict": "survives"
+   },
+   "tail_cubic": {
+    "claim": "tail_cubic",
+    "estimate": 2.6807780829631485,
+    "high": 3.3989495859395644,
+    "low": 2.1714874738510552,
+    "published": [
+     2.7199999999999998,
+     3.13
+    ],
+    "stretch": 2.3,
+    "verdict": "not_rejected"
+   },
+   "volume": {
+    "claim": "volume",
+    "estimate": 0.3457747661510707,
+    "high": 0.3825759298842691,
+    "low": 0.308449127030756,
+    "published": [
+     0.0,
+     Infinity
+    ],
+    "stretch": 1.1,
+    "verdict": "survives"
+   }
+  },
+  "settings": {
+   "block_days": 90,
+   "level": 0.01,
+   "leverage_lags": 10,
+   "memory_lags": 40,
+   "min_days": 250,
+   "resamples": 4000,
+   "seed": 20261120,
+   "skip_first": 5,
+   "stretch": {
+    "independent": 1.3,
+    "leverage": 1.3,
+    "memory": 1.3,
+    "random": 1.5,
+    "tail": 2.3,
+    "volume": 1.1
+   },
+   "tail_quantile": 0.95,
+   "variance_ratio_q": 5,
+   "volume_min": 20,
+   "volume_window": 30,
+   "winsor": 5.0,
+   "year_days": 365
+  }
+ },
+ "forms": {
+  "memory": {
+   "beta_fit": 0.050000000000000044,
+   "estimate": 0.03679170645146711,
+   "favours": "not_decided",
+   "halflife_fit": 6.710220496958216,
+   "high": 0.0550110853541094,
+   "low": -0.002145274625993363
+  },
+  "tail": {
+   "alpha_fit": 2.6393809187582224,
+   "estimate": 0.07156376538477294,
+   "favours": "published_form",
+   "high": 0.10501702866093836,
+   "low": 0.03850059657828687,
+   "rate_fit": 1.7334876219924946
+  }
+ },
+ "frozen": {
+  "apedp_dyn/market/law_audit.py": "082e3f2959e4f3196932ea0a4862387dfd7081af086b242668db809a7250327b",
+  "apedp_dyn/market/law_audit_worlds.py": "bebeb1574b31551755eb57701ffe910f6534e3b01c91e2df8c3660472b9eff8a",
+  "preregistration/POWER-LAW-AUDIT-FINANCE-2026-11/calibration.json": "85b322edb9ccff0280062468ab4c12dece5e350a5abf5f5f4498c65f148df3f8",
+  "preregistration/POWER-LAW-AUDIT-FINANCE-2026-11/summary.json": "f76331a50b4879275403b78c115eeda2dd50f4cf9fe38d0a8e7cc143ce88a27d",
+  "preregistration/PREREG-LAW-AUDIT-FINANCE-2026-11.md": "2f485e328ad50dd1f066a77baebd70958458df5a993a6890319169a56d14aafb",
+  "scripts/run_law_audit_finance.py": "b80450bcd531eb8e7b180bfb36a5682867dbf3d0f58ea1201853574b9b862837"
+ },
+ "panel": {
+  "assets_in_file": 692,
+  "commit": "a598b83",
+  "days": 1826,
+  "file": "panel_development.csv.gz",
+  "period": [
+   "2021-01-01",
+   "2025-12-31"
+  ],
+  "sha256": "96b5ee0b88c4dd5c004565f2582c8683b440513ad5dc9f8d511a0fb49fa4644e"
+ },
+ "preregistration": "PREREG-LAW-AUDIT-FINANCE-2026-11",
+ "subgroups": {
+  "fit_period": {
+   "asset_days": 315909,
+   "assets": 358,
+   "readings": {
+    "independent": {
+     "claim": "independent",
+     "estimate": 0.20050220895018994,
+     "high": 0.2961203465858703,
+     "low": 0.1097169887985111,
+     "published": [
+      0.0,
+      0.0
+     ],
+     "stretch": 1.3,
+     "verdict": "fails"
+    },
+    "leverage": {
+     "claim": "leverage",
+     "estimate": 0.003834466522268081,
+     "high": 0.05164818414692708,
+     "low": -0.05284399934163621,
+     "published": [
+      -Infinity,
+      0.0
+     ],
+     "stretch": 1.3,
+     "verdict": "not_rejected"
+    },
+    "memory": {
+     "claim": "memory",
+     "estimate": 0.050000000000000044,
+     "high": 0.635,
+     "low": -0.535065,
+     "published": [
+      0.2,
+      0.4
+     ],
+     "stretch": 1.3,
+     "verdict": "not_rejected"
+    },
+    "random": {
+     "claim": "random",
+     "estimate": 0.9105282125960981,
+     "high": 1.0483687648599167,
+     "low": 0.7521205807320235,
+     "published": [
+      1.0,
+      1.0
+     ],
+     "stretch": 1.5,
+     "verdict": "not_rejected"
+    },
+    "tail": {
+     "claim": "tail",
+     "estimate": 2.6393809187582224,
+     "high": 3.324313847205765,
+     "low": 2.2386306450750317,
+     "published": [
+      2.0,
+      5.0
+     ],
+     "stretch": 2.3,
+     "verdict": "survives"
+    },
+    "tail_cubic": {
+     "claim": "tail_cubic",
+     "estimate": 2.6393809187582224,
+     "high": 3.324313847205765,
+     "low": 2.2386306450750317,
+     "published": [
+      2.7199999999999998,
+      3.13
+     ],
+     "stretch": 2.3,
+     "verdict": "not_rejected"
+    },
+    "volume": {
+     "claim": "volume",
+     "estimate": 0.35015354108488134,
+     "high": 0.4010612096153779,
+     "low": 0.30118998767125715,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.1,
+     "verdict": "survives"
+    }
+   }
+  },
+  "larger_half": {
+   "asset_days": 275701,
+   "assets": 238,
+   "readings": {
+    "independent": {
+     "claim": "independent",
+     "estimate": 0.1346324361077571,
+     "high": 0.215044199547281,
+     "low": 0.07363500678585871,
+     "published": [
+      0.0,
+      0.0
+     ],
+     "stretch": 1.3,
+     "verdict": "fails"
+    },
+    "leverage": {
+     "claim": "leverage",
+     "estimate": 0.008390162923624017,
+     "high": 0.03893815011519873,
+     "low": -0.023500461524207795,
+     "published": [
+      -Infinity,
+      0.0
+     ],
+     "stretch": 1.3,
+     "verdict": "not_rejected"
+    },
+    "memory": {
+     "claim": "memory",
+     "estimate": 0.08999999999999997,
+     "high": 1.2730650000000012,
+     "low": -0.677,
+     "published": [
+      0.2,
+      0.4
+     ],
+     "stretch": 1.3,
+     "verdict": "not_rejected"
+    },
+    "random": {
+     "claim": "random",
+     "estimate": 0.9575706418995401,
+     "high": 1.0659368160390694,
+     "low": 0.8249137103917947,
+     "published": [
+      1.0,
+      1.0
+     ],
+     "stretch": 1.5,
+     "verdict": "not_rejected"
+    },
+    "tail": {
+     "claim": "tail",
+     "estimate": 2.8953424799196594,
+     "high": 3.942761421049878,
+     "low": 2.1548633458847726,
+     "published": [
+      2.0,
+      5.0
+     ],
+     "stretch": 2.3,
+     "verdict": "survives"
+    },
+    "tail_cubic": {
+     "claim": "tail_cubic",
+     "estimate": 2.8953424799196594,
+     "high": 3.942761421049878,
+     "low": 2.1548633458847726,
+     "published": [
+      2.7199999999999998,
+      3.13
+     ],
+     "stretch": 2.3,
+     "verdict": "not_rejected"
+    },
+    "volume": {
+     "claim": "volume",
+     "estimate": 0.36414998987376795,
+     "high": 0.40328003792105116,
+     "low": 0.32465909201781606,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.1,
+     "verdict": "survives"
+    }
+   }
+  },
+  "smaller_half": {
+   "asset_days": 317630,
+   "assets": 250,
+   "readings": {
+    "independent": {
+     "claim": "independent",
+     "estimate": 0.17498020290440028,
+     "high": 0.25491389104166085,
+     "low": 0.11229844736835017,
+     "published": [
+      0.0,
+      0.0
+     ],
+     "stretch": 1.3,
+     "verdict": "fails"
+    },
+    "leverage": {
+     "claim": "leverage",
+     "estimate": 0.0016295268536527852,
+     "high": 0.032548686963687026,
+     "low": -0.03273579905920371,
+     "published": [
+      -Infinity,
+      0.0
+     ],
+     "stretch": 1.3,
+     "verdict": "not_rejected"
+    },
+    "memory": {
+     "claim": "memory",
+     "estimate": 0.18000000000000005,
+     "high": 0.7390000000000001,
+     "low": -0.379,
+     "published": [
+      0.2,
+      0.4
+     ],
+     "stretch": 1.3,
+     "verdict": "not_rejected"
+    },
+    "random": {
+     "claim": "random",
+     "estimate": 0.9070538986075267,
+     "high": 1.0144893089140765,
+     "low": 0.7798914884273225,
+     "published": [
+      1.0,
+      1.0
+     ],
+     "stretch": 1.5,
+     "verdict": "not_rejected"
+    },
+    "tail": {
+     "claim": "tail",
+     "estimate": 2.5186352892416926,
+     "high": 3.084677185262057,
+     "low": 2.1210161664702865,
+     "published": [
+      2.0,
+      5.0
+     ],
+     "stretch": 2.3,
+     "verdict": "survives"
+    },
+    "tail_cubic": {
+     "claim": "tail_cubic",
+     "estimate": 2.5186352892416926,
+     "high": 3.084677185262057,
+     "low": 2.1210161664702865,
+     "published": [
+      2.7199999999999998,
+      3.13
+     ],
+     "stretch": 2.3,
+     "verdict": "not_rejected"
+    },
+    "volume": {
+     "claim": "volume",
+     "estimate": 0.3298417675284507,
+     "high": 0.36963551818642904,
+     "low": 0.28884155048916066,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.1,
+     "verdict": "survives"
+    }
+   }
+  },
+  "still_trading": {
+   "asset_days": 466611,
+   "assets": 365,
+   "readings": {
+    "independent": {
+     "claim": "independent",
+     "estimate": 0.1474829266896992,
+     "high": 0.23125189403978325,
+     "low": 0.08711905810847145,
+     "published": [
+      0.0,
+      0.0
+     ],
+     "stretch": 1.3,
+     "verdict": "fails"
+    },
+    "leverage": {
+     "claim": "leverage",
+     "estimate": 0.007081828085601036,
+     "high": 0.03625347744206827,
+     "low": -0.026106932735674795,
+     "published": [
+      -Infinity,
+      0.0
+     ],
+     "stretch": 1.3,
+     "verdict": "not_rejected"
+    },
+    "memory": {
+     "claim": "memory",
+     "estimate": 0.15000000000000002,
+     "high": 1.0730000000000002,
+     "low": -0.617065,
+     "published": [
+      0.2,
+      0.4
+     ],
+     "stretch": 1.3,
+     "verdict": "not_rejected"
+    },
+    "random": {
+     "claim": "random",
+     "estimate": 0.9279644339075048,
+     "high": 1.0339456497813555,
+     "low": 0.8063377347845887,
+     "published": [
+      1.0,
+      1.0
+     ],
+     "stretch": 1.5,
+     "verdict": "not_rejected"
+    },
+    "tail": {
+     "claim": "tail",
+     "estimate": 2.751061093234331,
+     "high": 3.6698418117593383,
+     "low": 2.1065209720650944,
+     "published": [
+      2.0,
+      5.0
+     ],
+     "stretch": 2.3,
+     "verdict": "survives"
+    },
+    "tail_cubic": {
+     "claim": "tail_cubic",
+     "estimate": 2.751061093234331,
+     "high": 3.6698418117593383,
+     "low": 2.1065209720650944,
+     "published": [
+      2.7199999999999998,
+      3.13
+     ],
+     "stretch": 2.3,
+     "verdict": "not_rejected"
+    },
+    "volume": {
+     "claim": "volume",
+     "estimate": 0.3445552567082383,
+     "high": 0.3839364101646317,
+     "low": 0.30647668052681104,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.1,
+     "verdict": "survives"
+    }
+   }
+  },
+  "stopped_trading": {
+   "asset_days": 126720,
+   "assets": 123,
+   "readings": {
+    "independent": {
+     "claim": "independent",
+     "estimate": 0.188469513584243,
+     "high": 0.2640989079413778,
+     "low": 0.1188239666768473,
+     "published": [
+      0.0,
+      0.0
+     ],
+     "stretch": 1.3,
+     "verdict": "fails"
+    },
+    "leverage": {
+     "claim": "leverage",
+     "estimate": -0.0037676715001959517,
+     "high": 0.03479014026380025,
+     "low": -0.042807442878600735,
+     "published": [
+      -Infinity,
+      0.0
+     ],
+     "stretch": 1.3,
+     "verdict": "not_rejected"
+    },
+    "memory": {
+     "claim": "memory",
+     "estimate": 0.13,
+     "high": 0.6630650000000015,
+     "low": -0.41600000000000004,
+     "published": [
+      0.2,
+      0.4
+     ],
+     "stretch": 1.3,
+     "verdict": "not_rejected"
+    },
+    "random": {
+     "claim": "random",
+     "estimate": 0.9400107357770405,
+     "high": 1.098974683855347,
+     "low": 0.7854499977138567,
+     "published": [
+      1.0,
+      1.0
+     ],
+     "stretch": 1.5,
+     "verdict": "not_rejected"
+    },
+    "tail": {
+     "claim": "tail",
+     "estimate": 2.450672567383427,
+     "high": 3.03329215231072,
+     "low": 1.8646948165518031,
+     "published": [
+      2.0,
+      5.0
+     ],
+     "stretch": 2.3,
+     "verdict": "not_rejected"
+    },
+    "tail_cubic": {
+     "claim": "tail_cubic",
+     "estimate": 2.450672567383427,
+     "high": 3.03329215231072,
+     "low": 1.8646948165518031,
+     "published": [
+      2.7199999999999998,
+      3.13
+     ],
+     "stretch": 2.3,
+     "verdict": "not_rejected"
+    },
+    "volume": {
+     "claim": "volume",
+     "estimate": 0.3502781257757346,
+     "high": 0.3922339875920551,
+     "low": 0.3083619873378964,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.1,
+     "verdict": "survives"
+    }
+   }
+  },
+  "test_period": {
+   "asset_days": 266752,
+   "assets": 426,
+   "readings": {
+    "independent": {
+     "claim": "independent",
+     "estimate": 0.09318577107080292,
+     "high": 0.1466987629592308,
+     "low": 0.05186216907962998,
+     "published": [
+      0.0,
+      0.0
+     ],
+     "stretch": 1.3,
+     "verdict": "fails"
+    },
+    "leverage": {
+     "claim": "leverage",
+     "estimate": 0.003981701392848918,
+     "high": 0.028778085971791177,
+     "low": -0.021995078306761458,
+     "published": [
+      -Infinity,
+      0.0
+     ],
+     "stretch": 1.3,
+     "verdict": "not_rejected"
+    },
+    "memory": {
+     "claim": "memory",
+     "estimate": 0.030000000000000027,
+     "high": 3.2409999999999997,
+     "low": -0.659,
+     "published": [
+      0.2,
+      0.4
+     ],
+     "stretch": 1.3,
+     "verdict": "not_rejected"
+    },
+    "random": {
+     "claim": "random",
+     "estimate": 0.9391766063473836,
+     "high": 1.0850754128669284,
+     "low": 0.7681104739879687,
+     "published": [
+      1.0,
+      1.0
+     ],
+     "stretch": 1.5,
+     "verdict": "not_rejected"
+    },
+    "tail": {
+     "claim": "tail",
+     "estimate": 2.932727231640979,
+     "high": 3.992579968516929,
+     "low": 1.8766329245427997,
+     "published": [
+      2.0,
+      5.0
+     ],
+     "stretch": 2.3,
+     "verdict": "not_rejected"
+    },
+    "tail_cubic": {
+     "claim": "tail_cubic",
+     "estimate": 2.932727231640979,
+     "high": 3.992579968516929,
+     "low": 1.8766329245427997,
+     "published": [
+      2.7199999999999998,
+      3.13
+     ],
+     "stretch": 2.3,
+     "verdict": "not_rejected"
+    },
+    "volume": {
+     "claim": "volume",
+     "estimate": 0.3409713149629004,
+     "high": 0.39259728536311134,
+     "low": 0.2899787688857792,
+     "published": [
+      0.0,
+      Infinity
+     ],
+     "stretch": 1.1,
+     "verdict": "survives"
+    }
+   }
+  }
+ }
+}

@@ -5,6 +5,7 @@ import numpy as np
 
 from apedp_dyn.discovery_l2 import contrast_resolution as cr
 from apedp_dyn.discovery_l2.dimensional_types import Dimension
+from apedp_dyn.discovery_l2.equation_trials import equation_trial_count
 from apedp_referee.trial_ledger import CandidateTrialLedger
 
 NOISE = 0.02
@@ -34,7 +35,8 @@ def test_a_law_needing_a_dimensional_constant_climbs_one_rung_and_is_confirmed()
     assert [(r["rung"], r["action"]) for r in rounds] == [("strict", "widen_search"), ("unit_coefficients", "confirmed")]
     assert rounds[-1]["law"] == "mass"
     assert ledger.trial_count == 2 and len({r.metadata["search_id"] for r in ledger.get_records()}) == 1
-    assert ledger.effective_trial_count > 2  # every expression generated on both rungs is charged
+    assert equation_trial_count(ledger) == max(r.metadata["selection_pool_size"] for r in ledger.get_records())
+    assert equation_trial_count(ledger) > 2  # every expression generated on both rungs is charged
 
 
 def test_a_law_outside_every_rung_ends_in_widen_search_not_in_a_wrong_law():

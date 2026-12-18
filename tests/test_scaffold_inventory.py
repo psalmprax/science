@@ -1041,7 +1041,15 @@ def test_every_census_module_in_apedp_dyn_is_named_in_the_inventory():
     # 22 since the agentic variation operator: `proposers/agentic_variation.py::NOTES` (ten hand-written
     # notes on what to try when a residual looks a certain way, which an agent may read).
     # (Stage counted 21 to 23 before PR 62 was merged into it on 2026-11-24, because stage still had the memo.)
-    assert len(recorded) == 22
+    # 23 since 2026-12-01: `ui/route_endpoint.py::TRACK_RECORD` (the route in force's measured record shown beside a
+    # report; recomputed from benchmarks/no_switch/rehearsal.json by tests/test_dyn_ui_route_endpoint.py).
+    # 24 since 2026-12-05: `market/law_audit_v2.py` (the corrected finance audit's draft engine: its zero-fee window
+    # and its momentum look-backs).
+    # 25 since 2026-12-05: `discovery_l2/ask_mode.py` (the opt-in mode that asks for measurements: the sentence for
+    # each verdict, and its development record, recomputed from its committed file by tests/test_ask_mode.py).
+    # 26 since 2026-12-14: `lab/formula.py` (the laboratory formula reader's allowlist of operators and functions,
+    # `_BINARY` and `_FUNCTIONS`; it arrived on 2026-12-13 without its record, which was added the next day).
+    assert len(recorded) == 26
 
     for module_path in recorded:
         # The census table writes paths relative to the package root.

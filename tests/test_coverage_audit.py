@@ -24,9 +24,11 @@ from tools.coverage_audit import (
     audit,
     collect_import_sites,
     format_report,
+    import_root_for,
     is_reexport_facade,
     is_test_file,
     module_name_for,
+    package_for,
 )
 
 #: The real tree, for the checks that pin the detector against this repository.
@@ -88,6 +90,65 @@ def test_module_name_for_handles_modules_and_packages() -> None:
     assert module_name_for("apedp/decision/policy.py") == "apedp.decision.policy"
     assert module_name_for("apedp/decision/__init__.py") == "apedp.decision"
     assert module_name_for("top.py") == "top"
+
+
+def test_a_src_layout_project_is_named_from_its_import_root(tmp_path) -> None:
+    """``<project>/src/<package>`` imports as ``<package>``: the facade contract failed on
+    ``constructive_qec.src.constructive_qec``, a name that never resolves (14 December 2026)."""
+    (tmp_path / "proj" / "src" / "pkg").mkdir(parents=True)
+    (tmp_path / "proj" / "pyproject.toml").write_text("[project]\nname = 'pkg'\n")
+    (tmp_path / "plain" / "src" / "pkg").mkdir(parents=True)  # a src directory with no project
+    (tmp_path / "src").mkdir()                                  # the root's own scripts
+    (tmp_path / "pyproject.toml").write_text("[project]\nname = 'root'\n")
+
+    assert import_root_for("proj/src/pkg/core.py", tmp_path) == "proj/src"
+    assert module_name_for("proj/src/pkg/core.py", tmp_path) == "pkg.core"
+    assert module_name_for("proj/src/pkg/__init__.py", tmp_path) == "pkg"
+    assert package_for("proj/src/pkg/core.py", tmp_path) == "pkg"
+    assert package_for("proj/src/pkg/__init__.py", tmp_path) == "pkg"
+    # Not a src-layout project: named from the root as before.
+    for rel in ("plain/src/pkg/core.py", "src/script.py", "apedp/decision/policy.py"):
+        assert import_root_for(rel, tmp_path) == ""
+        assert module_name_for(rel, tmp_path) == module_name_for(rel)
+    assert package_for("src/script.py", tmp_path) == "src"
+    assert package_for("top.py", tmp_path) == ""
+    # A file directly in the src directory names no package; its path name is kept.
+    assert module_name_for("proj/src/__init__.py", tmp_path) == "proj.src"
+
+
+def test_relative_imports_in_a_src_layout_project_resolve_to_its_modules(tmp_path) -> None:
+    pkg = tmp_path / "proj" / "src" / "pkg"
+    pkg.mkdir(parents=True)
+    (tmp_path / "proj" / "pyproject.toml").write_text("[project]\nname = 'pkg'\n")
+    (pkg / "__init__.py").write_text("from .core import build\n__all__ = ['build']\n")
+    (pkg / "core.py").write_text("def build():\n    return 1\n")
+    sites = collect_import_sites(tmp_path)
+    assert sites.get("pkg.core") == {"proj/src/pkg/__init__.py"}
+    assert "proj.src.pkg.core" not in sites
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("pkg/core.py", "proj/src/pkg/core.py"),
+        ("one/src/pkg/core.py", "two/src/pkg/core.py"),
+        ("pkg/core.py", "pkg/core/__init__.py"),
+    ],
+)
+def test_ambiguous_module_names_fail_closed(
+    tmp_path: Path, first: str, second: str
+) -> None:
+    for rel in (first, second):
+        parts = Path(rel).parts
+        if "src" in parts:
+            _write(tmp_path, f"{parts[0]}/pyproject.toml", "[project]\nname = 'pkg'\n")
+        _write(tmp_path, rel, "VALUE = 1\n")
+    _write(tmp_path, "consumer.py", "from pkg.core import VALUE\n")
+    with pytest.raises(ValueError, match="Ambiguous import module names") as error:
+        collect_import_sites(tmp_path)
+    assert "pkg.core" in str(error.value)
+    assert first in str(error.value)
+    assert second in str(error.value)
 
 
 def test_import_scan_finds_module_level_and_lazy_imports(tree: Path) -> None:

@@ -18,6 +18,7 @@ import pytest
 
 from apedp_dyn.discovery_l2 import work_queue as wq
 from apedp_dyn.discovery_l2.dimensional_types import Dimension
+from apedp_dyn.discovery_l2.equation_trials import equation_trial_count
 from apedp_referee.trial_ledger import CandidateTrialLedger
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,6 +79,8 @@ def test_one_worker_and_three_processes_reach_identical_verdicts(tmp_path):
     assert _without_timestamps(parallel_ledger) == _without_timestamps(serial_ledger)
     assert parallel_ledger.trial_count == serial_ledger.trial_count == len(jobs)
     assert parallel_ledger.effective_trial_count == serial_ledger.effective_trial_count
+    expected = sum(max(1, result["generated"]) for result in serial_results)
+    assert equation_trial_count(parallel_ledger) == equation_trial_count(serial_ledger) == expected
     # The jobs are real: the two laws are found and the pure-noise target is not.
     by_id = {r["job_id"]: r for r in serial_results}
     assert by_id["velocity-0"]["promoted"] and by_id["area-0"]["promoted"]

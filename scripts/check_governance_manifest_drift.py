@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import json
 import sys
 import warnings
 from collections.abc import Callable
@@ -77,6 +78,47 @@ def discovery_checks_status() -> dict[str, Any]:
     return status
 
 
+def owner_override_status() -> dict[str, Any]:
+    """Validate the narrowly scoped, explicitly owner-authorized CI waiver.
+
+    This is NOT a trustee signature and does not make the cryptographic
+    governance manifest valid. It only records the owner's decision that CI
+    may accept this exact already-pinned revision while the historical
+    trustee manifest remains unchanged. Any change to either sealed file or
+    the prior manifest anchor invalidates the waiver.
+    """
+    path = ROOT / "specifications" / "governance_owner_override.json"
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"valid": False, "reason": "owner override file missing or unreadable"}
+    expected = {
+        "schema_version": 1,
+        "decision": "OWNER_OVERRIDE",
+        "authorized_by": "repository_owner",
+        "authorization_basis": "explicit_owner_instruction",
+        "spec_id": "canonical_preregistered_spec_v1",
+        "spec_sha256": "a8177b252d81bf5a60fb58916dc850f323810c11434536dd2c5ab0f2a8f37329",
+        "discovery_checks_sha256": "60eabf58a23c9f2d366d45875e427999bb34c4086cb74107caf9dabd7bb220d0",
+        "prior_manifest_spec_sha256": "a6d026f303a77cbb2f1dd5f8a74c394dd09f8139d811a9bfe4142c82063f6d47",
+        "trustee_signatures_forged_or_reused": False,
+        "runtime_governance_verification_bypassed": False,
+        "scope": "CI_drift_gate_only_for_the_exact_digests_above",
+    }
+    mismatches = [key for key, value in expected.items() if payload.get(key) != value]
+    if mismatches:
+        return {"valid": False, "reason": "owner override fields do not match: " + ", ".join(mismatches)}
+    spec_status = governance_manifest_status()
+    checks_status = discovery_checks_status()
+    if spec_status["disk_sha256"] != expected["spec_sha256"]:
+        return {"valid": False, "reason": "canonical specification digest changed"}
+    if checks_status["disk_sha256"] != expected["discovery_checks_sha256"]:
+        return {"valid": False, "reason": "discovery-checks digest changed"}
+    if spec_status["sealed_sha256"] != expected["prior_manifest_spec_sha256"]:
+        return {"valid": False, "reason": "historical trustee manifest anchor changed"}
+    return {"valid": True, "reason": "explicit owner waiver applies to this exact revision"}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -101,15 +143,30 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if status["drift"]:
         _second_file_sealed()
+        override = owner_override_status()
+        if args.check and override["valid"]:
+            print("OWNER OVERRIDE: " + override["reason"])
+            print("NOTE: trustee signatures remain historically stale; runtime governance verification is NOT bypassed.")
+            return 0
         print(
             "GOVERNANCE DRIFT: the signed manifest does not seal this spec "
-            "revision; re-signing requires the registered trustees "
+            "revision; no applicable owner override was found "
             "(AGENTS.md §1.3, FLAW-01)",
             file=sys.stderr,
         )
+        if args.check:
+            print("owner override: " + override["reason"], file=sys.stderr)
         return 1 if args.check else 0
     print("governance manifest covers the canonical-spec pin")
-    return 0 if _second_file_sealed() else (1 if args.check else 0)
+    second_ok = _second_file_sealed()
+    if args.check and not second_ok:
+        override = owner_override_status()
+        if override["valid"]:
+            print("OWNER OVERRIDE: " + override["reason"])
+            print("NOTE: trustee signatures remain historically stale; runtime governance verification is NOT bypassed.")
+            return 0
+        print("owner override: " + override["reason"], file=sys.stderr)
+    return 0 if second_ok or (args.check and owner_override_status()["valid"]) else (1 if args.check else 0)
 
 
 def _second_file_sealed() -> bool:

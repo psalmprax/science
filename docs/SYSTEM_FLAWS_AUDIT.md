@@ -307,6 +307,268 @@ three preregistered expectations missed.
   **Still open:** for every caller in that list, the template engine still
   promotes a sole survivor that does not fit; and the guard on trajectory and
   time-ordered rows has not been measured.
+- **M-53 three functions of the Rust kernel do not do what their names say —
+  FOUND BY AN OUTSIDE REVIEW 2026-11-30, CONFIRMED, NOT REPAIRED.**
+  `rust/apedp-kernel/src/dag.rs` `from_expression` does not parse: it stores
+  the text and a complexity of 1. `validation.rs` `noise_robustness_test`
+  returns the error times a formula of the noise level, measuring nothing,
+  and `bootstrap_estimate` averages circular shifts of the values, which all
+  have one mean, so the spread it returns is always zero. `probe_singularity`
+  in `lib.rs` sweeps one input at a time and cannot see a pole such as
+  `1/(x0 - x1)`. None of them is called by the table route; the validation
+  pipeline is used by the older package (`apedp/advanced_search.py`) and
+  `probe_singularity` by `apedp/model_synthesis.py`. **Open:** repair or
+  remove them; until then nothing should be read from their outputs.
+- **M-54 the frozen finance audits measure less than their names say — FOUND BY THE COLD REVIEWS
+  2026-12-01/02, OPEN (the code is frozen by two plans).**
+  - Correlations in `apedp_dyn/market/law_audit.py` and `law_audit_more.py` are uncentred sums of products (`lag_day_sums`,
+    `lag_sums`) standardized once over the whole panel, so per-year, per-block and resampled figures carry a term from
+    the means.
+  - `asymmetry` is computed on demeaned returns (shifting it about 0.017 toward gains, from +0.0051 raw to −0.0117
+    demeaned).
+  - Batch 2's windows cross the 90-day block edges.
+  - The size split's median counts coins that never enter.
+  - The panel builder joins coins across redenominations and ticker reuse, and keeps base-unit volume.
+  - The simulated worlds have no tail without a power law, so `tail` surviving cannot tell a power law from Gaussian
+    shocks with stochastic volatility (the second reviewer reports 20 of 20 such worlds pass).
+  - `tail_cubic` is left out of the plan's headline error rate.
+  - No filing on new bars can be decided before about 256 days of them.
+
+  None changes a verdict of the 1 December run, but the record says what each verdict does not show. A corrected
+  audit is a new plan with new code, reviewed before freezing.
+
+- **M-52 a Lean source that used `sorryAx` by its full name passed stage 1 —
+  FOUND BY AN OUTSIDE REVIEW 2026-11-30, FIXED.** `proof_evidence._UNPROVEN`
+  refused `sorry`, `admit` and `sorryAx` only with no dot before them, so
+  `_root_.sorryAx _ false`, which leaves the goal unproven, read as a proof.
+  **Fix:** `sorryAx` is refused with any prefix; two sources that use it so
+  are among the refused sources in `apedp_referee/tests/test_apedp_referee.py`.
+  A dotted `sorry` or `admit` is still read as another name, as before. A
+  second outside review confirmed the fix the same morning. **A third found
+  another way past, and it was real:** `lean_code_only` read `\"` inside a
+  Lean raw string `r#"..."#` as an escaped quote, so the string ran on and
+  swallowed a following `theorem fake : False := sorry` line. The same
+  reading dropped the code in an interpolated string's braces, so
+  `s!"{(sorry : Nat)}"` passed as well (found while repairing the first).
+  **Fix:** raw strings end only at a quote with as many `#` as they began
+  with, and the braces of `s!"..."` are read as code; `ofReduceNat`,
+  `reduceNat` and `implemented_by` are counted as trusting compiled code.
+  **A fourth review that evening found three more differences from Lean's
+  reading, all real:** a name in guillemets (`def «"»`, `«/-»`, `«--»`) has
+  a quote or a comment mark in it, which started a string or a comment and
+  hid the code after it; a brace inside a comment within an interpolation
+  (`s!"{ /- } -/ sorry }"`) ended the interpolation early; and a name with a
+  prime (`def sorry'x'`) was read as `sorry` followed by the character
+  `'x'`, a false objection. **Fix:** the reading is one lexer that reads a
+  name whole, a guillemet name as a name (its text kept as code, so
+  `«sorryAx»` is still refused), and the code in an interpolation's braces
+  with its own comments, strings and brackets.
+- **M-51 an exponential of a huge decimal number held the formula parser —
+  FOUND BY AN OUTSIDE REVIEW 2026-11-30, FIXED.** The bounds of 28 November
+  left `exp`, `sinh` and `cosh` free at any argument, since they stay cheap at
+  an exact one. With a decimal number SymPy works them out to full precision,
+  and the cost grows faster than the number's digits: over 20 seconds for
+  `exp(1e9999)`, and the same for `exp(1e9999 + I)`, `exp(2*1e9999)` and
+  `exp(1e9999 + 0*x)`. Reproduced in a separate process under a time limit.
+  **Fix:** the real part of a constant argument with a decimal number in it is
+  held to 1e100, which costs about 5 ms; a float64 overflows from exp(710).
+  The repository's 53,659 formula strings parse the same before and after.
+  **Reopened and widened the same morning** (a second outside review found
+  `sin(1e9999*I)` and a long product of `1000!`; a sweep of all 35 allowed
+  functions after it found the rest). The fix had looked at three functions
+  and at real parts only. Also held a worker: `cos`, `tan`, `tanh`, `erf`,
+  `erfc`, `gamma` and `zeta` of a number with a huge imaginary part; `Abs` and
+  `sqrt` of `1 + 10**999*I`; a root of a large exact integer (2.5 s for
+  `sqrt(1000! + 1)`: SymPy takes square factors out first); `Abs` or `cosh`
+  of numbers like `1000! - 1`, whose assumptions run a probable-prime test
+  (127 such calls in one formula took 17.6 s); and the product of 333 copies of
+  `1000!` (3.6 s, refused then only by Python's limit on converting long
+  integers to text). **Fix, second:** both parts of any constant argument with
+  a decimal number or an imaginary part are held to
+  `safety.MAX_COMPUTED_ARGUMENT` (1e100), for every function; `gamma`, `zeta`
+  and the Bessel functions keep their limit of 1,000, now on complex parts too;
+  an exact number given to a function or put under a root is held to
+  `safety.MAX_EXACT_ARGUMENT_BITS` (1,000 bits, 301 digits, where a root or a
+  primality test costs milliseconds); and a product or sum of exact numbers to
+  the 20,000 bits a power may have. This reverses one line of the first fix:
+  `exp(10**900)` and `sqrt(10**900)` are now refused. The sweep, run again,
+  finds no function slower than 0.5 s on any of ten huge or near-limit
+  arguments; a formula filled with calls just under the limits parses in
+  0.07 s.
+  **Reopened again that afternoon, and closed by design rather than by
+  case.** A third outside review reproduced 20 more ways past the bounds in
+  four classes, all under 60 characters, and every one was real: a stand-in
+  whose arguments were not plain numbers (`re(9 + I)`, `log(E)`,
+  `Min(9, 9 + pi)`, `Piecewise`) stayed inert in the check and was worked
+  out without bounds in the second, ordinary parse (`9**9**re(9 + I)`); a
+  named constant or a symbol beside a large number (`sin(pi + 1e9999*I)`,
+  `sqrt((1000! + 1)*x)`); powers, products and sums with a symbol beside the
+  numbers (`((1000!*x)**1000)**1000`, 22 characters); and the check's own
+  `as_real_imag` expanding `(1000! + I)**1000`. Also `u(2000)` in an
+  equation was refused for no reason, and a derivative's order worked out
+  from `re(100000 + I)` passed. **The cause was the design:** the check
+  replayed SymPy's unevaluated tree, threw the replay away, and parsed again
+  with SymPy evaluating freely; every way the two differed was a way past.
+  **Fix, third:** one parse. SymPy's parser only rewrites the text into a
+  line of Python; `safety._BoundedEvaluation` walks that line's syntax tree
+  and performs each operation as `eval` would, checking it first. Every
+  number in any function's argument, or under a root, is bounded whatever
+  stands beside it; the exact numbers a power, product or sum would build are
+  estimated before it is built; SymPy's special functions keep their limit of
+  1,000 and a function the formula merely names has none; a literal's
+  decimal exponent is held to 308, as far as a float64 goes (it was 9999). A
+  chained comparison, which the old parse refused because `bool` of a
+  relational raises, is refused as read, since the unevaluated tree keeps
+  only its first link. **Checked:** all 22 of the review's formulas are
+  refused within 0.03 s; all 53,659 formula strings of the repository parse
+  as before, to the same expression and the same decimals; 800 random
+  formulas built from large numbers, constants, symbols, functions and
+  powers, nested up to four deep, parse in under 0.75 s each. A first
+  attempt that returned SymPy's own unevaluated tree changed 109 of the
+  repository's strings in form, since that tree flattens `(a*b)*c`; the
+  evaluation of the Python line does not. **And a bound that does not
+  depend on the list of checks:** `safety.parse_within` parses in a process
+  of its own, stopped after 5 seconds or 1 GiB; the older API's two routes
+  that take a formula from a request use it, off the event loop. The
+  product's own server takes tables, not formula text.
+  **Found by CI the same evening:** on Python 3.12, in one test worker,
+  `"-" * 1900 + "x"` was accepted. Chains of signs or operators had no bound
+  of their own; they were refused only by the RecursionError the walk met at
+  the interpreter's recursion limit, and something in that worker had raised
+  the limit. Accepting it did no harm (0.01 s), but the answer depended on
+  what else had run in the process. **Fix:** `safety.MAX_FORMULA_DEPTH`,
+  500 levels of the parsed code's syntax tree, counted without recursion
+  before anything is evaluated. The repository's deepest formula text nests
+  30 levels; Python's tokenizer already stops brackets at 200. A test runs
+  the deep formulas at recursion limits 1,000 and 50,000.
+  **A fourth outside review that evening reproduced three more faults, all
+  real:** `((1e300)**1000)**1000 // 1` built a 996-million-bit integer in
+  0.16 s and `... % pi` held the parser (a decimal number may be of any
+  size and is cheap to build; only exact numbers were estimated);
+  `Heaviside(sin(exp(10**9)))` held it, since `exp(10**9)` passed every
+  bound and SymPy then worked out the sign of `sin` of it to more than a
+  thousand million bits (here also
+  `(exp(10**9) + 1)**2 - exp(2*10**9) - 2*exp(10**9) > 0`); and the single
+  parse had left out `&`, `|` and `~`, so
+  `Piecewise((x, (x > 0) & (x < 2)), (0, True))` was refused. And the
+  older API's `/repair/anomalies` still parsed in the server's process,
+  where the tournament route parsed a second time after its bounded parse.
+  **Fix:** every number a step builds is looked at once built and refused
+  past 20,000 bits, a decimal by its integer part and a constant such as
+  `exp(10**9)` by its value; a constant given to a function is held to
+  1,000 bits, as an exact number is; `&`, `|` and `~` are read again; both
+  routes parse in a process of their own and hand that parse to the stress
+  test. A random sweep of 500 formulas after the repair found one more way,
+  which was there before it: `re(cos(y)**1000)` and `im((x + I)**1000)` did
+  not end, since `re` and `im` write a power of anything that may be complex
+  out in full; the whole powers in their argument may now add up to 100. All of the review's formulas are refused at once; the repository's
+  53,659 formula strings parse as before.
+- **M-50 a test of the budgeted pass depended on the NumPy version — FOUND BY
+  CI 2026-11-29, FIXED.** The run on `cc6dfca` failed on Python 3.11 at
+  `tests/test_deep_pass_budgeted.py::test_within_its_budget_it_finds_what_the_unbudgeted_pass_finds`.
+  The test asserted that on rows without noise the residual check passes
+  nothing, because the residuals of an exact law are rounding error. That
+  held with NumPy 2.5, where the test was written and on the runner that
+  tried the new search, and not with NumPy 2.4.6, which the 3.11 leg
+  installs: there the exact law's residuals pass. Reproduced here with
+  Python 3.11 and that NumPy. The suite stops at its first failure, so the
+  other two versions were cancelled and most of the tests did not run on that
+  commit. **Fix:** the assertion is gone and the module's description no
+  longer states it; `BudgetedDeepPass` proposes the law either way, which the
+  test still holds. The other new test files were then run under Python 3.11
+  with that leg's NumPy, pandas, SciPy and SymPy before the next push; all
+  pass. Same kind as M-25 and M-47: the author ran the new tests with one
+  set of versions. **Not examined:** what a residual check that depends on
+  the NumPy version means for the frozen passes on rows without noise.
+- **M-49 a proposal can still end a reading with the guard of 20 November in
+  its stage — KNOWN IN PRINCIPLE SINCE M-24, COUNTED 2026-11-28; A SCREEN THAT
+  COVERS IT IS BUILT 2026-11-29, NOT IN FORCE.** M-24's guard screens a
+  proposal as it was proposed. Two things get past it. The path refits a
+  proposal's constants before it fits it (`main_search.polish`), and a refit
+  can move a constant to where a term is no longer a finite number. And where
+  a table has units, the guard sits inside the units reduction: it sees the
+  formulas in the dimensionless products, and the path fits them in the
+  table's own columns. **Evidence:** ten readings in five committed
+  development records ended in `LinAlgError` with the guard in their stage
+  (`benchmarks/wider_conditions/dev_run3.json`, `dev_run4.json`,
+  `dev_run5_kept_processes.json`, `benchmarks/budget_ladder/dev_run2_cold_30.json`,
+  `benchmarks/family_stream/dev_run2_as_run.json`); the records keep the
+  error and not the step that raised it. The second gap is reproduced in a
+  test: `log(p0)`, harmless in the dimensionless product, ends the reading on
+  a table whose two lengths are equal on some rows and whose target is of
+  order 1e9. The first is shown with a stand-in for the refit only.
+  **Built:** `proposers/path_fit_screen.py` wraps the whole stage the path
+  asks, the reduction included, and puts each proposal through the path's
+  own three steps; one that would raise is dropped and recorded. It is used
+  by `discovery_l2/fitted_class_route.py`, which nothing in force calls.
+  **Counted behind the product's search the same evening**
+  (`benchmarks/search_repairs/dev_run1.json`, 216 development tables at 30
+  seconds a search): the screen dropped a proposal on 4 readings with the
+  stage in force, so the route in force would have ended those four in an
+  error (two tables of the family stream at 10 % noise, two of three and four
+  inputs at 5 %); none of the four reported a law once it was dropped. With
+  the repaired stage, which asks its searches for more, it was 8 readings,
+  two of which then reported the law itself.
+  **Open:** the route in force is unchanged; the first pass's own law, the
+  polynomial library and the fits made after a law is taken do not pass
+  through the screen.
+- **M-48 by the counting decided on 29 November the route in force reports
+  laws that fail beyond their table, and its class rule cannot see it — FOUND
+  IN DEVELOPMENT 2026-11-29; A CHANGE THAT LOWERS IT IS BUILT, NOT IN FORCE,
+  NOT TESTED BLIND.** The last checks withhold a law when another law that
+  passed every test differs from it by more than the accuracy claimed. They
+  compare on the rows and on the pool, and the benchmarks' pools come from the
+  rows' own range, where an approximation agrees with the law by
+  construction. M-31 already said that "an approximation inside the accuracy
+  line is, by that line, not an error, and stays reportable". Since the
+  owner's decision of 29 November such a report counts as wrong when it is
+  not accurate on rows from a range twice as wide
+  (`discovery_l2/wider_rows.py`). **Evidence**
+  (`scripts/study_fitted_class_route.py`, the 122 tables the second family
+  run left without a law, lists handed in three ways, 366 readings): of the
+  134 laws the route in force reported, 111 are the law and 14 are wrong by
+  that counting (3 of 60 with the true form last of ten, 7 of 64 with it
+  alone, 4 of 10 without it), where the limit of 25 November is 5 in 100.
+  **What was tried.** The three repairs to the last step recommended the same
+  day (fitted rivals, the screen of M-49, the class's next law) made it
+  worse: 24 wrong of 155, because fitted rivals pass the checks' tests more
+  often and the frozen checks then report the smallest law that passed.
+  Handing the frozen checks rows from the wider range as well, and changing
+  nothing else, lowered it to 5 of 118 and cost 7 of the 111 laws
+  (`discovery_l2/fitted_class_route.py`, `wider`). **Limits of the
+  evidence:** the lists were handed in, with the true form's exact constants;
+  the tables are the hard remainder of one run; the change was thought of on
+  the tables it was counted on; and "wrong" needs the true law, so none of it
+  is a rate on real tables. **Behind the product's search the same evening**
+  (`benchmarks/search_repairs/dev_run1.json`, 216 development tables at 30
+  seconds a search): the route in force reported 60 laws, 35 the law itself,
+  17 wrong and 8 accurate beyond the table. By set: the nine named laws at
+  three noise levels 34 reports with 6 wrong, all six on time dilation; the
+  122 tables of the family stream 15 with 5 wrong; three and four inputs 11
+  with 6 wrong and none the law. Comparing beyond the table did not survive
+  the search: it withheld 23 of the 35 laws to remove 13 of the 17 wrong
+  reports (19 reports, 4 wrong), because a search hands over many laws that
+  pass every test on a table and the rule cannot tell which is the law. The
+  three repairs gave 79 reports with 26 wrong. **So nothing built so far
+  lowers it at a price worth paying, and no blind test is proposed.**
+  **Limits of this count:** the tables were chosen for being hard (122 are
+  the ones an earlier run left without a law; 40 are beyond the conditions the
+  route was measured on), so 17 in 60 is not the route's rate; and the run
+  does not say how many of the 17 are wrong on their own table and how many
+  only beyond it. **Counted apart on 30 November**
+  (`benchmarks/edge_rows/dev_run1.json`, the same 216 tables searched again):
+  the route in force reported 56 laws, 28 the law, 16 wrong; 14 of the 16
+  are accurate on the table and wrong only beyond it, and one is not a number
+  on some rows there. Never switching to another law where the taken one
+  fails a test left 43, 28 and 11, with no law lost; an edge test on the
+  table's own rows withheld 2 more wrong reports and no right one, both
+  already withheld by never switching. 10 of the 11 left are accurate on the
+  table and smooth beyond it: no test of the table's rows can see them.
+  **Open:** where several laws pass on a table and part
+  beyond it, the rows cannot say which is the law, and the route in force
+  reports the shortest; rows measured beyond the table's range would reach
+  them, and the route may ask for rows (`measure`) only inside it; on lists without the true form no last step can tell
+  that the law was never proposed; the route in force is unchanged.
 - **M-47 two tests of the search processes' bound depended on how fast a
   worker starts — FOUND BY CI 2026-11-28, FIXED.** The run on `2cb2fd7`
   failed on Python 3.12 at

@@ -1,0 +1,50 @@
+name: NNPS QPhase adapter checks
+
+on:
+  push:
+    branches: [stage]
+    paths:
+      - "apedp_dyn/vqc/nnps_proposer.py"
+      - "apedp_dyn/vqc/circuit.py"
+      - "apedp_dyn/vqc/equivalence.py"
+      - "apedp_dyn/vqc/gates.py"
+      - "tests/test_vqc_nnps_proposer.py"
+      - ".github/workflows/nnps-qphase-adapter.yml"
+  pull_request:
+    branches: [stage]
+    paths:
+      - "apedp_dyn/vqc/nnps_proposer.py"
+      - "apedp_dyn/vqc/circuit.py"
+      - "apedp_dyn/vqc/equivalence.py"
+      - "apedp_dyn/vqc/gates.py"
+      - "tests/test_vqc_nnps_proposer.py"
+      - ".github/workflows/nnps-qphase-adapter.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nnps-qphase-adapter-${{ github.ref }}
+  # Owner's decision of 14 December 2026 (D-43): runs on stage and master are never cancelled by a newer push.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/stage' && github.ref != 'refs/heads/master' && github.head_ref != 'stage' && github.head_ref != 'master' }}
+
+jobs:
+  adapter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      # A job that runs the tests first installs the project with its test extra
+      # (tests/test_ci_quality_contract.py; docs/DECISION_MEMORY.md, D-15). As first written this
+      # job installed numpy and pytest only, which failed that rule and with it stage's whole CI.
+      - name: Install the project and its test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,test]"
+      - name: Independently adjudicate NNPS QPhase proposal envelopes
+        run: python -m pytest tests/test_vqc_nnps_proposer.py -q

@@ -14,6 +14,7 @@ import pytest
 
 from apedp_dyn.discovery_l2 import refusal_memory as rm
 from apedp_dyn.discovery_l2.dimensional_types import Dimension
+from apedp_dyn.discovery_l2.equation_trials import equation_trial_count
 from apedp_referee.trial_ledger import CandidateTrialLedger
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -66,7 +67,7 @@ def test_every_round_and_the_confirmation_are_charged_as_trials():
     records = ledger.get_records()
     assert [r.metadata["stage"] for r in records] == ["proposer_validation", "proposer_validation", "confirmation"]
     assert len({r.metadata["search_id"] for r in records}) == 1
-    assert ledger.effective_trial_count == 30  # three calls, ten expressions each
+    assert equation_trial_count(ledger) == 30  # three calls, ten expressions each
     assert all(r.proposer_id == rm.PROPOSER_ID and r.strategy_archetype == "equation_discovery" for r in records)
 
 
@@ -194,4 +195,4 @@ def test_end_to_end_a_law_with_a_dimensional_constant_climbs_one_rung():
     assert result.rounds[0]["status"] == "no_valid_candidate"
     assert result.confirmed and result.confirmation["promoted"] == "mass"
     assert ledger.trial_count == 3
-    assert ledger.effective_trial_count == sum(max(1, r["generated"]) for r in [*result.rounds, result.confirmation])
+    assert equation_trial_count(ledger) == sum(max(1, r["generated"]) for r in [*result.rounds, result.confirmation])

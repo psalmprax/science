@@ -45,6 +45,10 @@
     "apedp_dyn/cuda/batch_physics_steppers.py": [
       "_TRITON_KERNELS"
     ],
+    "apedp_dyn/discovery_l2/ask_mode.py": [
+      "EXPLAINED",
+      "TRACK_RECORD"
+    ],
     "apedp_dyn/discovery_l2/contrast_resolution.py": [
       "ACTIONS"
     ],
@@ -57,8 +61,16 @@
     "apedp_dyn/grammar/candidate_ir.py": [
       "parent_candidates"
     ],
+    "apedp_dyn/lab/formula.py": [
+      "_BINARY",
+      "_FUNCTIONS"
+    ],
     "apedp_dyn/market/law_audit.py": [
       "STRETCH"
+    ],
+    "apedp_dyn/market/law_audit_v2.py": [
+      "ZERO_FEE_WINDOWS",
+      "momentum_weeks"
     ],
     "apedp_dyn/orchestration/modality_sieve.py": [
       "DYNAMIC_ENGINES",
@@ -91,6 +103,9 @@
     ],
     "apedp_dyn/sandbox/multi_asset_signals_sandbox.py": [
       "SIGNAL_NAMES"
+    ],
+    "apedp_dyn/ui/route_endpoint.py": [
+      "TRACK_RECORD"
     ],
     "apedp_dyn/ui/server.py": [
       "SANDBOX_CATALOG"

@@ -10,6 +10,13 @@ on:
     branches: [master, main, develop, stage]
   workflow_dispatch:
 
+# Newer commits supersede checks for older revisions on the same branch/PR.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  # D-43: protect running integration branch and integration PR checks.
+  # GitHub can still replace a pending run in the same concurrency group.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/stage' && github.ref != 'refs/heads/master' && github.head_ref != 'stage' && github.head_ref != 'master' }}
+
 permissions:
   contents: read
 
@@ -144,7 +151,17 @@ jobs:
       # shipped 0 circular proofs while the tree held 94; this job rebuilds every
       # artefact and fails on the diff.
       - name: Fail if any generated artefact disagrees with the tree
+        id: audit_drift
         run: python scripts/check_audit_artifact_drift.py --check
+      # Preserve the failed gate. Emit a real generated register for review,
+      # without editing the checked-in record or pushing from CI.
+      - name: Generate module register for review after drift failure
+        if: failure() && steps.audit_drift.outcome == 'failure'
+        run: |
+          python scripts/audit_untested_modules.py --write
+          echo 'BEGIN GENERATED MODULE REGISTER'
+          cat benchmarks/untested_modules_register.json
+          echo 'END GENERATED MODULE REGISTER'
 
   lean-checked:
     name: Machine-checked Lean core (kernel axiom audit)
@@ -208,7 +225,11 @@ jobs:
     # so a full run takes about 32; the fitter now integrates at FIT_RTOL
     # (apedp_dyn/fitting/parameter_fit.py), which made the full local run 38 %
     # slower. 45 minutes would end the job before the suite does.
-    timeout-minutes: 75
+    # Measured on 2026-12-01: the legs now take 39 to 75 minutes (3.10 ran 74:56 on
+    # ad8f6a2 and was cancelled at 99 % on 316bd5b), so 75 minutes ends the job
+    # before the suite on a slow runner. 100 gives the same margin as before; making
+    # the suite faster is the lasting fix (docs/TOP_NOTCH_PLAN_2026-12-01.md, phase 5).
+    timeout-minutes: 100
     services:
       redis:
         image: redis:7-alpine
@@ -226,7 +247,8 @@ jobs:
       # such a test as skipped, which is right on a bare clone and wrong in CI.
       APEDP_REQUIRE_NATIVE: "1"
     strategy:
-      fail-fast: true
+      # Preserve evidence from every supported interpreter even if another fails.
+      fail-fast: false
       matrix:
         python-version: ["3.10", "3.11", "3.12"]
 
@@ -318,7 +340,26 @@ jobs:
           python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -e ".[dev,test,orchestration]"
           python -m pip install -e packages/jetflow-video
+          python -m pip install ./constructive_qec
           python -m pytest --version
+
+      - name: Verify installed constructive QEC package outside the checkout
+        run: |
+          source .venv/bin/activate
+          cd "$RUNNER_TEMP"
+          python -I - <<'PY'
+          import importlib.metadata
+          from pathlib import Path
+          import sys
+          import constructive_qec
+
+          distribution = importlib.metadata.distribution("constructive-qec-universe")
+          expected = Path(distribution.locate_file("constructive_qec/__init__.py")).resolve()
+          actual = Path(constructive_qec.__file__).resolve()
+          assert actual == expected and actual.is_relative_to(Path(sys.prefix).resolve()), actual
+          assert constructive_qec.__all__
+          assert all(hasattr(constructive_qec, name) for name in constructive_qec.__all__)
+          PY
 
       # The ratchet's limits were measured with the full stack installed and
       # Python 3.12, so it runs once, on that entry, before the kernel build.
@@ -352,6 +393,16 @@ jobs:
           )
           print("apedp_kernel", apedp_kernel.__version__, "active")
           PY
+
+      # The lab design kernel (rust/lab-design, decision D-52) is built from the locked
+      # workspace with the pinned toolchain, and its scores are checked against NumPy's.
+      # A build that fails, or a library that disagrees, fails here instead of skipping.
+      - name: Build the lab design kernel and check it against NumPy
+        run: |
+          source .venv/bin/activate
+          cargo build --release --locked -p lab-design
+          APEDP_LAB_DESIGN_LIB="$PWD/target/release/liblab_design.so" \
+            python -m pytest tests/test_lab_design.py -q -p no:cacheprovider -k kernel_parity
 
       - name: Scientific benchmark drift guardrail
         id: benchmark_drift

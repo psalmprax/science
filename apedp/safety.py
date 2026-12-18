@@ -25,6 +25,7 @@ from apedp_dyn.safety import (
     FormulaResourceError,
     LimitTimeout,
     limit_with_timeout,
+    parse_within,
     plain_names,
     safe_parse_expr,
     safe_parse_pde,
@@ -44,6 +45,12 @@ def quiet_float_warnings() -> Iterator[None]:
         yield
 
 
+def formula_kind(formula_str: str) -> str:
+    """``"pde"`` for a formula the stress test of :mod:`apedp.repair` reads as an equation (it has a derivative or an
+    integral), else ``"expr"``: the ``kind`` to give :func:`parse_within` for it."""
+    return "pde" if "Derivative" in formula_str or "Integral(" in formula_str else "expr"
+
+
 __all__ = [
     "MAX_FORMULA_LENGTH",
     "MAX_NAME_LENGTH",
@@ -54,7 +61,9 @@ __all__ = [
     "_SAFE_FUNCS",
     "FormulaResourceError",
     "LimitTimeout",
+    "formula_kind",
     "limit_with_timeout",
+    "parse_within",
     "plain_names",
     "quiet_float_warnings",
     "safe_parse_expr",

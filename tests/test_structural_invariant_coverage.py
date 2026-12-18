@@ -144,7 +144,7 @@ def test_a_satisfied_constant_model_is_checked_and_not_refuted():
 def test_a_non_finite_constant_is_reported_as_unevaluable():
     """A constant with no finite real value is an unresolved probe, not a pass."""
     report = IndependentAdversarialFalsifier().falsify(
-        formula="1e400",
+        formula="1e300*1e300",          # beyond a float64; ``1e400`` is refused as read since 30 November 2026
         variable_domains={"x": (1.0, 2.0)},
         physical_invariants=["positivity"],
         critical_boundaries={},

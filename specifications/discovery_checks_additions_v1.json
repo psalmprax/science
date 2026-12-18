@@ -1,0 +1,29 @@
+{
+ "adds_to": "discovery_checks_v1",
+ "name": "discovery_checks_additions_v1",
+ "thresholds": {
+  "WIDER_ROWS_CAP": {
+   "defined_before_as": [
+    "scripts/check_recoveries_out_of_range.py CAP, a setting of the audit of recorded recoveries on a wider range (audit M-23), with no criterion attached"
+   ],
+   "meaning": "Wider rows on which the true law is larger in size than this many times its largest size on the table's own range are left out, so that a handful of rows next to a pole do not decide.",
+   "value": 10.0
+  },
+  "WIDER_ROWS_MIN": {
+   "defined_before_as": [
+    "scripts/check_recoveries_out_of_range.py MIN_ROWS, a setting of the same audit, with no criterion attached"
+   ],
+   "meaning": "With fewer usable wider rows than this a reported law cannot be judged beyond its table. It is then counted by the accuracy line on the table's own range alone, and listed as not testable beyond it.",
+   "value": 200.0
+  },
+  "WIDER_ROWS_WIDEN": {
+   "defined_before_as": [
+    "scripts/check_recoveries_out_of_range.py WIDEN, the audit of recorded recoveries on a range twice as wide (audit M-23), with no criterion attached",
+    "scripts/study_implicit_proposer.py WIDER = 1.5, development only: the range lengthened upwards by half"
+   ],
+   "meaning": "A reported law that is not the true law's own form must be accurate by DISCOVERY_ACCURACY_R2 on noise-free rows drawn from a wider range, in which each side of every input's range has moved out by this share of the range's width (0.5: a range twice as wide), kept on its side of zero. If it is not, a test of a new step counts it as a wrong law.",
+   "value": 0.5
+  }
+ },
+ "what": "Thresholds named after 2026-11-27, when discovery_checks_v1.json became one of the files PREREG-MMLM-ORDER-2026-11 holds byte for byte. That file can no longer take a new entry, so a threshold of the discovery routes' benchmarks named since then is here. Added on 2026-11-29 by the owner's decision: a test of a new step judges it by the laws it finds in their own form, and a reported law that is not the law is wrong unless it is still accurate on rows from a range twice as wide. For plans frozen from that date; no recorded result is judged again. The values are those of the audit of 2026-11-21 (scripts/check_recoveries_out_of_range.py), unchanged."
+}
