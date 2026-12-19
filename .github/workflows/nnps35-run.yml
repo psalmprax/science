@@ -1,0 +1,56 @@
+# Study 35 of psalmprax/non-neural-program-search (docs/prereg_study35.md): nvidia/nemotron-3-ultra-550b-a55b writes
+# programs through NVIDIA's hosted API and the engine checks and repairs them, on BUSTLE's 38 and SyGuS's 89 string
+# tasks (google-research/crossbeam at c43cb52, study 30's hashes), in 4 shards (about 20 calls a minute in all, to stay
+# well under the API's rate limit). It runs in psalmprax/science, whose secrets hold the key, from a run branch that
+# holds only this file (so no other workflow starts) and is never merged. The key is never echoed (GitHub masks it in
+# logs); the logs carry names, scores, tokens and the model's code.
+#   push to nnps35-test-*       (NNPS_COMMIT is set to the registered commit in the run branch's copy)
+name: NNPS study 35 test (model proposes, engine checks and repairs)
+
+on:
+  push:
+    branches: ['nnps35-test-*']
+
+permissions:
+  contents: read
+
+env:
+  NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+  MODEL: nvidia/nemotron-3-ultra-550b-a55b
+  NNPS_COMMIT: 4ba4b653460542b680be6568d90a9c94e2ce7b9f
+  CROSSBEAM_COMMIT: c43cb523fa9887513fb18bf088eb588f3fec5835
+
+jobs:
+  shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        k: [0, 1, 2, 3]
+    steps:
+      - name: Require the secret
+        run: |
+          if [ -z "$NVIDIA_API_KEY" ]; then
+            echo "::error::The repository secret NVIDIA_API_KEY is not set."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          repository: psalmprax/non-neural-program-search
+          ref: ${{ env.NNPS_COMMIT }}
+          path: nnps
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install NNPS (the engine is compiled on first use)
+        run: python -m pip install -q -e "./nnps[core-tests]"
+      - name: CrossBeam's task files at the registered commit
+        run: |
+          git init -q crossbeam && cd crossbeam
+          git remote add origin https://github.com/google-research/crossbeam
+          git fetch -q --depth 1 origin "$CROSSBEAM_COMMIT"
+          git checkout -q FETCH_HEAD
+      - name: The protocol on shard ${{ matrix.k }} of 4
+        run: python nnps/scripts/llm35/run35.py test crossbeam/crossbeam/data ${{ matrix.k }} 4
