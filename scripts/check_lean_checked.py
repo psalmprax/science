@@ -83,7 +83,7 @@ def kernel_check() -> tuple[list[str], dict[str, list[str]], str]:
     if lean is None or lake is None:
         return ["lake/lean not found on PATH"], {}, ""
     version = subprocess.run(  # noqa: S603 - fixed argv (shutil.which result), no shell
-        [lean, "--version"], capture_output=True, text=True, check=False
+        [lean, "--version"], cwd=PROJECT, capture_output=True, text=True, check=False
     ).stdout.strip()
     build = subprocess.run(  # noqa: S603 - fixed argv (shutil.which result), no shell
         [lake, "build"], cwd=PROJECT, capture_output=True, text=True, check=False

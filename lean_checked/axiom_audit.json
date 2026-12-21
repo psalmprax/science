@@ -1,6 +1,6 @@
 {
   "lean_version": "Lean (version 4.24.0, x86_64-unknown-linux-gnu, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)",
-  "theorems": 39,
+  "theorems": 151,
   "standard_axioms_allowed": [
     "Classical.choice",
     "Quot.sound",
@@ -16,9 +16,30 @@
     "ApedpChecked.Dim.newtonian_gravity_consistent",
     "ApedpChecked.Dim.pendulum_period_consistent",
     "ApedpChecked.Dim.pow_def",
+    "ApedpChecked.OpDisc.op_dotF2At_allFalse",
+    "ApedpChecked.OpDisc.op_dotF2At_xorVec",
+    "ApedpChecked.OpDisc.op_nnq_add_comm_eqv",
+    "ApedpChecked.OpDisc.op_nnq_add_zero_eqv",
+    "ApedpChecked.OpDisc.op_nnq_eqv_le",
+    "ApedpChecked.OpDisc.op_nnq_eqv_symm",
+    "ApedpChecked.OpDisc.op_nnq_le_refl",
+    "ApedpChecked.OpDisc.op_nnq_mul_comm_eqv",
+    "ApedpChecked.OpDisc.op_nnq_mul_one_eqv",
+    "ApedpChecked.OpDisc.op_nnq_mul_zero_eqv",
+    "ApedpChecked.OpDisc.op_nnq_one_mul_eqv",
+    "ApedpChecked.OpDisc.op_nnq_zero_add_eqv",
+    "ApedpChecked.OpDisc.op_nnq_zero_le",
+    "ApedpChecked.OpDisc.op_nnq_zero_mul_eqv",
+    "ApedpChecked.OpDisc.op_passive_traces_eq_from",
+    "ApedpChecked.OpDisc.op_xorViolations_eq",
+    "ApedpChecked.OpDisc.op_xorViolations_exists",
     "ApedpChecked.Tracker.only_the_next_stage",
     "ApedpChecked.Tracker.six_passes_reach_stage_six",
-    "ApedpChecked.Tracker.skipping_is_refused"
+    "ApedpChecked.Tracker.skipping_is_refused",
+    "ApedpChecked.Wick.NNQ.nnq_le_refl",
+    "ApedpChecked.Wick.branchEMass_stopOnCross",
+    "ApedpChecked.Wick.stopOnCross_branches_valid",
+    "ApedpChecked.Wick.stopOnCross_valid"
   ],
   "axioms_by_theorem": {
     "ApedpChecked.Dim.div_def": [],
@@ -68,6 +89,182 @@
     "ApedpChecked.Dim.pow_zero": [
       "propext"
     ],
+    "ApedpChecked.OpDisc.op_bet_algebra_bound": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_blind_plan_hit_le_inv": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_committed_open_loop_null_bound": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_committed_open_loop_outcomes_bound": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_contextuality_bet_step_supermartingale": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_contextuality_ville_soundness": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_countEq_le_one": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_countEq_zero_of_not_mem": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_ctx_ville_general": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_detWeightedViol_ones_ge_one": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_dotF2At_allFalse": [],
+    "ApedpChecked.OpDisc.op_dotF2At_xorVec": [],
+    "ApedpChecked.OpDisc.op_dual_support_pos": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_f2_dual_witness_unsat": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_f2_hv_violation_ge_one": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_farkas_hv_lower_bound": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_fubini_hv_supp_eqv": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_hvEventProb_compl_eqv": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_hvExpect_add_eqv": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_hvExpect_bool_split_eqv": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_hvExpect_const_le": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_hvExpect_detWeightedViol_eqv": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_hvExpect_indicator_eqv": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_hvExpect_mono": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_hvExpect_mul_left_eqv": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_hvExpect_zero_eqv": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_hvWeightedViol_ones_le_support": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_jointStepExpect_mono": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_jointStepExpect_mul_left_eqv": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_mem_dualSupport": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_mem_dualSupportFrom": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_nnq_add4_swap_eqv": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_nnq_add_assoc_eqv": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_nnq_add_comm_eqv": [],
+    "ApedpChecked.OpDisc.op_nnq_add_eqv_add": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_nnq_add_le_add": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_nnq_add_mul_eqv": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_nnq_add_sub_one_eqv": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_nnq_add_zero_eqv": [],
+    "ApedpChecked.OpDisc.op_nnq_eqv_le": [],
+    "ApedpChecked.OpDisc.op_nnq_eqv_symm": [],
+    "ApedpChecked.OpDisc.op_nnq_eqv_trans": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_nnq_le_add_left": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_nnq_le_add_right": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_nnq_le_refl": [],
+    "ApedpChecked.OpDisc.op_nnq_le_trans": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_nnq_mul_add_eqv": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_nnq_mul_assoc_eqv": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_nnq_mul_comm_eqv": [],
+    "ApedpChecked.OpDisc.op_nnq_mul_eqv_left": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_nnq_mul_eqv_right": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_nnq_mul_le_left": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_nnq_mul_le_right": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_nnq_mul_one_eqv": [],
+    "ApedpChecked.OpDisc.op_nnq_mul_zero_eqv": [],
+    "ApedpChecked.OpDisc.op_nnq_one_mul_eqv": [],
+    "ApedpChecked.OpDisc.op_nnq_zero_add_eqv": [],
+    "ApedpChecked.OpDisc.op_nnq_zero_le": [],
+    "ApedpChecked.OpDisc.op_nnq_zero_mul_eqv": [],
+    "ApedpChecked.OpDisc.op_passive_blindness_lower_bound": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_passive_traces_eq_from": [],
+    "ApedpChecked.OpDisc.op_sumOverSupp_bet_eqv": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_sumOverSupp_mono": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_sumOverSupp_mul_left_eqv": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_support_sat_add_viol_eqv": [
+      "propext"
+    ],
+    "ApedpChecked.OpDisc.op_xorViolations_eq": [],
+    "ApedpChecked.OpDisc.op_xorViolations_exists": [],
     "ApedpChecked.Slice.budget_is_respected": [
       "Quot.sound",
       "propext"
@@ -126,6 +323,207 @@
       "propext"
     ],
     "ApedpChecked.Tracker.step_bounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.NNQ.nnq_add_le_add": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.NNQ.nnq_add_mul_le": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.NNQ.nnq_le_refl": [],
+    "ApedpChecked.Wick.NNQ.nnq_le_trans": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.NNQ.nnq_mul_add_le": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.NNQ.nnq_mul_assoc_le": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.NNQ.nnq_mul_comm_le": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.NNQ.nnq_mul_le_left": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.NNQ.nnq_mul_le_right": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.NNQ.nnq_mul_left_comm_le": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.NNQ.nnq_mul_one_le": [
+      "propext"
+    ],
+    "ApedpChecked.Wick.NNQ.nnq_mul_zero_le": [
+      "propext"
+    ],
+    "ApedpChecked.Wick.NNQ.nnq_one_mul_le": [
+      "propext"
+    ],
+    "ApedpChecked.Wick.NNQ.nnq_pow_antitone": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.NNQ.nnq_sumList_le": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.NNQ.nnq_zero_le": [
+      "propext"
+    ],
+    "ApedpChecked.Wick.adaptive_opt_stopping": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.adaptive_opt_stopping_branches": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.adaptive_ville_ineq": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.branchEMass_stopOnCross": [],
+    "ApedpChecked.Wick.cross_split_unbiased": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.evalWickDeg_unbiased": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.expSum_add": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.expSum_const": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.expSum_mul_left": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.expSum_sq_shift": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.expSum_sub": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.ft_threshold_suppression": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.more_rounds_preserves_threshold": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.naive_sq_strictly_biased": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.recursive_chain_union": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.repeatSum_le_natScale": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.stopOnCross_branches_valid": [],
+    "ApedpChecked.Wick.stopOnCross_valid": [],
+    "ApedpChecked.Wick.thresh_cross_branches_le_wealth": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.thresh_cross_le_wealth": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.whitened_gram_decompose": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.whitened_gram_strict_min": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.wick0_unbiased": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.wick1_unbiased": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.wick2_unbiased": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.wick3_unbiased": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.wick4_unbiased": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.wick_stabilizer_vanishes": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.Wick.wick_syndrome_unbiased": [
       "Classical.choice",
       "Quot.sound",
       "propext"
