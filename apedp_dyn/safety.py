@@ -338,7 +338,16 @@ def _rejects_attribute_access(s: str) -> bool:
 
 
 MAX_NAME_LENGTH = 64
-_PLAIN_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*\Z")
+
+
+def _is_plain_name(name: str) -> bool:
+    """Return True iff ``name`` matches ``[A-Za-z][A-Za-z0-9_]*`` within ``MAX_NAME_LENGTH`` in O(n) time."""
+    if not name or len(name) > MAX_NAME_LENGTH or not name.isascii():
+        return False
+    first = name[0]
+    if not ("A" <= first <= "Z" or "a" <= first <= "z"):
+        return False
+    return all(ch.isalnum() or ch == "_" for ch in name[1:])
 
 
 def plain_names(names: Iterable[Any]) -> list[str]:
@@ -358,7 +367,7 @@ def plain_names(names: Iterable[Any]) -> list[str]:
     out: list[str] = []
     for raw in names:
         name = raw if isinstance(raw, str) else str(raw)
-        if not _PLAIN_NAME.match(name) or len(name) > MAX_NAME_LENGTH or "__" in name or keyword.iskeyword(name):
+        if not _is_plain_name(name) or "__" in name or keyword.iskeyword(name):
             raise ValueError(
                 f"column name {name[:40]!r} is not a plain name: use letters, digits and underscores, starting with a "
                 "letter (not a Python keyword, no double underscore)")
@@ -881,6 +890,31 @@ def safe_parse_expr(
 _PDE_FUNCS = ("Derivative", "Integral", "Function")
 
 
+def _scan_pde_identifiers(s: str) -> tuple[set[str], set[str]]:
+    """Return ``(called_identifiers, all_identifiers)`` from ``s`` in strict O(n) time without regex backtracking."""
+    called: set[str] = set()
+    idents: set[str] = set()
+    n = len(s)
+    i = 0
+    while i < n:
+        ch = s[i]
+        if ch.isascii() and (ch.isalpha() or ch == "_"):
+            start = i
+            i += 1
+            while i < n and s[i].isascii() and (s[i].isalnum() or s[i] == "_"):
+                i += 1
+            ident = s[start:i]
+            idents.add(ident)
+            j = i
+            while j < n and s[j].isspace():
+                j += 1
+            if j < n and s[j] == "(":
+                called.add(ident)
+        else:
+            i += 1
+    return called, idents
+
+
 def safe_parse_pde(
     formula_str: str,
     max_length: int = MAX_FORMULA_LENGTH,
@@ -897,14 +931,14 @@ def safe_parse_pde(
     s = _validate_formula_string(formula_str, max_length, _may_call_in_a_pde)
     local_dict: dict[str, Any] = dict(_SAFE_FUNCS)
     local_dict.update({"Derivative": sp.Derivative, "Integral": sp.Integral, "Function": sp.Function})
-    called = set(re.findall(r"([A-Za-z_][A-Za-z0-9_]*)\s*\(", s))
+    called, idents = _scan_pde_identifiers(s)
     for ident in called:
         if ident in ("E", "pi", "EulerGamma", "I"):
             # Field call form (E(x,t), B(x,t)) beats the scalar constant.
             local_dict[ident] = sp.Function(ident)
         elif ident not in local_dict and ident not in _PARSER_INTERNALS:
             local_dict[ident] = sp.Function(ident)
-    for ident in set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", s)):
+    for ident in idents:
         if ident not in local_dict and ident not in _PARSER_INTERNALS:
             local_dict[ident] = sp.Symbol(ident)
     expr = _bounded_parse(s, local_dict, "PDE formula")

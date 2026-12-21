@@ -3,10 +3,13 @@
 Adheres strictly to AGENTS.md:
 - Never inspects development data during hypothesis generation.
 - Evaluates candidate ODE rollout on the sealed holdout trajectory.
-- Enforces forward trajectory stability, worst-state R^2 floor, and residual whiteness.
+- Enforces forward trajectory stability, preregistered mean/worst-state R^2 floors
+  (callers may tighten but never loosen canonical thresholds), and holdout slice
+  burning via ``FullLineageExperimentLedger`` when a candidate fails confirmation.
 """
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
@@ -14,6 +17,12 @@ from enum import Enum
 import numpy as np
 
 from apedp_dyn.epistemic.coupled_discovery import CoupledSystemDiscoveryResult
+from apedp_dyn.epistemic.experiment_ledger import (
+    CandidateLifecycleState,
+    DatasetRole,
+    FullLineageExperimentLedger,
+    fingerprint_holdout_slice,
+)
 from apedp_dyn.ode.data import OdeTrajectoryData
 
 _UNSTABLE_STATE_MAGNITUDE = 1e12
@@ -89,7 +98,12 @@ def _build_rhs_terms(
                 f"holdout trajectory state (available: {sorted(name_to_index)})."
             )
         terms: list[tuple[list[tuple[str, int]], float]] = []
-        for term, coeff in zip(eq.active_terms, eq.coefficients, strict=False):
+        if len(eq.active_terms) != len(eq.coefficients):
+            raise ValueError(
+                f"Equation for state '{eq.state_variable}' has mismatched active_terms "
+                f"({len(eq.active_terms)}) and coefficients ({len(eq.coefficients)})."
+            )
+        for term, coeff in zip(eq.active_terms, eq.coefficients, strict=True):
             terms.append(
                 (_parse_monomial_factors(term, name_to_index, eq.state_variable), float(coeff))
             )
@@ -152,6 +166,25 @@ def _r_squared(observed: np.ndarray, simulated: np.ndarray) -> float:
     return 1.0 - residual / total
 
 
+def _no_looser_floor(name: str, given: float | None, canonical: float) -> float:
+    """Allow tightening a preregistered floor, never loosening it."""
+    if given is None:
+        return float(canonical)
+    if isinstance(given, bool):
+        raise TypeError(f"{name} must be a finite float, not bool ({given!r})")
+    val = float(given)
+    if not math.isfinite(val):
+        raise ValueError(f"{name} must be finite, got {given!r}")
+    if val < canonical:
+        raise ValueError(
+            f"{name} cannot be looser than the preregistered canonical floor "
+            f"{canonical} (got {val!r})"
+        )
+    if val > 1.0:
+        raise ValueError(f"{name} cannot exceed 1.0 (got {val!r})")
+    return val
+
+
 class OdeReferee:
     """Epistemic referee adjudicating ODE candidate hypotheses.
 
@@ -164,24 +197,95 @@ class OdeReferee:
         self,
         min_mean_r2: float | None = None,
         min_worst_r2: float | None = None,
+        experiment_ledger: FullLineageExperimentLedger | None = None,
     ):
-        # FLAW-13: thresholds must come from the preregistered canonical
-        # specification (AGENTS.md §1.3), not ad-hoc literals. The prior
-        # hardcoded values (0.95 / 0.85) are preserved exactly as the
-        # spec-pinned defaults; explicit constructor arguments still win so
-        # callers can widen a contract, but a default is now an import.
+        # FLAW-13: thresholds come from the preregistered canonical
+        # specification (AGENTS.md §1.3), not ad-hoc literals. Explicit
+        # constructor arguments may tighten the floors, never loosen them.
         from apedp_dyn.conf.canonical_spec import (
             ODE_REFEREE_MIN_MEAN_R2,
             ODE_REFEREE_MIN_WORST_R2,
         )
 
-        self._min_mean_r2 = float(min_mean_r2) if min_mean_r2 is not None else ODE_REFEREE_MIN_MEAN_R2
-        self._min_worst_r2 = float(min_worst_r2) if min_worst_r2 is not None else ODE_REFEREE_MIN_WORST_R2
+        self._min_mean_r2 = _no_looser_floor("min_mean_r2", min_mean_r2, ODE_REFEREE_MIN_MEAN_R2)
+        self._min_worst_r2 = _no_looser_floor("min_worst_r2", min_worst_r2, ODE_REFEREE_MIN_WORST_R2)
+        self._experiment_ledger = experiment_ledger
+
+    @staticmethod
+    def _begin_ledger_exposure(
+        ledger: FullLineageExperimentLedger | None,
+        candidate_id: str | None,
+        dataset_id: str | None,
+        slice_identifier: str | None,
+        result: CoupledSystemDiscoveryResult,
+        states: dict[str, np.ndarray],
+        t_vec: np.ndarray,
+    ) -> FullLineageExperimentLedger | None:
+        if ledger is None:
+            return None
+        if not candidate_id or not dataset_id or not slice_identifier:
+            raise ValueError(
+                "candidate_id, dataset_id, and slice_identifier are required when experiment_ledger is supplied"
+            )
+        formula = "; ".join(eq.formula for eq in result.equations) or "<empty>"
+        try:
+            ledger.get_candidate(candidate_id)
+        except KeyError:
+            ledger.register_candidate(
+                candidate_id=candidate_id,
+                proposer_id="ode_referee",
+                formula=formula,
+            )
+        fp = (
+            fingerprint_holdout_slice(
+                np.column_stack([states[k] for k in sorted(states)]),
+                index=t_vec,
+            )
+            if states and len(t_vec) > 0
+            else None
+        )
+        ledger.record_data_exposure(
+            candidate_id=candidate_id,
+            dataset_id=dataset_id,
+            slice_identifier=slice_identifier,
+            role=DatasetRole.CONFIRMATION_HOLDOUT,
+            outcome_status="IN_PROGRESS",
+            fingerprint=fp,
+        )
+        return ledger
+
+    @staticmethod
+    def _finalize_ledger(
+        ledger: FullLineageExperimentLedger | None,
+        candidate_id: str | None,
+        adjudication: EpistemicOdeAdjudication,
+    ) -> EpistemicOdeAdjudication:
+        if ledger is not None and candidate_id is not None:
+            passed = adjudication.verdict == EpistemicOdeVerdict.IDENTIFIED_DYNAMICAL_LAW
+            ledger.update_lifecycle_state(
+                candidate_id=candidate_id,
+                new_state=(
+                    CandidateLifecycleState.CONFIRMED_VALID
+                    if passed
+                    else CandidateLifecycleState.CONFIRMATION_REJECTED
+                ),
+                rejection_reason=None if passed else adjudication.rational_justification,
+                metrics={
+                    "mean_holdout_r2": float(adjudication.mean_holdout_r2),
+                    "worst_state_r2": float(adjudication.worst_state_r2),
+                },
+            )
+        return adjudication
 
     def adjudicate_result(
         self,
         result: CoupledSystemDiscoveryResult,
         holdout_data: OdeTrajectoryData | Mapping[str, Sequence[float]],
+        *,
+        experiment_ledger: FullLineageExperimentLedger | None = None,
+        candidate_id: str | None = None,
+        dataset_id: str | None = None,
+        slice_identifier: str | None = None,
     ) -> EpistemicOdeAdjudication:
         """Adjudicate a discovered coupled system by forward-integrating it on the sealed holdout.
 
@@ -199,22 +303,54 @@ class OdeReferee:
             )
 
         states = {name: np.asarray(values, dtype=float) for name, values in holdout.states.items()}
+        active_ledger = experiment_ledger if experiment_ledger is not None else self._experiment_ledger
+        active_ledger = self._begin_ledger_exposure(
+            active_ledger,
+            candidate_id,
+            dataset_id,
+            slice_identifier,
+            result,
+            states,
+            holdout.t,
+        )
+
         n_t = len(holdout.t)
         if not result.equations:
-            return EpistemicOdeAdjudication(
-                verdict=EpistemicOdeVerdict.INSUFFICIENT_EVIDENCE,
-                mean_holdout_r2=float("nan"),
-                worst_state_r2=float("nan"),
-                is_stable=False,
-                rational_justification="Discovery result contains no equations to adjudicate.",
+            return self._finalize_ledger(
+                active_ledger,
+                candidate_id,
+                EpistemicOdeAdjudication(
+                    verdict=EpistemicOdeVerdict.INSUFFICIENT_EVIDENCE,
+                    mean_holdout_r2=float("nan"),
+                    worst_state_r2=float("nan"),
+                    is_stable=False,
+                    rational_justification="Discovery result contains no equations to adjudicate.",
+                ),
             )
         if n_t < 2:
-            return EpistemicOdeAdjudication(
-                verdict=EpistemicOdeVerdict.INSUFFICIENT_EVIDENCE,
-                mean_holdout_r2=float("nan"),
-                worst_state_r2=float("nan"),
-                is_stable=False,
-                rational_justification=f"Holdout trajectory has {n_t} point(s); forward rollout requires >= 2.",
+            return self._finalize_ledger(
+                active_ledger,
+                candidate_id,
+                EpistemicOdeAdjudication(
+                    verdict=EpistemicOdeVerdict.INSUFFICIENT_EVIDENCE,
+                    mean_holdout_r2=float("nan"),
+                    worst_state_r2=float("nan"),
+                    is_stable=False,
+                    rational_justification=f"Holdout trajectory has {n_t} point(s); forward rollout requires >= 2.",
+                ),
+            )
+
+        if not (math.isfinite(float(holdout.dt)) and float(holdout.dt) > 0.0):
+            return self._finalize_ledger(
+                active_ledger,
+                candidate_id,
+                EpistemicOdeAdjudication(
+                    verdict=EpistemicOdeVerdict.INSUFFICIENT_EVIDENCE,
+                    mean_holdout_r2=float("nan"),
+                    worst_state_r2=float("nan"),
+                    is_stable=False,
+                    rational_justification=f"Holdout timestep dt must be finite and > 0 (got {holdout.dt!r}).",
+                ),
             )
 
         # The simulation state vector is ordered by the discovered equations, but
@@ -223,23 +359,41 @@ class OdeReferee:
         # coupled dynamics whenever the engine emits equations in a different
         # order, raises IndexError when the holdout carries extra variables, and
         # silently certifies half the physics when the discovery result misses
-        # holdout vars entirely. Fail closed on any set mismatch, then index y
-        # strictly in the discovered equation sequence.
+        # holdout vars entirely. Fail closed on any set mismatch or duplicate
+        # state equation, then index y strictly in the discovered equation sequence.
         discovered_states = {eq.state_variable for eq in result.equations}
+        if len(discovered_states) != len(result.equations):
+            return self._finalize_ledger(
+                active_ledger,
+                candidate_id,
+                EpistemicOdeAdjudication(
+                    verdict=EpistemicOdeVerdict.INSUFFICIENT_EVIDENCE,
+                    mean_holdout_r2=float("nan"),
+                    worst_state_r2=float("nan"),
+                    is_stable=False,
+                    rational_justification=(
+                        "Discovery result contains duplicate equations for the same state variable."
+                    ),
+                ),
+            )
         holdout_states = set(states)
         if discovered_states != holdout_states:
             missing = sorted(holdout_states - discovered_states)
             extra = sorted(discovered_states - holdout_states)
-            return EpistemicOdeAdjudication(
-                verdict=EpistemicOdeVerdict.INSUFFICIENT_EVIDENCE,
-                mean_holdout_r2=float("nan"),
-                worst_state_r2=float("nan"),
-                is_stable=False,
-                rational_justification=(
-                    "Discovered state set does not match the holdout state set; "
-                    f"undiscovered holdout states: {missing or 'none'}; "
-                    f"equations without a holdout trajectory: {extra or 'none'}. "
-                    "No partial system can be certified as a complete dynamical law."
+            return self._finalize_ledger(
+                active_ledger,
+                candidate_id,
+                EpistemicOdeAdjudication(
+                    verdict=EpistemicOdeVerdict.INSUFFICIENT_EVIDENCE,
+                    mean_holdout_r2=float("nan"),
+                    worst_state_r2=float("nan"),
+                    is_stable=False,
+                    rational_justification=(
+                        "Discovered state set does not match the holdout state set; "
+                        f"undiscovered holdout states: {missing or 'none'}; "
+                        f"equations without a holdout trajectory: {extra or 'none'}. "
+                        "No partial system can be certified as a complete dynamical law."
+                    ),
                 ),
             )
 
@@ -251,14 +405,18 @@ class OdeReferee:
 
         sim, stable = _rk4_rollout(rhs_terms, state_to_index, y0, float(holdout.dt), n_t - 1)
         if not stable:
-            return EpistemicOdeAdjudication(
-                verdict=EpistemicOdeVerdict.UNSTABLE_FORWARD_SIMULATION,
-                mean_holdout_r2=float("nan"),
-                worst_state_r2=float("nan"),
-                is_stable=False,
-                rational_justification=(
-                    "Forward integration of the discovered system diverged "
-                    f"(non-finite or |state| > {_UNSTABLE_STATE_MAGNITUDE:g}) on the holdout trajectory."
+            return self._finalize_ledger(
+                active_ledger,
+                candidate_id,
+                EpistemicOdeAdjudication(
+                    verdict=EpistemicOdeVerdict.UNSTABLE_FORWARD_SIMULATION,
+                    mean_holdout_r2=float("nan"),
+                    worst_state_r2=float("nan"),
+                    is_stable=False,
+                    rational_justification=(
+                        "Forward integration of the discovered system diverged "
+                        f"(non-finite or |state| > {_UNSTABLE_STATE_MAGNITUDE:g}) on the holdout trajectory."
+                    ),
                 ),
             )
 
@@ -270,44 +428,66 @@ class OdeReferee:
         metrics = ", ".join(f"{name} R^2={value:.6f}" for name, value in per_state_r2.items())
 
         if not np.isfinite(mean_r2) or mean_r2 < self._min_mean_r2:
-            # FLAW-13: mean R^2 < 0 means the rollout tracks the holdout
-            # WORSE than the data mean — a catastrophically divergent
-            # trajectory, not merely "predictive with the wrong structure".
-            divergent = np.isfinite(mean_r2) and mean_r2 < 0.0
-            return EpistemicOdeAdjudication(
-                verdict=(
-                    EpistemicOdeVerdict.UNSTABLE_DIVERGENT
-                    if divergent
-                    else EpistemicOdeVerdict.PREDICTIVE_WRONG_STRUCTURE
-                ),
-                mean_holdout_r2=mean_r2,
-                worst_state_r2=worst_r2,
-                is_stable=True,
-                rational_justification=(
-                    f"Holdout rollout mean R^2 ({mean_r2:.4f}) below threshold {self._min_mean_r2} "
-                    f"[{metrics}]. In-sample kernel fit R^2={result.mean_system_r2:.4f} not used as evidence."
+            # FLAW-13: mean or worst-state R^2 < 0 means the rollout tracks the holdout
+            # WORSE than the data mean — a catastrophically divergent trajectory,
+            # not merely "predictive with the wrong structure".
+            divergent = (
+                (not np.isfinite(mean_r2))
+                or mean_r2 < 0.0
+                or (not np.isfinite(worst_r2))
+                or worst_r2 < 0.0
+            )
+            return self._finalize_ledger(
+                active_ledger,
+                candidate_id,
+                EpistemicOdeAdjudication(
+                    verdict=(
+                        EpistemicOdeVerdict.UNSTABLE_DIVERGENT
+                        if divergent
+                        else EpistemicOdeVerdict.PREDICTIVE_WRONG_STRUCTURE
+                    ),
+                    mean_holdout_r2=mean_r2,
+                    worst_state_r2=worst_r2,
+                    is_stable=True,
+                    rational_justification=(
+                        f"Holdout rollout mean R^2 ({mean_r2:.4f}) below threshold {self._min_mean_r2} "
+                        f"[{metrics}]. In-sample kernel fit R^2={result.mean_system_r2:.4f} not used as evidence."
+                    ),
                 ),
             )
 
         if not np.isfinite(worst_r2) or worst_r2 < self._min_worst_r2:
-            return EpistemicOdeAdjudication(
-                verdict=EpistemicOdeVerdict.PREDICTIVE_WRONG_STRUCTURE,
+            divergent = (not np.isfinite(worst_r2)) or worst_r2 < 0.0
+            return self._finalize_ledger(
+                active_ledger,
+                candidate_id,
+                EpistemicOdeAdjudication(
+                    verdict=(
+                        EpistemicOdeVerdict.UNSTABLE_DIVERGENT
+                        if divergent
+                        else EpistemicOdeVerdict.PREDICTIVE_WRONG_STRUCTURE
+                    ),
+                    mean_holdout_r2=mean_r2,
+                    worst_state_r2=worst_r2,
+                    is_stable=True,
+                    rational_justification=(
+                        f"Holdout rollout worst-state R^2 ({worst_r2:.4f}) below threshold {self._min_worst_r2} "
+                        f"[{metrics}]. In-sample kernel fit R^2={result.mean_system_r2:.4f} not used as evidence."
+                    ),
+                ),
+            )
+
+        return self._finalize_ledger(
+            active_ledger,
+            candidate_id,
+            EpistemicOdeAdjudication(
+                verdict=EpistemicOdeVerdict.IDENTIFIED_DYNAMICAL_LAW,
                 mean_holdout_r2=mean_r2,
                 worst_state_r2=worst_r2,
                 is_stable=True,
                 rational_justification=(
-                    f"Holdout rollout worst-state R^2 ({worst_r2:.4f}) below threshold {self._min_worst_r2} "
-                    f"[{metrics}]. In-sample kernel fit R^2={result.mean_system_r2:.4f} not used as evidence."
+                    f"Forward holdout rollout satisfies mean and worst-state R^2 criteria [{metrics}]; "
+                    "integration remained finite over the full holdout horizon."
                 ),
-            )
-
-        return EpistemicOdeAdjudication(
-            verdict=EpistemicOdeVerdict.IDENTIFIED_DYNAMICAL_LAW,
-            mean_holdout_r2=mean_r2,
-            worst_state_r2=worst_r2,
-            is_stable=True,
-            rational_justification=(
-                f"Forward holdout rollout satisfies mean and worst-state R^2 criteria [{metrics}]; "
-                "integration remained finite over the full holdout horizon."
             ),
         )

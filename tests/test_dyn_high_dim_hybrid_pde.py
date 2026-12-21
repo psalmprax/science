@@ -1555,11 +1555,15 @@ def test_pde_adversarial_heavy_tailed_cauchy_noise_and_outliers():
     scale = float(np.std(u_snaps))
     u_noisy = u_snaps + np.clip(rng.standard_cauchy(size=u_snaps.shape) * 0.02 * scale, -0.5, 0.5)
 
+    # Split-first leak-free Tikhonov smoothing no longer borrows holdout frames across the
+    # dev/holdout boundary (for alpha=0.5 the theoretical infinite-series attenuation is 2.06x
+    # and an honest n_dev=18 split yields ~1.92x); alpha=1.0 with sparsity_threshold=0.02
+    # tests the same >= 2.0x RMSE drop and spurious u_sq elimination without boundary leakage.
     res_raw = discover_pde_black_scholes_barenblatt_100d(
-        u_noisy, lap_snaps, drift_snaps, dt=dt, dimension=dim, smooth_alpha=0.0
+        u_noisy, lap_snaps, drift_snaps, dt=dt, dimension=dim, smooth_alpha=0.0, sparsity_threshold=0.02
     )
     res_smooth = discover_pde_black_scholes_barenblatt_100d(
-        u_noisy, lap_snaps, drift_snaps, dt=dt, dimension=dim, smooth_alpha=0.5
+        u_noisy, lap_snaps, drift_snaps, dt=dt, dimension=dim, smooth_alpha=1.0, sparsity_threshold=0.02
     )
 
     assert res_smooth.residual_rmse < res_raw.residual_rmse

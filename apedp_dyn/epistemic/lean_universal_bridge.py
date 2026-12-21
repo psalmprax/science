@@ -25,6 +25,7 @@ Core Architecture:
 from __future__ import annotations
 
 import itertools
+import keyword
 import logging
 import math
 import os
@@ -38,7 +39,7 @@ from typing import Any
 import numpy as np
 import sympy as sp
 
-from apedp.safety import safe_parse_expr
+from apedp.safety import MAX_FORMULA_LENGTH, FormulaResourceError, safe_parse_expr
 from apedp_dyn.epistemic.agnostic_adapter import (
     AgnosticCandidateSpecification,
     AgnosticProblemDataset,
@@ -173,49 +174,78 @@ class VerificationBackend(str, Enum):
 
 _AST_FUNCTION_NAMES = frozenset({
     "exp", "sin", "cos", "tan", "asin", "acos", "atan", "tanh", "sinh", "cosh",
-    "log", "sqrt", "Abs", "Min", "Max", "erf", "erfc", "zeta",
+    "log", "ln", "sqrt", "abs", "Abs", "min", "max", "Min", "Max", "erf", "erfc", "zeta",
+})
+_AST_NON_SYMBOL_NAMES = frozenset({
+    "pi", "E", "oo", "zoo", "I", "EulerGamma",
+    "Integer", "Float", "Rational", "Number", "Symbol", "Function", "Lambda",
+    "And", "Or", "Not", "Eq", "Ne", "Lt", "Le", "Gt", "Ge", "Piecewise", "piecewise",
+})
+_ANNOTATION_WORD = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
+_MAX_ANNOTATION_TRIM_TOKENS = 8
+_FORBIDDEN_RHS_CHARS = frozenset("'\"{}[]\\:;#@$?\n\r`")
+_FORBIDDEN_TRAILING_WORDS = frozenset({
+    "import", "getattr", "setattr", "hasattr", "eval", "exec",
+    "compile", "globals", "locals", "lambda", "class", "def",
 })
 
-def _ast_symbol_locals(text: str) -> dict[str, Any]:
-    """sympify locals mapping every non-function word to a fresh Symbol.
 
-    Prevents sympy name collisions (``gamma`` resolves to the gamma
-    FunctionClass, which breaks unary minus) while keeping the function names
-    used by damping/degree detection native.
+def _ast_symbol_locals(text: str) -> dict[str, sp.Symbol]:
+    """Build ``extra_symbols`` mapping bare non-function identifiers to SymPy Symbols.
+
+    Prevents SymPy allowlist collisions (e.g. ``gamma`` resolving to the gamma
+    FunctionClass, which breaks unary minus in ``-gamma * x``) while preserving
+    called functions and symbolic constants.
     """
-    import re as _re
-    locals_map: dict[str, Any] = {}
-    for token in _re.findall(r"[A-Za-z_][A-Za-z_0-9]*", text):
-        if token in _AST_FUNCTION_NAMES or token in ("pi", "E", "oo", "zoo", "I"):
+    called = set(re.findall(r"([A-Za-z_][A-Za-z0-9_]*)\s*\(", text))
+    locals_map: dict[str, sp.Symbol] = {}
+    for token in re.findall(r"[A-Za-z_][A-Za-z_0-9]*", text):
+        if (
+            token.startswith("__")
+            or keyword.iskeyword(token)
+            or token in called
+            or token in _AST_FUNCTION_NAMES
+            or token in _AST_NON_SYMBOL_NAMES
+        ):
             continue
         locals_map[token] = sp.Symbol(token)
     return locals_map
 
-def _liberal_parse_formula(formula: str) -> sp.Expr | None:
-    """Parse a candidate formula's RHS for the AST refutation stage.
 
-    Robust to trailing annotation words (``runaway``, ``leak``, ...) and to
-    sympy name collisions; returns None only when nothing parseable remains.
+def _liberal_parse_formula(formula: str) -> sp.Expr | None:
+    """Safely parse a candidate formula's RHS via bounded :func:`safe_parse_expr`.
+
+    Rejects over-length formulas and forbidden tokens upfront (no ``sympify`` or
+    Python attribute/method execution), trims at most a bounded suffix of plain
+    annotation words (``runaway``, ``leak``, ...), and fails closed to ``None``.
     """
+    if not isinstance(formula, str) or len(formula) > MAX_FORMULA_LENGTH:
+        return None
+    if "__" in formula or ";" in formula or "\n" in formula or "\r" in formula:
+        return None
     rhs = formula.split("=", 1)[-1] if "=" in formula else formula
-    rhs = rhs.replace("^", "**").strip()
-    tokens = rhs.split()
+    if any(ch in _FORBIDDEN_RHS_CHARS for ch in rhs):
+        return None
+    tokens = rhs.replace("^", "**").strip().split()
+    trimmed = 0
     while tokens:
         candidate_str = " ".join(tokens)
         try:
-            parsed = sp.sympify(candidate_str, locals=_ast_symbol_locals(candidate_str))
-            # Only single sympy expressions are a valid AST for the refutation
-            # stages; non-Expr parses (tuple/list forms with stray commas or
-            # annotation tails) crashed ``_ast_polynomial_total_degree``
-            # downstream (AttributeError: 'list' has no free_symbols). Trim
-            # and retry; fail closed to None when nothing parseable remains.
+            parsed = safe_parse_expr(candidate_str, extra_symbols=_ast_symbol_locals(candidate_str))
             if isinstance(parsed, sp.Expr):
                 return parsed
-            tokens = tokens[:-1]
-            continue
-        except Exception:  # noqa: BLE001 - progressive trim of annotation tail is the fallback
-            tokens = tokens[:-1]
+        except FormulaResourceError:
+            return None
+        except (TypeError, ValueError):
+            pass
+        last = tokens[-1]
+        if (trimmed >= _MAX_ANNOTATION_TRIM_TOKENS or not _ANNOTATION_WORD.fullmatch(last)
+                or keyword.iskeyword(last) or last.lower() in _FORBIDDEN_TRAILING_WORDS):
+            return None
+        tokens = tokens[:-1]
+        trimmed += 1
     return None
+
 
 def _ast_detect_damping_factor(expr: sp.Expr) -> str | None:
     """First damping factor ``exp(-c * s)`` (or exp(-c)) with c > 0, or None.

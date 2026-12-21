@@ -170,8 +170,50 @@ class UniverseAudit:
 
 
 def panel_assets(panel: pd.DataFrame, close_suffix: str = DEFAULT_CLOSE_SUFFIX) -> list[str]:
-    """Asset names in a wide panel, in column order (``BTC`` for ``BTC_CLOSE``)."""
-    return [str(col)[: -len(close_suffix)] for col in panel.columns if str(col).endswith(close_suffix)]
+    """Asset names in a wide panel, in column order (``BTC`` for ``BTC_CLOSE``).
+
+    Raises ``ValueError`` if ``close_suffix`` is empty, if any close column has
+    an empty asset prefix, or if duplicate asset labels are present.
+    """
+    if not close_suffix:
+        raise ValueError("close_suffix must be non-empty")
+    assets: list[str] = []
+    seen: set[str] = set()
+    duplicates: list[str] = []
+    for col in panel.columns:
+        col_str = str(col)
+        if not col_str.endswith(close_suffix):
+            continue
+        asset = col_str[: -len(close_suffix)]
+        if not asset:
+            raise ValueError(f"close column {col_str!r} has an empty asset label")
+        if asset in seen:
+            duplicates.append(asset)
+        else:
+            seen.add(asset)
+            assets.append(asset)
+    if duplicates:
+        raise ValueError(
+            f"duplicate asset label(s) in panel: {', '.join(sorted(set(duplicates)))}"
+        )
+    return assets
+
+
+def _assert_no_duplicate_columns(panel: pd.DataFrame, columns: list[Any] | None = None) -> None:
+    """Fail closed when panel column labels collide (prevents 2D DataFrame indexing bugs)."""
+    seen: set[str] = set()
+    duplicates: list[str] = []
+    target_cols = panel.columns if columns is None else columns
+    for col in target_cols:
+        col_str = str(col)
+        if col_str in seen:
+            duplicates.append(col_str)
+        else:
+            seen.add(col_str)
+    if duplicates:
+        raise ValueError(
+            f"duplicate column label(s) in panel: {', '.join(sorted(set(duplicates)))}"
+        )
 
 
 def _bar_labels(panel: pd.DataFrame, date_column: str) -> list[str]:
@@ -180,7 +222,7 @@ def _bar_labels(panel: pd.DataFrame, date_column: str) -> list[str]:
     return [str(value) for value in panel.index.tolist()]
 
 
-def find_stale_runs(
+def _find_stale_runs_indexed(
     panel: pd.DataFrame,
     *,
     date_column: str = DEFAULT_DATE_COLUMN,
@@ -188,19 +230,15 @@ def find_stale_runs(
     volume_suffix: str = DEFAULT_VOLUME_SUFFIX,
     min_bars: int = STALE_RUN_MIN_BARS,
     rel_tol: float = 1e-12,
-) -> list[StaleRun]:
-    """Runs of at least ``min_bars`` bars that repeat the previous bar.
-
-    A bar is stale when its close equals (within ``rel_tol``) the previous finite close
-    and, if the panel has a volume column for the asset, its volume equals the previous
-    finite volume too. Requiring both keeps a pegged or thinly quoted instrument, whose price
-    can legitimately repeat, from being mistaken for a filled gap.
-    """
+) -> list[tuple[StaleRun, int, int]]:
+    """Return ``(StaleRun, start_row_idx, end_row_idx_exclusive)`` for every stale run."""
     if min_bars < 1:
         raise ValueError("min_bars must be at least 1")
+    assets = panel_assets(panel, close_suffix)
+    _assert_no_duplicate_columns(panel)
     labels = _bar_labels(panel, date_column)
-    runs: list[StaleRun] = []
-    for asset in panel_assets(panel, close_suffix):
+    runs: list[tuple[StaleRun, int, int]] = []
+    for asset in assets:
         close = panel[f"{asset}{close_suffix}"].to_numpy(dtype=float)
         repeats: np.ndarray = np.zeros(len(close), dtype=bool)
         if len(close) > 1:
@@ -223,17 +261,87 @@ def find_stale_runs(
             elif not is_stale and start is not None:
                 if i - start >= min_bars:
                     runs.append(
-                        StaleRun(
-                            asset=asset,
-                            last_real_bar=labels[start - 1],
-                            first_stale_bar=labels[start],
-                            last_stale_bar=labels[i - 1],
-                            bars=i - start,
-                            reaches_end=i == len(close),
+                        (
+                            StaleRun(
+                                asset=asset,
+                                last_real_bar=labels[start - 1],
+                                first_stale_bar=labels[start],
+                                last_stale_bar=labels[i - 1],
+                                bars=i - start,
+                                reaches_end=i == len(close),
+                            ),
+                            start,
+                            i,
                         )
                     )
                 start = None
     return runs
+
+
+def find_stale_runs(
+    panel: pd.DataFrame,
+    *,
+    date_column: str = DEFAULT_DATE_COLUMN,
+    close_suffix: str = DEFAULT_CLOSE_SUFFIX,
+    volume_suffix: str = DEFAULT_VOLUME_SUFFIX,
+    min_bars: int = STALE_RUN_MIN_BARS,
+    rel_tol: float = 1e-12,
+) -> list[StaleRun]:
+    """Runs of at least ``min_bars`` bars that repeat the previous bar.
+
+    A bar is stale when its close equals (within ``rel_tol``) the previous finite close
+    and, if the panel has a volume column for the asset, its volume equals the previous
+    finite volume too. Requiring both keeps a pegged or thinly quoted instrument, whose price
+    can legitimately repeat, from being mistaken for a filled gap.
+    """
+    return [
+        run
+        for run, _start, _end in _find_stale_runs_indexed(
+            panel,
+            date_column=date_column,
+            close_suffix=close_suffix,
+            volume_suffix=volume_suffix,
+            min_bars=min_bars,
+            rel_tol=rel_tol,
+        )
+    ]
+
+
+def _asset_columns_map(
+    panel: pd.DataFrame,
+    assets: list[str],
+    *,
+    date_column: str,
+    close_suffix: str,
+    volume_suffix: str,
+) -> dict[str, list[Any]]:
+    """Assign each panel column to its most-specific (longest-prefix) asset owner.
+
+    Prevents prefix collisions such as ``ETH`` masking ``ETH_PERP_CLOSE`` /
+    ``ETH_PERP_VOL`` when both ``ETH`` and ``ETH_PERP`` exist in the panel.
+    """
+    _assert_no_duplicate_columns(panel)
+    by_asset: dict[str, list[Any]] = {asset: [] for asset in assets}
+    sep = close_suffix[0] if close_suffix and not close_suffix[0].isalnum() else "_"
+    # Longest asset names first so the first match is the most specific owner.
+    ordered_assets = sorted(set(assets), key=len, reverse=True)
+    for col in panel.columns:
+        col_str = str(col)
+        if col_str == date_column:
+            continue
+        owner: str | None = None
+        for asset in ordered_assets:
+            if (
+                col_str == f"{asset}{close_suffix}"
+                or col_str == f"{asset}{volume_suffix}"
+                or col_str.startswith(f"{asset}{sep}")
+                or (sep != "_" and col_str.startswith(f"{asset}_"))
+            ):
+                owner = asset
+                break
+        if owner is not None:
+            by_asset[owner].append(col)
+    return by_asset
 
 
 def mask_stale_bars(
@@ -251,16 +359,25 @@ def mask_stale_bars(
     not zero, and anything computed across assets has to decide what to do
     about that instead of quietly averaging in a flat line.
     """
-    labels = _bar_labels(panel, date_column)
-    position = {label: i for i, label in enumerate(labels)}
+    assets = panel_assets(panel, close_suffix)
+    asset_cols = _asset_columns_map(
+        panel,
+        assets,
+        date_column=date_column,
+        close_suffix=close_suffix,
+        volume_suffix=volume_suffix,
+    )
     masked = panel.copy()
-    for run in find_stale_runs(
-        panel, date_column=date_column, close_suffix=close_suffix,
-        volume_suffix=volume_suffix, min_bars=min_bars, rel_tol=rel_tol,
+    for run, start_idx, end_idx in _find_stale_runs_indexed(
+        panel,
+        date_column=date_column,
+        close_suffix=close_suffix,
+        volume_suffix=volume_suffix,
+        min_bars=min_bars,
+        rel_tol=rel_tol,
     ):
-        rows = slice(position[run.first_stale_bar], position[run.last_stale_bar] + 1)
-        columns = [col for col in panel.columns if str(col).startswith(f"{run.asset}_")]
-        for column in columns:
+        rows = slice(start_idx, end_idx)
+        for column in asset_cols.get(run.asset, ()):
             values = masked[column].to_numpy(dtype=float, copy=True)
             values[rows] = np.nan
             masked[column] = values

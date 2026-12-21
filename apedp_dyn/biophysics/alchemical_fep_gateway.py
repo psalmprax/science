@@ -110,14 +110,35 @@ def zwanzig_free_energy(
     temperature_k: float = PHYSIOLOGICAL_TEMP_K,
 ) -> float:
     """Compute Zwanzig exponential free energy difference $\\Delta G = -RT \\ln \\langle e^{-\\Delta U / RT} \\rangle$."""
+    if not (math.isfinite(temperature_k) and temperature_k > 0.0):
+        raise ValueError(f"temperature_k must be finite and > 0, got {temperature_k!r}")
     du = np.asarray(delta_u_forward_kcal, dtype=np.float64)
     if du.size == 0:
         raise ValueError("delta_u_forward_kcal must be non-empty")
+    if not np.all(np.isfinite(du)):
+        raise ValueError("delta_u_forward_kcal must contain only finite values")
     rt = KB_KCAL_MOL_K * temperature_k
     scaled = -du / rt
     max_s = float(np.max(scaled))
     log_mean_exp = max_s + math.log(float(np.mean(np.exp(scaled - max_s))))
     return float(-rt * log_mean_exp)
+
+
+def _log_mean_fermi(arg: np.ndarray) -> tuple[float, float]:
+    """Return ``(ln(mean(f(arg))), d/d(arg) ln(mean(f(arg))))`` for Fermi ``f(z) = 1/(1+e^z)``.
+
+    Computed entirely in log-space via ``-logaddexp(0, z)`` so extreme work values
+    never overflow or clamp to an arbitrary floor.
+    """
+    log_f = -np.logaddexp(0.0, arg)
+    max_lf = float(np.max(log_f))
+    weights = np.exp(log_f - max_lf)
+    sum_w = float(np.sum(weights))
+    log_mean = max_lf + math.log(sum_w / arg.size)
+    # 1 - f(z) = 1 / (1 + exp(-z)) = exp(-logaddexp(0, -z))
+    one_minus_f = np.exp(-np.logaddexp(0.0, -arg))
+    deriv = -float(np.dot(weights, one_minus_f)) / sum_w
+    return log_mean, deriv
 
 
 def bennett_acceptance_ratio(
@@ -132,17 +153,27 @@ def bennett_acceptance_ratio(
     - `delta_u_forward_kcal`: $U_1(x) - U_0(x)$ sampled from ensemble $0$.
     - `delta_u_reverse_kcal`: $U_0(x) - U_1(x)$ sampled from ensemble $1$.
     """
+    if not (math.isfinite(temperature_k) and temperature_k > 0.0):
+        raise ValueError(f"temperature_k must be finite and > 0, got {temperature_k!r}")
+    if not (math.isfinite(tol) and tol > 0.0):
+        raise ValueError(f"tol must be finite and > 0, got {tol!r}")
+    if max_iter < 1:
+        raise ValueError(f"max_iter must be >= 1, got {max_iter!r}")
     du_f = np.asarray(delta_u_forward_kcal, dtype=np.float64)
     du_r = np.asarray(delta_u_reverse_kcal, dtype=np.float64)
     if du_f.size == 0 or du_r.size == 0:
         raise ValueError("Forward and reverse work arrays must be non-empty")
+    if not np.all(np.isfinite(du_f)) or not np.all(np.isfinite(du_r)):
+        raise ValueError("Forward and reverse work arrays must contain only finite values")
 
     rt = KB_KCAL_MOL_K * temperature_k
     n_f = du_f.size
     n_r = du_r.size
     m_shift = math.log(n_f / n_r)
+    beta_du_f = du_f / rt
+    beta_du_r = du_r / rt
 
-    # Initial guess via Zwanzig average
+    # Initial guess via Zwanzig average; Bennett's minimum-variance shift is C* = beta * dG - ln(n_f / n_r).
     dg = 0.5 * (
         zwanzig_free_energy(du_f, temperature_k=temperature_k)
         - zwanzig_free_energy(du_r, temperature_k=temperature_k)
@@ -150,34 +181,36 @@ def bennett_acceptance_ratio(
     c = dg / rt - m_shift
 
     for _ in range(max_iter):
-        # Fermi function f(z) = 1 / (1 + exp(z))
-        arg_f = np.clip(du_f / rt - c, -500.0, 500.0)
-        arg_r = np.clip(du_r / rt + c, -500.0, 500.0)
-        mean_f = float(np.mean(1.0 / (1.0 + np.exp(arg_f))))
-        mean_r = float(np.mean(1.0 / (1.0 + np.exp(arg_r))))
-        mean_f = max(mean_f, 1e-15)
-        mean_r = max(mean_r, 1e-15)
-
-        c_next = c + math.log(mean_r / mean_f)
-        if abs(c_next - c) < tol:
+        # Exact identity: beta * dG = c + ln(mean_r / mean_f).
+        # At the minimum-variance fixed point c = beta * dG - m_shift,
+        # sum_f == sum_r <=> h(c) = ln(mean_r / mean_f) - m_shift == 0.
+        log_mean_f, d_log_f = _log_mean_fermi(beta_du_f - c)
+        log_mean_r, d_log_r = _log_mean_fermi(beta_du_r + c)
+        residual = (log_mean_r - log_mean_f) - m_shift
+        # h'(c) = d_log_r + d_log_f in (-2, 0); dividing by max(1, -h'(c)) gives the exact
+        # Bennett fixed-point step when -h' <= 1 and a non-oscillating Newton step when -h' > 1.
+        denom = max(1.0, -(d_log_r + d_log_f))
+        step = residual / denom
+        c_next = c + step
+        if abs(step) < tol and abs(residual) < tol:
             c = c_next
             break
         c = c_next
 
-    dg_bar = float(rt * (c + m_shift))
+    log_mean_f, _ = _log_mean_fermi(beta_du_f - c)
+    log_mean_r, _ = _log_mean_fermi(beta_du_r + c)
+    dg_bar = float(rt * (c + log_mean_r - log_mean_f))
 
-    # Block-bootstrap analytical statistical uncertainty
+    # Bootstrap statistical uncertainty at the optimal shift c* (matches Bennett asymptotic variance).
     rng = np.random.default_rng(104729)
     n_boot = 24
     boot_estimates: list[float] = []
     for _ in range(n_boot):
-        sub_f = du_f[rng.integers(0, n_f, size=n_f)]
-        sub_r = du_r[rng.integers(0, n_r, size=n_r)]
-        arg_bf = np.clip(sub_f / rt - c, -500.0, 500.0)
-        arg_br = np.clip(sub_r / rt + c, -500.0, 500.0)
-        mf = max(float(np.mean(1.0 / (1.0 + np.exp(arg_bf)))), 1e-15)
-        mr = max(float(np.mean(1.0 / (1.0 + np.exp(arg_br)))), 1e-15)
-        boot_estimates.append(rt * (c + math.log(mr / mf) + m_shift))
+        sub_f = beta_du_f[rng.integers(0, n_f, size=n_f)]
+        sub_r = beta_du_r[rng.integers(0, n_r, size=n_r)]
+        log_mf, _ = _log_mean_fermi(sub_f - c)
+        log_mr, _ = _log_mean_fermi(sub_r + c)
+        boot_estimates.append(rt * (c + log_mr - log_mf))
     sigma_dg = float(np.std(boot_estimates, ddof=1))
 
     return dg_bar, sigma_dg

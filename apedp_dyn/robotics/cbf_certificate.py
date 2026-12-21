@@ -73,14 +73,24 @@ class CBFQPCertificateAssumptions:
     tol: float = 1e-9
 
     def __post_init__(self) -> None:
-        if not (self.v_max > 0.0 and self.r_safe > 0.0 and self.gamma > 0.0 and self.dt > 0.0):
-            raise ValueError("assumption violations: v_max, r_safe, gamma, dt must be > 0")
+        if not all(
+            math.isfinite(val) for val in (self.v_max, self.r_safe, self.gamma, self.dt, self.tol)
+        ):
+            raise ValueError("assumption violations: v_max, r_safe, gamma, dt, tol must be finite")
+        if not (
+            self.v_max > 0.0
+            and self.r_safe > 0.0
+            and self.gamma > 0.0
+            and self.dt > 0.0
+            and self.tol >= 0.0
+        ):
+            raise ValueError("assumption violations: v_max, r_safe, gamma, dt must be > 0 and tol >= 0")
         if self.gamma * self.dt > 0.5:
             raise ValueError(
                 f"assumption A2 violated: gamma*dt = {self.gamma * self.dt:.4f} > 0.5 — "
                 "refusing to certify (discrete invariance margin)"
             )
-        if not (1 <= self.max_agents <= 1024):
+        if isinstance(self.max_agents, bool) or not (1 <= self.max_agents <= 1024):
             raise ValueError("assumption scope: 1 <= max_agents <= 1024")
 
     def to_dict(self) -> dict[str, Any]:
@@ -118,6 +128,34 @@ def _pair_barriers(positions: np.ndarray, r_safe: float) -> PairBarriers:
     return PairBarriers(positions=positions, h=h, unit=unit)
 
 
+def _project_norm_ball(v: np.ndarray, box: float) -> np.ndarray:
+    """Project each 2D velocity row onto the closed Euclidean ball ``||v_i||_2 <= box``."""
+    norms = np.hypot(v[:, 0], v[:, 1])[:, None]
+    if not np.all(np.isfinite(norms)):
+        # Handle extreme finite velocities (e.g. [1e308, 1e308]) whose hypot overflows float64.
+        max_abs = np.max(np.abs(v), axis=1, keepdims=True)
+        safe_scale = np.where(max_abs > 0.0, max_abs, 1.0)
+        unit_v = v / safe_scale
+        unit_norms = np.hypot(unit_v[:, 0], unit_v[:, 1])[:, None]
+        overflow_mask = ~np.isfinite(norms)
+        out = v.copy()
+        scaled = np.divide(
+            box,
+            norms,
+            out=np.ones_like(norms),
+            where=np.isfinite(norms) & (norms > box),
+        )
+        out *= np.minimum(1.0, scaled)
+        _overflow_out: np.ndarray = np.where(overflow_mask, unit_v * (box / unit_norms), out)
+        return _overflow_out
+    scale = np.minimum(
+        1.0,
+        np.divide(box, norms, out=np.ones_like(norms), where=norms > box),
+    )
+    _projected: np.ndarray = v * scale
+    return _projected
+
+
 def solve_cbf_qp(
     positions: np.ndarray,
     nominal_velocities: np.ndarray,
@@ -134,30 +172,47 @@ def solve_cbf_qp(
     raising :class:`CertificateViolation` (fail-closed) rather than releasing
     an uncertified command.
     """
+    if max_iter < 0:
+        raise ValueError(f"max_iter must be >= 0, got {max_iter!r}")
     p = np.asarray(positions, dtype=float)
-    v = np.clip(np.asarray(nominal_velocities, dtype=float).copy(),
-                -assumptions.v_max, assumptions.v_max)
+    v_nom = np.asarray(nominal_velocities, dtype=float)
+    if p.ndim != 2 or p.shape[1] != 2 or v_nom.shape != p.shape:
+        raise CertificateViolation(
+            f"CBF-QP expects matching (N, 2) positions and nominal_velocities, "
+            f"got {p.shape} and {v_nom.shape}"
+        )
+    if not np.all(np.isfinite(p)) or not np.all(np.isfinite(v_nom)):
+        raise CertificateViolation(
+            "CBF-QP refused non-finite (NaN or Inf) positions or nominal_velocities"
+        )
     n = p.shape[0]
     if n > assumptions.max_agents:
         raise CertificateViolation(f"assumption scope: {n} agents > max_agents {assumptions.max_agents}")
+    box = assumptions.v_max
     if n < 2:
+        v = v_nom.copy()
+        if n == 1:
+            v = _project_norm_ball(v, box)
+            norm_val = float(np.hypot(v[0, 0], v[0, 1]))
+            if not np.all(np.isfinite(v)) or not math.isfinite(norm_val) or norm_val > box + assumptions.tol:
+                raise CertificateViolation("CBF-QP failed the norm-ball constraint (A1)")
         _out: np.ndarray = v
         return _out
+    v = np.clip(v_nom.copy(), -box, box)
     bar = _pair_barriers(p, assumptions.r_safe)
 
     idx_i, idx_j = np.triu_indices(n, k=1)
     a_ij = bar.unit[idx_i, idx_j]                        # [P, 2]
     b_ij = -assumptions.gamma * bar.h[idx_i, idx_j]      # constraint: (v_i-v_j).n_ij >= -gamma*h_ij
+    if not np.all(np.isfinite(a_ij)) or not np.all(np.isfinite(b_ij)):
+        raise CertificateViolation("CBF-QP encountered non-finite pairwise barrier geometry")
 
-    box = assumptions.v_max
     solved = False
     loop_ran = False
     for _ in range(max_iter):
         loop_ran = True
         # projection onto the norm ball FIRST (A1: |v_i| <= v_max as a MAGNITUDE)
-        norms = np.linalg.norm(v, axis=1, keepdims=True)
-        scale = np.minimum(1.0, np.divide(box, norms, out=np.full_like(norms, box), where=norms > 1e-12))
-        v *= scale
+        v = _project_norm_ball(v, box)
         lhs = np.einsum("pk,pk->p", a_ij, v[idx_i] - v[idx_j])
         deficit = b_ij - lhs                          # violated when deficit > 0
         bad = deficit > assumptions.tol
@@ -189,9 +244,7 @@ def solve_cbf_qp(
     # max_iter=0 is asking for an UNsolved command: that must reach the
     # fail-closed verdict refused, not be silently repaired.
     if not solved and loop_ran:
-        norms = np.linalg.norm(v, axis=1, keepdims=True)
-        scale = np.minimum(1.0, np.divide(box, norms, out=np.full_like(norms, box), where=norms > 1e-12))
-        v *= scale
+        v = _project_norm_ball(v, box)
 
         def _budget(v_dot_d: np.ndarray, nrm: np.ndarray) -> np.ndarray:
             _out: np.ndarray = -v_dot_d + np.sqrt(np.maximum(v_dot_d ** 2 - (nrm ** 2 - box ** 2), 0.0))
@@ -203,7 +256,7 @@ def solve_cbf_qp(
             bad = deficit > assumptions.tol
             if not bad.any():
                 break
-            nrm = np.linalg.norm(v, axis=1)
+            nrm = np.hypot(v[:, 0], v[:, 1])
             dirs = a_ij[bad]                                   # [B, 2]
             vi_d = np.einsum("pk,pk->p", v[idx_i[bad]], dirs)  # v_i . n_ij
             vj_d = np.einsum("pk,pk->p", v[idx_j[bad]], dirs)  # v_j . n_ij
@@ -220,17 +273,15 @@ def solve_cbf_qp(
     # final norm-ball projection, then re-check BOTH contracts in order;
     # if the projection re-breaks a barrier deficit, the fail-closed
     # verdict below is honest and raises — never silently satisfied.
-    norms = np.linalg.norm(v, axis=1, keepdims=True)
-    scale = np.minimum(1.0, np.divide(box, norms, out=np.full_like(norms, box), where=norms > 1e-12))
-    v *= scale
+    v = _project_norm_ball(v, box)
 
     # Fail-closed certificate check (the guarantee is only released when it HOLDS).
-    norms = np.linalg.norm(v, axis=1)
-    if float(np.max(norms)) > box + assumptions.tol:
+    norms = np.hypot(v[:, 0], v[:, 1])
+    if not np.all(np.isfinite(v)) or not np.all(np.isfinite(norms)) or float(np.max(norms)) > box + assumptions.tol:
         raise CertificateViolation("CBF-QP failed the norm-ball constraint (A1)")
     lhs = np.einsum("pk,pk->p", a_ij, v[idx_i] - v[idx_j])
     deficit = b_ij - lhs
-    if float(np.max(deficit)) > assumptions.tol:
+    if not np.all(np.isfinite(deficit)) or float(np.max(deficit)) > assumptions.tol:
         raise CertificateViolation(
             f"CBF-QP failed to certify: max pair deficit {float(np.max(deficit)):.3e}"
         )
@@ -337,7 +388,9 @@ def model_check_unicycle_horizon(
     th = np.array(headings0, dtype=float)
     v_nom_base = np.zeros_like(p) if nominal_velocities is None else np.asarray(nominal_velocities, dtype=float)
     if arc_step_fn is None:
-        from apedp_dyn.cuda.batch_physics_steppers import batch_unicycle_arc_step as arc_step_fn
+        from apedp_dyn.cuda.batch_physics_steppers import batch_unicycle_arc_step
+
+        arc_step_fn = batch_unicycle_arc_step
 
     min_h_observed = math.inf
     h_traj: list[float] = []

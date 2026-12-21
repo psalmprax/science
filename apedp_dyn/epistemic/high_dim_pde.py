@@ -69,15 +69,37 @@ class HighDimPdeDiscoveryResult:
     holdout_passed: bool = False
 
 
+# Module-local default thresholds (not entries in canonical_preregistered_spec_v1.json; AGENTS.md §1.3).
+DEFAULT_HIGH_DIM_PDE_MIN_HOLDOUT_R2 = 0.98
+DEFAULT_HIGH_DIM_PDE_MIN_PREDICTIVE_R2 = 0.40
+_RUST_FIXED_HOLDOUT_RATIO = 0.25
+
+
+def _validate_holdout_ratio(holdout_ratio: float, *, rust_fixed: bool = False) -> float:
+    """Validate ``holdout_ratio``; fail closed if a Rust-fixed path gets an unsupported ratio."""
+    ratio = float(holdout_ratio)
+    if not (np.isfinite(ratio) and 0.0 < ratio < 1.0):
+        raise ValueError(f"holdout_ratio must be finite and in (0, 1), got {holdout_ratio!r}")
+    if rust_fixed and not np.isclose(ratio, _RUST_FIXED_HOLDOUT_RATIO, atol=1e-9):
+        raise ValueError(
+            f"Native Rust high-dimensional PDE discovery uses a fixed chronological "
+            f"holdout_ratio={_RUST_FIXED_HOLDOUT_RATIO} (got {ratio!r}); pass "
+            f"holdout_ratio={_RUST_FIXED_HOLDOUT_RATIO} or score a custom split via "
+            "evaluate_point_cloud_pde_frozen_oos."
+        )
+    return ratio
+
+
 def _build_result_from_rust_json(
     raw: Mapping[str, Any],
     dimension: int,
     default_method: str,
 ) -> HighDimPdeDiscoveryResult:
     r2_dev = float(raw["r2"])
-    r2_hold = float(raw.get("frozen_holdout_r2", r2_dev))
+    raw_hold = raw.get("frozen_holdout_r2")
+    r2_hold = float(raw_hold) if raw_hold is not None else float("nan")
     exact = bool(raw.get("is_exact_recovery", False))
-    passed = r2_hold > 0.98 and exact
+    passed = bool(np.isfinite(r2_hold) and r2_hold > DEFAULT_HIGH_DIM_PDE_MIN_HOLDOUT_R2 and exact)
     return HighDimPdeDiscoveryResult(
         formula=str(raw["formula"]),
         active_terms=list(raw["active_terms"]),
@@ -114,7 +136,7 @@ def discover_pde_3d(
     if nt < 6 or nx < 5 or ny < 5 or nz < 5:
         raise ValueError("3D spatial grid too small for PDE discovery (min: 6x5x5x5)")
 
-    _ = holdout_ratio
+    _validate_holdout_ratio(holdout_ratio, rust_fixed=True)
     cfg = {
         "max_spatial_order": 2,
         "max_polynomial_degree": 2,
@@ -151,6 +173,8 @@ def discover_pde_nd_cartesian(
     dimension = u_arr.ndim - 1
     if dimension >= 10:
         raise ValueError(f"Eulerian Cartesian grid discovery is restricted to D < 10 (got D={dimension})")
+    if u_arr.shape[0] < 6:
+        raise ValueError(f"Eulerian N-D grid requires at least 6 time steps for chronological holdout split, got {u_arr.shape[0]}")
 
     if isinstance(dxs, (int, float, np.floating)):
         dxs_list = [float(dxs)] * dimension
@@ -159,7 +183,7 @@ def discover_pde_nd_cartesian(
         if len(dxs_list) != dimension:
             raise ValueError(f"Length of dxs ({len(dxs_list)}) must match spatial dimension D={dimension}")
 
-    _ = holdout_ratio
+    _validate_holdout_ratio(holdout_ratio, rust_fixed=True)
     cfg = {
         "max_spatial_order": 2,
         "max_polynomial_degree": 2,
@@ -202,7 +226,7 @@ def discover_pde_radial_hd(
     if nt < 6 or nr < 7:
         raise ValueError("Radial grid too small (min: 6 time steps, 7 radial points)")
 
-    _ = holdout_ratio
+    _validate_holdout_ratio(holdout_ratio, rust_fixed=True)
     cfg = {
         "max_spatial_order": 2,
         "max_polynomial_degree": 2,
@@ -249,11 +273,13 @@ def discover_pde_rbf_point_cloud_hd(
     nt, m_u = u_val.shape
     if m != m_u:
         raise ValueError(f"points count M={m} does not match u_values second dimension {m_u}")
+    if nt < 6:
+        raise ValueError(f"RBF point-cloud PDE discovery requires at least 6 time steps for chronological holdout split, got {nt}")
     dim = int(dimension) if dimension is not None else int(dim_inferred)
     if dim != dim_inferred:
         raise ValueError(f"Specified dimension {dim} != points.shape[1] ({dim_inferred})")
 
-    _ = holdout_ratio
+    _validate_holdout_ratio(holdout_ratio, rust_fixed=True)
     cfg = {
         "max_spatial_order": 2,
         "max_polynomial_degree": 2,
@@ -277,9 +303,10 @@ def discover_pde_rbf_point_cloud_hd(
 
 
 def tikhonov_smooth_trajectory(arr: np.ndarray, alpha: float = 0.5) -> np.ndarray:
-    r"""Smooth temporal trajectories along axis 0 using 2nd-order Tikhonov regularization:
-    \min_{\hat{u}} \|\hat{u} - u\|^2 + \alpha \|D_t^2 \hat{u}\|^2
-    Preserving causal dynamical derivatives under high measurement noise (up to 20%).
+    r"""Two-sided (acausal) temporal smoother along axis 0 using 2nd-order Tikhonov regularization:
+    \min_{\hat{u}} \|\hat{u} - u\|^2 + \alpha \|D_t^2 \hat{u}\|^2.
+    Because D_t^2 couples past and future time steps symmetrically, this filter is acausal and
+    must only be applied within a single chronological split — never across a train/holdout boundary.
     """
     if alpha <= 0.0 or arr.shape[0] < 4:
         return arr
@@ -294,6 +321,18 @@ def tikhonov_smooth_trajectory(arr: np.ndarray, alpha: float = 0.5) -> np.ndarra
     A = sparse.eye_array(nt, format='csc') + alpha * (D2.T @ D2)
     smoothed = spsolve(A, mat)
     _out: np.ndarray = np.asarray(smoothed).reshape(orig_shape)
+    return _out
+
+
+def _smooth_split_separately(arr: np.ndarray, split_idx: int, alpha: float) -> np.ndarray:
+    """Apply two-sided Tikhonov smoothing independently on ``[:split_idx]`` and ``[split_idx:]``."""
+    if alpha <= 0.0:
+        return arr
+    if split_idx <= 0 or split_idx >= arr.shape[0]:
+        return tikhonov_smooth_trajectory(arr, alpha=alpha)
+    left = tikhonov_smooth_trajectory(arr[:split_idx], alpha=alpha)
+    right = tikhonov_smooth_trajectory(arr[split_idx:], alpha=alpha)
+    _out: np.ndarray = np.concatenate([left, right], axis=0)
     return _out
 
 
@@ -313,21 +352,27 @@ def discover_pde_point_cloud_hd(
     """Discover high-dimensional PDE (up to 20D+) via Mesh-Free Axis-Star Point Cloud Sampling.
     Evaluates frozen dev coefficients on held-out time steps without refitting.
     """
+    _validate_holdout_ratio(holdout_ratio, rust_fixed=True)
     u_anc = np.asarray(u_anchors, dtype=float)
     u_plus = np.asarray(u_probes_plus, dtype=float)
     u_minus = np.asarray(u_probes_minus, dtype=float)
-
-    if smooth_alpha > 0.0:
-        u_anc = tikhonov_smooth_trajectory(u_anc, alpha=smooth_alpha)
-        u_plus = tikhonov_smooth_trajectory(u_plus, alpha=smooth_alpha)
-        u_minus = tikhonov_smooth_trajectory(u_minus, alpha=smooth_alpha)
 
     if u_anc.ndim != 2:
         raise ValueError("u_anchors must be (N_t, M)")
     if u_plus.ndim != 3 or u_minus.ndim != 3:
         raise ValueError("u_probes must be (N_t, M, D)")
+    if u_anc.shape[0] < 6:
+        raise ValueError(f"Point-cloud PDE discovery requires at least 6 time steps for chronological holdout split, got {u_anc.shape[0]}")
 
-    _ = holdout_ratio
+    if smooth_alpha > 0.0:
+        # Smooth dev and holdout partitions independently so acausal Tikhonov never crosses the split.
+        n_int_t = max(0, u_anc.shape[0] - 2)
+        dev_t = max(2, (n_int_t * 3) // 4) if n_int_t >= 4 else n_int_t
+        split_idx = min(u_anc.shape[0], dev_t + 1)
+        u_anc = _smooth_split_separately(u_anc, split_idx, smooth_alpha)
+        u_plus = _smooth_split_separately(u_plus, split_idx, smooth_alpha)
+        u_minus = _smooth_split_separately(u_minus, split_idx, smooth_alpha)
+
     cfg = {
         "max_spatial_order": 2,
         "max_polynomial_degree": 2,
@@ -375,11 +420,13 @@ def discover_pde_tensor_train_hd(
         raise ValueError("tt_cores must have shape (N_t, R, D, N_x) or (N_t, D, N_x)")
 
     nt, bond_rank, dim_inferred, nx = cores.shape
+    if nt < 6:
+        raise ValueError(f"Tensor-train PDE discovery requires at least 6 time steps for chronological holdout split, got {nt}")
     dim = int(dimension) if dimension is not None else int(dim_inferred)
     if dim != dim_inferred:
         raise ValueError(f"Specified dimension {dim} != tt_cores.shape[2] ({dim_inferred})")
 
-    _ = holdout_ratio
+    _validate_holdout_ratio(holdout_ratio, rust_fixed=True)
     cfg = {
         "max_spatial_order": 2,
         "max_polynomial_degree": 2,
@@ -433,12 +480,14 @@ def discover_pde_neural_pinn_hd(
     nt, h_w2 = w2_arr.shape
     if d_w1 != dim_inferred or b1_arr.shape[0] != h or h_w2 != h:
         raise ValueError("Incompatible shapes between x_collocation, w1, b1, and w2_time")
+    if nt < 6:
+        raise ValueError(f"Neural PINN PDE discovery requires at least 6 time steps for chronological holdout split, got {nt}")
 
     dim = int(dimension) if dimension is not None else int(dim_inferred)
     if dim != dim_inferred:
         raise ValueError(f"Specified dimension {dim} != x_collocation.shape[1] ({dim_inferred})")
 
-    _ = holdout_ratio
+    _validate_holdout_ratio(holdout_ratio, rust_fixed=True)
     cfg = {
         "max_spatial_order": 2,
         "max_polynomial_degree": 2,
@@ -480,8 +529,10 @@ def discover_pde_separable_hd(
     phi_mat = np.asarray(phi_grid, dtype=float)
     if phi_mat.ndim != 2:
         raise ValueError("phi_grid must be (N_t, N_x)")
+    if phi_mat.shape[0] < 6:
+        raise ValueError(f"Separable PDE discovery requires at least 6 time steps for chronological holdout split, got {phi_mat.shape[0]}")
 
-    _ = holdout_ratio
+    _validate_holdout_ratio(holdout_ratio, rust_fixed=True)
     cfg = {
         "max_spatial_order": 2,
         "max_polynomial_degree": 2,
@@ -502,6 +553,87 @@ def discover_pde_separable_hd(
     return _build_result_from_rust_json(raw, dimension, f"separable_tensor_{dimension}d")
 
 
+def _fit_snapshot_stridge(
+    u_dev: np.ndarray,
+    u_oos: np.ndarray,
+    cols_dev: list[np.ndarray],
+    cols_oos: list[np.ndarray],
+    term_names: list[str],
+    dt: float,
+    dimension: int,
+    method_used: str,
+    sparsity_threshold: float,
+    ridge_alpha: float,
+    require_term: str | None = None,
+) -> HighDimPdeDiscoveryResult:
+    """Shared frozen-holdout STRidge solver for pre-evaluated high-dimensional snapshot libraries."""
+    ut_dev = np.gradient(u_dev, dt, axis=0).ravel()
+    ut_oos = np.gradient(u_oos, dt, axis=0).ravel()
+    A_dev = np.column_stack(cols_dev)
+    A_oos = np.column_stack(cols_oos)
+
+    scales = np.std(A_dev, axis=0)
+    scales[scales < 1e-8] = 1.0
+    A_dev_norm = A_dev / scales
+
+    reg = ridge_alpha * np.eye(A_dev.shape[1])
+    c_norm, _, _, _ = np.linalg.lstsq(A_dev_norm.T @ A_dev_norm + reg, A_dev_norm.T @ ut_dev, rcond=None)
+    max_c = np.max(np.abs(c_norm))
+    active_idx = [i for i, c in enumerate(c_norm) if abs(c) >= sparsity_threshold * max_c] or [0]
+
+    A_act_dev = A_dev[:, active_idx]
+    A_act_oos = A_oos[:, active_idx]
+    c_act, _, _, _ = np.linalg.lstsq(
+        A_act_dev.T @ A_act_dev + 1e-8 * np.eye(len(active_idx)), A_act_dev.T @ ut_dev, rcond=None
+    )
+
+    pred_dev = A_act_dev @ c_act
+    r2_dev = 1.0 - np.sum((ut_dev - pred_dev) ** 2) / max(np.sum((ut_dev - np.mean(ut_dev)) ** 2), 1e-12)
+    pred_oos = A_act_oos @ c_act
+    r2_oos = 1.0 - np.sum((ut_oos - pred_oos) ** 2) / max(np.sum((ut_oos - np.mean(ut_oos)) ** 2), 1e-12)
+
+    active_names = [term_names[i] for i in active_idx]
+    final_coeffs = [float(c) for c in c_act]
+    formula = "u_t = " + " + ".join(f"{c:+.4f} * {name}" for c, name in zip(final_coeffs, active_names, strict=True))
+    struct_ok = (require_term in active_names) if require_term is not None else (len(active_names) >= 2)
+    is_exact = ("u_sq" not in active_names) and struct_ok and (r2_oos > DEFAULT_HIGH_DIM_PDE_MIN_HOLDOUT_R2)
+
+    return HighDimPdeDiscoveryResult(
+        formula=formula,
+        active_terms=active_names,
+        coefficients=final_coeffs,
+        residual_rmse=float(np.sqrt(np.mean((ut_dev - pred_dev) ** 2))),
+        r2_dev=float(r2_dev),
+        is_exact_recovery=bool(is_exact),
+        dimension=dimension,
+        method_used=method_used,
+        holdout_r2=float(r2_oos),
+        holdout_passed=bool(r2_oos > DEFAULT_HIGH_DIM_PDE_MIN_HOLDOUT_R2 and is_exact),
+    )
+
+
+def _split_and_smooth_snapshots(
+    arrays: Sequence[np.ndarray],
+    holdout_ratio: float,
+    smooth_alpha: float,
+) -> tuple[list[np.ndarray], list[np.ndarray]]:
+    """Split snapshot arrays chronologically FIRST, then smooth each split independently."""
+    ratio = _validate_holdout_ratio(holdout_ratio, rust_fixed=False)
+    mats = [np.asarray(arr, dtype=float) for arr in arrays]
+    nt = mats[0].shape[0]
+    if nt < 6:
+        raise ValueError(f"Snapshot PDE discovery requires at least 6 time steps, got {nt}")
+    n_dev = max(4, int(nt * (1.0 - ratio)))
+    if n_dev >= nt - 1:
+        n_dev = nt - 2
+    devs = [m[:n_dev, :] for m in mats]
+    ooss = [m[n_dev:, :] for m in mats]
+    if smooth_alpha > 0.0:
+        devs = [tikhonov_smooth_trajectory(m, alpha=smooth_alpha) for m in devs]
+        ooss = [tikhonov_smooth_trajectory(m, alpha=smooth_alpha) for m in ooss]
+    return devs, ooss
+
+
 def discover_pde_black_scholes_barenblatt_100d(
     u_snapshots: np.ndarray,
     lap_snapshots: np.ndarray,
@@ -518,83 +650,20 @@ def discover_pde_black_scholes_barenblatt_100d(
     \partial_t u = -0.5 * \sigma^2 \Delta_{100} u - (r - 0.5 * \sigma^2) \sum_{i=1}^{100} \partial_{y_i} u + r u
     from log-asset coordinate spatial trajectories.
     """
-    u_mat = np.asarray(u_snapshots, dtype=float)
-    lap_mat = np.asarray(lap_snapshots, dtype=float)
-    drift_mat = np.asarray(drift_snapshots, dtype=float)
-
-    if smooth_alpha > 0.0:
-        u_mat = tikhonov_smooth_trajectory(u_mat, alpha=smooth_alpha)
-        lap_mat = tikhonov_smooth_trajectory(lap_mat, alpha=smooth_alpha)
-        drift_mat = tikhonov_smooth_trajectory(drift_mat, alpha=smooth_alpha)
-
-    nt, _m = u_mat.shape
-    n_dev = max(4, int(nt * (1.0 - holdout_ratio)))
-    if n_dev >= nt - 1:
-        n_dev = nt - 2
-
-    ut_dev = np.gradient(u_mat[:n_dev, :], dt, axis=0).ravel()
-    ut_oos = np.gradient(u_mat[n_dev:, :], dt, axis=0).ravel()
-
-    term_names = [f"laplacian_{dimension}d", f"drift_{dimension}d", "u", "u_sq"]
-    cols_dev = [
-        lap_mat[:n_dev, :].ravel(),
-        drift_mat[:n_dev, :].ravel(),
-        u_mat[:n_dev, :].ravel(),
-        (u_mat[:n_dev, :] ** 2).ravel(),
-    ]
-    cols_oos = [
-        lap_mat[n_dev:, :].ravel(),
-        drift_mat[n_dev:, :].ravel(),
-        u_mat[n_dev:, :].ravel(),
-        (u_mat[n_dev:, :] ** 2).ravel(),
-    ]
-
-    A_dev = np.column_stack(cols_dev)
-    A_oos = np.column_stack(cols_oos)
-
-    scales = np.std(A_dev, axis=0)
-    scales[scales < 1e-8] = 1.0
-    A_dev_norm = A_dev / scales
-
-    reg = ridge_alpha * np.eye(A_dev.shape[1])
-    c_norm, _, _, _ = np.linalg.lstsq(A_dev_norm.T @ A_dev_norm + reg, A_dev_norm.T @ ut_dev, rcond=None)
-
-    max_c = np.max(np.abs(c_norm))
-    active_idx = [i for i, c in enumerate(c_norm) if abs(c) >= sparsity_threshold * max_c]
-    if not active_idx:
-        active_idx = [0]
-
-    A_act_dev = A_dev[:, active_idx]
-    A_act_oos = A_oos[:, active_idx]
-    c_act, _, _, _ = np.linalg.lstsq(A_act_dev.T @ A_act_dev + 1e-8 * np.eye(len(active_idx)), A_act_dev.T @ ut_dev, rcond=None)
-
-    pred_dev = A_act_dev @ c_act
-    ss_tot_dev = np.sum((ut_dev - np.mean(ut_dev)) ** 2)
-    r2_dev = 1.0 - np.sum((ut_dev - pred_dev) ** 2) / max(ss_tot_dev, 1e-12)
-
-    pred_oos = A_act_oos @ c_act
-    ss_tot_oos = np.sum((ut_oos - np.mean(ut_oos)) ** 2)
-    r2_oos = 1.0 - np.sum((ut_oos - pred_oos) ** 2) / max(ss_tot_oos, 1e-12)
-
-    active_names = [term_names[i] for i in active_idx]
-    final_coeffs = [float(c) for c in c_act]
-
-    terms_str = " + ".join([f"{c:+.4f} * {name}" for c, name in zip(final_coeffs, active_names, strict=False)])
-    formula = f"u_t = {terms_str}"
-
-    is_exact = ("u_sq" not in active_names) and (len(active_names) >= 2) and (r2_oos > 0.98)
-
-    return HighDimPdeDiscoveryResult(
-        formula=formula,
-        active_terms=active_names,
-        coefficients=final_coeffs,
-        residual_rmse=float(np.sqrt(np.mean((ut_dev - pred_dev) ** 2))),
-        r2_dev=float(r2_dev),
-        is_exact_recovery=bool(is_exact),
-        dimension=dimension,
-        method_used=f"black_scholes_barenblatt_{dimension}d",
-        holdout_r2=float(r2_oos),
-        holdout_passed=bool(r2_oos > 0.98 and is_exact),
+    (u_dev, lap_dev, drift_dev), (u_oos, lap_oos, drift_oos) = _split_and_smooth_snapshots(
+        (u_snapshots, lap_snapshots, drift_snapshots), holdout_ratio, smooth_alpha
+    )
+    return _fit_snapshot_stridge(
+        u_dev,
+        u_oos,
+        [lap_dev.ravel(), drift_dev.ravel(), u_dev.ravel(), (u_dev**2).ravel()],
+        [lap_oos.ravel(), drift_oos.ravel(), u_oos.ravel(), (u_oos**2).ravel()],
+        [f"laplacian_{dimension}d", f"drift_{dimension}d", "u", "u_sq"],
+        dt,
+        dimension,
+        f"black_scholes_barenblatt_{dimension}d",
+        sparsity_threshold,
+        ridge_alpha,
     )
 
 
@@ -615,83 +684,20 @@ def discover_pde_hjb_100d(
     recovering both diffusion, nonlinear quadratic gradient metric, and linear reaction,
     while rejecting spurious quadratic terms u^2 or drift terms.
     """
-    u_mat = np.asarray(u_snapshots, dtype=float)
-    lap_mat = np.asarray(lap_snapshots, dtype=float)
-    gsq_mat = np.asarray(gsq_snapshots, dtype=float)
-
-    if smooth_alpha > 0.0:
-        u_mat = tikhonov_smooth_trajectory(u_mat, alpha=smooth_alpha)
-        lap_mat = tikhonov_smooth_trajectory(lap_mat, alpha=smooth_alpha)
-        gsq_mat = tikhonov_smooth_trajectory(gsq_mat, alpha=smooth_alpha)
-
-    nt, _m = u_mat.shape
-    n_dev = max(4, int(nt * (1.0 - holdout_ratio)))
-    if n_dev >= nt - 1:
-        n_dev = nt - 2
-
-    ut_dev = np.gradient(u_mat[:n_dev, :], dt, axis=0).ravel()
-    ut_oos = np.gradient(u_mat[n_dev:, :], dt, axis=0).ravel()
-
-    term_names = [f"laplacian_{dimension}d", f"grad_norm_sq_{dimension}d", "u", "u_sq"]
-    cols_dev = [
-        lap_mat[:n_dev, :].ravel(),
-        gsq_mat[:n_dev, :].ravel(),
-        u_mat[:n_dev, :].ravel(),
-        (u_mat[:n_dev, :] ** 2).ravel(),
-    ]
-    cols_oos = [
-        lap_mat[n_dev:, :].ravel(),
-        gsq_mat[n_dev:, :].ravel(),
-        u_mat[n_dev:, :].ravel(),
-        (u_mat[n_dev:, :] ** 2).ravel(),
-    ]
-
-    A_dev = np.column_stack(cols_dev)
-    A_oos = np.column_stack(cols_oos)
-
-    scales = np.std(A_dev, axis=0)
-    scales[scales < 1e-8] = 1.0
-    A_dev_norm = A_dev / scales
-
-    reg = ridge_alpha * np.eye(A_dev.shape[1])
-    c_norm, _, _, _ = np.linalg.lstsq(A_dev_norm.T @ A_dev_norm + reg, A_dev_norm.T @ ut_dev, rcond=None)
-
-    max_c = np.max(np.abs(c_norm))
-    active_idx = [i for i, c in enumerate(c_norm) if abs(c) >= sparsity_threshold * max_c]
-    if not active_idx:
-        active_idx = [0]
-
-    A_act_dev = A_dev[:, active_idx]
-    A_act_oos = A_oos[:, active_idx]
-    c_act, _, _, _ = np.linalg.lstsq(A_act_dev.T @ A_act_dev + 1e-8 * np.eye(len(active_idx)), A_act_dev.T @ ut_dev, rcond=None)
-
-    pred_dev = A_act_dev @ c_act
-    ss_tot_dev = np.sum((ut_dev - np.mean(ut_dev)) ** 2)
-    r2_dev = 1.0 - np.sum((ut_dev - pred_dev) ** 2) / max(ss_tot_dev, 1e-12)
-
-    pred_oos = A_act_oos @ c_act
-    ss_tot_oos = np.sum((ut_oos - np.mean(ut_oos)) ** 2)
-    r2_oos = 1.0 - np.sum((ut_oos - pred_oos) ** 2) / max(ss_tot_oos, 1e-12)
-
-    active_names = [term_names[i] for i in active_idx]
-    final_coeffs = [float(c) for c in c_act]
-
-    terms_str = " + ".join([f"{c:+.4f} * {name}" for c, name in zip(final_coeffs, active_names, strict=False)])
-    formula = f"u_t = {terms_str}"
-
-    is_exact = ("u_sq" not in active_names) and (len(active_names) >= 2) and (r2_oos > 0.98)
-
-    return HighDimPdeDiscoveryResult(
-        formula=formula,
-        active_terms=active_names,
-        coefficients=final_coeffs,
-        residual_rmse=float(np.sqrt(np.mean((ut_dev - pred_dev) ** 2))),
-        r2_dev=float(r2_dev),
-        is_exact_recovery=bool(is_exact),
-        dimension=dimension,
-        method_used=f"hjb_{dimension}d",
-        holdout_r2=float(r2_oos),
-        holdout_passed=bool(r2_oos > 0.98 and is_exact),
+    (u_dev, lap_dev, gsq_dev), (u_oos, lap_oos, gsq_oos) = _split_and_smooth_snapshots(
+        (u_snapshots, lap_snapshots, gsq_snapshots), holdout_ratio, smooth_alpha
+    )
+    return _fit_snapshot_stridge(
+        u_dev,
+        u_oos,
+        [lap_dev.ravel(), gsq_dev.ravel(), u_dev.ravel(), (u_dev**2).ravel()],
+        [lap_oos.ravel(), gsq_oos.ravel(), u_oos.ravel(), (u_oos**2).ravel()],
+        [f"laplacian_{dimension}d", f"grad_norm_sq_{dimension}d", "u", "u_sq"],
+        dt,
+        dimension,
+        f"hjb_{dimension}d",
+        sparsity_threshold,
+        ridge_alpha,
     )
 
 
@@ -711,81 +717,21 @@ def discover_pde_allen_cahn_hd(
     testing whether the discovery engine correctly recovers the cubic nonlinearity and spatial diffusion
     while rejecting asymmetric even powers (u^2, u^4) in 20D to 50D.
     """
-    u_mat = np.asarray(u_snapshots, dtype=float)
-    lap_mat = np.asarray(lap_snapshots, dtype=float)
-
-    if smooth_alpha > 0.0:
-        u_mat = tikhonov_smooth_trajectory(u_mat, alpha=smooth_alpha)
-        lap_mat = tikhonov_smooth_trajectory(lap_mat, alpha=smooth_alpha)
-
-    nt, _m = u_mat.shape
-    n_dev = max(4, int(nt * (1.0 - holdout_ratio)))
-    if n_dev >= nt - 1:
-        n_dev = nt - 2
-
-    ut_dev = np.gradient(u_mat[:n_dev, :], dt, axis=0).ravel()
-    ut_oos = np.gradient(u_mat[n_dev:, :], dt, axis=0).ravel()
-
-    term_names = [f"laplacian_{dimension}d", "u", "u_cube", "u_sq"]
-    cols_dev = [
-        lap_mat[:n_dev, :].ravel(),
-        u_mat[:n_dev, :].ravel(),
-        (u_mat[:n_dev, :] ** 3).ravel(),
-        (u_mat[:n_dev, :] ** 2).ravel(),
-    ]
-    cols_oos = [
-        lap_mat[n_dev:, :].ravel(),
-        u_mat[n_dev:, :].ravel(),
-        (u_mat[n_dev:, :] ** 3).ravel(),
-        (u_mat[n_dev:, :] ** 2).ravel(),
-    ]
-
-    A_dev = np.column_stack(cols_dev)
-    A_oos = np.column_stack(cols_oos)
-
-    scales = np.std(A_dev, axis=0)
-    scales[scales < 1e-8] = 1.0
-    A_dev_norm = A_dev / scales
-
-    reg = ridge_alpha * np.eye(A_dev.shape[1])
-    c_norm, _, _, _ = np.linalg.lstsq(A_dev_norm.T @ A_dev_norm + reg, A_dev_norm.T @ ut_dev, rcond=None)
-
-    max_c = np.max(np.abs(c_norm))
-    active_idx = [i for i, c in enumerate(c_norm) if abs(c) >= sparsity_threshold * max_c]
-    if not active_idx:
-        active_idx = [0]
-
-    A_act_dev = A_dev[:, active_idx]
-    A_act_oos = A_oos[:, active_idx]
-    c_act, _, _, _ = np.linalg.lstsq(A_act_dev.T @ A_act_dev + 1e-8 * np.eye(len(active_idx)), A_act_dev.T @ ut_dev, rcond=None)
-
-    pred_dev = A_act_dev @ c_act
-    ss_tot_dev = np.sum((ut_dev - np.mean(ut_dev)) ** 2)
-    r2_dev = 1.0 - np.sum((ut_dev - pred_dev) ** 2) / max(ss_tot_dev, 1e-12)
-
-    pred_oos = A_act_oos @ c_act
-    ss_tot_oos = np.sum((ut_oos - np.mean(ut_oos)) ** 2)
-    r2_oos = 1.0 - np.sum((ut_oos - pred_oos) ** 2) / max(ss_tot_oos, 1e-12)
-
-    active_names = [term_names[i] for i in active_idx]
-    final_coeffs = [float(c) for c in c_act]
-
-    terms_str = " + ".join([f"{c:+.4f} * {name}" for c, name in zip(final_coeffs, active_names, strict=False)])
-    formula = f"u_t = {terms_str}"
-
-    is_exact = ("u_sq" not in active_names) and ("u_cube" in active_names) and (r2_oos > 0.98)
-
-    return HighDimPdeDiscoveryResult(
-        formula=formula,
-        active_terms=active_names,
-        coefficients=final_coeffs,
-        residual_rmse=float(np.sqrt(np.mean((ut_dev - pred_dev) ** 2))),
-        r2_dev=float(r2_dev),
-        is_exact_recovery=bool(is_exact),
-        dimension=dimension,
-        method_used=f"allen_cahn_{dimension}d",
-        holdout_r2=float(r2_oos),
-        holdout_passed=bool(r2_oos > 0.98 and is_exact),
+    (u_dev, lap_dev), (u_oos, lap_oos) = _split_and_smooth_snapshots(
+        (u_snapshots, lap_snapshots), holdout_ratio, smooth_alpha
+    )
+    return _fit_snapshot_stridge(
+        u_dev,
+        u_oos,
+        [lap_dev.ravel(), u_dev.ravel(), (u_dev**3).ravel(), (u_dev**2).ravel()],
+        [lap_oos.ravel(), u_oos.ravel(), (u_oos**3).ravel(), (u_oos**2).ravel()],
+        [f"laplacian_{dimension}d", "u", "u_cube", "u_sq"],
+        dt,
+        dimension,
+        f"allen_cahn_{dimension}d",
+        sparsity_threshold,
+        ridge_alpha,
+        require_term="u_cube",
     )
 
 
@@ -1173,12 +1119,21 @@ def evaluate_point_cloud_pde_frozen_oos(
         "u": u_flat,
         "u^2": u_flat * u_flat,
         f"laplacian_{dim}d(u)": lap_flat,
+        "laplacian(u)": lap_flat,
         "|grad_u|^2": gsq_flat,
         f"u*laplacian_{dim}d(u)": u_flat * lap_flat,
     }
+    if dim == 1:
+        basis["u_xx"] = lap_flat
+        basis["u_x"] = d_xk[:, :, 0].ravel()
 
+    if len(discovered.active_terms) != len(discovered.coefficients):
+        raise ValueError(
+            f"active_terms ({len(discovered.active_terms)}) and coefficients "
+            f"({len(discovered.coefficients)}) must have equal length"
+        )
     pred = np.zeros_like(ut)
-    for term, coeff in zip(discovered.active_terms, discovered.coefficients, strict=False):
+    for term, coeff in zip(discovered.active_terms, discovered.coefficients, strict=True):
         if term in basis:
             pred += float(coeff) * basis[term]
 
@@ -1221,8 +1176,8 @@ def adjudicate_high_dim_pde_discovery(
     *,
     collinearity_threshold: float = 0.985,
     max_drift_threshold: float = 0.15,
-    min_causal_oos_r2: float = 0.98,
-    min_predictive_r2: float = 0.40,
+    min_causal_oos_r2: float = DEFAULT_HIGH_DIM_PDE_MIN_HOLDOUT_R2,
+    min_predictive_r2: float = DEFAULT_HIGH_DIM_PDE_MIN_PREDICTIVE_R2,
     stencil_snr_threshold: float = 2.5,
 ) -> EpistemicPdeAdjudication:
     """Referee-side epistemic adjudication for high-dimensional PDE discovery.
@@ -1258,7 +1213,6 @@ def adjudicate_high_dim_pde_discovery(
     lap_mat = np.sum(d_xkxk, axis=-1)
     gsq_mat = np.sum(d_xk * d_xk, axis=-1)
 
-    ut_mat.ravel()
     u_flat = u_mid.ravel()
     lap_flat = lap_mat.ravel()
     gsq_flat = gsq_mat.ravel()
@@ -1302,7 +1256,7 @@ def adjudicate_high_dim_pde_discovery(
         sigma_signal = float(np.std(ut_mat))
         stencil_snr = sigma_signal / (sigma_noise + 1e-12)
     else:
-        stencil_snr = 10.0
+        stencil_snr = float("nan")
 
     # 3. Sub-window stability: split development trajectory in halves
     half = n_int // 2
@@ -1323,29 +1277,33 @@ def adjudicate_high_dim_pde_discovery(
         for v1, v2 in zip(c1, c2, strict=False):
             denom = max(abs(v1), abs(v2), 1e-4)
             drifts.append(abs(v1 - v2) / denom)
-        subwindow_max_drift = float(max(drifts)) if drifts else 0.0
+        subwindow_max_drift = float(max(drifts)) if drifts else float("nan")
     else:
-        subwindow_max_drift = 0.0
+        subwindow_max_drift = float("nan")
 
-    # 4. Decision logic
-    if discovered.r2_dev < min_predictive_r2 and frozen_oos_r2 < min_predictive_r2:
+    # 4. Decision logic (fail closed on any non-finite holdout score or diagnostic)
+    if not np.isfinite(frozen_oos_r2) or (
+        discovered.r2_dev < min_predictive_r2 and frozen_oos_r2 < min_predictive_r2
+    ):
         verdict = EpistemicPdeVerdict.REJECTED_NO_CANDIDATE
         justification = (
-            f"Candidate has negligible explanatory power (dev R^2 = {discovered.r2_dev:.4f}, "
+            f"Candidate has negligible or non-finite explanatory power (dev R^2 = {discovered.r2_dev:.4f}, "
             f"OOS R^2 = {frozen_oos_r2:.4f} < {min_predictive_r2}); correctly rejected as null or unmodeled."
         )
-    elif stencil_snr < stencil_snr_threshold and frozen_oos_r2 < min_causal_oos_r2:
+    elif (not np.isfinite(stencil_snr)) or (
+        stencil_snr < stencil_snr_threshold and frozen_oos_r2 < min_causal_oos_r2
+    ):
         verdict = EpistemicPdeVerdict.INSUFFICIENT_EVIDENCE_NOISE_FLOOR
         justification = (
-            f"Measurement noise dominates differential stencils (stencil SNR = {stencil_snr:.2f} < {stencil_snr_threshold}). "
-            f"Finite-difference amplification exceeds signal threshold, preventing causal identification."
+            f"Measurement noise or insufficient interior time steps prevent causal identification "
+            f"(stencil SNR = {stencil_snr:.2f}, threshold = {stencil_snr_threshold})."
         )
-    elif subwindow_max_drift > max_drift_threshold:
+    elif (not np.isfinite(subwindow_max_drift)) or subwindow_max_drift > max_drift_threshold:
         verdict = EpistemicPdeVerdict.PREDICTIVE_WRONG_STRUCTURE
         justification = (
             f"Candidate achieves predictive correlation (dev R^2 = {discovered.r2_dev:.4f}, "
-            f"OOS R^2 = {frozen_oos_r2:.4f}) but exhibits structural instability across temporal "
-            f"sub-windows (max drift = {subwindow_max_drift*100:.1f}% > {max_drift_threshold*100:.1f}%). "
+            f"OOS R^2 = {frozen_oos_r2:.4f}) but exhibits structural instability or unverified stability "
+            f"across temporal sub-windows (max drift = {subwindow_max_drift*100:.1f}% > {max_drift_threshold*100:.1f}%). "
             f"Refused as spurious/overfit empirical proxy."
         )
     elif active_collinearity > collinearity_threshold:
@@ -1381,6 +1339,4 @@ def adjudicate_high_dim_pde_discovery(
         stencil_snr=stencil_snr,
         rational_justification=justification,
     )
-
-
 

@@ -80,8 +80,17 @@ pub fn eval_jet2_neural_pde_operator(
     h: usize,
     viscosity_nu: f64,
 ) -> Result<Jet2PdeOperatorOutput, String> {
-    if x_flat.len() != m * d {
-        return Err(format!("x_flat length {} != m*d ({})", x_flat.len(), m * d));
+    if m == 0 || d == 0 || h == 0 {
+        return Err("m, d, and h must be >= 1".to_string());
+    }
+    let md = m.checked_mul(d).ok_or("m * d overflow")?;
+    let hd = h.checked_mul(d).ok_or("h * d overflow")?;
+    let _ = m.checked_mul(h).ok_or("m * h overflow")?;
+    if x_flat.len() != md {
+        return Err(format!("x_flat length {} != m*d ({})", x_flat.len(), md));
+    }
+    if w1_flat.len() != hd || b1.len() != h || w2.len() != h {
+        return Err("Dimension mismatch in eval_jet2_neural_pde_operator".to_string());
     }
     if !viscosity_nu.is_finite() || viscosity_nu < 0.0 {
         // A negative viscosity turns the Laplacian term anti-diffusive (the
@@ -130,10 +139,11 @@ pub fn eval_jet2_neural_pde_operator(
 
     // 2. Parallel activation pass over rows (in-place transforming z_mat into alpha_mat)
     const CHUNK_SIZE: usize = 256;
+    let chunk_elems = CHUNK_SIZE.checked_mul(h).ok_or("CHUNK_SIZE * h overflow")?;
     u_out
         .par_chunks_mut(CHUNK_SIZE)
         .zip(lap_out.par_chunks_mut(CHUNK_SIZE))
-        .zip(z_mat.par_chunks_mut(CHUNK_SIZE * h))
+        .zip(z_mat.par_chunks_mut(chunk_elems))
         .for_each(|((u_chunk, lap_chunk), z_chunk)| {
             for (offset, (u_val, lap_val)) in
                 u_chunk.iter_mut().zip(lap_chunk.iter_mut()).enumerate()
@@ -211,7 +221,13 @@ pub fn eval_fokker_planck_ou_operator(
     diffusion_nu: f64,
     drift_gamma: f64,
 ) -> Result<Jet2PdeOperatorOutput, String> {
-    if x_flat.len() != m * d || w1_flat.len() != h * d || b1.len() != h || w2.len() != h {
+    if m == 0 || d == 0 || h == 0 {
+        return Err("m, d, and h must be >= 1".to_string());
+    }
+    let md = m.checked_mul(d).ok_or("m * d overflow")?;
+    let hd = h.checked_mul(d).ok_or("h * d overflow")?;
+    let _ = m.checked_mul(h).ok_or("m * h overflow")?;
+    if x_flat.len() != md || w1_flat.len() != hd || b1.len() != h || w2.len() != h {
         return Err("Dimension mismatch in eval_fokker_planck_ou_operator".to_string());
     }
     if !diffusion_nu.is_finite() || diffusion_nu < 0.0 {
@@ -339,9 +355,15 @@ pub fn compute_jet3_pde_loss_and_grads(
     hjb_beta: f64,
     reaction_mu: f64,
 ) -> Result<Jet3TrainStepOutput, String> {
-    if x_flat.len() != m * d
+    if m == 0 || d == 0 || h == 0 {
+        return Err("m, d, and h must be >= 1".to_string());
+    }
+    let md = m.checked_mul(d).ok_or("m * d overflow")?;
+    let hd = h.checked_mul(d).ok_or("h * d overflow")?;
+    let _ = m.checked_mul(h).ok_or("m * h overflow")?;
+    if x_flat.len() != md
         || target_f.len() != m
-        || w1_flat.len() != h * d
+        || w1_flat.len() != hd
         || b1.len() != h
         || w2.len() != h
     {
@@ -381,6 +403,7 @@ pub fn compute_jet3_pde_loss_and_grads(
     }
 
     const CHUNK_SIZE: usize = 128;
+    let chunk_elems = CHUNK_SIZE.checked_mul(h).ok_or("CHUNK_SIZE * h overflow")?;
 
     // Store t = tanh(z+b), dt = 1-t^2, d2t = -2*t*dt, d3t = -2*dt*(1-3*t^2)
     let mut t_mat = vec![0.0f64; m * h];
@@ -392,14 +415,14 @@ pub fn compute_jet3_pde_loss_and_grads(
     let mut lap_vec = vec![0.0f64; m];
 
     t_mat
-        .par_chunks_mut(CHUNK_SIZE * h)
-        .zip(dt_mat.par_chunks_mut(CHUNK_SIZE * h))
-        .zip(d2t_mat.par_chunks_mut(CHUNK_SIZE * h))
-        .zip(d3t_mat.par_chunks_mut(CHUNK_SIZE * h))
-        .zip(alpha_mat.par_chunks_mut(CHUNK_SIZE * h))
+        .par_chunks_mut(chunk_elems)
+        .zip(dt_mat.par_chunks_mut(chunk_elems))
+        .zip(d2t_mat.par_chunks_mut(chunk_elems))
+        .zip(d3t_mat.par_chunks_mut(chunk_elems))
+        .zip(alpha_mat.par_chunks_mut(chunk_elems))
         .zip(u_vec.par_chunks_mut(CHUNK_SIZE))
         .zip(lap_vec.par_chunks_mut(CHUNK_SIZE))
-        .zip(z_mat.par_chunks(CHUNK_SIZE * h))
+        .zip(z_mat.par_chunks(chunk_elems))
         .for_each(
             |(((((((t_chk, dt_chk), d2t_chk), d3t_chk), a_chk), u_chk), lap_chk), z_chk)| {
                 let n_pts = u_chk.len();
@@ -467,17 +490,17 @@ pub fn compute_jet3_pde_loss_and_grads(
     let mut eta_mat = vec![0.0f64; m * h];
 
     let (total_loss, grad_b1, grad_w2, w1_row_scale) = gamma_mat
-        .par_chunks_mut(CHUNK_SIZE * h)
-        .zip(eta_mat.par_chunks_mut(CHUNK_SIZE * h))
+        .par_chunks_mut(chunk_elems)
+        .zip(eta_mat.par_chunks_mut(chunk_elems))
         .zip(u_vec.par_chunks(CHUNK_SIZE))
         .zip(lap_vec.par_chunks(CHUNK_SIZE))
         .zip(gsq_vec.par_chunks(CHUNK_SIZE))
         .zip(target_f.par_chunks(CHUNK_SIZE))
-        .zip(t_mat.par_chunks(CHUNK_SIZE * h))
-        .zip(dt_mat.par_chunks(CHUNK_SIZE * h))
-        .zip(d2t_mat.par_chunks(CHUNK_SIZE * h))
-        .zip(d3t_mat.par_chunks(CHUNK_SIZE * h))
-        .zip(c_mat.par_chunks(CHUNK_SIZE * h))
+        .zip(t_mat.par_chunks(chunk_elems))
+        .zip(dt_mat.par_chunks(chunk_elems))
+        .zip(d2t_mat.par_chunks(chunk_elems))
+        .zip(d3t_mat.par_chunks(chunk_elems))
+        .zip(c_mat.par_chunks(chunk_elems))
         .map(
             |(
                 (
@@ -3203,5 +3226,65 @@ mod nu_sign_tests {
         let w2 = vec![0.2f64; hidden];
         assert!(eval_jet2_neural_pde_operator(&x, &w1, &b1, &w2, m, d, hidden, -0.5).is_err());
         assert!(eval_jet2_neural_pde_operator(&x, &w1, &b1, &w2, m, d, hidden, 0.5).is_ok());
+    }
+
+    #[test]
+    fn jet_operators_refuse_zero_dims_and_length_mismatches() {
+        let (m, d, h) = (2usize, 2usize, 2usize);
+        let x = vec![0.1f64; 4];
+        let w1 = vec![0.1f64; 4];
+        let w1_long = vec![0.1f64; 5];
+        let b1 = vec![0.0f64; 2];
+        let b1_long = vec![0.0f64; 3];
+        let w2 = vec![0.2f64; 2];
+        let w2_long = vec![0.2f64; 3];
+        let f = vec![0.0f64; 2];
+        let e: &[f64] = &[];
+
+        // Zero dimensions (m == 0, d == 0, h == 0) must return Err, never panic in par_chunks_mut.
+        assert!(eval_jet2_neural_pde_operator(e, &w1, &b1, &w2, 0, d, h, 0.25).is_err());
+        assert!(eval_jet2_neural_pde_operator(e, e, &b1, &w2, m, 0, h, 0.25).is_err());
+        assert!(eval_jet2_neural_pde_operator(&x, e, e, e, m, d, 0, 0.25).is_err());
+        assert!(eval_fokker_planck_ou_operator(e, &w1, &b1, &w2, 0, d, h, 0.25, 0.5).is_err());
+        assert!(eval_fokker_planck_ou_operator(e, e, &b1, &w2, m, 0, h, 0.25, 0.5).is_err());
+        assert!(eval_fokker_planck_ou_operator(&x, e, e, e, m, d, 0, 0.25, 0.5).is_err());
+        let j3_m0 = compute_jet3_pde_loss_and_grads(e, e, &w1, &b1, &w2, 0, d, h, 0.25, 1.0, 0.0);
+        assert!(j3_m0.is_err());
+        let j3_d0 = compute_jet3_pde_loss_and_grads(e, &f, e, &b1, &w2, m, 0, h, 0.25, 1.0, 0.0);
+        assert!(j3_d0.is_err());
+        let j3_h0 = compute_jet3_pde_loss_and_grads(&x, &f, e, e, e, m, d, 0, 0.25, 1.0, 0.0);
+        assert!(j3_h0.is_err());
+
+        // Short and oversized parameter slices must return Err instead of panicking on indexing.
+        assert!(eval_jet2_neural_pde_operator(&x[..2], &w1, &b1, &w2, m, d, h, 0.25).is_err());
+        assert!(eval_jet2_neural_pde_operator(&x, &w1[..2], &b1, &w2, m, d, h, 0.25).is_err());
+        assert!(eval_jet2_neural_pde_operator(&x, &w1_long, &b1, &w2, m, d, h, 0.25).is_err());
+        assert!(eval_jet2_neural_pde_operator(&x, &w1, &b1[..1], &w2, m, d, h, 0.25).is_err());
+        assert!(eval_jet2_neural_pde_operator(&x, &w1, &b1_long, &w2, m, d, h, 0.25).is_err());
+        assert!(eval_jet2_neural_pde_operator(&x, &w1, &b1, &w2[..1], m, d, h, 0.25).is_err());
+        assert!(eval_jet2_neural_pde_operator(&x, &w1, &b1, &w2_long, m, d, h, 0.25).is_err());
+
+        let fp_short_w1 =
+            eval_fokker_planck_ou_operator(&x, &w1[..2], &b1, &w2, m, d, h, 0.25, 0.5);
+        assert!(fp_short_w1.is_err());
+        let fp_short_b1 =
+            eval_fokker_planck_ou_operator(&x, &w1, &b1[..1], &w2, m, d, h, 0.25, 0.5);
+        assert!(fp_short_b1.is_err());
+        let fp_short_w2 =
+            eval_fokker_planck_ou_operator(&x, &w1, &b1, &w2[..1], m, d, h, 0.25, 0.5);
+        assert!(fp_short_w2.is_err());
+
+        let j3_short_w1 =
+            compute_jet3_pde_loss_and_grads(&x, &f, &w1[..2], &b1, &w2, m, d, h, 0.25, 1.0, 0.0);
+        assert!(j3_short_w1.is_err());
+        let j3_short_b1 =
+            compute_jet3_pde_loss_and_grads(&x, &f, &w1, &b1[..1], &w2, m, d, h, 0.25, 1.0, 0.0);
+        assert!(j3_short_b1.is_err());
+        let j3_short_w2 =
+            compute_jet3_pde_loss_and_grads(&x, &f, &w1, &b1, &w2[..1], m, d, h, 0.25, 1.0, 0.0);
+        assert!(j3_short_w2.is_err());
+        let j3_short_f =
+            compute_jet3_pde_loss_and_grads(&x, &f[..1], &w1, &b1, &w2, m, d, h, 0.25, 1.0, 0.0);
+        assert!(j3_short_f.is_err());
     }
 }

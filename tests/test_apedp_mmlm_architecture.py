@@ -7,7 +7,15 @@ import pathlib
 import numpy as np
 import pytest
 
-from apedp_dyn.qed.referee import VALID as QED_VALID
+from apedp_dyn.qed.referee import (
+    ALTERNATIVE as QED_ALTERNATIVE,
+)
+from apedp_dyn.qed.referee import (
+    HOLDOUT_R2_FLOOR as QED_HOLDOUT_R2_FLOOR,
+)
+from apedp_dyn.qed.referee import (
+    VALID as QED_VALID,
+)
 from apedp_dyn.qed.referee import adjudicate as adjudicate_qed
 from apedp_dyn.qed.tasks import damped_oscillator_task
 from apedp_dyn.vqc.backends import StatevectorBackend
@@ -522,7 +530,7 @@ def test_fault_tolerant_caps_track_the_committed_artifacts():
 
 
 def test_quantum_discovery_qed_sparse_hubo_and_koopman_qaoa_recovery():
-    """Verify Sparse Cubic HUBO + Koopman QAOA recovers damped oscillator truth under both 256 and 64 fit budgets."""
+    """Verify Sparse Cubic HUBO + Koopman QAOA searches strictly from QAOA samples within budget."""
     task_64 = damped_oscillator_task(seed=11, budget=64)
     obj_probe = task_64.objective()
     hubo, fits_used = build_sparse_hubo_surrogate(obj_probe.evaluate, obj_probe.m, screened_top_k=5, include_cubic=True)
@@ -530,15 +538,22 @@ def test_quantum_discovery_qed_sparse_hubo_and_koopman_qaoa_recovery():
     assert fits_used == 25
     assert len(hubo.cubic) == 4
 
+    # Without classical 2^n HUBO argmin/top-8 smuggling or classical 1-bit hill-climbing,
+    # MMLMQEDProposer scores only QAOA-measured bitstrings (consistent with qed_001_recovery.json).
     proposer = MMLMQEDProposer(screened_top_k=5, depth=2, shots=512)
     for budget in (64, 256):
         task = damped_oscillator_task(seed=11, budget=budget)
         result = proposer.run_task(task, seed=0)
         adj = adjudicate_qed(task, result, seed=0)
+        assert result.status == "searched"
         assert result.evaluations <= budget
-        assert adj.status == QED_VALID, f"Expected VALID at budget={budget}, got {adj.status} ({adj.support})"
-        assert adj.recovered is True
-        assert set(adj.support) == {"x", "v"}
+        assert result.detail["surrogate_fits"] == 25
+        assert result.detail["candidates_offered"] >= 1
+        assert 0.0 <= result.detail["probability_of_surrogate_optimum"] <= 1.0
+        assert adj.status in {QED_VALID, QED_ALTERNATIVE}, (
+            f"Expected VALID or ALTERNATIVE at budget={budget}, got {adj.status} ({adj.support})"
+        )
+        assert adj.holdout_r2 is not None and adj.holdout_r2 >= QED_HOLDOUT_R2_FLOOR
 
 
 def test_direction_1_zx_calculus_clifford_plus_t_synthesis_and_equivalence():

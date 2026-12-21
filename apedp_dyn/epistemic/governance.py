@@ -238,7 +238,11 @@ class GovernanceVerificationResult:
 
     @property
     def has_quorum(self) -> bool:
-        return self.valid_signature_count >= self.required_quorum
+        return (
+            not isinstance(self.required_quorum, bool)
+            and self.required_quorum >= 1
+            and self.valid_signature_count >= self.required_quorum
+        )
 
 
 def generate_trustee_keypair() -> tuple[str, str]:
@@ -293,6 +297,8 @@ def compute_file_sha256(path: Path | str) -> str:
 def verify_governance_manifest(
     manifest: GovernanceManifest,
     spec_path: Path | str,
+    *,
+    require_transparency_log: bool = False,
 ) -> GovernanceVerificationResult:
     """Verify specification integrity, M-of-N quorum signatures, and transparency log hash chain."""
     errors: list[str] = []
@@ -305,6 +311,23 @@ def verify_governance_manifest(
             f"Specification SHA-256 mismatch: manifest specifies {manifest.spec_sha256}, "
             f"but actual disk file computes to {actual_hash}."
         )
+
+    # 1a. Bind manifest.spec_id to the specification file's declared spec_id (or filename stem)
+    if not isinstance(manifest.spec_id, str) or not manifest.spec_id.strip():
+        errors.append("Manifest spec_id must be a non-empty string.")
+    else:
+        resolved_spec = Path(spec_path).resolve()
+        try:
+            spec_payload = json.loads(resolved_spec.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError):
+            spec_payload = None
+        if isinstance(spec_payload, dict) and "spec_id" in spec_payload:
+            file_spec_id = str(spec_payload["spec_id"]).strip()
+            if file_spec_id and manifest.spec_id not in (file_spec_id, resolved_spec.stem):
+                errors.append(
+                    f"Specification spec_id mismatch: manifest declares '{manifest.spec_id}', "
+                    f"but '{resolved_spec.name}' declares spec_id '{file_spec_id}'."
+                )
 
     # 1b. Every further sealed file, beside the specification, has its sealed digest
     also_sealed_match = True
@@ -330,8 +353,38 @@ def verify_governance_manifest(
                           f"but actual disk file computes to {on_disk}.")
             also_sealed_match = False
 
-    # 2. Map registered trustees
-    trustee_map = {t.trustee_id: t for t in manifest.trustees}
+    # 2. Map registered trustees and validate quorum bounds
+    trustee_map: dict[str, TrusteeIdentity] = {}
+    seen_public_keys: dict[str, str] = {}
+    for trustee in manifest.trustees:
+        if trustee.trustee_id in trustee_map:
+            errors.append(f"Duplicate trustee ID '{trustee.trustee_id}' in governance manifest.")
+            continue
+        normalized_key = trustee.public_key_hex.strip().lower()
+        if normalized_key in seen_public_keys:
+            errors.append(
+                f"Duplicate trustee public key shared by '{seen_public_keys[normalized_key]}' "
+                f"and '{trustee.trustee_id}'."
+            )
+            continue
+        seen_public_keys[normalized_key] = trustee.trustee_id
+        trustee_map[trustee.trustee_id] = trustee
+
+    quorum_valid = (
+        not isinstance(manifest.quorum_threshold, bool)
+        and isinstance(manifest.quorum_threshold, int)
+        and manifest.quorum_threshold >= 1
+    )
+    if not quorum_valid:
+        errors.append(
+            f"Invalid quorum_threshold {manifest.quorum_threshold!r}: must be an integer >= 1."
+        )
+    elif manifest.quorum_threshold > len(trustee_map):
+        errors.append(
+            f"Invalid quorum_threshold {manifest.quorum_threshold}: exceeds registered "
+            f"trustee count ({len(trustee_map)})."
+        )
+
     signed_message = manifest.signed_message()
 
     # 3. Verify signatures
@@ -355,49 +408,72 @@ def verify_governance_manifest(
             errors.append(f"Cryptographic signature verification failed for trustee '{sig.trustee_id}'.")
 
     valid_count = len(valid_signers)
-    has_quorum = valid_count >= manifest.quorum_threshold
-    if not has_quorum:
+    has_quorum = quorum_valid and valid_count >= manifest.quorum_threshold
+    if quorum_valid and not has_quorum:
         errors.append(
             f"Insufficient trustee signatures: required quorum {manifest.quorum_threshold}, "
             f"but only found {valid_count} valid signatures."
         )
 
     # 4. Verify append-only transparency log hash chain
-    log_verified = True
-    prev_hash = "0" * 64
-    for idx, entry in enumerate(manifest.transparency_log):
-        if entry.index != idx:
-            errors.append(f"Transparency log index sequence broken at index {idx} (found {entry.index}).")
-            log_verified = False
-            break
+    if not manifest.transparency_log:
+        log_verified = False
+        if require_transparency_log:
+            errors.append("Transparency log is empty; an append-only audit trail is required.")
+    else:
+        log_verified = True
+        prev_hash = "0" * 64
+        for idx, entry in enumerate(manifest.transparency_log):
+            if entry.index != idx:
+                errors.append(f"Transparency log index sequence broken at index {idx} (found {entry.index}).")
+                log_verified = False
+                break
 
-        if entry.prev_entry_hash != prev_hash:
+            if entry.trustee_id not in trustee_map:
+                errors.append(
+                    f"Transparency log entry {idx} references unrecognized trustee ID '{entry.trustee_id}'."
+                )
+                log_verified = False
+                break
+
+            if entry.prev_entry_hash != prev_hash:
+                errors.append(
+                    f"Transparency log hash chain broken at index {idx}: expected prev {prev_hash}, "
+                    f"found {entry.prev_entry_hash}."
+                )
+                log_verified = False
+                break
+
+            expected_hash = TransparencyLogEntry.compute_hash(
+                index=entry.index,
+                timestamp=entry.timestamp,
+                action=entry.action,
+                spec_sha256=entry.spec_sha256,
+                trustee_id=entry.trustee_id,
+                prev_entry_hash=entry.prev_entry_hash,
+            )
+            if entry.entry_hash != expected_hash:
+                errors.append(
+                    f"Transparency log entry {idx} tampered: recorded {entry.entry_hash}, "
+                    f"recomputed {expected_hash}."
+                )
+                log_verified = False
+                break
+
+            prev_hash = entry.entry_hash
+
+        if log_verified and manifest.transparency_log[-1].spec_sha256 not in (
+            manifest.spec_sha256,
+            signed_message,
+        ):
             errors.append(
-                f"Transparency log hash chain broken at index {idx}: expected prev {prev_hash}, "
-                f"found {entry.prev_entry_hash}."
+                f"Transparency log head spec_sha256 '{manifest.transparency_log[-1].spec_sha256}' "
+                f"does not match current sealed specification digest."
             )
             log_verified = False
-            break
 
-        expected_hash = TransparencyLogEntry.compute_hash(
-            index=entry.index,
-            timestamp=entry.timestamp,
-            action=entry.action,
-            spec_sha256=entry.spec_sha256,
-            trustee_id=entry.trustee_id,
-            prev_entry_hash=entry.prev_entry_hash,
-        )
-        if entry.entry_hash != expected_hash:
-            errors.append(
-                f"Transparency log entry {idx} tampered: recorded {entry.entry_hash}, "
-                f"recomputed {expected_hash}."
-            )
-            log_verified = False
-            break
-
-        prev_hash = entry.entry_hash
-
-    is_valid = spec_hash_match and also_sealed_match and has_quorum and log_verified and len(errors) == 0
+    log_ok = log_verified or (not require_transparency_log and not manifest.transparency_log)
+    is_valid = spec_hash_match and also_sealed_match and has_quorum and log_ok and len(errors) == 0
 
     return GovernanceVerificationResult(
         is_valid=is_valid,
@@ -420,7 +496,7 @@ def enforce_preregistration_governance(
     Raises GovernanceTamperingError if validation fails, preventing hypothesis promotion.
     """
     manifest = GovernanceManifest.from_file(manifest_path)
-    result = verify_governance_manifest(manifest, spec_path)
+    result = verify_governance_manifest(manifest, spec_path, require_transparency_log=True)
     if not result.is_valid:
         error_msg = "; ".join(result.errors)
         raise GovernanceTamperingError(

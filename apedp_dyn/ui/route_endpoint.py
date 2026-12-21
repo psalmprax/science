@@ -50,6 +50,7 @@ record says that too.
 """
 from __future__ import annotations
 
+import logging
 import os
 import time
 from collections.abc import Mapping
@@ -144,10 +145,23 @@ def _search_processes() -> dict[str, Any]:
             "switch": f"{hard_exit.ENVIRONMENT_VARIABLE}={hard_exit.WAIT} builds the stage as frozen"}
 
 
+class _PlainNameValidationError(ValueError):
+    """Raised when a caller-supplied column name fails ``safety.plain_names``."""
+
+
+_PLAIN_NAME_ERROR = (
+    "column name is not a plain name: use ASCII letters, digits and underscores, starting with a "
+    "letter (not a Python keyword, no double underscore)"
+)
+
+
 def _clean(X: Mapping[str, Any], y: Any) -> tuple[list[str], np.ndarray, np.ndarray]:
     # A column's name ends up inside formulas the routes evaluate, so it must be a name and nothing more
     # (``safety.plain_names``; outside audit of 27 November 2026: a name such as ``q.subs(q, 7)`` was run as code).
-    names = plain_names(X)
+    try:
+        names = plain_names(X)
+    except ValueError as exc:
+        raise _PlainNameValidationError from exc
     columns = np.column_stack([np.asarray(X[n], dtype=float).ravel() for n in X]) if names else np.empty((0, 0))
     target = np.asarray(y, dtype=float).ravel()
     if not names or len(target) != len(columns):
@@ -180,6 +194,7 @@ def _track_record() -> dict[str, Any]:
 
 #: Checks by measurement that are open (``ask_mode.Store``): in this process only, so no formula comes back from a caller.
 _ASKED = ask_mode.Store()
+_LOG = logging.getLogger(__name__)
 
 
 def _confirmation(out: Mapping[str, Any], candidates: Any, names: list[str], columns: np.ndarray, dev: np.ndarray,
@@ -191,8 +206,9 @@ def _confirmation(out: Mapping[str, Any], candidates: Any, names: list[str], col
                                   names, columns[dev], target[dev], columns, noise=noise)
         first = ask_mode.step(context)
         return {"id": _ASKED.put(context) if first["status"] == "ask" else None, **first}
-    except Exception as exc:  # noqa: BLE001 - the check is an addition to the reading; its failure is said in its own block
-        return {"id": None, "status": "not available", "error": f"{type(exc).__name__}: {exc}"[:200]}
+    except Exception:  # noqa: BLE001 - the check is an addition to the reading; its failure is said in its own block
+        _LOG.warning("confirmation step failed", exc_info=True)
+        return {"id": None, "status": "not available", "error": "confirmation check could not be prepared"}
 
 
 def route_reading(X: Mapping[str, Any], y: Any, *, route_name: str | None = None, noise: str = "absolute",
@@ -253,8 +269,11 @@ def route_reading(X: Mapping[str, Any], y: Any, *, route_name: str | None = None
                 record["error"] = out["error"]
         if ask:
             record["confirmation"] = _confirmation(out, result.candidates, names, columns, dev, target, noise)
-    except Exception as exc:  # noqa: BLE001 - a reading that cannot be made is reported in the record, not raised into the page
-        record.update({"action": "not_run", "error": f"{type(exc).__name__}: {exc}"[:300]})
+    except _PlainNameValidationError:
+        record.update({"action": "not_run", "error": _PLAIN_NAME_ERROR})
+    except Exception:  # noqa: BLE001 - a reading that cannot be made is reported in the record, not raised into the page
+        _LOG.warning("route reading failed", exc_info=True)
+        record.update({"action": "not_run", "error": "discovery reading could not be completed for the supplied table"})
     record["seconds"] = round(time.perf_counter() - started, 2)
     record["evidence"] = (default_route.EVIDENCE if record["route"] == default_route.REFINED
                           else "preregistration/RESULT-MAIN-SEARCH-2026-11.md")
@@ -284,8 +303,11 @@ def series_reading(X: Mapping[str, Any], y: Any, *, search_seconds: float | None
                            "note": "the main search path by itself reports laws in pure noise on such data (audit M-16); do not act on this line"},
             "search_stage": stage, "complete": proposer is not None, "rows_development": cut, "rows_later": len(target) - cut,
         })
-    except Exception as exc:  # noqa: BLE001 - reported in the record, not raised into the page
-        record.update({"action": "not_run", "error": f"{type(exc).__name__}: {exc}"[:300]})
+    except _PlainNameValidationError:
+        record.update({"action": "not_run", "error": _PLAIN_NAME_ERROR})
+    except Exception:  # noqa: BLE001 - reported in the record, not raised into the page
+        _LOG.warning("series reading failed", exc_info=True)
+        record.update({"action": "not_run", "error": "series reading could not be completed for the supplied table"})
     record["seconds"] = round(time.perf_counter() - started, 2)
     record["evidence"] = "preregistration/RESULT-MARKET-PLANTED-2026-11.md"
     record["label"] = LABEL if record.get("reported") else None
@@ -325,8 +347,9 @@ def confirm_request(req: Mapping[str, Any]) -> dict[str, Any]:
                 "error": f"'measurements' is a list of at most {ask_mode.MEASUREMENTS} readings, each with 'row' and 'value'"}
     try:
         return {"id": name, **ask_mode.step(context, readings)}
-    except (KeyError, TypeError, ValueError) as exc:
-        return {"id": name, "status": "not available", "error": str(exc)[:200]}
+    except (KeyError, TypeError, ValueError):
+        _LOG.warning("confirmation measurements rejected", exc_info=True)
+        return {"id": name, "status": "not available", "error": "invalid confirmation measurements"}
 
 
 def discover_route(req: dict[str, Any]) -> dict[str, Any]:

@@ -50,6 +50,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import combinations, pairwise
 from numbers import Integral
+from typing import Any
 
 import numpy as np
 
@@ -604,7 +605,7 @@ def _gates_commute(g1: Gate, g2: Gate) -> bool:
     if g1.name == "cx" and g2.name == "cx":
         c1, t1 = g1.targets
         c2, t2 = g2.targets
-        return t1 != c2 and t2 != c1
+        return bool(t1 != c2 and t2 != c1)
 
     # Diagonal gate commutes with CX if they only intersect on the CX control qubit
     if g1.name in diagonal_gates and g2.name == "cx":
@@ -616,9 +617,9 @@ def _gates_commute(g1: Gate, g2: Gate) -> bool:
 
     # X commutes with CX if X acts on the target of CX
     if g1.name == "x" and g2.name == "cx":
-        return g1.targets[0] == g2.targets[1]
+        return bool(g1.targets[0] == g2.targets[1])
     if g2.name == "x" and g1.name == "cx":
-        return g2.targets[0] == g1.targets[1]
+        return bool(g2.targets[0] == g1.targets[1])
 
     return False
 
@@ -1278,7 +1279,8 @@ class HigherOrderSurrogate:
             values += val * bits[:, i] * bits[:, j]
         for i, j, k, val in self.cubic:
             values += val * bits[:, i] * bits[:, j] * bits[:, k]
-        return values
+        out: np.ndarray = values
+        return out
 
     def argmin(self) -> tuple[int, float]:
         vals = self.energies()
@@ -1351,7 +1353,12 @@ def build_sparse_hubo_surrogate(
 
 
 class MMLMQEDProposer:
-    """Quantum-assisted equation discovery proposer using Sparse HUBO + Koopman QAOA + 1-bit refinement."""
+    """Quantum-assisted equation discovery proposer using Sparse HUBO + Koopman QAOA.
+
+    Scores strictly the bitstrings measured from the QAOA circuit (ordered by
+    sampled frequency); classical brute-force HUBO argmin states and classical
+    1-bit hill-climbing are never injected into the candidate pool.
+    """
 
     def __init__(
         self,
@@ -1359,6 +1366,10 @@ class MMLMQEDProposer:
         depth: int = 2,
         shots: int = 512,
     ) -> None:
+        if depth < 1:
+            raise QuboRefusal(f"depth must be at least 1, got {depth}")
+        if shots < 1:
+            raise QuboRefusal(f"shots must be at least 1, got {shots}")
         self.screened_top_k = screened_top_k
         self.depth = depth
         self.shots = shots
@@ -1368,9 +1379,9 @@ class MMLMQEDProposer:
         self,
         objective: SupportObjective,
         rng: np.random.Generator,
-    ) -> dict:
+    ) -> dict[str, Any]:
         m = objective.m
-        k = min(self.screened_top_k, m)
+        k = min(max(2, self.screened_top_k), m)
         c_k = min(4, k)
         needed = 1 + m + (k * (k - 1) // 2) + (c_k * (c_k - 1) * (c_k - 2) // 6)
         if objective.remaining < needed:
@@ -1379,12 +1390,17 @@ class MMLMQEDProposer:
             )
 
         before_total = objective.evaluations
-        hubo, _surr_calls = build_sparse_hubo_surrogate(
-            objective.evaluate,
-            m,
-            screened_top_k=self.screened_top_k,
-            include_cubic=True,
-        )
+        try:
+            hubo, _surr_calls = build_sparse_hubo_surrogate(
+                objective.evaluate,
+                m,
+                screened_top_k=self.screened_top_k,
+                include_cubic=True,
+            )
+        except BudgetExhausted as exc:
+            raise ArmAbstained(
+                f"sparse HUBO surrogate needs {needed} fits; {exc}"
+            ) from exc
         paid = objective.evaluations - before_total
 
         raw_energies = hubo.energies()
@@ -1425,28 +1441,26 @@ class MMLMQEDProposer:
             self.koopman.fit_trajectories([np.stack(traj, axis=0)])
             pred_pad = self.koopman.predict_next_state(traj[-1])
             koop_angles = pred_pad[: best_angles.size]
-            k_val, k_probs = _qaoa_exp(koop_angles)
-            if k_val < best_val:
-                best_angles, best_val, best_probs = koop_angles, k_val, k_probs
+            if np.all(np.isfinite(koop_angles)):
+                k_val, k_probs = _qaoa_exp(koop_angles)
+                if k_val < best_val:
+                    best_angles, best_val, best_probs = koop_angles, k_val, k_probs
 
-        best_probs = best_probs / float(np.sum(best_probs))
+        prob_sum = float(np.sum(best_probs))
+        if not math.isfinite(prob_sum) or prob_sum <= 0.0:
+            raise QuboRefusal("the QAOA state has no valid probability mass")
+        best_probs = best_probs / prob_sum
         draws = rng.choice(raw_energies.size, size=self.shots, p=best_probs)
         counts: dict[int, int] = {}
         for d in draws:
             counts[int(d)] = counts.get(int(d), 0) + 1
         ordered = sorted(counts, key=lambda mask: (-counts[mask], -best_probs[mask], mask))
+        # Diagnostic only: never prepend brute-force HUBO optima or run classical local search.
         surrogate_mask, surrogate_min = hubo.argmin()
-
-        # Rank HUBO low-energy states + QAOA sampled candidates
-        top_hubo_masks = [int(x) for x in np.argsort(raw_energies)[:8]]
-        candidate_masks: list[int] = []
-        for mask in [surrogate_mask, *top_hubo_masks, *ordered]:
-            if mask not in candidate_masks:
-                candidate_masks.append(mask)
 
         answer: Fit | None = None
         offered = 0
-        for mask in candidate_masks[:12]:
+        for mask in ordered:
             if objective.remaining <= 0:
                 break
             sup = mask_to_support(mask, m)
@@ -1454,23 +1468,6 @@ class MMLMQEDProposer:
             offered += 1
             if answer is None or fit.objective < answer.objective:
                 answer = fit
-
-        # Single-bit local refinement around the best QAOA/HUBO candidate within remaining budget
-        if answer is not None and objective.remaining > 0:
-            improved_local = True
-            while improved_local and objective.remaining > 0:
-                improved_local = False
-                current_sup = set(answer.support)
-                for bit in range(m):
-                    if objective.remaining <= 0:
-                        break
-                    trial_sup = tuple(sorted(current_sup ^ {bit}))
-                    fit = objective.evaluate(trial_sup)
-                    offered += 1
-                    if fit.objective < answer.objective - 1e-12:
-                        answer = fit
-                        improved_local = True
-                        break
 
         if answer is None:
             raise ArmAbstained("budget exhausted before any HUBO-QAOA candidate could be scored")
@@ -1483,9 +1480,11 @@ class MMLMQEDProposer:
             "surrogate_optimum_support": [
                 objective.library.names[i] for i in mask_to_support(surrogate_mask, m)
             ],
+            "probability_of_surrogate_optimum": float(best_probs[surrogate_mask]),
             "depth": self.depth,
             "shots": self.shots,
             "angles": [float(a) for a in best_angles],
+            "unique_sampled": len(ordered),
             "candidates_offered": offered,
         }
 
@@ -1496,7 +1495,7 @@ class MMLMQEDProposer:
         t0 = time.perf_counter()
         status = SEARCHED
         reason = ""
-        detail: dict = {}
+        detail: dict[str, Any] = {}
         declared: Fit | None = None
         try:
             detail = self.run_on_objective(objective, rng)
@@ -1504,11 +1503,9 @@ class MMLMQEDProposer:
         except ArmAbstained as exc:
             status, reason = ABSTAINED, str(exc)
         except BudgetExhausted as exc:
-            reason = f"stopped when budget ran out: {exc}"
+            status, reason = ABSTAINED, f"stopped when budget ran out: {exc}"
         elapsed = time.perf_counter() - t0
-        best = declared if (status == SEARCHED and declared is not None) else (
-            objective.best if status == SEARCHED else None
-        )
+        best = declared if status == SEARCHED else None
         return ArmResult(
             arm="mmlm_hubo_qaoa",
             status=status,
@@ -2082,6 +2079,10 @@ class ZXDiagram:
                     if self.nodes[neighbour].qubit != qubit
                 ]
                 if cross:
+                    if len(cross) != 1:
+                        raise UnsupportedZXOperation(
+                            f"spider {_zx_shown(sid)} has {len(cross)} cross-wire edges; expected 1"
+                        )
                     partner = cross[0]
                     cross_edges[sid] = (partner, self.adj[sid][partner])
                     add_event(("pair", min(sid, partner), max(sid, partner)), (), qubit)
