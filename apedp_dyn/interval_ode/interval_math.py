@@ -223,3 +223,43 @@ def sin_cos_iv(a: Interval) -> tuple[Interval, Interval]:
     sv = hull(sv, hull(s_lo, s_hi))
     cv = hull(cv, hull(c_lo, c_hi))
     return (max(-S, sv[0]), min(S, sv[1])), (max(-S, cv[0]), min(S, cv[1]))
+
+
+def _log_point(x_scaled: int) -> Interval:
+    """Directed-rounding enclosure of ``ln(x_scaled / S)`` for ``x_scaled > 0``."""
+    if x_scaled <= 0:
+        raise ArithmeticError("log of non-positive interval")
+    q = Q(x_scaled, S)
+    k = 0
+    while q > 2:
+        q /= 2
+        k += 1
+    while q < Q(1, 2):
+        q *= 2
+        k -= 1
+
+    def _atanh_series(u: Q, terms: int = 36) -> Interval:
+        u2 = u * u
+        p = u
+        tot = Q(0)
+        for j in range(terms):
+            tot += p / (2 * j + 1)
+            p *= u2
+        # Exact geometric remainder bound: 2 * |p| / ((2*terms + 1) * (1 - u^2)).
+        rem = 2 * abs(p) / ((2 * terms + 1) * (1 - u2))
+        return interval(2 * tot - rem, 2 * tot + rem)
+
+    ln_m = _atanh_series((q - 1) / (q + 1))
+    if k == 0:
+        return ln_m
+    ln2 = _atanh_series(Q(1, 3))
+    return add(ln_m, mul((k * S, k * S), ln2))
+
+
+def log_iv(a: Interval) -> Interval:
+    """Monotone directed-rounding enclosure of ``ln([a0, a1])`` for ``a0 > 0``."""
+    if a[0] <= 0:
+        raise ArithmeticError("log of non-positive interval")
+    lo_iv = _log_point(a[0])
+    hi_iv = _log_point(a[1])
+    return (lo_iv[0], hi_iv[1])

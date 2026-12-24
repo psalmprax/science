@@ -1,6 +1,6 @@
 {
   "lean_version": "Lean (version 4.24.0, x86_64-unknown-linux-gnu, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)",
-  "theorems": 151,
+  "theorems": 179,
   "standard_axioms_allowed": [
     "Classical.choice",
     "Quot.sound",
@@ -16,6 +16,9 @@
     "ApedpChecked.Dim.newtonian_gravity_consistent",
     "ApedpChecked.Dim.pendulum_period_consistent",
     "ApedpChecked.Dim.pow_def",
+    "ApedpChecked.IntervalOdeReferee.ancilla_duplicate_refused",
+    "ApedpChecked.IntervalOdeReferee.ancilla_seen_refused",
+    "ApedpChecked.IntervalOdeReferee.mod_nonzero_implies_int_nonzero",
     "ApedpChecked.OpDisc.op_dotF2At_allFalse",
     "ApedpChecked.OpDisc.op_dotF2At_xorVec",
     "ApedpChecked.OpDisc.op_nnq_add_comm_eqv",
@@ -87,6 +90,111 @@
       "propext"
     ],
     "ApedpChecked.Dim.pow_zero": [
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.alphabeta_child_cutoff_sound": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.ancilla_duplicate_refused": [],
+    "ApedpChecked.IntervalOdeReferee.ancilla_firewall_implies_disjoint_head": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.ancilla_seen_refused": [],
+    "ApedpChecked.IntervalOdeReferee.crt_coprime_dvd_mul": [
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.exact_minimax_pruning_sound": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.exact_residual_verifier_sound": [
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.floorDiv_le_ceilDiv": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.floorDiv_mul_le": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.iv_add_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.iv_contains_trans": [
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.iv_intersect_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.iv_inv_pos_sound": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.iv_mem_of_contains": [
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.iv_mem_refl": [
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.iv_mul_scaled_sound": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.iv_neg_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.iv_sub_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.le_ceilDiv_mul": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.lohner_order3_unfold": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.mat2_add_assoc": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.mat2_mul_add": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.mat2_mul_assoc": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.mat2_mul_eye": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.minimax_lb_prune_preserves_opt": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.mod_nonzero_implies_int_nonzero": [],
+    "ApedpChecked.IntervalOdeReferee.multi_rival_bonferroni_bound": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ApedpChecked.IntervalOdeReferee.scalar_order3_unfold": [
+      "Quot.sound",
       "propext"
     ],
     "ApedpChecked.OpDisc.op_bet_algebra_bound": [

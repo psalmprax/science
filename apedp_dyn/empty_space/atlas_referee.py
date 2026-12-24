@@ -591,10 +591,23 @@ class ActiveProbeBridge:
         out: list[tuple[SlotValue, ...]] = []
         seen_local: set[str] = set()
         tries = 0
+        # Opt-in Kronecker R_2 Weyl sequence (plastic constant phi_2, x^3 = x + 1) when
+        # sampling_mode == "low_discrepancy"; preserves default "random" behavior (AGENTS.md §1.5).
+        ld_u0 = float(rng.uniform(0.0, 1.0)) if self._cfg.sampling_mode == "low_discrepancy" else 0.0
+        ld_v0 = float(rng.uniform(0.0, 1.0)) if self._cfg.sampling_mode == "low_discrepancy" else 0.0
+        phi2 = 1.324717957244746
+        alpha_u = 1.0 / phi2
+        alpha_v = 1.0 / (phi2 * phi2)
         while len(out) < n and tries < n * 20:
             tries += 1
-            pu = float(rng.uniform(target_ub[0], target_ub[1]))
-            pv = float(rng.uniform(target_vb[0], target_vb[1]))
+            if self._cfg.sampling_mode == "low_discrepancy":
+                qu = (ld_u0 + tries * alpha_u) % 1.0
+                qv = (ld_v0 + tries * alpha_v) % 1.0
+                pu = target_ub[0] + qu * (target_ub[1] - target_ub[0])
+                pv = target_vb[0] + qv * (target_vb[1] - target_vb[0])
+            else:
+                pu = float(rng.uniform(target_ub[0], target_ub[1]))
+                pv = float(rng.uniform(target_vb[0], target_vb[1]))
             raw_u = float(invert_copula(self._knot_map[ax_u], np.array([pu]))[0])
             raw_v = float(invert_copula(self._knot_map[ax_v], np.array([pv]))[0])
             coord_l: list[SlotValue] = [0.0 if k == "ordinal" else 0 for k in self._contract.slot_kinds]

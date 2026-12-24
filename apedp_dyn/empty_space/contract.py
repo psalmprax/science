@@ -145,6 +145,7 @@ class ProbeConfig:
     budget_per_region: int = 50
     max_regions: int = 4
     allow_repeat_coord: bool = True
+    sampling_mode: Literal["random", "low_discrepancy"] = "random"
 
     def __post_init__(self) -> None:
         if not (0.0 < self.alpha < 1.0):
@@ -155,6 +156,8 @@ class ProbeConfig:
             raise ValueError("empty_rate_max must lie in (0, 1)")
         if self.budget_per_region < 1 or self.max_regions < 1:
             raise ValueError("budget_per_region and max_regions must be >= 1")
+        if self.sampling_mode not in ("random", "low_discrepancy"):
+            raise ValueError("sampling_mode must be 'random' or 'low_discrepancy'")
 
 
 @dataclass(frozen=True)
