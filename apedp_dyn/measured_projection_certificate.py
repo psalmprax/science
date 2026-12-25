@@ -33,8 +33,48 @@ def _rep(x,b):
         y,z=b[k];x^=y;c^=z
     return c
 
+def _index(x):
+    return type(x) is int and x>=0
+
+
+def _validate_contract(n,constant_index,product_offset,schedule,trace,operations):
+    assert _index(n) and n>0 and _index(constant_index) and constant_index>=n
+    assert _index(product_offset) and product_offset>constant_index
+    W=schedule['peak'];assert _index(W) and W>=n
+    allowed=((1<<n)-1)|(1<<constant_index)
+    parsed=lambda x:int(x,16) if isinstance(x,str) else x
+    rows=[parsed(x) for x in schedule['linear_outputs']]
+    assert all(_index(x) and not x&~allowed for x in rows)
+    N=len(rows);sv=list(schedule['source_survivors']);ms=list(schedule['source_measurements'])
+    assert len(sv)<=W and all(_index(q) and q<N for q in sv)
+    assert all(_index(q) and q<N and _index(b) for q,b in ms)
+    coords=sv+[q for q,b in ms]
+    assert len(coords)==N and set(coords)==set(range(N))
+    assert len({b for q,b in ms})==len(ms)
+    ts=[tuple(parsed(x) for x in t) for t in schedule['terms']]
+    for i,(a,b,w) in enumerate(ts):
+        controls=allowed|(((1<<i)-1)<<product_offset)
+        assert _index(a) and not a&~controls and _index(b) and not b&~controls
+        assert _index(w) and w<1<<N
+    assert len(trace)==len(ts)
+    prev=0
+    for i,t in enumerate(trace):
+        start,end=t['start'],t['end']
+        assert _index(start) and _index(end) and prev<=start<=end<=len(operations)
+        assert 'index' not in t or t['index']==i
+        prev=end
+    arity={'X':1,'CX':2,'SWAP':2,'CCX':3,'NEG':0,'Z':1,'CZ':2,'HMR':1,'BIT_STORE0':0,'BIT_INVERT':0}
+    for op,q,b,g in operations:
+        assert op in arity and len(q)==arity[op] and len(set(q))==len(q)
+        assert all(_index(x) and x<W for x in q)
+        assert (b is not None)==(op in ('HMR','BIT_STORE0','BIT_INVERT'))
+        assert (g is not None)==(op in ('NEG','Z','CZ','BIT_INVERT'))
+        assert b is None or _index(b)
+        assert g is None or _index(g)
+
 def verify_measured_projection(n,constant_index,product_offset,schedule,trace,operations):
     if not __debug__:raise RuntimeError('Assertions required')
+    operations=list(operations);_validate_contract(n,constant_index,product_offset,schedule,trace,operations)
     C=1<<constant_index;B=product_offset;W=schedule['peak']
     ts=[tuple(int(s,16) if isinstance(s,str) else s for s in t) for t in schedule['terms']]
     rows=[int(s,16) if isinstance(s,str) else s for s in schedule['linear_outputs']]
