@@ -12,6 +12,8 @@ from functools import lru_cache
 def _check(program,n):
     # Normalized q0,q1 are flag controls, q2.. are data; b0..b(n-1)
     # are mask inputs, bn is temporary classical storage.
+    if not program or program[0]!=('BIT_STORE0',f'b{n}'):
+        raise ValueError('macro must initialize its private classical bit')
     for mask in range(1<<n):
         data=[1<<i for i in range(n)];bits=[(mask>>i)&1 for i in range(n)]+[0];stack=[True];phase=0
         for g in program:
