@@ -28,6 +28,7 @@ class ProofContractTests(unittest.TestCase):
         bad=lines[:];bad[3]='CX q2 q0'
         with self.assertRaises(ValueError):lower_macros(bad,[rec],1)
         with self.assertRaises(ValueError):lower_macros(lines+['Z q0 if b1'],[rec],1)
+        with self.assertRaises(ValueError):lower_macros(lines[1:],[dict(rec,end=4)],1)
     def test_independent_helstrom(self):
         A=np.eye(2)/np.sqrt(2);B=np.array([[1,1],[1,-1]])/2;rho=A@A.T;sigma=B@B.T
         v=verify_ensembles(rho,sigma,A,B)
