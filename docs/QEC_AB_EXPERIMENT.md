@@ -45,3 +45,7 @@ APEDP's existing `apedp_dyn/vqc/fault_tolerant_prep.py` search certifies particu
 ## Gate before stronger claims
 
 No threshold, circuit-level advantage, hardware performance, independent replication or code novelty is established by this code-capacity test. A candidate must pass a valid repeated-round gauge-extraction circuit, circuit-level fault-model verification, decoder comparison, finite-size scaling and a separate novelty review before it can be considered a better QEC architecture.
+
+## 26 December 2026: geometric code and orientation research
+
+See [the reproducible AXIOM geometric QEC experiment](../benchmarks/qec_duel/geometry/README.md). A bounded cyclic CSS search found an asymmetric 15-data-qubit code that improves on the original five-block reference, but the published symmetric Grassl [[15,3,5]] code is stronger. A separate local-Clifford orientation search improves the published orientation's ideal-syndrome logical failure by a verified factor of at least 2.0217 at the original 10:1 X/Z component bias (same 15 data qubits and three logical qubits). Reverse bias is a negative control. The selected orientation is equivalent to the published stabilizer and more costly to measure than five blocks by weight proxy. No frozen contract or release gate changed; no claim of novelty or circuit-level performance.
