@@ -1,0 +1,6486 @@
+{
+  "source_APEDP_head": "b583f2f185be2263a0e0551b43d1a02588eeceb3",
+  "root_unions_modulo_unit_coordinate_permutations": 784,
+  "same_k12": 246,
+  "pruned_le3": [
+    {
+      "unions": [
+        126,
+        2
+      ],
+      "logical_qubits": 24,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        126,
+        3
+      ],
+      "logical_qubits": 23,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        126,
+        6
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        126,
+        7
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 356754321
+    },
+    {
+      "unions": [
+        126,
+        8
+      ],
+      "logical_qubits": 24,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        126,
+        9
+      ],
+      "logical_qubits": 23,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        126,
+        10
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        126,
+        11
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 94837845267
+    },
+    {
+      "unions": [
+        126,
+        12
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        126,
+        13
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 12954224448
+    },
+    {
+      "unions": [
+        126,
+        34
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        126,
+        35
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 145263602187
+    },
+    {
+      "unions": [
+        126,
+        38
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 268773120
+    },
+    {
+      "unions": [
+        126,
+        39
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 249875010
+    },
+    {
+      "unions": [
+        126,
+        40
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        126,
+        41
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 151562352249
+    },
+    {
+      "unions": [
+        126,
+        42
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 129907008
+    },
+    {
+      "unions": [
+        126,
+        43
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 117938205
+    },
+    {
+      "unions": [
+        126,
+        44
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 156784320
+    },
+    {
+      "unions": [
+        126,
+        45
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 156784320
+    },
+    {
+      "unions": [
+        126,
+        64
+      ],
+      "logical_qubits": 24,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        126,
+        65
+      ],
+      "logical_qubits": 23,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        126,
+        66
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 50761163376
+    },
+    {
+      "unions": [
+        126,
+        67
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 44447924763
+    },
+    {
+      "unions": [
+        126,
+        68
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        126,
+        69
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 356754321
+    },
+    {
+      "unions": [
+        126,
+        70
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 31496850
+    },
+    {
+      "unions": [
+        126,
+        72
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        126,
+        73
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 94837845267
+    },
+    {
+      "unions": [
+        126,
+        74
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 6355014435
+    },
+    {
+      "unions": [
+        126,
+        76
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 54174582
+    },
+    {
+      "unions": [
+        126,
+        96
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        126,
+        97
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 145263602187
+    },
+    {
+      "unions": [
+        126,
+        98
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 19062033606
+    },
+    {
+      "unions": [
+        126,
+        99
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 12745645308
+    },
+    {
+      "unions": [
+        126,
+        100
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 268773120
+    },
+    {
+      "unions": [
+        126,
+        101
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 249875010
+    },
+    {
+      "unions": [
+        126,
+        104
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 38014318188
+    },
+    {
+      "unions": [
+        126,
+        105
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 38014318188
+    },
+    {
+      "unions": [
+        126,
+        514
+      ],
+      "logical_qubits": 22,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        126,
+        515
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 170461122183
+    },
+    {
+      "unions": [
+        126,
+        518
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 261213876
+    },
+    {
+      "unions": [
+        126,
+        519
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 241685829
+    },
+    {
+      "unions": [
+        126,
+        520
+      ],
+      "logical_qubits": 22,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        126,
+        521
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 170461122183
+    },
+    {
+      "unions": [
+        126,
+        522
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 253414656
+    },
+    {
+      "unions": [
+        126,
+        523
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 235776420
+    },
+    {
+      "unions": [
+        126,
+        524
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 12858034068
+    },
+    {
+      "unions": [
+        126,
+        525
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 12844175454
+    },
+    {
+      "unions": [
+        126,
+        546
+      ],
+      "logical_qubits": 19,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        126,
+        547
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 63364632903
+    },
+    {
+      "unions": [
+        126,
+        550
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 67193280
+    },
+    {
+      "unions": [
+        126,
+        551
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 48295170
+    },
+    {
+      "unions": [
+        126,
+        552
+      ],
+      "logical_qubits": 19,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        126,
+        553
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 50767182774
+    },
+    {
+      "unions": [
+        126,
+        556
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 48295170
+    },
+    {
+      "unions": [
+        126,
+        557
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 48295170
+    },
+    {
+      "unions": [
+        126,
+        576
+      ],
+      "logical_qubits": 22,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        126,
+        577
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 170461122183
+    },
+    {
+      "unions": [
+        126,
+        578
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 44381131443
+    },
+    {
+      "unions": [
+        126,
+        579
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 44381131443
+    },
+    {
+      "unions": [
+        126,
+        580
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 261213876
+    },
+    {
+      "unions": [
+        126,
+        581
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 241685829
+    },
+    {
+      "unions": [
+        126,
+        584
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 253414656
+    },
+    {
+      "unions": [
+        126,
+        585
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 235776420
+    },
+    {
+      "unions": [
+        126,
+        608
+      ],
+      "logical_qubits": 19,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        126,
+        609
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 63364632903
+    },
+    {
+      "unions": [
+        126,
+        610
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 12694460427
+    },
+    {
+      "unions": [
+        126,
+        611
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 12694460427
+    },
+    {
+      "unions": [
+        126,
+        612
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 67193280
+    },
+    {
+      "unions": [
+        126,
+        613
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 48295170
+    },
+    {
+      "unions": [
+        126,
+        616
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 61733826
+    },
+    {
+      "unions": [
+        126,
+        617
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 61733826
+    },
+    {
+      "unions": [
+        127,
+        2
+      ],
+      "logical_qubits": 23,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        127,
+        6
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        127,
+        8
+      ],
+      "logical_qubits": 23,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        127,
+        10
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        127,
+        12
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        127,
+        34
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        127,
+        38
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 268773120
+    },
+    {
+      "unions": [
+        127,
+        40
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        127,
+        42
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 129907008
+    },
+    {
+      "unions": [
+        127,
+        44
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 156784320
+    },
+    {
+      "unions": [
+        127,
+        64
+      ],
+      "logical_qubits": 23,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        127,
+        66
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 50761163376
+    },
+    {
+      "unions": [
+        127,
+        68
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        127,
+        72
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        127,
+        96
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        127,
+        98
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 19062033606
+    },
+    {
+      "unions": [
+        127,
+        100
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 268773120
+    },
+    {
+      "unions": [
+        127,
+        104
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 38014318188
+    },
+    {
+      "unions": [
+        127,
+        514
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        127,
+        518
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 261213876
+    },
+    {
+      "unions": [
+        127,
+        520
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        127,
+        522
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 253414656
+    },
+    {
+      "unions": [
+        127,
+        524
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 12858034068
+    },
+    {
+      "unions": [
+        127,
+        546
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        127,
+        550
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 67193280
+    },
+    {
+      "unions": [
+        127,
+        552
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        127,
+        556
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 48295170
+    },
+    {
+      "unions": [
+        127,
+        576
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        127,
+        578
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 44381131443
+    },
+    {
+      "unions": [
+        127,
+        580
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 261213876
+    },
+    {
+      "unions": [
+        127,
+        584
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 253414656
+    },
+    {
+      "unions": [
+        127,
+        608
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        127,
+        610
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 12694460427
+    },
+    {
+      "unions": [
+        127,
+        612
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 67193280
+    },
+    {
+      "unions": [
+        127,
+        616
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 61733826
+    },
+    {
+      "unions": [
+        254,
+        2
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        254,
+        3
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        254,
+        6
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        254,
+        8
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        254,
+        9
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        254,
+        10
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        254,
+        12
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        254,
+        34
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        254,
+        35
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 145263602187
+    },
+    {
+      "unions": [
+        254,
+        40
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        254,
+        41
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151562352249
+    },
+    {
+      "unions": [
+        254,
+        514
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        254,
+        515
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 170461122183
+    },
+    {
+      "unions": [
+        254,
+        520
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        254,
+        521
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 170461122183
+    },
+    {
+      "unions": [
+        254,
+        546
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        254,
+        547
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 63364632903
+    },
+    {
+      "unions": [
+        254,
+        552
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        254,
+        553
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50767182774
+    },
+    {
+      "unions": [
+        255,
+        2
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        255,
+        8
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        255,
+        34
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        255,
+        40
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        255,
+        514
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        255,
+        520
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        255,
+        546
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        255,
+        552
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        382,
+        2
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        382,
+        3
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        382,
+        8
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        382,
+        9
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        382,
+        10
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        382,
+        34
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        382,
+        35
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 145263602187
+    },
+    {
+      "unions": [
+        382,
+        40
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        382,
+        41
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151562352249
+    },
+    {
+      "unions": [
+        382,
+        64
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        382,
+        65
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        382,
+        66
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50761163376
+    },
+    {
+      "unions": [
+        382,
+        72
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        382,
+        96
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        382,
+        97
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 145263602187
+    },
+    {
+      "unions": [
+        382,
+        514
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        382,
+        515
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 170461122183
+    },
+    {
+      "unions": [
+        382,
+        520
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        382,
+        521
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 170461122183
+    },
+    {
+      "unions": [
+        382,
+        546
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        382,
+        547
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 63364632903
+    },
+    {
+      "unions": [
+        382,
+        552
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        382,
+        553
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50767182774
+    },
+    {
+      "unions": [
+        382,
+        576
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        382,
+        577
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 170461122183
+    },
+    {
+      "unions": [
+        382,
+        608
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        382,
+        609
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 63364632903
+    },
+    {
+      "unions": [
+        383,
+        2
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        383,
+        8
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        383,
+        34
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        383,
+        40
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        383,
+        64
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        383,
+        96
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        383,
+        514
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        383,
+        520
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        383,
+        546
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        383,
+        552
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        383,
+        576
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        383,
+        608
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        471,
+        2
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        471,
+        8
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        471,
+        10
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        471,
+        34
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        471,
+        40
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        471,
+        514
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        471,
+        520
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        471,
+        522
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 253414656
+    },
+    {
+      "unions": [
+        471,
+        546
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        471,
+        552
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        471,
+        1024
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        471,
+        1026
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 50761163376
+    },
+    {
+      "unions": [
+        471,
+        1032
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 6674392494
+    },
+    {
+      "unions": [
+        471,
+        1056
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        471,
+        1536
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        471,
+        1538
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 44381131443
+    },
+    {
+      "unions": [
+        471,
+        1544
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 263493648
+    },
+    {
+      "unions": [
+        471,
+        1568
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        471,
+        2050
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        471,
+        2056
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        471,
+        2082
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 94851993852
+    },
+    {
+      "unions": [
+        471,
+        2088
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 94851993852
+    },
+    {
+      "unions": [
+        471,
+        2562
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        471,
+        2568
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        471,
+        2594
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50691380355
+    },
+    {
+      "unions": [
+        471,
+        2600
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50691380355
+    },
+    {
+      "unions": [
+        471,
+        3072
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        471,
+        3104
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 94851993852
+    },
+    {
+      "unions": [
+        471,
+        3584
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        471,
+        3616
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50691380355
+    },
+    {
+      "unions": [
+        479,
+        2
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        479,
+        8
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        479,
+        514
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        479,
+        520
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        503,
+        2
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        503,
+        8
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        503,
+        34
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        503,
+        40
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        503,
+        514
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        503,
+        520
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        503,
+        546
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        503,
+        552
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        503,
+        1024
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        503,
+        1056
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        503,
+        1536
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        503,
+        1568
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        510,
+        2
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        510,
+        8
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        638,
+        2
+      ],
+      "logical_qubits": 22,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        638,
+        3
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        638,
+        6
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        638,
+        7
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 356754321
+    },
+    {
+      "unions": [
+        638,
+        8
+      ],
+      "logical_qubits": 22,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        638,
+        9
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        638,
+        10
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        638,
+        11
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 94837845267
+    },
+    {
+      "unions": [
+        638,
+        12
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        638,
+        13
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 12954224448
+    },
+    {
+      "unions": [
+        638,
+        34
+      ],
+      "logical_qubits": 19,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        638,
+        35
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 145263602187
+    },
+    {
+      "unions": [
+        638,
+        38
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 268773120
+    },
+    {
+      "unions": [
+        638,
+        39
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 249875010
+    },
+    {
+      "unions": [
+        638,
+        40
+      ],
+      "logical_qubits": 19,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        638,
+        41
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 151562352249
+    },
+    {
+      "unions": [
+        638,
+        42
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 129907008
+    },
+    {
+      "unions": [
+        638,
+        43
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 117938205
+    },
+    {
+      "unions": [
+        638,
+        44
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 156784320
+    },
+    {
+      "unions": [
+        638,
+        45
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 156784320
+    },
+    {
+      "unions": [
+        638,
+        64
+      ],
+      "logical_qubits": 22,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        638,
+        65
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        638,
+        66
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 50761163376
+    },
+    {
+      "unions": [
+        638,
+        67
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 44447924763
+    },
+    {
+      "unions": [
+        638,
+        68
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        638,
+        69
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 356754321
+    },
+    {
+      "unions": [
+        638,
+        72
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        638,
+        73
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 94837845267
+    },
+    {
+      "unions": [
+        638,
+        96
+      ],
+      "logical_qubits": 19,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        638,
+        97
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 145263602187
+    },
+    {
+      "unions": [
+        638,
+        98
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 19062033606
+    },
+    {
+      "unions": [
+        638,
+        99
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 12745645308
+    },
+    {
+      "unions": [
+        638,
+        100
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 268773120
+    },
+    {
+      "unions": [
+        638,
+        101
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 249875010
+    },
+    {
+      "unions": [
+        638,
+        104
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 38014318188
+    },
+    {
+      "unions": [
+        638,
+        105
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 38014318188
+    },
+    {
+      "unions": [
+        639,
+        2
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        639,
+        6
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        639,
+        8
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        639,
+        10
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        639,
+        12
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        639,
+        34
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        639,
+        38
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 268773120
+    },
+    {
+      "unions": [
+        639,
+        40
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        639,
+        42
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 129907008
+    },
+    {
+      "unions": [
+        639,
+        44
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 156784320
+    },
+    {
+      "unions": [
+        639,
+        64
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        639,
+        66
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 50761163376
+    },
+    {
+      "unions": [
+        639,
+        68
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        639,
+        72
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        639,
+        96
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        639,
+        98
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 19062033606
+    },
+    {
+      "unions": [
+        639,
+        100
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 268773120
+    },
+    {
+      "unions": [
+        639,
+        104
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 38014318188
+    },
+    {
+      "unions": [
+        766,
+        2
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        766,
+        3
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        766,
+        8
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        766,
+        9
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        766,
+        34
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        766,
+        35
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 145263602187
+    },
+    {
+      "unions": [
+        766,
+        40
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        766,
+        41
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151562352249
+    },
+    {
+      "unions": [
+        767,
+        2
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        767,
+        8
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        767,
+        34
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        767,
+        40
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        894,
+        2
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        894,
+        3
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 189359242182
+    },
+    {
+      "unions": [
+        894,
+        8
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        894,
+        9
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 189359242182
+    },
+    {
+      "unions": [
+        894,
+        34
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        894,
+        35
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 145261572390
+    },
+    {
+      "unions": [
+        894,
+        40
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        894,
+        41
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151560322452
+    },
+    {
+      "unions": [
+        894,
+        64
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        894,
+        65
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 189359242182
+    },
+    {
+      "unions": [
+        894,
+        96
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        894,
+        97
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 145261572390
+    },
+    {
+      "unions": [
+        895,
+        2
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        895,
+        8
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        895,
+        34
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        895,
+        40
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        895,
+        64
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        895,
+        96
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        983,
+        2
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        983,
+        8
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        983,
+        10
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        983,
+        34
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        983,
+        40
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        983,
+        1024
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        983,
+        1026
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50761163376
+    },
+    {
+      "unions": [
+        983,
+        1032
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 6674392494
+    },
+    {
+      "unions": [
+        983,
+        1056
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        983,
+        2050
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        983,
+        2056
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        983,
+        2082
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 94849964055
+    },
+    {
+      "unions": [
+        983,
+        2088
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 94849964055
+    },
+    {
+      "unions": [
+        983,
+        3072
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        983,
+        3104
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 94849964055
+    },
+    {
+      "unions": [
+        991,
+        2
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        991,
+        8
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1015,
+        2
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1015,
+        8
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1015,
+        34
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        1015,
+        40
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        1015,
+        1024
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1015,
+        1056
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        1150,
+        2
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1150,
+        3
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 189359242182
+    },
+    {
+      "unions": [
+        1150,
+        6
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 372082788
+    },
+    {
+      "unions": [
+        1150,
+        34
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1150,
+        35
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 145261062441
+    },
+    {
+      "unions": [
+        1150,
+        64
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1150,
+        65
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 189359242182
+    },
+    {
+      "unions": [
+        1150,
+        66
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50761163376
+    },
+    {
+      "unions": [
+        1150,
+        68
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 372082788
+    },
+    {
+      "unions": [
+        1150,
+        96
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1150,
+        97
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 145261062441
+    },
+    {
+      "unions": [
+        1150,
+        514
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 176761702062
+    },
+    {
+      "unions": [
+        1150,
+        515
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 170459802315
+    },
+    {
+      "unions": [
+        1150,
+        546
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 63377801586
+    },
+    {
+      "unions": [
+        1150,
+        547
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 63360163350
+    },
+    {
+      "unions": [
+        1150,
+        576
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 176761702062
+    },
+    {
+      "unions": [
+        1150,
+        577
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 170459802315
+    },
+    {
+      "unions": [
+        1150,
+        608
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 63377801586
+    },
+    {
+      "unions": [
+        1150,
+        609
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 63360163350
+    },
+    {
+      "unions": [
+        1151,
+        2
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1151,
+        34
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1151,
+        64
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1151,
+        96
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1151,
+        514
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761702062
+    },
+    {
+      "unions": [
+        1151,
+        546
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 63377801586
+    },
+    {
+      "unions": [
+        1151,
+        576
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761702062
+    },
+    {
+      "unions": [
+        1151,
+        608
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 63377801586
+    },
+    {
+      "unions": [
+        1213,
+        2
+      ],
+      "logical_qubits": 23,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1213,
+        6
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        1213,
+        34
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1213,
+        38
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 268773120
+    },
+    {
+      "unions": [
+        1213,
+        128
+      ],
+      "logical_qubits": 23,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1213,
+        130
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        1213,
+        132
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        1213,
+        160
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1213,
+        162
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 38014318188
+    },
+    {
+      "unions": [
+        1213,
+        164
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 156784320
+    },
+    {
+      "unions": [
+        1213,
+        514
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        1213,
+        518
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 261213876
+    },
+    {
+      "unions": [
+        1213,
+        546
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        1213,
+        550
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 67193280
+    },
+    {
+      "unions": [
+        1213,
+        640
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        1213,
+        642
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 253414656
+    },
+    {
+      "unions": [
+        1213,
+        644
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 12858034068
+    },
+    {
+      "unions": [
+        1213,
+        672
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        1213,
+        674
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 61733826
+    },
+    {
+      "unions": [
+        1213,
+        676
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 48295170
+    },
+    {
+      "unions": [
+        1213,
+        4096
+      ],
+      "logical_qubits": 23,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1213,
+        4098
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 6674392494
+    },
+    {
+      "unions": [
+        1213,
+        4100
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        1213,
+        4128
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1213,
+        4130
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 164553543
+    },
+    {
+      "unions": [
+        1213,
+        4132
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 156784320
+    },
+    {
+      "unions": [
+        1213,
+        4224
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 50761163376
+    },
+    {
+      "unions": [
+        1213,
+        4256
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 171482850
+    },
+    {
+      "unions": [
+        1213,
+        4608
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        1213,
+        4610
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 263493648
+    },
+    {
+      "unions": [
+        1213,
+        4612
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 12858034068
+    },
+    {
+      "unions": [
+        1213,
+        4640
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        1213,
+        4642
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 53544645
+    },
+    {
+      "unions": [
+        1213,
+        4644
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 48295170
+    },
+    {
+      "unions": [
+        1213,
+        4736
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 44381131443
+    },
+    {
+      "unions": [
+        1213,
+        4768
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 44095590
+    },
+    {
+      "unions": [
+        1214,
+        2
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1214,
+        3
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        1214,
+        6
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        1214,
+        34
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1214,
+        35
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 145263602187
+    },
+    {
+      "unions": [
+        1214,
+        128
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1214,
+        129
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        1214,
+        130
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        1214,
+        132
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        1214,
+        160
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1214,
+        161
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151562352249
+    },
+    {
+      "unions": [
+        1214,
+        514
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        1214,
+        515
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 170461122183
+    },
+    {
+      "unions": [
+        1214,
+        546
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        1214,
+        547
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 63364632903
+    },
+    {
+      "unions": [
+        1214,
+        640
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        1214,
+        641
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 170461122183
+    },
+    {
+      "unions": [
+        1214,
+        672
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        1214,
+        673
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50767182774
+    },
+    {
+      "unions": [
+        1215,
+        2
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1215,
+        34
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1215,
+        128
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1215,
+        160
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1215,
+        514
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        1215,
+        546
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        1215,
+        640
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        1215,
+        672
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        1277,
+        2
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1277,
+        34
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1277,
+        514
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        1277,
+        546
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        1277,
+        4096
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1277,
+        4128
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1277,
+        4608
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        1277,
+        4640
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        1278,
+        2
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1375,
+        2
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1375,
+        64
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1375,
+        514
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761702062
+    },
+    {
+      "unions": [
+        1375,
+        576
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761702062
+    },
+    {
+      "unions": [
+        1406,
+        2
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195655492494
+    },
+    {
+      "unions": [
+        1406,
+        64
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195655492494
+    },
+    {
+      "unions": [
+        1469,
+        2
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1469,
+        34
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1469,
+        128
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1469,
+        160
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1469,
+        514
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        1469,
+        546
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        1469,
+        640
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        1469,
+        672
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        1469,
+        4096
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1469,
+        4128
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1469,
+        4608
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        1469,
+        4640
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        1470,
+        2
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1470,
+        128
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1485,
+        2
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1485,
+        18
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        1485,
+        34
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1485,
+        48
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 172460492226
+    },
+    {
+      "unions": [
+        1485,
+        514
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        1485,
+        530
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 12935666304
+    },
+    {
+      "unions": [
+        1485,
+        546
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        1485,
+        560
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 166157102628
+    },
+    {
+      "unions": [
+        1485,
+        2050
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1485,
+        2082
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 94851993852
+    },
+    {
+      "unions": [
+        1485,
+        2096
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 114348024054
+    },
+    {
+      "unions": [
+        1485,
+        2562
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        1485,
+        2594
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50691380355
+    },
+    {
+      "unions": [
+        1485,
+        2608
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 114335845272
+    },
+    {
+      "unions": [
+        1485,
+        4098
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 6674392494
+    },
+    {
+      "unions": [
+        1485,
+        4610
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 263493648
+    },
+    {
+      "unions": [
+        1487,
+        2
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1487,
+        514
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        1501,
+        2
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1501,
+        514
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        1517,
+        2
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1517,
+        34
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1517,
+        48
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 172460492226
+    },
+    {
+      "unions": [
+        1517,
+        514
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        1517,
+        546
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 63377861580
+    },
+    {
+      "unions": [
+        1517,
+        560
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 166157102628
+    },
+    {
+      "unions": [
+        1517,
+        4096
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1517,
+        4128
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1517,
+        4608
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        1517,
+        4640
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50781671325
+    },
+    {
+      "unions": [
+        1662,
+        2
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1662,
+        3
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 189359242182
+    },
+    {
+      "unions": [
+        1662,
+        34
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1662,
+        35
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 145261062441
+    },
+    {
+      "unions": [
+        1662,
+        64
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1662,
+        65
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 189359242182
+    },
+    {
+      "unions": [
+        1662,
+        96
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1662,
+        97
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 145261062441
+    },
+    {
+      "unions": [
+        1663,
+        2
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1663,
+        34
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1663,
+        64
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1663,
+        96
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1725,
+        2
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1725,
+        6
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        1725,
+        34
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1725,
+        38
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 268773120
+    },
+    {
+      "unions": [
+        1725,
+        128
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1725,
+        130
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        1725,
+        132
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        1725,
+        160
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1725,
+        162
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 38014318188
+    },
+    {
+      "unions": [
+        1725,
+        164
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 156784320
+    },
+    {
+      "unions": [
+        1725,
+        4096
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1725,
+        4098
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 6674392494
+    },
+    {
+      "unions": [
+        1725,
+        4100
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        1725,
+        4128
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1725,
+        4130
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 164553543
+    },
+    {
+      "unions": [
+        1725,
+        4132
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 156784320
+    },
+    {
+      "unions": [
+        1725,
+        4224
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 50761163376
+    },
+    {
+      "unions": [
+        1725,
+        4256
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 171482850
+    },
+    {
+      "unions": [
+        1726,
+        2
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1726,
+        3
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        1726,
+        34
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1726,
+        35
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 145261712376
+    },
+    {
+      "unions": [
+        1726,
+        128
+      ],
+      "logical_qubits": 16,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1726,
+        129
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        1726,
+        160
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1726,
+        161
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151558572627
+    },
+    {
+      "unions": [
+        1727,
+        2
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1727,
+        34
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1727,
+        128
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1727,
+        160
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1789,
+        2
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1789,
+        34
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1789,
+        4096
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1789,
+        4128
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566761808
+    },
+    {
+      "unions": [
+        1887,
+        2
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1887,
+        64
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1981,
+        2
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1981,
+        34
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        1981,
+        128
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1981,
+        160
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        1981,
+        4096
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1981,
+        4128
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        1997,
+        2
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        1997,
+        18
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        1997,
+        34
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        1997,
+        48
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 172460492226
+    },
+    {
+      "unions": [
+        1997,
+        2050
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        1997,
+        2082
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 94849964055
+    },
+    {
+      "unions": [
+        1997,
+        2096
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 114345994257
+    },
+    {
+      "unions": [
+        1997,
+        4098
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 6674392494
+    },
+    {
+      "unions": [
+        1999,
+        2
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2013,
+        2
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2029,
+        2
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2029,
+        34
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        2029,
+        48
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 172460492226
+    },
+    {
+      "unions": [
+        2029,
+        4096
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2029,
+        4128
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        2174,
+        2
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2174,
+        3
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        2174,
+        6
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        2174,
+        7
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 356754321
+    },
+    {
+      "unions": [
+        2174,
+        8
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2174,
+        9
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        2174,
+        10
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        2174,
+        11
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 94837845267
+    },
+    {
+      "unions": [
+        2174,
+        12
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        2174,
+        13
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 12954224448
+    },
+    {
+      "unions": [
+        2174,
+        64
+      ],
+      "logical_qubits": 21,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2174,
+        65
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        2174,
+        66
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 50761163376
+    },
+    {
+      "unions": [
+        2174,
+        67
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 44447924763
+    },
+    {
+      "unions": [
+        2174,
+        68
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        2174,
+        69
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 356754321
+    },
+    {
+      "unions": [
+        2174,
+        72
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        2174,
+        73
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 94837845267
+    },
+    {
+      "unions": [
+        2174,
+        514
+      ],
+      "logical_qubits": 19,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        2174,
+        515
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 170461122183
+    },
+    {
+      "unions": [
+        2174,
+        518
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 261213876
+    },
+    {
+      "unions": [
+        2174,
+        519
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 241685829
+    },
+    {
+      "unions": [
+        2174,
+        520
+      ],
+      "logical_qubits": 19,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        2174,
+        521
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 170461122183
+    },
+    {
+      "unions": [
+        2174,
+        522
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 253414656
+    },
+    {
+      "unions": [
+        2174,
+        523
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 235776420
+    },
+    {
+      "unions": [
+        2174,
+        524
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 12858034068
+    },
+    {
+      "unions": [
+        2174,
+        525
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 12844175454
+    },
+    {
+      "unions": [
+        2174,
+        576
+      ],
+      "logical_qubits": 19,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        2174,
+        577
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 170461122183
+    },
+    {
+      "unions": [
+        2174,
+        578
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 44381131443
+    },
+    {
+      "unions": [
+        2174,
+        579
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 44381131443
+    },
+    {
+      "unions": [
+        2174,
+        580
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 261213876
+    },
+    {
+      "unions": [
+        2174,
+        581
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 241685829
+    },
+    {
+      "unions": [
+        2174,
+        584
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 253414656
+    },
+    {
+      "unions": [
+        2174,
+        585
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 235776420
+    },
+    {
+      "unions": [
+        2175,
+        2
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2175,
+        6
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        2175,
+        8
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2175,
+        10
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        2175,
+        12
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        2175,
+        64
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2175,
+        66
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 50761163376
+    },
+    {
+      "unions": [
+        2175,
+        68
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        2175,
+        72
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        2175,
+        514
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        2175,
+        518
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 261213876
+    },
+    {
+      "unions": [
+        2175,
+        520
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        2175,
+        522
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 253414656
+    },
+    {
+      "unions": [
+        2175,
+        524
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 12858034068
+    },
+    {
+      "unions": [
+        2175,
+        576
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        2175,
+        578
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 44381131443
+    },
+    {
+      "unions": [
+        2175,
+        580
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 261213876
+    },
+    {
+      "unions": [
+        2175,
+        584
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 253414656
+    },
+    {
+      "unions": [
+        2302,
+        2
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2302,
+        3
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        2302,
+        8
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2302,
+        9
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        2302,
+        514
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        2302,
+        515
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 170461122183
+    },
+    {
+      "unions": [
+        2302,
+        520
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        2302,
+        521
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 170461122183
+    },
+    {
+      "unions": [
+        2303,
+        2
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2303,
+        8
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2303,
+        514
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        2303,
+        520
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        2430,
+        2
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2430,
+        3
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 189359202186
+    },
+    {
+      "unions": [
+        2430,
+        8
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2430,
+        9
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 189359202186
+    },
+    {
+      "unions": [
+        2430,
+        64
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2430,
+        65
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 189359202186
+    },
+    {
+      "unions": [
+        2430,
+        514
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 176761582074
+    },
+    {
+      "unions": [
+        2430,
+        515
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 170458422453
+    },
+    {
+      "unions": [
+        2430,
+        520
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 176761582074
+    },
+    {
+      "unions": [
+        2430,
+        521
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 170458422453
+    },
+    {
+      "unions": [
+        2430,
+        576
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 176761582074
+    },
+    {
+      "unions": [
+        2430,
+        577
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 170459032392
+    },
+    {
+      "unions": [
+        2431,
+        2
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2431,
+        8
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2431,
+        64
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2431,
+        514
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761582074
+    },
+    {
+      "unions": [
+        2431,
+        520
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761582074
+    },
+    {
+      "unions": [
+        2431,
+        576
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761582074
+    },
+    {
+      "unions": [
+        2547,
+        2
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2547,
+        8
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2547,
+        10
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        2547,
+        258
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        2547,
+        264
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        2547,
+        514
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        2547,
+        520
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        2547,
+        522
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 253414656
+    },
+    {
+      "unions": [
+        2547,
+        770
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 12858034068
+    },
+    {
+      "unions": [
+        2547,
+        776
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 261213876
+    },
+    {
+      "unions": [
+        2547,
+        1024
+      ],
+      "logical_qubits": 20,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2547,
+        1026
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 50761163376
+    },
+    {
+      "unions": [
+        2547,
+        1032
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 6674392494
+    },
+    {
+      "unions": [
+        2547,
+        1280
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        2547,
+        1536
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        2547,
+        1538
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 44381131443
+    },
+    {
+      "unions": [
+        2547,
+        1544
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 263493648
+    },
+    {
+      "unions": [
+        2547,
+        1792
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 12858034068
+    },
+    {
+      "unions": [
+        2551,
+        2
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2551,
+        8
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2551,
+        514
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761582074
+    },
+    {
+      "unions": [
+        2551,
+        520
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761582074
+    },
+    {
+      "unions": [
+        2551,
+        1024
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2551,
+        1536
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761582074
+    },
+    {
+      "unions": [
+        2554,
+        2
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2554,
+        3
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        2554,
+        8
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2554,
+        9
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        2554,
+        514
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        2554,
+        515
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 170461122183
+    },
+    {
+      "unions": [
+        2554,
+        520
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        2554,
+        521
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 170461122183
+    },
+    {
+      "unions": [
+        2555,
+        2
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2555,
+        8
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2555,
+        514
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        2555,
+        520
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        2686,
+        2
+      ],
+      "logical_qubits": 19,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2686,
+        3
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        2686,
+        6
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        2686,
+        7
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 356754321
+    },
+    {
+      "unions": [
+        2686,
+        8
+      ],
+      "logical_qubits": 19,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2686,
+        9
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        2686,
+        10
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        2686,
+        11
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 94837845267
+    },
+    {
+      "unions": [
+        2686,
+        12
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        2686,
+        13
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 12954224448
+    },
+    {
+      "unions": [
+        2686,
+        64
+      ],
+      "logical_qubits": 19,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2686,
+        65
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        2686,
+        66
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 50761163376
+    },
+    {
+      "unions": [
+        2686,
+        67
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 44447924763
+    },
+    {
+      "unions": [
+        2686,
+        68
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        2686,
+        69
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 356754321
+    },
+    {
+      "unions": [
+        2686,
+        72
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        2686,
+        73
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 94837845267
+    },
+    {
+      "unions": [
+        2687,
+        2
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2687,
+        6
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        2687,
+        8
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2687,
+        10
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        2687,
+        12
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        2687,
+        64
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2687,
+        66
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50761163376
+    },
+    {
+      "unions": [
+        2687,
+        68
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        2687,
+        72
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        2814,
+        2
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2814,
+        3
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        2814,
+        8
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2814,
+        9
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        2815,
+        2
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2815,
+        8
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2942,
+        2
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2942,
+        3
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359062200
+    },
+    {
+      "unions": [
+        2942,
+        8
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2942,
+        9
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359062200
+    },
+    {
+      "unions": [
+        2942,
+        64
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        2942,
+        65
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359062200
+    },
+    {
+      "unions": [
+        2943,
+        2
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359062200
+    },
+    {
+      "unions": [
+        2943,
+        8
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359062200
+    },
+    {
+      "unions": [
+        2943,
+        64
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359062200
+    },
+    {
+      "unions": [
+        3059,
+        2
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3059,
+        8
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3059,
+        10
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 101146044384
+    },
+    {
+      "unions": [
+        3059,
+        258
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        3059,
+        264
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 376282368
+    },
+    {
+      "unions": [
+        3059,
+        1024
+      ],
+      "logical_qubits": 18,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3059,
+        1026
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50761163376
+    },
+    {
+      "unions": [
+        3059,
+        1032
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 6674392494
+    },
+    {
+      "unions": [
+        3059,
+        1280
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 19270612746
+    },
+    {
+      "unions": [
+        3063,
+        2
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359062200
+    },
+    {
+      "unions": [
+        3063,
+        8
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359062200
+    },
+    {
+      "unions": [
+        3063,
+        1024
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359062200
+    },
+    {
+      "unions": [
+        3066,
+        2
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3066,
+        3
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        3066,
+        8
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3066,
+        9
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        3067,
+        2
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3067,
+        8
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3198,
+        2
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3198,
+        3
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 189359232183
+    },
+    {
+      "unions": [
+        3198,
+        64
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3198,
+        65
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 189359232183
+    },
+    {
+      "unions": [
+        3198,
+        514
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 176761672065
+    },
+    {
+      "unions": [
+        3198,
+        515
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 170457252570
+    },
+    {
+      "unions": [
+        3198,
+        576
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 176761672065
+    },
+    {
+      "unions": [
+        3198,
+        577
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 170457252570
+    },
+    {
+      "unions": [
+        3199,
+        2
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3199,
+        64
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3199,
+        514
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761672065
+    },
+    {
+      "unions": [
+        3199,
+        576
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761672065
+    },
+    {
+      "unions": [
+        3325,
+        2
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3325,
+        514
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        3325,
+        4096
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3325,
+        4608
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761762056
+    },
+    {
+      "unions": [
+        3419,
+        2
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3419,
+        64
+      ],
+      "logical_qubits": 17,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3419,
+        514
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761702062
+    },
+    {
+      "unions": [
+        3419,
+        576
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 176761702062
+    },
+    {
+      "unions": [
+        3419,
+        2050
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        3419,
+        2112
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 151566621822
+    },
+    {
+      "unions": [
+        3419,
+        2562
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50781251367
+    },
+    {
+      "unions": [
+        3419,
+        2624
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 50781251367
+    },
+    {
+      "unions": [
+        3451,
+        2
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195655492494
+    },
+    {
+      "unions": [
+        3451,
+        64
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195655492494
+    },
+    {
+      "unions": [
+        3451,
+        514
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 164161162242
+    },
+    {
+      "unions": [
+        3451,
+        576
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 164161162242
+    },
+    {
+      "unions": [
+        3546,
+        2
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3565,
+        2
+      ],
+      "logical_qubits": 14,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3565,
+        514
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176761582074
+    },
+    {
+      "unions": [
+        3710,
+        2
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3710,
+        3
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359232183
+    },
+    {
+      "unions": [
+        3710,
+        64
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3710,
+        65
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359232183
+    },
+    {
+      "unions": [
+        3711,
+        2
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3711,
+        64
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3822,
+        2
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3822,
+        3
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        3823,
+        2
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3836,
+        2
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3836,
+        3
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        3836,
+        4096
+      ],
+      "logical_qubits": 13,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3836,
+        4097
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359262180
+    },
+    {
+      "unions": [
+        3837,
+        2
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3837,
+        4096
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3931,
+        2
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3931,
+        64
+      ],
+      "logical_qubits": 15,
+      "weight_le3_units": 195658012242
+    },
+    {
+      "unions": [
+        3931,
+        2050
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566201864
+    },
+    {
+      "unions": [
+        3931,
+        2112
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 151566201864
+    },
+    {
+      "unions": [
+        3963,
+        2
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176758642368
+    },
+    {
+      "unions": [
+        3963,
+        64
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 176758642368
+    },
+    {
+      "unions": [
+        4077,
+        2
+      ],
+      "logical_qubits": 12,
+      "weight_le3_units": 189359062200
+    }
+  ],
+  "fully_scored_le4": [
+    {
+      "unions": [
+        126,
+        14
+      ],
+      "logical_qubits": 12,
+      "distance_x_lower": 13,
+      "distance_z_lower": 7,
+      "degree_xz": [
+        33,
+        18
+      ],
+      "BCH_cert_xz": [
+        [
+          1,
+          1,
+          12
+        ],
+        [
+          1,
+          1,
+          6
+        ]
+      ],
+      "z_units": 435141,
+      "failure_lower": 4.325810992362939e-11,
+      "failure_upper": 4.385487199041818e-11,
+      "exact_lower": "43258109923629386403001486638792566643643474360672864165424396675880710231089701524144946570735100516527840135112697829939180558641265744907291383917565144950928364212733791610351713317149943575162628345059278782412566616918264316631632754859/1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "exact_upper": "2740929499401136245095658834737891699621153226069479245578240442551086525493989020153860460472394806382231284361282759457735648230469427088860905041681920253574016719495239567920285383643959653104451030026541540318329026413365142043966018541219252672235216450513691373083010705162728816539782425433828843930306429703584058096501294581501052117382835169685376615428363678960725040464557045673429545548313044733069824178571205331539/62500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "unions": [
+        126,
+        555
+      ],
+      "logical_qubits": 12,
+      "distance_x_lower": 13,
+      "distance_z_lower": 4,
+      "degree_xz": [
+        33,
+        18
+      ],
+      "BCH_cert_xz": [
+        [
+          1,
+          1,
+          12
+        ],
+        [
+          10,
+          11,
+          3
+        ]
+      ],
+      "z_units": 466872,
+      "failure_lower": 4.641254282236034e-11,
+      "failure_upper": 4.7009304889147465e-11,
+      "exact_lower": "5801567852795041977411376447526883002880421564997340355953592894275010556063813548361507963904871595744938358934326879465324201170989696689221695666565973544646972836599932767972945866915674590771533428450351611231336452314842745809531751641/125000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "exact_upper": "47009304889147467543151648848312854111074689662953468042729977208464373442985365656006791215908790706487220040428466730928435310195663465256083295000365077886504909708613423034181810733716082465292092826429446317746857280931892492900666057224410656009500904155776230271375751741560948952668302846043654364651997327175667506414149146177714498038426619206293834027413854885732980546175911230866459264651893262281411942866518971041013/1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "unions": [
+        126,
+        554
+      ],
+      "logical_qubits": 13,
+      "distance_x_lower": 13,
+      "distance_z_lower": 4,
+      "degree_xz": [
+        33,
+        17
+      ],
+      "BCH_cert_xz": [
+        [
+          1,
+          1,
+          12
+        ],
+        [
+          10,
+          11,
+          3
+        ]
+      ],
+      "z_units": 506583,
+      "failure_lower": 5.036028114896538e-11,
+      "failure_upper": 5.0957043215750433e-11,
+      "exact_lower": "50360281148965382375348914733246131226514720911274142283795797548973040533978904004003115010175321160185371728165803279360207162593661192239688724204595530700798461942173507794822372489243187532631054657973311233441356329323840070947583463417/1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "exact_upper": "25478521607875217190664346683696452158219219796627906759481184524609571322862370009252118340327243124278204115785133239068592704309915328524361292736635941686880957301010885769454124933345621867172544484126385019557725164317512416666389831136437903008991848779354232031509177872067116235522802520951219935999584238894765584067899479298043974011645366527402669915572919540247486099865920593485244900144269158450563477592669474179511/500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "unions": [
+        127,
+        554
+      ],
+      "logical_qubits": 12,
+      "distance_x_lower": 14,
+      "distance_z_lower": 4,
+      "degree_xz": [
+        34,
+        17
+      ],
+      "BCH_cert_xz": [
+        [
+          0,
+          1,
+          13
+        ],
+        [
+          10,
+          11,
+          3
+        ]
+      ],
+      "z_units": 506583,
+      "failure_lower": 5.036028114896538e-11,
+      "failure_upper": 5.0957043215750433e-11,
+      "exact_lower": "50360281148965382375348914733246131226514720911274142283795797548973040533978904004003115010175321160185371728165803279360207162593661192239688724204595530700798461942173507794822372489243187532631054657973311233441356329323840070947583463417/1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "exact_upper": "25478521607875217190664346683696452158219219796627906759481184524609571322862370009252118340327243124278204115785133239068592704309915328524361292736635941686880957301010885769454124933345621867172544484126385019557725164317512416666389831136437903008991848779354232031509177872067116235522802520951219935999584238894765584067899479298043974011645366527402669915572919540247486099865920593485244900144269158450563477592669474179511/500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "best_k12": {
+    "unions": [
+      126,
+      14
+    ],
+    "logical_qubits": 12,
+    "distance_x_lower": 13,
+    "distance_z_lower": 7,
+    "degree_xz": [
+      33,
+      18
+    ],
+    "BCH_cert_xz": [
+      [
+        1,
+        1,
+        12
+      ],
+      [
+        1,
+        1,
+        6
+      ]
+    ],
+    "z_units": 435141,
+    "failure_lower": 4.325810992362939e-11,
+    "failure_upper": 4.385487199041818e-11,
+    "exact_lower": "43258109923629386403001486638792566643643474360672864165424396675880710231089701524144946570735100516527840135112697829939180558641265744907291383917565144950928364212733791610351713317149943575162628345059278782412566616918264316631632754859/1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "exact_upper": "2740929499401136245095658834737891699621153226069479245578240442551086525493989020153860460472394806382231284361282759457735648230469427088860905041681920253574016719495239567920285383643959653104451030026541540318329026413365142043966018541219252672235216450513691373083010705162728816539782425433828843930306429703584058096501294581501052117382835169685376615428363678960725040464557045673429545548313044733069824178571205331539/62500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "sx": [
+      "56988644196659",
+      "92899407381333",
+      "170626631223193",
+      "287567464910337",
+      "575134929820674",
+      "1150269859641348",
+      "2286436965855547",
+      "4517711240078149",
+      "9035422480156298",
+      "18014960164686887",
+      "36029920329373774",
+      "72059840658747548",
+      "144119681317495096",
+      "288239362634990192",
+      "576478725269980384",
+      "1152942832935749875",
+      "2305866234065539285",
+      "4611714512749486233"
+    ],
+    "sz": [
+      "1846770855",
+      "2989852137",
+      "4470634357",
+      "8941268714",
+      "17882537428",
+      "35396830991",
+      "69083525817",
+      "138167051634",
+      "275831633475",
+      "550286528545",
+      "1100573057090",
+      "2199301864483",
+      "4398603728966",
+      "8796839578667",
+      "17593107506417",
+      "35184435770693",
+      "70368871541386",
+      "140737743082772",
+      "281475486165544",
+      "562950972331088",
+      "1125900299392007",
+      "2251800598784014",
+      "4503600491670715",
+      "9007199407515089",
+      "18014398815030178",
+      "36028797630060356",
+      "72057594688721455",
+      "144115188671961337",
+      "288230376841465173",
+      "576460753312867853",
+      "1152921504980578493",
+      "2305843009961156986",
+      "4611686019350773331",
+      "9223372036854775808"
+    ],
+    "lx": [
+      "14978968423",
+      "29957936846",
+      "59915873692",
+      "119831747384",
+      "239663494768",
+      "479326989536",
+      "958653979072",
+      "1917307958144",
+      "3834615916288",
+      "7669231832576",
+      "15338463665152",
+      "30676927330304"
+    ],
+    "lz": [
+      "395575409",
+      "791150818",
+      "668433682",
+      "908691186",
+      "366244146",
+      "732488292",
+      "960673903",
+      "184683528",
+      "26220641",
+      "347353267",
+      "694706534",
+      "1019461227"
+    ]
+  },
+  "prior_exact_lower": "43258109923629386403001486638792566643643474360672864165424396675880710231089701524144946570735100516527840135112697829939180558641265744907291383917565144950928364212733791610351713317149943575162628345059278782412566616918264316631632754859/1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "strict_win": false,
+  "scope": "All unions of binary cyclotomic cosets with certified X BCH bound>=13 under unit-step progression and Z bound>=3, k>=12; unit coordinate permutation equivalence and exact low-weight cutoff. Ideal iid code-capacity only."
+}
