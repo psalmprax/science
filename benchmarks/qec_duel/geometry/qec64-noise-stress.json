@@ -1,0 +1,2037 @@
+{
+  "source_APEDP_head": "f80aa3149783b24f35122d35ecf992c0626b7b75",
+  "rounds": 3,
+  "models": {
+    "uniform": {
+      "gate": "1",
+      "idle": "1",
+      "prep": "1",
+      "read": "1",
+      "shock": "0"
+    },
+    "gate_readout_dominated": {
+      "gate": "1",
+      "idle": "1/10",
+      "prep": "3",
+      "read": "5",
+      "shock": "0"
+    },
+    "idle_dominated": {
+      "gate": "1",
+      "idle": "5",
+      "prep": "1",
+      "read": "1",
+      "shock": "0"
+    },
+    "correlated_idle_pairs": {
+      "gate": "1",
+      "idle": "1/10",
+      "prep": "3",
+      "read": "5",
+      "shock": "1/5"
+    }
+  },
+  "rates": [
+    1e-07,
+    1e-05
+  ],
+  "arms": {
+    "incumbent": {
+      "independent_correlated_outcomes_checked": 40,
+      "observed_only": {
+        "uniform": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 6.709848675187967e-05,
+            "failure_upper": 6.72332503876141e-05,
+            "omitted_ge2_events": 1.3476363573441883e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 0.00637366934474087,
+            "failure_upper": 0.007676014361650136,
+            "omitted_ge2_events": 0.0013023450169092662
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 2.6309839364447388e-05,
+            "failure_upper": 2.6343483569041938e-05,
+            "omitted_ge2_events": 3.364420459454835e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 0.0025642620988958194,
+            "failure_upper": 0.002895007764897861,
+            "omitted_ge2_events": 0.0003307456660020414
+          }
+        ],
+        "idle_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 0.0002475271545658341,
+            "failure_upper": 0.0002498943823197169,
+            "omitted_ge2_events": 2.3672277538828317e-06
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 0.019953083027729836,
+            "failure_upper": 0.04048469911019846,
+            "omitted_ge2_events": 0.02053161608246862
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 8892,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189,
+              "shock": 3699
+            },
+            "conditional_event_outcomes": 30249,
+            "failure_lower": 3.107963463525159e-05,
+            "failure_upper": 3.113521033611304e-05,
+            "omitted_ge2_events": 5.5575700861456507e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 8892,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189,
+              "shock": 3699
+            },
+            "conditional_event_outcomes": 30249,
+            "failure_lower": 0.003007037408263102,
+            "failure_upper": 0.003550726205727053,
+            "omitted_ge2_events": 0.0005436887974639514
+          }
+        ]
+      },
+      "perfect_terminal": {
+        "uniform": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 5.0373839110646515e-06,
+            "failure_upper": 5.17214754679907e-06,
+            "omitted_ge2_events": 1.3476363573441883e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 0.00047849990314042677,
+            "failure_upper": 0.001780844920049693,
+            "omitted_ge2_events": 0.0013023450169092662
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 5.038692491050681e-06,
+            "failure_upper": 5.072336695645229e-06,
+            "omitted_ge2_events": 3.364420459454835e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 0.0004910912281696591,
+            "failure_upper": 0.0008218368941717005,
+            "omitted_ge2_events": 0.0003307456660020414
+          }
+        ],
+        "idle_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 5.02903683439147e-06,
+            "failure_upper": 7.396264588274302e-06,
+            "omitted_ge2_events": 2.3672277538828317e-06
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 0.0004053743791568184,
+            "failure_upper": 0.020936990461625442,
+            "omitted_ge2_events": 0.02053161608246862
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 8892,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189,
+              "shock": 3699
+            },
+            "conditional_event_outcomes": 30249,
+            "failure_lower": 5.118293071608492e-06,
+            "failure_upper": 5.173868772469949e-06,
+            "omitted_ge2_events": 5.5575700861456507e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 8892,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189,
+              "shock": 3699
+            },
+            "conditional_event_outcomes": 30249,
+            "failure_lower": 0.0004952091808397155,
+            "failure_upper": 0.0010388979783036668,
+            "omitted_ge2_events": 0.0005436887974639514
+          }
+        ]
+      },
+      "noisy_logical_Z_readout": {
+        "uniform": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 5.0839938170194435e-06,
+            "failure_upper": 5.222099386616786e-06,
+            "omitted_ge2_events": 1.3810556959734199e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0004826214796448055,
+            "failure_upper": 0.0018167015289177308,
+            "omitted_ge2_events": 0.0013340800492729252
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 5.085184322610353e-06,
+            "failure_upper": 5.127636021885419e-06,
+            "omitted_ge2_events": 4.245169927506554e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0004940548218279451,
+            "failure_upper": 0.0009105071255632185,
+            "omitted_ge2_events": 0.00041645230373527347
+          }
+        ],
+        "idle_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 5.075569506515051e-06,
+            "failure_upper": 7.456724301141245e-06,
+            "omitted_ge2_events": 2.3811547946261935e-06
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.00040886608627241957,
+            "failure_upper": 0.021052712741394895,
+            "omitted_ge2_events": 0.020643846655122474
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 8956,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253,
+              "shock": 3699
+            },
+            "conditional_event_outcomes": 30313,
+            "failure_lower": 5.258078136550687e-06,
+            "failure_upper": 5.324827213834857e-06,
+            "omitted_ge2_events": 6.674907728417001e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 8956,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253,
+              "shock": 3699
+            },
+            "conditional_event_outcomes": 30313,
+            "failure_lower": 0.0005071246181490263,
+            "failure_upper": 0.001158749360318861,
+            "omitted_ge2_events": 0.0006516247421698349
+          }
+        ]
+      },
+      "noisy_logical_X_readout": {
+        "uniform": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0,
+            "failure_upper": 1.3810556959734199e-07,
+            "omitted_ge2_events": 1.3810556959734199e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0013340800492729252,
+            "omitted_ge2_events": 0.0013340800492729252
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0,
+            "failure_upper": 4.245169927506554e-08,
+            "omitted_ge2_events": 4.245169927506554e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0,
+            "failure_upper": 0.00041645230373527347,
+            "omitted_ge2_events": 0.00041645230373527347
+          }
+        ],
+        "idle_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0,
+            "failure_upper": 2.3811547946261935e-06,
+            "omitted_ge2_events": 2.3811547946261935e-06
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0,
+            "failure_upper": 0.020643846655122474,
+            "omitted_ge2_events": 0.020643846655122474
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 8956,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253,
+              "shock": 3699
+            },
+            "conditional_event_outcomes": 30313,
+            "failure_lower": 0.0,
+            "failure_upper": 6.674907728417001e-08,
+            "omitted_ge2_events": 6.674907728417001e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 8956,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253,
+              "shock": 3699
+            },
+            "conditional_event_outcomes": 30313,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0006516247421698349,
+            "omitted_ge2_events": 0.0006516247421698349
+          }
+        ]
+      }
+    },
+    "incumbent_interleaved": {
+      "independent_correlated_outcomes_checked": 40,
+      "observed_only": {
+        "uniform": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 7.030348894926341e-05,
+            "failure_upper": 7.043825258499782e-05,
+            "omitted_ge2_events": 1.3476363573441883e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 0.006678111743432067,
+            "failure_upper": 0.007980456760341334,
+            "omitted_ge2_events": 0.0013023450169092662
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 2.0984554575625305e-05,
+            "failure_upper": 2.1018198780219855e-05,
+            "omitted_ge2_events": 3.364420459454835e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 0.002045238433145082,
+            "failure_upper": 0.0023759840991471235,
+            "omitted_ge2_events": 0.0003307456660020414
+          }
+        ],
+        "idle_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 0.0002879789893161578,
+            "failure_upper": 0.00029034621707004063,
+            "omitted_ge2_events": 2.3672277538828317e-06
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 0.023213923120526534,
+            "failure_upper": 0.043745539202995155,
+            "omitted_ge2_events": 0.02053161608246862
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 8892,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189,
+              "shock": 3699
+            },
+            "conditional_event_outcomes": 30249,
+            "failure_lower": 2.5714756817312556e-05,
+            "failure_upper": 2.5770332518174012e-05,
+            "omitted_ge2_events": 5.5575700861456507e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 8892,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189,
+              "shock": 3699
+            },
+            "conditional_event_outcomes": 30249,
+            "failure_lower": 0.0024879674505077355,
+            "failure_upper": 0.0030316562479716868,
+            "omitted_ge2_events": 0.0005436887974639514
+          }
+        ]
+      },
+      "perfect_terminal": {
+        "uniform": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 0.0,
+            "failure_upper": 1.3476363573441883e-07,
+            "omitted_ge2_events": 1.3476363573441883e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0013023450169092662,
+            "omitted_ge2_events": 0.0013023450169092662
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 0.0,
+            "failure_upper": 3.364420459454835e-08,
+            "omitted_ge2_events": 3.364420459454835e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0003307456660020414,
+            "omitted_ge2_events": 0.0003307456660020414
+          }
+        ],
+        "idle_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 0.0,
+            "failure_upper": 2.3672277538828317e-06,
+            "omitted_ge2_events": 2.3672277538828317e-06
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5193,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 22851,
+            "failure_lower": 0.0,
+            "failure_upper": 0.02053161608246862,
+            "omitted_ge2_events": 0.02053161608246862
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 8892,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189,
+              "shock": 3699
+            },
+            "conditional_event_outcomes": 30249,
+            "failure_lower": 0.0,
+            "failure_upper": 5.5575700861456507e-08,
+            "omitted_ge2_events": 5.5575700861456507e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 8892,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 189,
+              "shock": 3699
+            },
+            "conditional_event_outcomes": 30249,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0005436887974639514,
+            "omitted_ge2_events": 0.0005436887974639514
+          }
+        ]
+      },
+      "noisy_logical_Z_readout": {
+        "uniform": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0,
+            "failure_upper": 1.3810556959734199e-07,
+            "omitted_ge2_events": 1.3810556959734199e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0013340800492729252,
+            "omitted_ge2_events": 0.0013340800492729252
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0,
+            "failure_upper": 4.245169927506554e-08,
+            "omitted_ge2_events": 4.245169927506554e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0,
+            "failure_upper": 0.00041645230373527347,
+            "omitted_ge2_events": 0.00041645230373527347
+          }
+        ],
+        "idle_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0,
+            "failure_upper": 2.3811547946261935e-06,
+            "omitted_ge2_events": 2.3811547946261935e-06
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0,
+            "failure_upper": 0.020643846655122474,
+            "omitted_ge2_events": 0.020643846655122474
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 8956,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253,
+              "shock": 3699
+            },
+            "conditional_event_outcomes": 30313,
+            "failure_lower": 0.0,
+            "failure_upper": 6.674907728417001e-08,
+            "omitted_ge2_events": 6.674907728417001e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 8956,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253,
+              "shock": 3699
+            },
+            "conditional_event_outcomes": 30313,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0006516247421698349,
+            "omitted_ge2_events": 0.0006516247421698349
+          }
+        ]
+      },
+      "noisy_logical_X_readout": {
+        "uniform": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0,
+            "failure_upper": 1.3810556959734199e-07,
+            "omitted_ge2_events": 1.3810556959734199e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0013340800492729252,
+            "omitted_ge2_events": 0.0013340800492729252
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0,
+            "failure_upper": 4.245169927506554e-08,
+            "omitted_ge2_events": 4.245169927506554e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0,
+            "failure_upper": 0.00041645230373527347,
+            "omitted_ge2_events": 0.00041645230373527347
+          }
+        ],
+        "idle_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0,
+            "failure_upper": 2.3811547946261935e-06,
+            "omitted_ge2_events": 2.3811547946261935e-06
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5257,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 22915,
+            "failure_lower": 0.0,
+            "failure_upper": 0.020643846655122474,
+            "omitted_ge2_events": 0.020643846655122474
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 8956,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253,
+              "shock": 3699
+            },
+            "conditional_event_outcomes": 30313,
+            "failure_lower": 0.0,
+            "failure_upper": 6.674907728417001e-08,
+            "omitted_ge2_events": 6.674907728417001e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 8956,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253,
+              "shock": 3699
+            },
+            "conditional_event_outcomes": 30313,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0006516247421698349,
+            "omitted_ge2_events": 0.0006516247421698349
+          }
+        ]
+      }
+    },
+    "incumbent_combined": {
+      "independent_correlated_outcomes_checked": 40,
+      "observed_only": {
+        "uniform": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 7332,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 29268,
+            "failure_lower": 0.00010846712026265299,
+            "failure_upper": 0.0001087357434273946,
+            "omitted_ge2_events": 2.6862316474160654e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 7332,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 29268,
+            "failure_lower": 0.010087375873018129,
+            "failure_upper": 0.012647129134065184,
+            "omitted_ge2_events": 0.002559753261047055
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 7332,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 29268,
+            "failure_lower": 2.5062959725029742e-05,
+            "failure_upper": 2.5102383015828314e-05,
+            "omitted_ge2_events": 3.942329079857358e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 7332,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 29268,
+            "failure_lower": 0.0024375661260540057,
+            "failure_upper": 0.002824577652569989,
+            "omitted_ge2_events": 0.00038701152651598287
+          }
+        ],
+        "idle_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 7332,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 29268,
+            "failure_lower": 0.00048058381308573587,
+            "failure_upper": 0.0004858437819958567,
+            "omitted_ge2_events": 5.259968910120859e-06
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 7332,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 29268,
+            "failure_lower": 0.03484759407481278,
+            "failure_upper": 0.07742925962341214,
+            "omitted_ge2_events": 0.04258166554859936
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 10131,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 189,
+              "shock": 2799
+            },
+            "conditional_event_outcomes": 34866,
+            "failure_lower": 3.630110209710217e-05,
+            "failure_upper": 3.635781393694515e-05,
+            "omitted_ge2_events": 5.671183984297826e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 10131,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 189,
+              "shock": 2799
+            },
+            "conditional_event_outcomes": 34866,
+            "failure_lower": 0.0035110367452381675,
+            "failure_upper": 0.004065716261804054,
+            "omitted_ge2_events": 0.0005546795165658865
+          }
+        ]
+      },
+      "perfect_terminal": {
+        "uniform": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 7332,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 29268,
+            "failure_lower": 0.0,
+            "failure_upper": 2.6862316474160654e-07,
+            "omitted_ge2_events": 2.6862316474160654e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 7332,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 29268,
+            "failure_lower": 0.0,
+            "failure_upper": 0.002559753261047055,
+            "omitted_ge2_events": 0.002559753261047055
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 7332,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 29268,
+            "failure_lower": 0.0,
+            "failure_upper": 3.942329079857358e-08,
+            "omitted_ge2_events": 3.942329079857358e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 7332,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 29268,
+            "failure_lower": 0.0,
+            "failure_upper": 0.00038701152651598287,
+            "omitted_ge2_events": 0.00038701152651598287
+          }
+        ],
+        "idle_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 7332,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 29268,
+            "failure_lower": 0.0,
+            "failure_upper": 5.259968910120859e-06,
+            "omitted_ge2_events": 5.259968910120859e-06
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 7332,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 189
+            },
+            "conditional_event_outcomes": 29268,
+            "failure_lower": 0.0,
+            "failure_upper": 0.04258166554859936,
+            "omitted_ge2_events": 0.04258166554859936
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 10131,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 189,
+              "shock": 2799
+            },
+            "conditional_event_outcomes": 34866,
+            "failure_lower": 0.0,
+            "failure_upper": 5.671183984297826e-08,
+            "omitted_ge2_events": 5.671183984297826e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 10131,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 189,
+              "shock": 2799
+            },
+            "conditional_event_outcomes": 34866,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0005546795165658865,
+            "omitted_ge2_events": 0.0005546795165658865
+          }
+        ]
+      },
+      "noisy_logical_Z_readout": {
+        "uniform": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 7396,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 29332,
+            "failure_lower": 0.0,
+            "failure_upper": 2.7333233631538025e-07,
+            "omitted_ge2_events": 2.7333233631538025e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 7396,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 29332,
+            "failure_lower": 0.0,
+            "failure_upper": 0.002603534594034962,
+            "omitted_ge2_events": 0.002603534594034962
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 7396,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 29332,
+            "failure_lower": 0.0,
+            "failure_upper": 4.8914874040546936e-08,
+            "omitted_ge2_events": 4.8914874040546936e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 7396,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 29332,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0004791797384036343,
+            "omitted_ge2_events": 0.0004791797384036343
+          }
+        ],
+        "idle_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 7396,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 29332,
+            "failure_lower": 0.0,
+            "failure_upper": 5.280703655380647e-06,
+            "omitted_ge2_events": 5.280703655380647e-06
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 7396,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 29332,
+            "failure_lower": 0.0,
+            "failure_upper": 0.04273196827583055,
+            "omitted_ge2_events": 0.04273196827583055
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 10195,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253,
+              "shock": 2799
+            },
+            "conditional_event_outcomes": 34930,
+            "failure_lower": 0.0,
+            "failure_upper": 6.799362013135675e-08,
+            "omitted_ge2_events": 6.799362013135675e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 10195,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253,
+              "shock": 2799
+            },
+            "conditional_event_outcomes": 34930,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0006636260808444936,
+            "omitted_ge2_events": 0.0006636260808444936
+          }
+        ]
+      },
+      "noisy_logical_X_readout": {
+        "uniform": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 7396,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 29332,
+            "failure_lower": 0.0,
+            "failure_upper": 2.7333233631538025e-07,
+            "omitted_ge2_events": 2.7333233631538025e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 7396,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 29332,
+            "failure_lower": 0.0,
+            "failure_upper": 0.002603534594034962,
+            "omitted_ge2_events": 0.002603534594034962
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 7396,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 29332,
+            "failure_lower": 0.0,
+            "failure_upper": 4.8914874040546936e-08,
+            "omitted_ge2_events": 4.8914874040546936e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 7396,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 29332,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0004791797384036343,
+            "omitted_ge2_events": 0.0004791797384036343
+          }
+        ],
+        "idle_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 7396,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 29332,
+            "failure_lower": 0.0,
+            "failure_upper": 5.280703655380647e-06,
+            "omitted_ge2_events": 5.280703655380647e-06
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 7396,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "conditional_event_outcomes": 29332,
+            "failure_lower": 0.0,
+            "failure_upper": 0.04273196827583055,
+            "omitted_ge2_events": 0.04273196827583055
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 10195,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253,
+              "shock": 2799
+            },
+            "conditional_event_outcomes": 34930,
+            "failure_lower": 0.0,
+            "failure_upper": 6.799362013135675e-08,
+            "omitted_ge2_events": 6.799362013135675e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 10195,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253,
+              "shock": 2799
+            },
+            "conditional_event_outcomes": 34930,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0006636260808444936,
+            "omitted_ge2_events": 0.0006636260808444936
+          }
+        ]
+      }
+    },
+    "cyclic_combined": {
+      "independent_correlated_outcomes_checked": 40,
+      "observed_only": {
+        "uniform": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 4587,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 189
+            },
+            "conditional_event_outcomes": 35685,
+            "failure_lower": 4.042812207700553e-05,
+            "failure_upper": 4.0533269842538945e-05,
+            "omitted_ge2_events": 1.0514776553341835e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 4587,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 189
+            },
+            "conditional_event_outcomes": 35685,
+            "failure_lower": 0.003863366337416831,
+            "failure_upper": 0.004883561413047276,
+            "omitted_ge2_events": 0.0010201950756304455
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 4587,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 189
+            },
+            "conditional_event_outcomes": 35685,
+            "failure_lower": 1.930631805066892e-05,
+            "failure_upper": 1.9372286537729416e-05,
+            "omitted_ge2_events": 6.596848706049768e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 4587,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 189
+            },
+            "conditional_event_outcomes": 35685,
+            "failure_lower": 0.0018624262598592692,
+            "failure_upper": 0.002506520614950091,
+            "omitted_ge2_events": 0.0006440943550908218
+          }
+        ],
+        "idle_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 4587,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 189
+            },
+            "conditional_event_outcomes": 35685,
+            "failure_lower": 0.0001285750219436933,
+            "failure_upper": 0.00012953474779271154,
+            "omitted_ge2_events": 9.597258490182332e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 4587,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 189
+            },
+            "conditional_event_outcomes": 35685,
+            "failure_lower": 0.01120907446692852,
+            "failure_upper": 0.019972386671909287,
+            "omitted_ge2_events": 0.008763312204980767
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5289,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 189,
+              "shock": 702
+            },
+            "conditional_event_outcomes": 37089,
+            "failure_lower": 2.1488556469814165e-05,
+            "failure_upper": 2.1559723447938906e-05,
+            "omitted_ge2_events": 7.116697812474177e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5289,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 189,
+              "shock": 702
+            },
+            "conditional_event_outcomes": 37089,
+            "failure_lower": 0.0020700599401438724,
+            "failure_upper": 0.00276426834972432,
+            "omitted_ge2_events": 0.0006942084095804476
+          }
+        ]
+      },
+      "perfect_terminal": {
+        "uniform": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 4587,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 189
+            },
+            "conditional_event_outcomes": 35685,
+            "failure_lower": 0.0,
+            "failure_upper": 1.0514776553341835e-07,
+            "omitted_ge2_events": 1.0514776553341835e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 4587,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 189
+            },
+            "conditional_event_outcomes": 35685,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0010201950756304455,
+            "omitted_ge2_events": 0.0010201950756304455
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 4587,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 189
+            },
+            "conditional_event_outcomes": 35685,
+            "failure_lower": 0.0,
+            "failure_upper": 6.596848706049768e-08,
+            "omitted_ge2_events": 6.596848706049768e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 4587,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 189
+            },
+            "conditional_event_outcomes": 35685,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0006440943550908218,
+            "omitted_ge2_events": 0.0006440943550908218
+          }
+        ],
+        "idle_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 4587,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 189
+            },
+            "conditional_event_outcomes": 35685,
+            "failure_lower": 0.0,
+            "failure_upper": 9.597258490182332e-07,
+            "omitted_ge2_events": 9.597258490182332e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 4587,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 189
+            },
+            "conditional_event_outcomes": 35685,
+            "failure_lower": 0.0,
+            "failure_upper": 0.008763312204980767,
+            "omitted_ge2_events": 0.008763312204980767
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5289,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 189,
+              "shock": 702
+            },
+            "conditional_event_outcomes": 37089,
+            "failure_lower": 0.0,
+            "failure_upper": 7.116697812474177e-08,
+            "omitted_ge2_events": 7.116697812474177e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5289,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 189,
+              "shock": 702
+            },
+            "conditional_event_outcomes": 37089,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0006942084095804476,
+            "omitted_ge2_events": 0.0006942084095804476
+          }
+        ]
+      },
+      "noisy_logical_Z_readout": {
+        "uniform": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 4651,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "conditional_event_outcomes": 35749,
+            "failure_lower": 0.0,
+            "failure_upper": 1.0810224096746861e-07,
+            "omitted_ge2_events": 1.0810224096746861e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 4651,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "conditional_event_outcomes": 35749,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0010484196213438734,
+            "omitted_ge2_events": 0.0010484196213438734
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 4651,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "conditional_event_outcomes": 35749,
+            "failure_lower": 0.0,
+            "failure_upper": 7.809636821435646e-08,
+            "omitted_ge2_events": 7.809636821435646e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 4651,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "conditional_event_outcomes": 35749,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0007609055353010207,
+            "omitted_ge2_events": 0.0007609055353010207
+          }
+        ],
+        "idle_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 4651,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "conditional_event_outcomes": 35749,
+            "failure_lower": 0.0,
+            "failure_upper": 9.686059857694493e-07,
+            "omitted_ge2_events": 9.686059857694493e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 4651,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "conditional_event_outcomes": 35749,
+            "failure_lower": 0.0,
+            "failure_upper": 0.008840704421027638,
+            "omitted_ge2_events": 0.008840704421027638
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5353,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253,
+              "shock": 702
+            },
+            "conditional_event_outcomes": 37153,
+            "failure_lower": 0.0,
+            "failure_upper": 8.374379240013569e-08,
+            "omitted_ge2_events": 8.374379240013569e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5353,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253,
+              "shock": 702
+            },
+            "conditional_event_outcomes": 37153,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0008151752900518469,
+            "omitted_ge2_events": 0.0008151752900518469
+          }
+        ]
+      },
+      "noisy_logical_X_readout": {
+        "uniform": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 4651,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "conditional_event_outcomes": 35749,
+            "failure_lower": 0.0,
+            "failure_upper": 1.0810224096746861e-07,
+            "omitted_ge2_events": 1.0810224096746861e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 4651,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "conditional_event_outcomes": 35749,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0010484196213438734,
+            "omitted_ge2_events": 0.0010484196213438734
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 4651,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "conditional_event_outcomes": 35749,
+            "failure_lower": 0.0,
+            "failure_upper": 7.809636821435646e-08,
+            "omitted_ge2_events": 7.809636821435646e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 4651,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "conditional_event_outcomes": 35749,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0007609055353010207,
+            "omitted_ge2_events": 0.0007609055353010207
+          }
+        ],
+        "idle_dominated": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 4651,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "conditional_event_outcomes": 35749,
+            "failure_lower": 0.0,
+            "failure_upper": 9.686059857694493e-07,
+            "omitted_ge2_events": 9.686059857694493e-07
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 4651,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "conditional_event_outcomes": 35749,
+            "failure_lower": 0.0,
+            "failure_upper": 0.008840704421027638,
+            "omitted_ge2_events": 0.008840704421027638
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "base_p": 1e-07,
+            "event_locations": 5353,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253,
+              "shock": 702
+            },
+            "conditional_event_outcomes": 37153,
+            "failure_lower": 0.0,
+            "failure_upper": 8.374379240013569e-08,
+            "omitted_ge2_events": 8.374379240013569e-08
+          },
+          {
+            "base_p": 1e-05,
+            "event_locations": 5353,
+            "locations_by_type": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253,
+              "shock": 702
+            },
+            "conditional_event_outcomes": 37153,
+            "failure_lower": 0.0,
+            "failure_upper": 0.0008151752900518469,
+            "omitted_ge2_events": 0.0008151752900518469
+          }
+        ]
+      }
+    }
+  },
+  "scope": "Same actual frozen schedules, exact heterogeneous independent event odds and synthetic neighboring data-idle XX/ZZ pair shocks. Destructive noisy terminal logical-basis readout only (64 measurement sign-flip locations), not unknown-state quantum recovery. Exact 0/1 event mass and rigorous >=2 tail; no real hardware noise/threshold claim."
+}

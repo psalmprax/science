@@ -1,0 +1,622 @@
+{
+  "source_APEDP_head": "f80aa3149783b24f35122d35ecf992c0626b7b75",
+  "scope": "Observed noisy histories; fixed <=1 extraction MAP decoder, deterministic actual physical Pauli correction masks from full rank syndrome/logical map. One physical correction gate per nonzero data site; independent uniform XYZ recovery-gate noise. Exact <=1 extraction and <=1 recovery protocol and rigorous omitted mass; not optimal multi-fault decoder, not hardware.",
+  "arms": {
+    "incumbent": {
+      "locations": 5193,
+      "lookup_size_weight_le2": 8467,
+      "correction_gate_count_by_observation": {
+        "0": 170,
+        "1": 1230,
+        "2": 93,
+        "7": 48,
+        "8": 23,
+        "11": 45,
+        "3": 44,
+        "6": 48,
+        "12": 45,
+        "4": 48,
+        "5": 48,
+        "13": 45,
+        "14": 45,
+        "15": 45,
+        "10": 10,
+        "16": 9
+      },
+      "histogram_units_total_fail0_fail1": {
+        "0": [
+          11583,
+          5090,
+          0
+        ],
+        "1": [
+          64705,
+          4565,
+          190293
+        ],
+        "2": [
+          250,
+          64,
+          1472
+        ],
+        "7": [
+          110,
+          14,
+          2282
+        ],
+        "8": [
+          69,
+          23,
+          1656
+        ],
+        "11": [
+          140,
+          50,
+          4600
+        ],
+        "3": [
+          98,
+          10,
+          870
+        ],
+        "6": [
+          110,
+          14,
+          1956
+        ],
+        "12": [
+          140,
+          50,
+          5010
+        ],
+        "4": [
+          110,
+          14,
+          1304
+        ],
+        "5": [
+          110,
+          14,
+          1630
+        ],
+        "13": [
+          140,
+          50,
+          5420
+        ],
+        "14": [
+          140,
+          50,
+          5830
+        ],
+        "15": [
+          140,
+          50,
+          6240
+        ],
+        "10": [
+          30,
+          10,
+          900
+        ],
+        "16": [
+          20,
+          2,
+          946
+        ]
+      },
+      "max_recovery_gates": 16,
+      "mean_recovery_gates_given_single_extraction_event": 1.0037999871622056,
+      "bounds": [
+        {
+          "extraction_p": 1e-07,
+          "recovery_gate_p": 1e-07,
+          "failure_lower": 6.709853219893667e-05,
+          "failure_upper": 6.723329583467558e-05,
+          "omitted_mass": 1.3476363573889958e-07
+        },
+        {
+          "extraction_p": 1e-07,
+          "recovery_gate_p": 5e-07,
+          "failure_lower": 6.709871398701601e-05,
+          "failure_upper": 6.723347762286246e-05,
+          "omitted_mass": 1.3476363584643693e-07
+        },
+        {
+          "extraction_p": 1e-05,
+          "recovery_gate_p": 1e-05,
+          "failure_lower": 0.006374101038269551,
+          "failure_upper": 0.0076764460594347635,
+          "omitted_mass": 0.001302345021165213
+        },
+        {
+          "extraction_p": 1e-05,
+          "recovery_gate_p": 5e-05,
+          "failure_lower": 0.006375827671252799,
+          "failure_upper": 0.007678172794530994,
+          "omitted_mass": 0.0013023451232781955
+        }
+      ]
+    },
+    "incumbent_interleaved": {
+      "locations": 5193,
+      "lookup_size_weight_le2": 8467,
+      "correction_gate_count_by_observation": {
+        "0": 174,
+        "1": 1255,
+        "2": 233,
+        "3": 130,
+        "4": 188,
+        "5": 188,
+        "6": 188,
+        "7": 188,
+        "8": 188,
+        "9": 158,
+        "10": 10,
+        "18": 6
+      },
+      "histogram_units_total_fail0_fail1": {
+        "0": [
+          12507,
+          5774,
+          0
+        ],
+        "1": [
+          63155,
+          4566,
+          184989
+        ],
+        "2": [
+          331,
+          27,
+          1958
+        ],
+        "3": [
+          230,
+          28,
+          2028
+        ],
+        "4": [
+          288,
+          28,
+          3398
+        ],
+        "5": [
+          288,
+          28,
+          4250
+        ],
+        "6": [
+          288,
+          28,
+          5098
+        ],
+        "7": [
+          288,
+          28,
+          5950
+        ],
+        "8": [
+          288,
+          28,
+          6798
+        ],
+        "9": [
+          216,
+          16,
+          5764
+        ],
+        "10": [
+          10,
+          0,
+          300
+        ],
+        "18": [
+          6,
+          0,
+          324
+        ]
+      },
+      "max_recovery_gates": 18,
+      "mean_recovery_gates_given_single_extraction_event": 0.9666730855639001,
+      "bounds": [
+        {
+          "extraction_p": 1e-07,
+          "recovery_gate_p": 1e-07,
+          "failure_lower": 7.030353421308549e-05,
+          "failure_upper": 7.043829784882212e-05,
+          "omitted_mass": 1.3476363573663136e-07
+        },
+        {
+          "extraction_p": 1e-07,
+          "recovery_gate_p": 5e-07,
+          "failure_lower": 7.030371526829054e-05,
+          "failure_upper": 7.043847890408027e-05,
+          "omitted_mass": 1.3476363578973167e-07
+        },
+        {
+          "extraction_p": 1e-05,
+          "recovery_gate_p": 1e-05,
+          "failure_lower": 0.006678541699488012,
+          "failure_upper": 0.007980886718498868,
+          "omitted_mass": 0.0013023450190108548
+        },
+        {
+          "extraction_p": 1e-05,
+          "recovery_gate_p": 5e-05,
+          "failure_lower": 0.0066802614445982626,
+          "failure_upper": 0.007982606514039594,
+          "omitted_mass": 0.00130234506944133
+        }
+      ]
+    },
+    "incumbent_combined": {
+      "locations": 7332,
+      "lookup_size_weight_le2": 8467,
+      "correction_gate_count_by_observation": {
+        "0": 184,
+        "1": 1249,
+        "2": 178,
+        "3": 81,
+        "4": 118,
+        "15": 48,
+        "5": 140,
+        "14": 16,
+        "6": 114,
+        "7": 135,
+        "18": 28,
+        "8": 122,
+        "16": 22,
+        "19": 4,
+        "9": 84,
+        "10": 4,
+        "17": 12
+      },
+      "histogram_units_total_fail0_fail1": {
+        "0": [
+          58402,
+          12513,
+          0
+        ],
+        "1": [
+          49582,
+          3564,
+          147856
+        ],
+        "2": [
+          275,
+          32,
+          1646
+        ],
+        "3": [
+          154,
+          22,
+          1378
+        ],
+        "4": [
+          214,
+          24,
+          2544
+        ],
+        "15": [
+          116,
+          14,
+          5206
+        ],
+        "5": [
+          238,
+          20,
+          3566
+        ],
+        "14": [
+          28,
+          0,
+          1176
+        ],
+        "6": [
+          186,
+          16,
+          3340
+        ],
+        "7": [
+          239,
+          15,
+          5001
+        ],
+        "18": [
+          100,
+          50,
+          5394
+        ],
+        "8": [
+          238,
+          6,
+          5710
+        ],
+        "16": [
+          28,
+          2,
+          1342
+        ],
+        "19": [
+          4,
+          0,
+          228
+        ],
+        "9": [
+          152,
+          4,
+          4100
+        ],
+        "10": [
+          4,
+          0,
+          120
+        ],
+        "17": [
+          20,
+          0,
+          1020
+        ]
+      },
+      "max_recovery_gates": 19,
+      "mean_recovery_gates_given_single_extraction_event": 0.5777141298417894,
+      "bounds": [
+        {
+          "extraction_p": 1e-07,
+          "recovery_gate_p": 1e-07,
+          "failure_lower": 0.00010846715882902883,
+          "failure_upper": 0.00010873578199377453,
+          "omitted_mass": 2.686231647456914e-07
+        },
+        {
+          "extraction_p": 1e-07,
+          "recovery_gate_p": 5e-07,
+          "failure_lower": 0.00010846731309438328,
+          "failure_upper": 0.00010873593625922702,
+          "omitted_mass": 2.686231648437279e-07
+        },
+        {
+          "extraction_p": 1e-05,
+          "recovery_gate_p": 1e-05,
+          "failure_lower": 0.010087734531101476,
+          "failure_upper": 0.012647487795947163,
+          "omitted_mass": 0.002559753264845688
+        },
+        {
+          "extraction_p": 1e-05,
+          "recovery_gate_p": 5e-05,
+          "failure_lower": 0.01008916902500386,
+          "failure_upper": 0.012648922380989507,
+          "omitted_mass": 0.0025597533559856473
+        }
+      ]
+    },
+    "cyclic_combined": {
+      "locations": 4587,
+      "lookup_size_weight_le2": 17957,
+      "correction_gate_count_by_observation": {
+        "0": 188,
+        "1": 5190,
+        "2": 1944,
+        "17": 142,
+        "27": 226,
+        "26": 244,
+        "20": 390,
+        "21": 289,
+        "3": 162,
+        "14": 115,
+        "13": 248,
+        "15": 91,
+        "9": 400,
+        "22": 284,
+        "24": 284,
+        "25": 376,
+        "8": 156,
+        "10": 424,
+        "23": 268,
+        "18": 165,
+        "28": 138,
+        "16": 135,
+        "29": 30,
+        "11": 407,
+        "7": 160,
+        "12": 275,
+        "19": 316,
+        "4": 93,
+        "6": 126,
+        "5": 102,
+        "30": 4
+      },
+      "histogram_units_total_fail0_fail1": {
+        "0": [
+          21994,
+          4871,
+          0
+        ],
+        "1": [
+          32680,
+          843,
+          97522
+        ],
+        "2": [
+          4282,
+          150,
+          25630
+        ],
+        "17": [
+          238,
+          0,
+          12138
+        ],
+        "27": [
+          226,
+          0,
+          18306
+        ],
+        "26": [
+          244,
+          0,
+          19032
+        ],
+        "20": [
+          560,
+          20,
+          33600
+        ],
+        "21": [
+          411,
+          11,
+          25889
+        ],
+        "3": [
+          245,
+          7,
+          2203
+        ],
+        "14": [
+          239,
+          5,
+          10036
+        ],
+        "13": [
+          386,
+          8,
+          15046
+        ],
+        "15": [
+          216,
+          6,
+          9720
+        ],
+        "9": [
+          1106,
+          16,
+          29860
+        ],
+        "22": [
+          372,
+          8,
+          24551
+        ],
+        "24": [
+          298,
+          4,
+          21456
+        ],
+        "25": [
+          382,
+          0,
+          28650
+        ],
+        "8": [
+          264,
+          8,
+          6336
+        ],
+        "10": [
+          911,
+          18,
+          27325
+        ],
+        "23": [
+          302,
+          4,
+          20836
+        ],
+        "18": [
+          273,
+          15,
+          14739
+        ],
+        "28": [
+          140,
+          2,
+          11760
+        ],
+        "16": [
+          177,
+          2,
+          8496
+        ],
+        "29": [
+          30,
+          0,
+          2610
+        ],
+        "11": [
+          797,
+          8,
+          26301
+        ],
+        "7": [
+          482,
+          12,
+          10122
+        ],
+        "12": [
+          511,
+          17,
+          18395
+        ],
+        "19": [
+          526,
+          26,
+          29964
+        ],
+        "4": [
+          147,
+          5,
+          1759
+        ],
+        "6": [
+          160,
+          0,
+          2880
+        ],
+        "5": [
+          202,
+          1,
+          3030
+        ],
+        "30": [
+          4,
+          0,
+          360
+        ]
+      },
+      "max_recovery_gates": 30,
+      "mean_recovery_gates_given_single_extraction_event": 2.7090327737809754,
+      "bounds": [
+        {
+          "extraction_p": 1e-07,
+          "recovery_gate_p": 1e-07,
+          "failure_lower": 4.042824343450998e-05,
+          "failure_upper": 4.0533391200124926e-05,
+          "omitted_mass": 1.0514776561494265e-07
+        },
+        {
+          "extraction_p": 1e-07,
+          "recovery_gate_p": 5e-07,
+          "failure_lower": 4.042872886129805e-05,
+          "failure_upper": 4.0533876628869565e-05,
+          "omitted_mass": 1.0514776757151609e-07
+        },
+        {
+          "extraction_p": 1e-05,
+          "recovery_gate_p": 1e-05,
+          "failure_lower": 0.0038645258934738532,
+          "failure_upper": 0.00488472104700067,
+          "omitted_mass": 0.0010201951535268165
+        },
+        {
+          "extraction_p": 1e-05,
+          "recovery_gate_p": 5e-05,
+          "failure_lower": 0.0038691610329880206,
+          "failure_upper": 0.004889358055082218,
+          "omitted_mass": 0.0010201970220941974
+        }
+      ]
+    }
+  }
+}
