@@ -1366,3 +1366,10 @@ Consolidation candidate (2026-12-16, GPT-6.2): owner directed reconciliation int
 - **Correction:** independently validate strict nonnegative integer wire, gate and slot identities, release kinds, complete interval multiset, per-wire and per-slot disjointness and the integral clique witness. Accept legacy unversioned receipts and reject unknown declared schema versions. No compiler import.
 - **Expected verification:** well-formed half-open lifetimes retain the same exact optimum; malformed or overlapping certificates fail closed. Regression cases cover same-wire overlap outside the witness, fractional values, unknown kinds, invalid schema and negative identities.
 - **Change discipline:** preserve independent validation and do not weaken the certificate to admit a proposed allocation. The all-OMEGA Lean manifest covers R2/R4/R5/R6/R7/R9; kernel execution is a separate required check.
+
+## OMEGA R10 — complete exploratory proof coverage (2026-12-26)
+
+- **Model:** GPT-6.2. **Scope:** audit-only. Do not change any approved referee, threshold or default.
+- **Reason:** the existing complete proof manifest rejects a newly introduced `Omega*.lean` file unless it is registered. R10 adds the independently normalized discovered integer identity and Boolean shared-factor identity; adding only the file would make the existing coverage check fail.
+- **Correction:** register `OmegaR10Discovery` in the same manifest without altering existing checks or their semantics. Keep the polynomial and CSS certificates independent of the proposer. An altered polynomial declaration must fail Lean.
+- **Observed locally:** all seven registered OMEGA files passed Lean 4.24.0; the deliberately altered declaration failed. The new verifier rejects malformed exact values and invalid CSS checks. No independent cold review or preregistered confirmation is claimed.

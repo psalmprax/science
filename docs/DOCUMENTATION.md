@@ -4054,3 +4054,9 @@ This index preserves the separately proposed Omega research modules. They are ex
 ### AXIOM-OMEGA corrective verification (2026-12-26)
 
 **Status:** `audit-only`. `apedp_dyn.omega_interval_certificate.verify_allocation` independently validates exact integer half-open lifetimes, wire/slot collisions and an optimal clique witness (`axiom.interval-allocation/v1`; unversioned historical receipts remain readable). The unified `proofs/check_all_omega_lean.py` checks the complete declared OMEGA proof manifest and invokes Lean for R2/R4/R5/R6/R7/R9. Missing Lean is a failed check, never a proof pass. No production referee or preregistration is changed.
+
+### AXIOM-OMEGA R10 discovery campaign
+
+- `apedp_dyn/omega_discovery_roadmap_certificate.py` — audit-only independent exact polynomial normal-form and small CSS logical-distance certificates. No proposer imports or production referee changes. Bounded exploratory evidence only.
+
+- `proofs/OmegaR10Discovery.lean` checks the discovered integer polynomial identity and the universal Boolean shared-factor identity. Registered in the existing complete proof manifest (no new acceptance threshold); Lean 4.24.0 verified both, while a separately corrupted identity failed. The new exact certificate tests include malformed and false expressions and anticommuting/dependent CSS checks. No change to the production referee, frozen evidence, preregistered thresholds, or route defaults. R10 is exploratory only; the raw campaign and report are in AXIOM-LOOP.

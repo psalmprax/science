@@ -1,0 +1,88 @@
+"""Audit-only independent polynomial and small CSS certificates.
+
+No proposer import. Bounded exact arithmetic; no change to the production referee.
+"""
+from fractions import Fraction
+
+
+def _q(x):
+    if type(x) is int or isinstance(x,Fraction):
+        y=Fraction(x)
+        if max(y.numerator.bit_length(),y.denominator.bit_length())<=256:return y
+    raise ValueError('bounded exact rational')
+
+
+def verify_program(poly, tree, n):
+    if type(n) is not int or not 1<=n<=4:raise ValueError('variables')
+    zero=(0,)*n;count=0
+    def expand(t,depth=0):
+        nonlocal count
+        count+=1
+        if depth>64 or count>100000 or not isinstance(t,(list,tuple)) or not t:raise ValueError('expression bound')
+        op=t[0]
+        if op=='c' and len(t)==2:
+            c=_q(t[1]);return {zero:c} if c else {}
+        if op=='x' and len(t)==2 and type(t[1]) is int and 0<=t[1]<n:
+            e=list(zero);e[t[1]]=1;return {tuple(e):Fraction(1)}
+        if op not in ('+','*') or len(t)!=3:raise ValueError('operator')
+        a,b=expand(t[1],depth+1),expand(t[2],depth+1);out={}
+        if op=='+':
+            out=dict(a)
+            for e,c in b.items():out[e]=out.get(e,0)+c
+        else:
+            for e,c in a.items():
+                for f,d in b.items():
+                    k=tuple(x+y for x,y in zip(e,f))
+                    if sum(k)>4:raise ValueError('degree')
+                    out[k]=out.get(k,0)+c*d
+        return {k:v for k,v in out.items() if v}
+    target={}
+    if len(poly)>70:raise ValueError('polynomial size')
+    for e,c in poly:
+        e=tuple(e)
+        if len(e)!=n or any(type(x) is not int or x<0 for x in e) or sum(e)>4:raise ValueError('monomial')
+        target[e]=target.get(e,0)+_q(c)
+    target={k:v for k,v in target.items() if v}
+    if expand(tree)!=target:raise ValueError('polynomial mismatch')
+    return {'status':'EXACT_POLYNOMIAL_NORMAL_FORM','terms':len(target),'variables':n}
+
+
+def verify_observations(poly, points, targets):
+    if not points or len(points)!=len(targets) or len(points)>256:raise ValueError('observations')
+    n=len(points[0])
+    if not 1<=n<=4 or len(poly)>70:raise ValueError('shape')
+    for e,c in poly:
+        if len(e)!=n or any(type(x) is not int or x<0 for x in e) or sum(e)>4:raise ValueError('monomial')
+        _q(c)
+    errors=[]
+    for p,y in zip(points,targets):
+        if len(p)!=n:raise ValueError('shape')
+        q=tuple(map(_q,p))
+        actual=sum((_q(c)*_product(v**k for v,k in zip(q,e)) for e,c in poly),Fraction(0))
+        errors.append(actual-_q(y))
+    return {'status':'EXACT_REPLAY' if not any(errors) else 'FALSIFIED','samples':len(errors),'errors':sum(x!=0 for x in errors)}
+
+
+def _product(v):
+    r=Fraction(1)
+    for x in v:r*=x
+    return r
+
+
+def _span(rows):
+    s={0}
+    for r in rows:s |= {x^r for x in tuple(s)}
+    return s
+
+
+def verify_css(n,x,z):
+    """Exhaustive syndrome-zero logical weights of a small CSS code."""
+    if type(n) is not int or not 3<=n<=10 or not x or not z or len(x)+len(z)>=n:raise ValueError('dimensions')
+    if any(type(r) is not int or not 0<r<1<<n for r in (*x,*z)):raise ValueError('checks')
+    sx,sz=_span(x),_span(z)
+    if len(sx)!=1<<len(x) or len(sz)!=1<<len(z):raise ValueError('dependent check')
+    if any((a&b).bit_count()%2 for a in x for b in z):raise ValueError('anticommuting check')
+    lx=[v for v in range(1,1<<n) if v not in sx and all(not (v&r).bit_count()%2 for r in z)]
+    lz=[v for v in range(1,1<<n) if v not in sz and all(not (v&r).bit_count()%2 for r in x)]
+    dx=min(v.bit_count() for v in lx);dz=min(v.bit_count() for v in lz)
+    return {'status':'EXACT_CSS_DISTANCE','n':n,'k':n-len(x)-len(z),'dx':dx,'dz':dz,'distance':min(dx,dz),'check_weight':sum(v.bit_count() for v in (*x,*z)),'logical_x_witness':min(v for v in lx if v.bit_count()==dx),'logical_z_witness':min(v for v in lz if v.bit_count()==dz),'enumerated_words_per_axis':(1<<n)-1}

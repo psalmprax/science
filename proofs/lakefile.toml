@@ -1,6 +1,6 @@
 name = "omega_proofs"
 version = "0.1.0"
-defaultTargets = ["OmegaR2Generated", "OmegaR4Identities", "OmegaR5Tower", "OmegaR6ActualField", "OmegaR7TraceCleanup", "OmegaR9CleanProjection"]
+defaultTargets = ["OmegaR2Generated", "OmegaR4Identities", "OmegaR5Tower", "OmegaR6ActualField", "OmegaR7TraceCleanup", "OmegaR9CleanProjection", "OmegaR10Discovery"]
 
 [[lean_lib]]
 name = "OmegaR2Generated"
@@ -19,3 +19,6 @@ name = "OmegaR7TraceCleanup"
 
 [[lean_lib]]
 name = "OmegaR9CleanProjection"
+
+[[lean_lib]]
+name = "OmegaR10Discovery"
