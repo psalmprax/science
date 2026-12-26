@@ -1,0 +1,21 @@
+name: Omega R6 Lean certificates
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'proofs/OmegaR6ActualField.lean'
+      - 'proofs/check_omega_r6_lean.py'
+      - '.github/workflows/omega-r6-lean.yml'
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.24.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check R5 and R6 proofs
+        run: |
+          python proofs/check_omega_r5_lean.py
+          python proofs/check_omega_r6_lean.py

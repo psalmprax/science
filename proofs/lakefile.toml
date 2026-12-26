@@ -1,0 +1,9 @@
+name = "omega_proofs"
+version = "0.1.0"
+defaultTargets = ["OmegaR2Generated", "OmegaR4Identities"]
+
+[[lean_lib]]
+name = "OmegaR2Generated"
+
+[[lean_lib]]
+name = "OmegaR4Identities"
