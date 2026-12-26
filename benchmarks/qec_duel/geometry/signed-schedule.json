@@ -1,0 +1,11 @@
+[
+  {
+    "checked_signed_pauli_generators": 54,
+    "sequential_elementary_gate_count": 132,
+    "scheduled_elementary_gate_count": 132,
+    "check_data_interactions": 84,
+    "ancilla_correction_cz": 0,
+    "interaction_layers": 7,
+    "exact_ideal_clifford_equivalent_up_to_global_phase": true
+  }
+]

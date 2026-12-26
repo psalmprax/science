@@ -1,0 +1,12 @@
+{
+  "prior": {
+    "patterns": 1440,
+    "fail_with_final": 3,
+    "fail_observed_only": 648
+  },
+  "new": {
+    "patterns": 1260,
+    "fail_with_final": 0,
+    "fail_observed_only": 579
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "prior_unflagged": {
+    "flags": false,
+    "extra_ancillas": 0,
+    "total_ancillas": 12,
+    "controlled_gate_count": 96,
+    "data_interaction_layers": 8,
+    "total_controlled_gate_layers": 8,
+    "single_fault_patterns": 1440,
+    "optimal_failures_observed_only": 648,
+    "optimal_logical_failures_with_ideal_final_syndrome": 3,
+    "first_order_coefficient_with_ideal_final_syndrome": 0.2,
+    "syndrome_observation_groups": 752,
+    "scope": "uniform single nonidentity 2qubit Pauli after one ideal controlled gate; exact conditional MAP by same enumerated channel; no-fault all-zero decision forced identity; perfect final syndrome separately granted; no prep/readout/idle/multiple faults, not hardware threshold"
+  },
+  "prior_flagged": {
+    "flags": true,
+    "extra_ancillas": 12,
+    "total_ancillas": 24,
+    "controlled_gate_count": 120,
+    "data_interaction_layers": 8,
+    "total_controlled_gate_layers": 10,
+    "single_fault_patterns": 1800,
+    "optimal_failures_observed_only": 517,
+    "optimal_logical_failures_with_ideal_final_syndrome": 0,
+    "first_order_coefficient_with_ideal_final_syndrome": 0.0,
+    "syndrome_observation_groups": 922,
+    "scope": "uniform single nonidentity 2qubit Pauli after one ideal controlled gate; exact conditional MAP by same enumerated channel; no-fault all-zero decision forced identity; perfect final syndrome separately granted; no prep/readout/idle/multiple faults, not hardware threshold"
+  },
+  "new_unflagged": {
+    "flags": false,
+    "extra_ancillas": 0,
+    "total_ancillas": 12,
+    "controlled_gate_count": 84,
+    "data_interaction_layers": 7,
+    "total_controlled_gate_layers": 7,
+    "single_fault_patterns": 1260,
+    "optimal_failures_observed_only": 579,
+    "optimal_logical_failures_with_ideal_final_syndrome": 0,
+    "first_order_coefficient_with_ideal_final_syndrome": 0.0,
+    "syndrome_observation_groups": 646,
+    "scope": "uniform single nonidentity 2qubit Pauli after one ideal controlled gate; exact conditional MAP by same enumerated channel; no-fault all-zero decision forced identity; perfect final syndrome separately granted; no prep/readout/idle/multiple faults, not hardware threshold"
+  },
+  "new_flagged": {
+    "flags": true,
+    "extra_ancillas": 12,
+    "total_ancillas": 24,
+    "controlled_gate_count": 108,
+    "data_interaction_layers": 7,
+    "total_controlled_gate_layers": 9,
+    "single_fault_patterns": 1620,
+    "optimal_failures_observed_only": 465,
+    "optimal_logical_failures_with_ideal_final_syndrome": 0,
+    "first_order_coefficient_with_ideal_final_syndrome": 0.0,
+    "syndrome_observation_groups": 814,
+    "scope": "uniform single nonidentity 2qubit Pauli after one ideal controlled gate; exact conditional MAP by same enumerated channel; no-fault all-zero decision forced identity; perfect final syndrome separately granted; no prep/readout/idle/multiple faults, not hardware threshold"
+  }
+}
