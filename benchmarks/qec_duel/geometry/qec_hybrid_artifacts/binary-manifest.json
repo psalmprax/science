@@ -1,0 +1,53 @@
+{
+  "scope": "research benchmark executables, not production decoders or physical hardware; native CPU instruction target, rebuild source on other platforms",
+  "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+  "flags": "-O3 -march=native -fopenmp -std=c++17",
+  "target": "Linux x86_64, local CPU",
+  "files": {
+    "qec_hybrid_artifacts/bin/linux-x86_64/screen": {
+      "sha256": "33a25660f5ea8a99c16ba139a5d6eaf56fc1cb285623be855744e35e7760a01a",
+      "bytes": 17864,
+      "source": "qec_hybrid_screen.cpp",
+      "source_sha256": "df8255ea86624d614d61f3070cc7cdefee35e3b0c6cad479b39d81f41cd6ceb7",
+      "source_argument_style": "absolute",
+      "build_byte_identical_same_source_path": true,
+      "git_mode": "100755"
+    },
+    "qec_hybrid_artifacts/bin/linux-x86_64/xlow": {
+      "sha256": "888ff5a4a5f3e71e34fe24ffbafdceb26e565ae5dece3ee0a31223d6269b4462",
+      "bytes": 22360,
+      "source": "qec_hybrid_x_low.cpp",
+      "source_sha256": "dd90556b3348faaa38108af6f80e0c260347302427c8940412ef8e5b345c2a35",
+      "source_argument_style": "relative",
+      "build_byte_identical_same_source_path": true,
+      "git_mode": "100755"
+    },
+    "qec_hybrid_artifacts/bin/linux-x86_64/xscreen": {
+      "sha256": "03667adf7200218676627f355334a1e91086ac5b9643510ee8fa20fa2a28e0c1",
+      "bytes": 17688,
+      "source": "qec_hybrid_x_screen.cpp",
+      "source_sha256": "bfd4fa12a1783c7f140ae8601622b9ecbe84014ed0f83ceacd0dfae0580798d6",
+      "source_argument_style": "absolute",
+      "build_byte_identical_same_source_path": true,
+      "git_mode": "100755"
+    },
+    "qec_hybrid_artifacts/bin/linux-x86_64/x16": {
+      "sha256": "3ac9e96e57b3fdf2a042fedc0e7945f6d1a55536ebfd04859f25257de4a32232",
+      "bytes": 22360,
+      "source": "qec_hybrid_x16_words.cpp",
+      "source_sha256": "13ce03d019331c9dd79942c1245da89d8b830faf92c8ecc05c5dfd084e5d8104",
+      "source_argument_style": "relative",
+      "build_byte_identical_same_source_path": true,
+      "git_mode": "100755"
+    },
+    "qec_hybrid_artifacts/bin/linux-x86_64/x6exact": {
+      "sha256": "cbce096c07956b0ad989bb7fec9217da96ae09822cfe2dfabe95430a8109f0c2",
+      "bytes": 26976,
+      "source": "qec_hybrid_x6_exact.cpp",
+      "source_sha256": "d2da56bd9d2e78a1959e7f69d6add1a91f6606a37e027074dd1dfa5b970d4d1c",
+      "source_argument_style": "absolute",
+      "build_byte_identical_same_source_path": true,
+      "git_mode": "100755"
+    }
+  }
+}
