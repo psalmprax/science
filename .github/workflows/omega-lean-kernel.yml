@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - research/axiom-omega-r1-20261225
+      - stage
     paths:
       - 'proofs/**'
       - 'apedp_dyn/omega_*certificate.py'
@@ -33,6 +34,4 @@ jobs:
           build: 'true'
       - name: Explicit kernel verification and source reproducibility
         run: |
-          python proofs/check_omega_lean.py
-          cd proofs
-          lean OmegaR4Identities.lean
+          python proofs/check_all_omega_lean.py

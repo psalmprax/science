@@ -1358,3 +1358,11 @@ Consolidation candidate (2026-12-16, GPT-6.2): owner directed reconciliation int
 * **Who:** OpenAI ChatGPT, 25 December 2026. Local development/regression plus independent scalar replay; not a new preregistered scientific result or independent release review.
 * **How to change it:** Preserve the original caller obligation to establish the initial domain and source tensor. Reject malformed or out-of-namespace input before replay; do not lower width or relax a guard to admit a candidate. Re-run local regression and digest-pinned terminal replay before review. Hosted CI and external verifier remain separate.
 * **Local relevant regression:** 38 passed, 1 optional competition compilation suite skipped (Kickmix extension unavailable); the initially failing orphan-module documentation check was corrected by indexing ten existing R22–R26 audit modules. The existing stale trustee-signature warning remains; no governance override.
+
+## OMEGA corrective audit — independent lifetime-certificate input validation (2026-12-26)
+
+- **Model:** GPT-6.2. **Scope:** audit-only certificate; not an update to preregistered thresholds, the production referee or frozen evidence.
+- **Root cause:** slot-only overlap checks and a single clique witness could accept overlapping lifetimes of the same wire elsewhere, unknown release kinds or fractional coordinates.
+- **Correction:** independently validate strict nonnegative integer wire, gate and slot identities, release kinds, complete interval multiset, per-wire and per-slot disjointness and the integral clique witness. Accept legacy unversioned receipts and reject unknown declared schema versions. No compiler import.
+- **Expected verification:** well-formed half-open lifetimes retain the same exact optimum; malformed or overlapping certificates fail closed. Regression cases cover same-wire overlap outside the witness, fractional values, unknown kinds, invalid schema and negative identities.
+- **Change discipline:** preserve independent validation and do not weaken the certificate to admit a proposed allocation. The all-OMEGA Lean manifest covers R2/R4/R5/R6/R7/R9; kernel execution is a separate required check.
