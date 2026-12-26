@@ -1,0 +1,23 @@
+{
+  "source_GTC_head": "d467f438aa562beb48e2ee146064e439bff92bea",
+  "sparse_engine_sha256": "5fc0dafc630c330245b0b6aca4d42301dad4a2481798eb716a645d81ad62f0b7",
+  "source_APEDP_head": "c2859609db5596bbd2c5037c6385560a8172f414",
+  "receipt_sha256": "9855a64d4e91cb60d4c4097d7a165fa6a7df79cd9cc87861386a715b0f6ec674",
+  "physical_allocated": 64,
+  "logical_qubits": 12,
+  "basis_branch_support": 262144,
+  "full_arbitrary_logical_support": 1073741824,
+  "actual_sparse_bell_support": 524288,
+  "actual_encoded_basis_gates": 368,
+  "actual_encoded_bell_gates": 388,
+  "actual_total_bell_physical_gates": 471,
+  "basis_and_bell_all_words_checked": 786432,
+  "bit_component_patterns_per_axis": 43745,
+  "decoder_x_syndromes": 43745,
+  "decoder_z_syndromes": 41728,
+  "algebraic_recovery_cases": 320,
+  "actual_physical_bell_recoveries": 2,
+  "actual_physical_logical_XZ_controls": 5,
+  "undetectable_logical_control": true,
+  "scope": "Actual GTC sparse physical Clifford encoder and encoded two-branch Bell state, not generic dense 12-logical state; ideal syndrome lookup and physical Pauli gates. No noisy extraction, hardware or threshold."
+}

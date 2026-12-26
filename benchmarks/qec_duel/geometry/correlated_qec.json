@@ -1,0 +1,117 @@
+{
+  "minimum_weight_basis": {
+    "hx": [
+      3929,
+      4587,
+      9174,
+      18348
+    ],
+    "hz": [
+      139,
+      278,
+      556,
+      1112,
+      2224,
+      4448,
+      8896,
+      16453
+    ],
+    "hx_weights": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "hz_weights": [
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "total": 64,
+    "five_total": 48
+  },
+  "channels": [
+    {
+      "p_y": 1e-07,
+      "p_x_marginal": 0.001,
+      "p_z_marginal": 0.0001,
+      "css_failure_lower": 1.366559448304699e-06,
+      "css_failure_upper": 1.3665642383466434e-06,
+      "tail_bound": 4.790041944436856e-12,
+      "enumerated_patterns": 123841,
+      "five_exact_best": 2.26068039297691e-05,
+      "guaranteed_ratio_at_least": 16.54280369367799,
+      "local_clifford_ties": 36,
+      "orientation": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "p_y": 5e-05,
+      "p_x_marginal": 0.001,
+      "p_z_marginal": 0.0001,
+      "css_failure_lower": 1.090431492536826e-06,
+      "css_failure_upper": 1.090435291809953e-06,
+      "tail_bound": 3.799273126932146e-12,
+      "enumerated_patterns": 123841,
+      "five_exact_best": 3.29936484113662e-05,
+      "guaranteed_ratio_at_least": 30.257318943338554,
+      "local_clifford_ties": 1440,
+      "orientation": [
+        0,
+        0,
+        0,
+        2,
+        2
+      ]
+    },
+    {
+      "p_y": 0.0001,
+      "p_x_marginal": 0.001,
+      "p_z_marginal": 0.0001,
+      "css_failure_lower": 2.378324953476033e-07,
+      "css_failure_upper": 2.3783547341890343e-07,
+      "tail_bound": 2.9780713001249717e-12,
+      "enumerated_patterns": 123841,
+      "five_exact_best": 1.7674109128987924e-05,
+      "guaranteed_ratio_at_least": 74.31233396314364,
+      "local_clifford_ties": 36,
+      "orientation": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "p_y": 0.0,
+      "p_x_marginal": 0.001,
+      "p_z_marginal": 0.0001,
+      "css_failure_lower": 1.3662244414899643e-06,
+      "css_failure_upper": 1.3662292337057982e-06,
+      "tail_bound": 4.792215833928414e-12,
+      "enumerated_patterns": 123841,
+      "five_exact_best": 2.11167042068679e-05,
+      "guaranteed_ratio_at_least": 15.456194089472353,
+      "local_clifford_ties": 36,
+      "orientation": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "scope": "perfect syndrome, independent per-qubit Pauli channel; same pX/pZ marginals; Y correlations per site; truncated candidate failure rigorous additive bound, five-qubit baseline exact; not circuit-level"
+}

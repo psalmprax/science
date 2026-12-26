@@ -1,0 +1,954 @@
+{
+  "source_head": "f80aa3149783b24f35122d35ecf992c0626b7b75",
+  "source_sha256": "271863c7981b5d5ddf353101a68444fb00d87636fb9ca10bcad46a9ea7ea6274",
+  "seed": 261229,
+  "rounds": 3,
+  "sample_count": 2000,
+  "p_values": [
+    1e-08,
+    1e-07,
+    1e-05
+  ],
+  "results": [
+    {
+      "name": "cyclic_combined",
+      "locations": 4587,
+      "independent_forward_two_fault_checks": 128,
+      "observed_only": {
+        "terminal": false,
+        "distinct_single_observations": 13372,
+        "single_target_cells": 14762,
+        "same_location_correction_cells": 14762,
+        "heldout_two_fault_samples": 2000,
+        "heldout_distinct_observations": 1973,
+        "unknown_old_observations": 1689,
+        "unknown_new_observations": 0,
+        "single_histories_proven_unchanged_by_bound": 13287,
+        "results": [
+          {
+            "p": 1e-08,
+            "old_two_fault_failures": 1761,
+            "new_two_fault_failures": 325,
+            "fixed_by_new": 1436,
+            "regressed_by_new": 0,
+            "old_conditional_failure": 0.8805,
+            "new_conditional_failure": 0.1625,
+            "old_conditional_wilson_95": [
+              0.8655493359511705,
+              0.8939917910677958
+            ],
+            "new_conditional_wilson_95": [
+              0.14698170831916652,
+              0.17931229859567915
+            ],
+            "old_single_fault_failure_units": 6067,
+            "new_single_fault_failure_units": 6067,
+            "single_history_decisions_changed": 20,
+            "exact_zero_one_failure_old": 4.04448118250559e-06,
+            "exact_zero_one_failure_new": 4.04448118250559e-06,
+            "exact_two_location_probability": 1.0517508761165649e-09,
+            "exact_omitted_ge3_probability": 1.6074443596760302e-14,
+            "rigorous_full_map_risk_interval_from_le1": [
+              4.04448118250559e-06,
+              4.045532949456151e-06
+            ],
+            "estimated_truncated_new_wilson_95": [
+              4.044635770646088e-06,
+              4.044669774372737e-06
+            ],
+            "estimated_truncated_failure_old": 4.045407249152011e-06,
+            "estimated_truncated_failure_new": 4.0446520920229595e-06
+          },
+          {
+            "p": 1e-07,
+            "old_two_fault_failures": 1761,
+            "new_two_fault_failures": 325,
+            "fixed_by_new": 1436,
+            "regressed_by_new": 0,
+            "old_conditional_failure": 0.8805,
+            "new_conditional_failure": 0.1625,
+            "old_conditional_wilson_95": [
+              0.8655493359511705,
+              0.8939917910677958
+            ],
+            "new_conditional_wilson_95": [
+              0.14698170831916652,
+              0.17931229859567915
+            ],
+            "old_single_fault_failure_units": 6067,
+            "new_single_fault_failure_units": 6067,
+            "single_history_decisions_changed": 20,
+            "exact_zero_one_failure_old": 4.042812207700553e-05,
+            "exact_zero_one_failure_new": 4.042812207700553e-05,
+            "exact_two_location_probability": 1.0513169606274406e-07,
+            "exact_omitted_ge3_probability": 1.6069470674295357e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              4.042812207700553e-05,
+              4.0533269842538945e-05
+            ],
+            "estimated_truncated_new_wilson_95": [
+              4.044357451329132e-05,
+              4.04469734830818e-05
+            ],
+            "estimated_truncated_failure_old": 4.0520690535388776e-05,
+            "estimated_truncated_failure_new": 4.0445205977615725e-05
+          },
+          {
+            "p": 1e-05,
+            "old_two_fault_failures": 1761,
+            "new_two_fault_failures": 325,
+            "fixed_by_new": 1436,
+            "regressed_by_new": 0,
+            "old_conditional_failure": 0.8805,
+            "new_conditional_failure": 0.1625,
+            "old_conditional_wilson_95": [
+              0.8655493359511705,
+              0.8939917910677958
+            ],
+            "new_conditional_wilson_95": [
+              0.14698170831916652,
+              0.17931229859567915
+            ],
+            "old_single_fault_failure_units": 6067,
+            "new_single_fault_failure_units": 6067,
+            "single_history_decisions_changed": 20,
+            "exact_zero_one_failure_old": 0.003863366337416831,
+            "exact_zero_one_failure_new": 0.003863366337416831,
+            "exact_two_location_probability": 0.0010046627341167064,
+            "exact_omitted_ge3_probability": 1.553234151373905e-05,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.003863366337416831,
+              0.004883561413047276
+            ],
+            "estimated_truncated_new_wilson_95": [
+              0.004011033382361909,
+              0.004043514721584717
+            ],
+            "estimated_truncated_failure_old": 0.004747971874806591,
+            "estimated_truncated_failure_new": 0.004026624031710796
+          }
+        ]
+      },
+      "perfect_terminal": {
+        "terminal": true,
+        "distinct_single_observations": 14762,
+        "single_target_cells": 14762,
+        "same_location_correction_cells": 14762,
+        "heldout_two_fault_samples": 2000,
+        "heldout_distinct_observations": 1990,
+        "unknown_old_observations": 1845,
+        "unknown_new_observations": 0,
+        "single_histories_proven_unchanged_by_bound": 14761,
+        "results": [
+          {
+            "p": 1e-08,
+            "old_two_fault_failures": 771,
+            "new_two_fault_failures": 0,
+            "fixed_by_new": 771,
+            "regressed_by_new": 0,
+            "old_conditional_failure": 0.3855,
+            "new_conditional_failure": 0.0,
+            "old_conditional_wilson_95": [
+              0.3644080722975489,
+              0.4070309315298579
+            ],
+            "new_conditional_wilson_95": [
+              1.0842021724855044e-19,
+              0.001917047281252934
+            ],
+            "old_single_fault_failure_units": 0,
+            "new_single_fault_failure_units": 0,
+            "single_history_decisions_changed": 0,
+            "exact_zero_one_failure_old": 0.0,
+            "exact_zero_one_failure_new": 0.0,
+            "exact_two_location_probability": 1.0517508761165649e-09,
+            "exact_omitted_ge3_probability": 1.6074443596760302e-14,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              1.0517669505601616e-09
+            ],
+            "estimated_truncated_new_wilson_95": [
+              1.1403105847991123e-28,
+              2.0162561576146523e-12
+            ],
+            "estimated_truncated_failure_old": 4.054499627429358e-10,
+            "estimated_truncated_failure_new": 0.0
+          },
+          {
+            "p": 1e-07,
+            "old_two_fault_failures": 771,
+            "new_two_fault_failures": 0,
+            "fixed_by_new": 771,
+            "regressed_by_new": 0,
+            "old_conditional_failure": 0.3855,
+            "new_conditional_failure": 0.0,
+            "old_conditional_wilson_95": [
+              0.3644080722975489,
+              0.4070309315298579
+            ],
+            "new_conditional_wilson_95": [
+              1.0842021724855044e-19,
+              0.001917047281252934
+            ],
+            "old_single_fault_failure_units": 0,
+            "new_single_fault_failure_units": 0,
+            "single_history_decisions_changed": 0,
+            "exact_zero_one_failure_old": 0.0,
+            "exact_zero_one_failure_new": 0.0,
+            "exact_two_location_probability": 1.0513169606274406e-07,
+            "exact_omitted_ge3_probability": 1.6069470674295357e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              1.0514776553341835e-07
+            ],
+            "estimated_truncated_new_wilson_95": [
+              1.1398401326831286e-26,
+              2.015424321105933e-10
+            ],
+            "estimated_truncated_failure_old": 4.052826883218784e-08,
+            "estimated_truncated_failure_new": 0.0
+          },
+          {
+            "p": 1e-05,
+            "old_two_fault_failures": 771,
+            "new_two_fault_failures": 0,
+            "fixed_by_new": 771,
+            "regressed_by_new": 0,
+            "old_conditional_failure": 0.3855,
+            "new_conditional_failure": 0.0,
+            "old_conditional_wilson_95": [
+              0.3644080722975489,
+              0.4070309315298579
+            ],
+            "new_conditional_wilson_95": [
+              1.0842021724855044e-19,
+              0.001917047281252934
+            ],
+            "old_single_fault_failure_units": 0,
+            "new_single_fault_failure_units": 0,
+            "single_history_decisions_changed": 0,
+            "exact_zero_one_failure_old": 0.0,
+            "exact_zero_one_failure_new": 0.0,
+            "exact_two_location_probability": 0.0010046627341167064,
+            "exact_omitted_ge3_probability": 1.553234151373905e-05,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.0010201950756304455
+            ],
+            "estimated_truncated_new_wilson_95": [
+              1.0892575189445597e-22,
+              1.9259859630145714e-06
+            ],
+            "estimated_truncated_failure_old": 0.00038729748400199033,
+            "estimated_truncated_failure_new": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "incumbent",
+      "locations": 5193,
+      "independent_forward_two_fault_checks": 128,
+      "observed_only": {
+        "terminal": false,
+        "distinct_single_observations": 1996,
+        "single_target_cells": 2952,
+        "same_location_correction_cells": 2952,
+        "heldout_two_fault_samples": 2000,
+        "heldout_distinct_observations": 1897,
+        "unknown_old_observations": 1695,
+        "unknown_new_observations": 0,
+        "single_histories_proven_unchanged_by_bound": 851,
+        "results": [
+          {
+            "p": 1e-08,
+            "old_two_fault_failures": 1886,
+            "new_two_fault_failures": 459,
+            "fixed_by_new": 1430,
+            "regressed_by_new": 3,
+            "old_conditional_failure": 0.943,
+            "new_conditional_failure": 0.2295,
+            "old_conditional_wilson_95": [
+              0.9319642649870394,
+              0.9523372311217704
+            ],
+            "new_conditional_wilson_95": [
+              0.21159955216060602,
+              0.24843757041855177
+            ],
+            "old_single_fault_failure_units": 10070,
+            "new_single_fault_failure_units": 10070,
+            "single_history_decisions_changed": 73,
+            "exact_zero_one_failure_old": 6.712984786113288e-06,
+            "exact_zero_one_failure_new": 6.712984786113288e-06,
+            "exact_two_location_probability": 1.348032821799602e-09,
+            "exact_omitted_ge3_probability": 2.3325764144133867e-14,
+            "rigorous_full_map_risk_interval_from_le1": [
+              6.712984786113288e-06,
+              6.714332842260852e-06
+            ],
+            "estimated_truncated_new_wilson_95": [
+              6.7132700292546784e-06,
+              6.71331968811238e-06
+            ],
+            "estimated_truncated_failure_old": 6.714255981064245e-06,
+            "estimated_truncated_failure_new": 6.713294159645891e-06
+          },
+          {
+            "p": 1e-07,
+            "old_two_fault_failures": 1886,
+            "new_two_fault_failures": 459,
+            "fixed_by_new": 1430,
+            "regressed_by_new": 3,
+            "old_conditional_failure": 0.943,
+            "new_conditional_failure": 0.2295,
+            "old_conditional_wilson_95": [
+              0.9319642649870394,
+              0.9523372311217704
+            ],
+            "new_conditional_wilson_95": [
+              0.21159955216060602,
+              0.24843757041855177
+            ],
+            "old_single_fault_failure_units": 10070,
+            "new_single_fault_failure_units": 10070,
+            "single_history_decisions_changed": 73,
+            "exact_zero_one_failure_old": 6.709848675187967e-05,
+            "exact_zero_one_failure_new": 6.709848675187967e-05,
+            "exact_two_location_probability": 1.347403181403256e-07,
+            "exact_omitted_ge3_probability": 2.3317594093232804e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              6.709848675187967e-05,
+              6.72332503876141e-05
+            ],
+            "estimated_truncated_new_wilson_95": [
+              6.712699774285614e-05,
+              6.713196130915589e-05
+            ],
+            "estimated_truncated_failure_old": 6.7225546871886e-05,
+            "estimated_truncated_failure_new": 6.712940965489288e-05
+          },
+          {
+            "p": 1e-05,
+            "old_two_fault_failures": 1886,
+            "new_two_fault_failures": 459,
+            "fixed_by_new": 1430,
+            "regressed_by_new": 3,
+            "old_conditional_failure": 0.943,
+            "new_conditional_failure": 0.2295,
+            "old_conditional_wilson_95": [
+              0.9319642649870394,
+              0.9523372311217704
+            ],
+            "new_conditional_wilson_95": [
+              0.21159955216060602,
+              0.24843757041855177
+            ],
+            "old_single_fault_failure_units": 10070,
+            "new_single_fault_failure_units": 10070,
+            "single_history_decisions_changed": 73,
+            "exact_zero_one_failure_old": 0.00637366934474087,
+            "exact_zero_one_failure_new": 0.00637366934474087,
+            "exact_two_location_probability": 0.001279907757854043,
+            "exact_omitted_ge3_probability": 2.2437259055223174e-05,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.00637366934474087,
+              0.007676014361650136
+            ],
+            "estimated_truncated_new_wilson_95": [
+              0.0066444972531096705,
+              0.006691646518461984
+            ],
+            "estimated_truncated_failure_old": 0.007580622360397232,
+            "estimated_truncated_failure_new": 0.0066674081751683725
+          }
+        ]
+      },
+      "perfect_terminal": {
+        "terminal": true,
+        "distinct_single_observations": 2566,
+        "single_target_cells": 2952,
+        "same_location_correction_cells": 2952,
+        "heldout_two_fault_samples": 2000,
+        "heldout_distinct_observations": 1958,
+        "unknown_old_observations": 1898,
+        "unknown_new_observations": 0,
+        "single_histories_proven_unchanged_by_bound": 1071,
+        "results": [
+          {
+            "p": 1e-08,
+            "old_two_fault_failures": 537,
+            "new_two_fault_failures": 35,
+            "fixed_by_new": 511,
+            "regressed_by_new": 9,
+            "old_conditional_failure": 0.2685,
+            "new_conditional_failure": 0.0175,
+            "old_conditional_wilson_95": [
+              0.2495345229290757,
+              0.28835306996214444
+            ],
+            "new_conditional_wilson_95": [
+              0.012609752959581211,
+              0.024240197666827872
+            ],
+            "old_single_fault_failure_units": 756,
+            "new_single_fault_failure_units": 756,
+            "single_history_decisions_changed": 80,
+            "exact_zero_one_failure_old": 5.039738329991703e-07,
+            "exact_zero_one_failure_new": 5.039738329991703e-07,
+            "exact_two_location_probability": 1.348032821799602e-09,
+            "exact_omitted_ge3_probability": 2.3325764144133867e-14,
+            "rigorous_full_map_risk_interval_from_le1": [
+              5.039738329991703e-07,
+              5.053218891467341e-07
+            ],
+            "estimated_truncated_new_wilson_95": [
+              5.039908313600347e-07,
+              5.040065095812322e-07
+            ],
+            "estimated_truncated_failure_old": 5.043357798118236e-07,
+            "estimated_truncated_failure_new": 5.039974235735519e-07
+          },
+          {
+            "p": 1e-07,
+            "old_two_fault_failures": 537,
+            "new_two_fault_failures": 35,
+            "fixed_by_new": 511,
+            "regressed_by_new": 9,
+            "old_conditional_failure": 0.2685,
+            "new_conditional_failure": 0.0175,
+            "old_conditional_wilson_95": [
+              0.2495345229290757,
+              0.28835306996214444
+            ],
+            "new_conditional_wilson_95": [
+              0.012609752959581211,
+              0.024240197666827872
+            ],
+            "old_single_fault_failure_units": 756,
+            "new_single_fault_failure_units": 756,
+            "single_history_decisions_changed": 80,
+            "exact_zero_one_failure_old": 5.0373839110646515e-06,
+            "exact_zero_one_failure_new": 5.0373839110646515e-06,
+            "exact_two_location_probability": 1.347403181403256e-07,
+            "exact_omitted_ge3_probability": 2.3317594093232804e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              5.0373839110646515e-06,
+              5.17214754679907e-06
+            ],
+            "estimated_truncated_new_wilson_95": [
+              5.039082953190096e-06,
+              5.0406500430100645e-06
+            ],
+            "estimated_truncated_failure_old": 5.073561686485329e-06,
+            "estimated_truncated_failure_new": 5.039741866632107e-06
+          },
+          {
+            "p": 1e-05,
+            "old_two_fault_failures": 537,
+            "new_two_fault_failures": 35,
+            "fixed_by_new": 511,
+            "regressed_by_new": 9,
+            "old_conditional_failure": 0.2685,
+            "new_conditional_failure": 0.0175,
+            "old_conditional_wilson_95": [
+              0.2495345229290757,
+              0.28835306996214444
+            ],
+            "new_conditional_wilson_95": [
+              0.012609752959581211,
+              0.024240197666827872
+            ],
+            "old_single_fault_failure_units": 756,
+            "new_single_fault_failure_units": 756,
+            "single_history_decisions_changed": 80,
+            "exact_zero_one_failure_old": 0.00047849990314042677,
+            "exact_zero_one_failure_new": 0.00047849990314042677,
+            "exact_two_location_probability": 0.001279907757854043,
+            "exact_omitted_ge3_probability": 2.2437259055223174e-05,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.00047849990314042677,
+              0.001780844920049693
+            ],
+            "estimated_truncated_new_wilson_95": [
+              0.0004946392237780178,
+              0.0005095251201861152
+            ],
+            "estimated_truncated_failure_old": 0.0008221551361242373,
+            "estimated_truncated_failure_new": 0.0005008982889028725
+          }
+        ]
+      }
+    },
+    {
+      "name": "incumbent_interleaved",
+      "locations": 5193,
+      "independent_forward_two_fault_checks": 128,
+      "observed_only": {
+        "terminal": false,
+        "distinct_single_observations": 2906,
+        "single_target_cells": 3574,
+        "same_location_correction_cells": 3574,
+        "heldout_two_fault_samples": 2000,
+        "heldout_distinct_observations": 1850,
+        "unknown_old_observations": 1642,
+        "unknown_new_observations": 0,
+        "single_histories_proven_unchanged_by_bound": 710,
+        "results": [
+          {
+            "p": 1e-08,
+            "old_two_fault_failures": 1873,
+            "new_two_fault_failures": 479,
+            "fixed_by_new": 1398,
+            "regressed_by_new": 4,
+            "old_conditional_failure": 0.9365,
+            "new_conditional_failure": 0.2395,
+            "old_conditional_wilson_95": [
+              0.9249532738540492,
+              0.9463731438694168
+            ],
+            "new_conditional_wilson_95": [
+              0.22130661403712606,
+              0.2586921675964067
+            ],
+            "old_single_fault_failure_units": 10551,
+            "new_single_fault_failure_units": 10551,
+            "single_history_decisions_changed": 5,
+            "exact_zero_one_failure_old": 7.033634804198739e-06,
+            "exact_zero_one_failure_new": 7.033634804198739e-06,
+            "exact_two_location_probability": 1.348032821799602e-09,
+            "exact_omitted_ge3_probability": 2.3325764144133867e-14,
+            "rigorous_full_map_risk_interval_from_le1": [
+              7.033634804198739e-06,
+              7.034982860346303e-06
+            ],
+            "estimated_truncated_new_wilson_95": [
+              7.033933132778142e-06,
+              7.033983529731401e-06
+            ],
+            "estimated_truncated_failure_old": 7.034897236936354e-06,
+            "estimated_truncated_failure_new": 7.03395765805956e-06
+          },
+          {
+            "p": 1e-07,
+            "old_two_fault_failures": 1873,
+            "new_two_fault_failures": 479,
+            "fixed_by_new": 1398,
+            "regressed_by_new": 4,
+            "old_conditional_failure": 0.9365,
+            "new_conditional_failure": 0.2395,
+            "old_conditional_wilson_95": [
+              0.9249532738540492,
+              0.9463731438694168
+            ],
+            "new_conditional_wilson_95": [
+              0.22130661403712606,
+              0.2586921675964067
+            ],
+            "old_single_fault_failure_units": 10551,
+            "new_single_fault_failure_units": 10551,
+            "single_history_decisions_changed": 5,
+            "exact_zero_one_failure_old": 7.030348894926341e-05,
+            "exact_zero_one_failure_new": 7.030348894926341e-05,
+            "exact_two_location_probability": 1.347403181403256e-07,
+            "exact_omitted_ge3_probability": 2.3317594093232804e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              7.030348894926341e-05,
+              7.043825258499782e-05
+            ],
+            "estimated_truncated_new_wilson_95": [
+              7.033330787284533e-05,
+              7.033834521422577e-05
+            ],
+            "estimated_truncated_failure_old": 7.042967325720182e-05,
+            "estimated_truncated_failure_new": 7.033575925545802e-05
+          },
+          {
+            "p": 1e-05,
+            "old_two_fault_failures": 1873,
+            "new_two_fault_failures": 479,
+            "fixed_by_new": 1398,
+            "regressed_by_new": 4,
+            "old_conditional_failure": 0.9365,
+            "new_conditional_failure": 0.2395,
+            "old_conditional_wilson_95": [
+              0.9249532738540492,
+              0.9463731438694168
+            ],
+            "new_conditional_wilson_95": [
+              0.22130661403712606,
+              0.2586921675964067
+            ],
+            "old_single_fault_failure_units": 10551,
+            "new_single_fault_failure_units": 10551,
+            "single_history_decisions_changed": 5,
+            "exact_zero_one_failure_old": 0.006678111743432067,
+            "exact_zero_one_failure_new": 0.006678111743432067,
+            "exact_two_location_probability": 0.001279907757854043,
+            "exact_omitted_ge3_probability": 2.2437259055223174e-05,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.006678111743432067,
+              0.007980456760341334
+            ],
+            "estimated_truncated_new_wilson_95": [
+              0.006961363795602595,
+              0.007009213855634786
+            ],
+            "estimated_truncated_failure_old": 0.007876745358662379,
+            "estimated_truncated_failure_new": 0.006984649651438111
+          }
+        ]
+      },
+      "perfect_terminal": {
+        "terminal": true,
+        "distinct_single_observations": 3574,
+        "single_target_cells": 3574,
+        "same_location_correction_cells": 3574,
+        "heldout_two_fault_samples": 2000,
+        "heldout_distinct_observations": 1929,
+        "unknown_old_observations": 1887,
+        "unknown_new_observations": 0,
+        "single_histories_proven_unchanged_by_bound": 816,
+        "results": [
+          {
+            "p": 1e-08,
+            "old_two_fault_failures": 504,
+            "new_two_fault_failures": 0,
+            "fixed_by_new": 504,
+            "regressed_by_new": 0,
+            "old_conditional_failure": 0.252,
+            "new_conditional_failure": 0.0,
+            "old_conditional_wilson_95": [
+              0.23346012399824045,
+              0.27149073145326097
+            ],
+            "new_conditional_wilson_95": [
+              1.0842021724855044e-19,
+              0.001917047281252934
+            ],
+            "old_single_fault_failure_units": 0,
+            "new_single_fault_failure_units": 0,
+            "single_history_decisions_changed": 0,
+            "exact_zero_one_failure_old": 0.0,
+            "exact_zero_one_failure_new": 0.0,
+            "exact_two_location_probability": 1.348032821799602e-09,
+            "exact_omitted_ge3_probability": 2.3325764144133867e-14,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              1.348056147563746e-09
+            ],
+            "estimated_truncated_new_wilson_95": [
+              1.4615401139768934e-28,
+              2.584242656070648e-12
+            ],
+            "estimated_truncated_failure_old": 3.397042710934997e-10,
+            "estimated_truncated_failure_new": 0.0
+          },
+          {
+            "p": 1e-07,
+            "old_two_fault_failures": 504,
+            "new_two_fault_failures": 0,
+            "fixed_by_new": 504,
+            "regressed_by_new": 0,
+            "old_conditional_failure": 0.252,
+            "new_conditional_failure": 0.0,
+            "old_conditional_wilson_95": [
+              0.23346012399824045,
+              0.27149073145326097
+            ],
+            "new_conditional_wilson_95": [
+              1.0842021724855044e-19,
+              0.001917047281252934
+            ],
+            "old_single_fault_failure_units": 0,
+            "new_single_fault_failure_units": 0,
+            "single_history_decisions_changed": 0,
+            "exact_zero_one_failure_old": 0.0,
+            "exact_zero_one_failure_new": 0.0,
+            "exact_two_location_probability": 1.347403181403256e-07,
+            "exact_omitted_ge3_probability": 2.3317594093232804e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              1.3476363573441883e-07
+            ],
+            "estimated_truncated_new_wilson_95": [
+              1.4608574564912905e-26,
+              2.583035605660666e-10
+            ],
+            "estimated_truncated_failure_old": 3.395456017136206e-08,
+            "estimated_truncated_failure_new": 0.0
+          },
+          {
+            "p": 1e-05,
+            "old_two_fault_failures": 504,
+            "new_two_fault_failures": 0,
+            "fixed_by_new": 504,
+            "regressed_by_new": 0,
+            "old_conditional_failure": 0.252,
+            "new_conditional_failure": 0.0,
+            "old_conditional_wilson_95": [
+              0.23346012399824045,
+              0.27149073145326097
+            ],
+            "new_conditional_wilson_95": [
+              1.0842021724855044e-19,
+              0.001917047281252934
+            ],
+            "old_single_fault_failure_units": 0,
+            "new_single_fault_failure_units": 0,
+            "single_history_decisions_changed": 0,
+            "exact_zero_one_failure_old": 0.0,
+            "exact_zero_one_failure_new": 0.0,
+            "exact_two_location_probability": 0.001279907757854043,
+            "exact_omitted_ge3_probability": 2.2437259055223174e-05,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.0013023450169092662
+            ],
+            "estimated_truncated_new_wilson_95": [
+              1.3876787716464044e-22,
+              2.4536436874486317e-06
+            ],
+            "estimated_truncated_failure_old": 0.00032253675497921885,
+            "estimated_truncated_failure_new": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "incumbent_combined",
+      "locations": 7332,
+      "independent_forward_two_fault_checks": 128,
+      "observed_only": {
+        "terminal": false,
+        "distinct_single_observations": 2539,
+        "single_target_cells": 3379,
+        "same_location_correction_cells": 3379,
+        "heldout_two_fault_samples": 2000,
+        "heldout_distinct_observations": 1621,
+        "unknown_old_observations": 1229,
+        "unknown_new_observations": 0,
+        "single_histories_proven_unchanged_by_bound": 886,
+        "results": [
+          {
+            "p": 1e-08,
+            "old_two_fault_failures": 1422,
+            "new_two_fault_failures": 563,
+            "fixed_by_new": 864,
+            "regressed_by_new": 5,
+            "old_conditional_failure": 0.711,
+            "new_conditional_failure": 0.2815,
+            "old_conditional_wilson_95": [
+              0.6907441409517865,
+              0.7304468650955247
+            ],
+            "new_conditional_wilson_95": [
+              0.2622233645335828,
+              0.30161438512832456
+            ],
+            "old_single_fault_failure_units": 16282,
+            "new_single_fault_failure_units": 16282,
+            "single_history_decisions_changed": 16,
+            "exact_zero_one_failure_old": 1.0853870940217064e-05,
+            "exact_zero_one_failure_new": 1.0853870940217064e-05,
+            "exact_two_location_probability": 2.6873476101995992e-09,
+            "exact_omitted_ge3_probability": 6.566206368791494e-14,
+            "rigorous_full_map_risk_interval_from_le1": [
+              1.0853870940217064e-05,
+              1.0856558353489328e-05
+            ],
+            "estimated_truncated_new_wilson_95": [
+              1.0854575625549081e-05,
+              1.085468148291414e-05
+            ],
+            "estimated_truncated_failure_old": 1.0855781644367916e-05,
+            "estimated_truncated_failure_new": 1.0854627428569335e-05
+          },
+          {
+            "p": 1e-07,
+            "old_two_fault_failures": 1422,
+            "new_two_fault_failures": 563,
+            "fixed_by_new": 864,
+            "regressed_by_new": 5,
+            "old_conditional_failure": 0.711,
+            "new_conditional_failure": 0.2815,
+            "old_conditional_wilson_95": [
+              0.6907441409517865,
+              0.7304468650955247
+            ],
+            "new_conditional_wilson_95": [
+              0.2622233645335828,
+              0.30161438512832456
+            ],
+            "old_single_fault_failure_units": 16282,
+            "new_single_fault_failure_units": 16282,
+            "single_history_decisions_changed": 16,
+            "exact_zero_one_failure_old": 0.00010846712026265299,
+            "exact_zero_one_failure_new": 0.00010846712026265299,
+            "exact_two_location_probability": 2.685575351527474e-07,
+            "exact_omitted_ge3_probability": 6.562958885910931e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.00010846712026265299,
+              0.0001087357434273946
+            ],
+            "estimated_truncated_new_wilson_95": [
+              0.0001085375423230916,
+              0.00010854812107848966
+            ],
+            "estimated_truncated_failure_old": 0.00010865806467014659,
+            "estimated_truncated_failure_new": 0.00010854271920879849
+          },
+          {
+            "p": 1e-05,
+            "old_two_fault_failures": 1422,
+            "new_two_fault_failures": 563,
+            "fixed_by_new": 864,
+            "regressed_by_new": 5,
+            "old_conditional_failure": 0.711,
+            "new_conditional_failure": 0.2815,
+            "old_conditional_wilson_95": [
+              0.6907441409517865,
+              0.7304468650955247
+            ],
+            "new_conditional_wilson_95": [
+              0.2622233645335828,
+              0.30161438512832456
+            ],
+            "old_single_fault_failure_units": 16282,
+            "new_single_fault_failure_units": 16282,
+            "single_history_decisions_changed": 16,
+            "exact_zero_one_failure_old": 0.010087375873018129,
+            "exact_zero_one_failure_new": 0.010087375873018129,
+            "exact_two_location_probability": 0.0024975933848240483,
+            "exact_omitted_ge3_probability": 6.215987622300691e-05,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.010087375873018129,
+              0.012647129134065184
+            ],
+            "estimated_truncated_new_wilson_95": [
+              0.010742303213623511,
+              0.010840685966082406
+            ],
+            "estimated_truncated_failure_old": 0.011863164769628027,
+            "estimated_truncated_failure_new": 0.0107904484108461
+          }
+        ]
+      },
+      "perfect_terminal": {
+        "terminal": true,
+        "distinct_single_observations": 3379,
+        "single_target_cells": 3379,
+        "same_location_correction_cells": 3379,
+        "heldout_two_fault_samples": 2000,
+        "heldout_distinct_observations": 1856,
+        "unknown_old_observations": 1532,
+        "unknown_new_observations": 0,
+        "single_histories_proven_unchanged_by_bound": 1212,
+        "results": [
+          {
+            "p": 1e-08,
+            "old_two_fault_failures": 293,
+            "new_two_fault_failures": 0,
+            "fixed_by_new": 293,
+            "regressed_by_new": 0,
+            "old_conditional_failure": 0.1465,
+            "new_conditional_failure": 0.0,
+            "old_conditional_wilson_95": [
+              0.13168049828559023,
+              0.16267485414225555
+            ],
+            "new_conditional_wilson_95": [
+              1.0842021724855044e-19,
+              0.001917047281252934
+            ],
+            "old_single_fault_failure_units": 0,
+            "new_single_fault_failure_units": 0,
+            "single_history_decisions_changed": 0,
+            "exact_zero_one_failure_old": 0.0,
+            "exact_zero_one_failure_new": 0.0,
+            "exact_two_location_probability": 2.6873476101995992e-09,
+            "exact_omitted_ge3_probability": 6.566206368791494e-14,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              2.687413272263287e-09
+            ],
+            "estimated_truncated_new_wilson_95": [
+              2.913628117202134e-28,
+              5.151772429914711e-12
+            ],
+            "estimated_truncated_failure_old": 3.936964248942413e-10,
+            "estimated_truncated_failure_new": 0.0
+          },
+          {
+            "p": 1e-07,
+            "old_two_fault_failures": 293,
+            "new_two_fault_failures": 0,
+            "fixed_by_new": 293,
+            "regressed_by_new": 0,
+            "old_conditional_failure": 0.1465,
+            "new_conditional_failure": 0.0,
+            "old_conditional_wilson_95": [
+              0.13168049828559023,
+              0.16267485414225555
+            ],
+            "new_conditional_wilson_95": [
+              1.0842021724855044e-19,
+              0.001917047281252934
+            ],
+            "old_single_fault_failure_units": 0,
+            "new_single_fault_failure_units": 0,
+            "single_history_decisions_changed": 0,
+            "exact_zero_one_failure_old": 0.0,
+            "exact_zero_one_failure_new": 0.0,
+            "exact_two_location_probability": 2.685575351527474e-07,
+            "exact_omitted_ge3_probability": 6.562958885910931e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              2.6862316474160654e-07
+            ],
+            "estimated_truncated_new_wilson_95": [
+              2.9117066304996093e-26,
+              5.148374926245636e-10
+            ],
+            "estimated_truncated_failure_old": 3.934367889987749e-08,
+            "estimated_truncated_failure_new": 0.0
+          },
+          {
+            "p": 1e-05,
+            "old_two_fault_failures": 293,
+            "new_two_fault_failures": 0,
+            "fixed_by_new": 293,
+            "regressed_by_new": 0,
+            "old_conditional_failure": 0.1465,
+            "new_conditional_failure": 0.0,
+            "old_conditional_wilson_95": [
+              0.13168049828559023,
+              0.16267485414225555
+            ],
+            "new_conditional_wilson_95": [
+              1.0842021724855044e-19,
+              0.001917047281252934
+            ],
+            "old_single_fault_failure_units": 0,
+            "new_single_fault_failure_units": 0,
+            "single_history_decisions_changed": 0,
+            "exact_zero_one_failure_old": 0.0,
+            "exact_zero_one_failure_new": 0.0,
+            "exact_two_location_probability": 0.0024975933848240483,
+            "exact_omitted_ge3_probability": 6.215987622300691e-05,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.002559753261047055
+            ],
+            "estimated_truncated_new_wilson_95": [
+              2.7078961738116576e-22,
+              4.788004608052255e-06
+            ],
+            "estimated_truncated_failure_old": 0.00036589743087672304,
+            "estimated_truncated_failure_new": 0.0
+          }
+        ]
+      }
+    }
+  ]
+}

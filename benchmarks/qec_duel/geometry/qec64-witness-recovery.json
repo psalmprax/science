@@ -1,0 +1,412 @@
+{
+  "source_APEDP_head": "4f7598bc1e84c99bb39b6b0a6ef7c35f83f83967",
+  "arms": {
+    "incumbent": {
+      "locations": 5193,
+      "full_physical_outcomes_verified": 22851,
+      "distinct_circuit_witness_cosets": 314,
+      "unique_target_queries": 294,
+      "observations_weight_improved": 264,
+      "observations_tied": 1732,
+      "reference_mean_gates": 1.0037999871622056,
+      "optimized_mean_gates": 0.9283907824635728,
+      "reference_max_gates": 16,
+      "optimized_max_gates": 9,
+      "histogram_units_total_fail0_fail1": {
+        "0": [
+          11583,
+          5090,
+          0
+        ],
+        "1": [
+          64705,
+          4565,
+          190293
+        ],
+        "2": [
+          250,
+          64,
+          1472
+        ],
+        "7": [
+          250,
+          64,
+          5152
+        ],
+        "3": [
+          250,
+          64,
+          2208
+        ],
+        "6": [
+          250,
+          64,
+          4416
+        ],
+        "4": [
+          250,
+          64,
+          2944
+        ],
+        "5": [
+          250,
+          64,
+          3680
+        ],
+        "8": [
+          101,
+          29,
+          2408
+        ],
+        "9": [
+          6,
+          2,
+          162
+        ]
+      },
+      "bounds": [
+        {
+          "extraction_p": 1e-07,
+          "recovery_gate_p": 1e-07,
+          "failure_lower": 6.709852964204783e-05,
+          "failure_upper": 6.723329327778338e-05,
+          "omitted_mass": 1.3476363573555452e-07
+        },
+        {
+          "extraction_p": 1e-07,
+          "recovery_gate_p": 5e-07,
+          "failure_lower": 6.70987012026817e-05,
+          "failure_upper": 6.723346483844451e-05,
+          "omitted_mass": 1.3476363576281072e-07
+        },
+        {
+          "extraction_p": 1e-05,
+          "recovery_gate_p": 1e-05,
+          "failure_lower": 0.006374076755610132,
+          "failure_upper": 0.007676421773598146,
+          "omitted_mass": 0.001302345017988013
+        },
+        {
+          "extraction_p": 1e-05,
+          "recovery_gate_p": 5e-05,
+          "failure_lower": 0.0063757063623057515,
+          "failure_upper": 0.007678051406180693,
+          "omitted_mass": 0.0013023450438749418
+        }
+      ]
+    },
+    "incumbent_interleaved": {
+      "locations": 5193,
+      "full_physical_outcomes_verified": 22851,
+      "distinct_circuit_witness_cosets": 420,
+      "unique_target_queries": 420,
+      "observations_weight_improved": 364,
+      "observations_tied": 2542,
+      "reference_mean_gates": 0.9666730855639001,
+      "optimized_mean_gates": 0.9609217536427241,
+      "reference_max_gates": 18,
+      "optimized_max_gates": 9,
+      "histogram_units_total_fail0_fail1": {
+        "0": [
+          12507,
+          5774,
+          0
+        ],
+        "1": [
+          63155,
+          4566,
+          184989
+        ],
+        "2": [
+          331,
+          27,
+          1958
+        ],
+        "3": [
+          294,
+          28,
+          2604
+        ],
+        "4": [
+          288,
+          28,
+          3398
+        ],
+        "5": [
+          288,
+          28,
+          4250
+        ],
+        "6": [
+          288,
+          28,
+          5098
+        ],
+        "7": [
+          288,
+          28,
+          5950
+        ],
+        "8": [
+          288,
+          28,
+          6798
+        ],
+        "9": [
+          168,
+          16,
+          4468
+        ]
+      },
+      "bounds": [
+        {
+          "extraction_p": 1e-07,
+          "recovery_gate_p": 1e-07,
+          "failure_lower": 7.030353391457424e-05,
+          "failure_upper": 7.043829755031068e-05,
+          "omitted_mass": 1.3476363573643787e-07
+        },
+        {
+          "extraction_p": 1e-07,
+          "recovery_gate_p": 5e-07,
+          "failure_lower": 7.030371377574201e-05,
+          "failure_upper": 7.043847741152692e-05,
+          "omitted_mass": 1.3476363578489421e-07
+        },
+        {
+          "extraction_p": 1e-05,
+          "recovery_gate_p": 1e-05,
+          "failure_lower": 0.006678538864300621,
+          "failure_upper": 0.007980883883127683,
+          "omitted_mass": 0.001302345018827063
+        },
+        {
+          "extraction_p": 1e-05,
+          "recovery_gate_p": 5e-05,
+          "failure_lower": 0.006680247276011203,
+          "failure_upper": 0.007982592340859008,
+          "omitted_mass": 0.001302345064847804
+        }
+      ]
+    },
+    "incumbent_combined": {
+      "locations": 7332,
+      "full_physical_outcomes_verified": 29268,
+      "distinct_circuit_witness_cosets": 371,
+      "unique_target_queries": 371,
+      "observations_weight_improved": 200,
+      "observations_tied": 2339,
+      "reference_mean_gates": 0.5777141298417894,
+      "optimized_mean_gates": 0.554055282778687,
+      "reference_max_gates": 19,
+      "optimized_max_gates": 15,
+      "histogram_units_total_fail0_fail1": {
+        "0": [
+          58402,
+          12513,
+          0
+        ],
+        "1": [
+          49582,
+          3564,
+          147856
+        ],
+        "2": [
+          275,
+          32,
+          1646
+        ],
+        "3": [
+          198,
+          22,
+          1774
+        ],
+        "4": [
+          222,
+          24,
+          2640
+        ],
+        "15": [
+          24,
+          0,
+          1080
+        ],
+        "5": [
+          234,
+          20,
+          3506
+        ],
+        "14": [
+          12,
+          0,
+          504
+        ],
+        "6": [
+          284,
+          66,
+          5098
+        ],
+        "7": [
+          277,
+          23,
+          5795
+        ],
+        "8": [
+          254,
+          8,
+          6092
+        ],
+        "9": [
+          212,
+          10,
+          5704
+        ],
+        "10": [
+          4,
+          0,
+          120
+        ]
+      },
+      "bounds": [
+        {
+          "extraction_p": 1e-07,
+          "recovery_gate_p": 1e-07,
+          "failure_lower": 0.00010846715757128777,
+          "failure_upper": 0.00010873578073603158,
+          "omitted_mass": 2.686231647438152e-07
+        },
+        {
+          "extraction_p": 1e-07,
+          "recovery_gate_p": 5e-07,
+          "failure_lower": 0.00010846730680574204,
+          "failure_upper": 0.00010873592997053886,
+          "omitted_mass": 2.686231647968226e-07
+        },
+        {
+          "extraction_p": 1e-05,
+          "recovery_gate_p": 1e-05,
+          "failure_lower": 0.010087722837137205,
+          "failure_upper": 0.012647476100238206,
+          "omitted_mass": 0.0025597532631010007
+        },
+        {
+          "extraction_p": 1e-05,
+          "recovery_gate_p": 5e-05,
+          "failure_lower": 0.010089110614769092,
+          "failure_upper": 0.012648863927156535,
+          "omitted_mass": 0.002559753312387444
+        }
+      ]
+    },
+    "cyclic_combined": {
+      "locations": 4587,
+      "full_physical_outcomes_verified": 35685,
+      "distinct_circuit_witness_cosets": 1644,
+      "unique_target_queries": 1644,
+      "observations_weight_improved": 5551,
+      "observations_tied": 7821,
+      "reference_mean_gates": 2.7090327737809754,
+      "optimized_mean_gates": 1.2176876680473803,
+      "reference_max_gates": 30,
+      "optimized_max_gates": 13,
+      "histogram_units_total_fail0_fail1": {
+        "0": [
+          21994,
+          4871,
+          0
+        ],
+        "1": [
+          32680,
+          843,
+          97522
+        ],
+        "2": [
+          4282,
+          150,
+          25630
+        ],
+        "3": [
+          3772,
+          69,
+          33915
+        ],
+        "13": [
+          6,
+          0,
+          234
+        ],
+        "9": [
+          36,
+          0,
+          972
+        ],
+        "8": [
+          224,
+          2,
+          5376
+        ],
+        "10": [
+          24,
+          0,
+          720
+        ],
+        "4": [
+          2987,
+          71,
+          35804
+        ],
+        "5": [
+          935,
+          22,
+          14012
+        ],
+        "6": [
+          937,
+          17,
+          16858
+        ],
+        "11": [
+          12,
+          0,
+          396
+        ],
+        "7": [
+          916,
+          22,
+          19230
+        ]
+      },
+      "bounds": [
+        {
+          "extraction_p": 1e-07,
+          "recovery_gate_p": 1e-07,
+          "failure_lower": 4.042817641229254e-05,
+          "failure_upper": 4.053332417783169e-05,
+          "omitted_mass": 1.0514776553914485e-07
+        },
+        {
+          "extraction_p": 1e-07,
+          "recovery_gate_p": 5e-07,
+          "failure_lower": 4.042839375321406e-05,
+          "failure_upper": 4.053354151889064e-05,
+          "omitted_mass": 1.0514776567658085e-07
+        },
+        {
+          "extraction_p": 1e-05,
+          "recovery_gate_p": 1e-05,
+          "failure_lower": 0.003863885562095235,
+          "failure_upper": 0.004884080643197883,
+          "omitted_mass": 0.001020195081102648
+        },
+        {
+          "extraction_p": 1e-05,
+          "recovery_gate_p": 5e-05,
+          "failure_lower": 0.0038659622443595453,
+          "failure_upper": 0.004886157456782577,
+          "omitted_mass": 0.0010201952124230319
+        }
+      ]
+    }
+  },
+  "scope": "Same frozen three-round observed-only <=1 MAP decoder and independent uniform extraction/recovery noise. Verify all single-event physical witness signatures, search one/two representative compositions and strict weight reduction; exact 0/1 extraction and 0/1 recovery protocol. No optimum representative, hardware routing, or multi-fault universal guarantee."
+}

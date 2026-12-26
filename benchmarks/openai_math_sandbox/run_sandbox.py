@@ -345,7 +345,6 @@ def _print_report(report: dict) -> None:
             print(f"  GAP {r['id']:<12} {r['reason'][:64]}")
         elif r["status"] == "unavailable":
             print(f"  N/A {r['id']:<12} {r['reason'][:64]}")
-    del by_status
 
 
 def main() -> int:

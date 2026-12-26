@@ -1,0 +1,9 @@
+{
+  "attempted": 12285,
+  "unique": 12285,
+  "trivial": 0,
+  "valid": 0,
+  "baseline_training": 4.411351606226077e-08,
+  "finalists": [],
+  "elapsed": 27.120032615000014
+}

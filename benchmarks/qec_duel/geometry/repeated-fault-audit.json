@@ -1,0 +1,164 @@
+{
+  "prior": {
+    "locations": 303,
+    "locations_by_type": {
+      "measurement_flip": 24,
+      "idle": 48,
+      "controlled_gate": 192,
+      "ancilla_preparation": 24,
+      "initial_data": 15
+    },
+    "single_event_patterns": 3165,
+    "distinct_location_two_event_patterns": 4986609,
+    "unique_event_classes": 976037,
+    "single_observed_only": {
+      "failure_coefficient_per_location": 56.53333333333333,
+      "weighted_failures": 848,
+      "final_syndrome": false
+    },
+    "single_perfect_terminal": {
+      "failure_coefficient_per_location": 0.4,
+      "weighted_failures": 6,
+      "final_syndrome": true
+    },
+    "bounds": [
+      {
+        "p_location": 1e-05,
+        "failure_lower": 0.0005655463245005104,
+        "failure_upper": 0.0005655509047351136,
+        "omitted_ge3_fault_mass": 4.580234603203564e-09,
+        "observed_with_perfect_terminal_syndrome": false
+      },
+      {
+        "p_location": 1e-05,
+        "failure_lower": 4.021786790527779e-06,
+        "failure_upper": 4.026367025130983e-06,
+        "omitted_ge3_fault_mass": 4.580234603203564e-09,
+        "observed_with_perfect_terminal_syndrome": true
+      },
+      {
+        "p_location": 0.0001,
+        "failure_lower": 0.005671794075451843,
+        "failure_upper": 0.0056762825642106786,
+        "omitted_ge3_fault_mass": 4.488488758835739e-06,
+        "observed_with_perfect_terminal_syndrome": false
+      },
+      {
+        "p_location": 0.0001,
+        "failure_lower": 4.2104392815040616e-05,
+        "failure_upper": 4.659288157387635e-05,
+        "omitted_ge3_fault_mass": 4.488488758835739e-06,
+        "observed_with_perfect_terminal_syndrome": true
+      }
+    ],
+    "scope": "Two noisy extraction rounds, uniform per-location fault p; gate 15 Pauli types, prep/idle/data 3, readout 1; faults at distinct locations, exact MAP on 0/1/2 faults; rigorous >=3 tail; no decoder implementation or hardware claim; ideal terminal syndrome optionally granted"
+  },
+  "new": {
+    "locations": 273,
+    "locations_by_type": {
+      "measurement_flip": 24,
+      "idle": 42,
+      "controlled_gate": 168,
+      "ancilla_preparation": 24,
+      "initial_data": 15
+    },
+    "single_event_patterns": 2787,
+    "distinct_location_two_event_patterns": 3864408,
+    "unique_event_classes": 702805,
+    "single_observed_only": {
+      "failure_coefficient_per_location": 50.06666666666667,
+      "weighted_failures": 751,
+      "final_syndrome": false
+    },
+    "single_perfect_terminal": {
+      "failure_coefficient_per_location": 0.0,
+      "weighted_failures": 0,
+      "final_syndrome": true
+    },
+    "bounds": [
+      {
+        "p_location": 1e-05,
+        "failure_lower": 0.0005008467058256544,
+        "failure_upper": 0.0005008500529373173,
+        "omitted_ge3_fault_mass": 3.3471116629668516e-09,
+        "observed_with_perfect_terminal_syndrome": false
+      },
+      {
+        "p_location": 1e-05,
+        "failure_lower": 2.083545904489263e-08,
+        "failure_upper": 2.418257070785948e-08,
+        "omitted_ge3_fault_mass": 3.3471116629668516e-09,
+        "observed_with_perfect_terminal_syndrome": true
+      },
+      {
+        "p_location": 0.0001,
+        "failure_lower": 0.0050226041356246,
+        "failure_upper": 0.005025890840601728,
+        "omitted_ge3_fault_mass": 3.2867049771270558e-06,
+        "observed_with_perfect_terminal_syndrome": false
+      },
+      {
+        "p_location": 0.0001,
+        "failure_lower": 2.0333402059679195e-06,
+        "failure_upper": 5.320045183094975e-06,
+        "omitted_ge3_fault_mass": 3.2867049771270558e-06,
+        "observed_with_perfect_terminal_syndrome": true
+      }
+    ],
+    "scope": "Two noisy extraction rounds, uniform per-location fault p; gate 15 Pauli types, prep/idle/data 3, readout 1; faults at distinct locations, exact MAP on 0/1/2 faults; rigorous >=3 tail; no decoder implementation or hardware claim; ideal terminal syndrome optionally granted"
+  },
+  "higher_order": {
+    "locations": 273,
+    "locations_by_type": {
+      "measurement_flip": 24,
+      "idle": 42,
+      "controlled_gate": 168,
+      "ancilla_preparation": 24,
+      "initial_data": 15
+    },
+    "single_event_patterns": 2787,
+    "distinct_location_two_event_patterns": 3864408,
+    "unique_event_classes": 702599,
+    "single_observed_only": {
+      "failure_coefficient_per_location": 48.266666666666666,
+      "weighted_failures": 724,
+      "final_syndrome": false
+    },
+    "single_perfect_terminal": {
+      "failure_coefficient_per_location": 0.0,
+      "weighted_failures": 0,
+      "final_syndrome": true
+    },
+    "bounds": [
+      {
+        "p_location": 1e-05,
+        "failure_lower": 0.00048288518336634425,
+        "failure_upper": 0.0004828885304780072,
+        "omitted_ge3_fault_mass": 3.3471116629668516e-09,
+        "observed_with_perfect_terminal_syndrome": false
+      },
+      {
+        "p_location": 1e-05,
+        "failure_lower": 2.221881615509132e-08,
+        "failure_upper": 2.5565927818058172e-08,
+        "omitted_ge3_fault_mass": 3.3471116629668516e-09,
+        "observed_with_perfect_terminal_syndrome": true
+      },
+      {
+        "p_location": 0.0001,
+        "failure_lower": 0.0048464178691913695,
+        "failure_upper": 0.004849704574168496,
+        "omitted_ge3_fault_mass": 3.2867049771270558e-06,
+        "observed_with_perfect_terminal_syndrome": false
+      },
+      {
+        "p_location": 0.0001,
+        "failure_lower": 2.1683425414248913e-06,
+        "failure_upper": 5.455047518551947e-06,
+        "omitted_ge3_fault_mass": 3.2867049771270558e-06,
+        "observed_with_perfect_terminal_syndrome": true
+      }
+    ],
+    "scope": "Two noisy extraction rounds, uniform per-location fault p; gate 15 Pauli types, prep/idle/data 3, readout 1; faults at distinct locations, exact MAP on 0/1/2 faults; rigorous >=3 tail; no decoder implementation or hardware claim; ideal terminal syndrome optionally granted"
+  }
+}

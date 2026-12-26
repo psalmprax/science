@@ -1,0 +1,28 @@
+{
+  "prior": {
+    "interactions": 96,
+    "layers": 8,
+    "single_fault_patterns": 1440,
+    "outcomes": {
+      "success": 162,
+      "residual_syndrome": 1273,
+      "undetected_logical": 5
+    },
+    "failure_fraction_per_single_fault": 0.8875,
+    "first_order_failure_coefficient_uniform_interaction_faults": 85.2,
+    "scope": "perfect preparation and readout, one extraction round, one Pauli fault immediately after an ideal controlled interaction; min-weight syndrome decoder; residual syndrome is not automatically a logical error; no final perfect recovery or repeated rounds"
+  },
+  "new": {
+    "interactions": 84,
+    "layers": 7,
+    "single_fault_patterns": 1260,
+    "outcomes": {
+      "success": 166,
+      "residual_syndrome": 1088,
+      "undetected_logical": 6
+    },
+    "failure_fraction_per_single_fault": 0.8682539682539683,
+    "first_order_failure_coefficient_uniform_interaction_faults": 72.93333333333334,
+    "scope": "perfect preparation and readout, one extraction round, one Pauli fault immediately after an ideal controlled interaction; min-weight syndrome decoder; residual syndrome is not automatically a logical error; no final perfect recovery or repeated rounds"
+  }
+}

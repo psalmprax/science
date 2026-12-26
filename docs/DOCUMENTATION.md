@@ -4002,3 +4002,61 @@ The resource-plan verifier computes its own clique extraction, capacity and per-
 `scripts/apedp_discrimination_readiness.py` is a standalone diagnostic, not connected to the runtime, referee, promotion, or holdout systems. Run `python scripts/apedp_discrimination_readiness.py` and `python -m unittest discover -s tests -p test_discrimination_readiness.py`. It evaluates one caller-supplied feasible model pair under a common Gaussian covariance, reporting an ideal equal-prior accuracy that upper-bounds worst-case discrimination for a composite family containing that pair. A bound below target rules out the target under those assumptions; a bound above target does not certify performance. Site means support heteroscedasticity, equicorrelated repeats within sites, and a shared random offset or free per-model nuisance offset. The positive integer unit-budget allocator exhausts a bounded finite set and fails on cap exhaustion; it does not prescribe a robust design. Noise, costs, and dependence are caller hypotheses.
 
 The included example uses [NIST Misra1a's public pressures and only its first three observed volumes for model-pair calibration](https://itl.nist.gov/div898/strd/nls/data/misra1a.shtml). No other measured volumes, scientific holdouts, or operational routing are used. Higher-pressure observations are hypothetical future measurements; noise and correlation scenarios are assumptions, not estimated from this source. With the supplied feasible rival, the equal-prior IID bound is about 64.8% with one reading per site (SD 0.10). Under the illustrative heterogeneous and correlated-repeat scenario with shared offset, the infinite-repeat bound is about 72.65%. These are mathematical sensitivity checks, not observed classification accuracy, prospective validation, or a registered result.
+
+### AXIOM-Q R27 measured terminal verification (audit-only)
+
+| Path | Description | Status |
+| --- | --- | --- |
+| [apedp_dyn/quantum_invariants.py](../apedp_dyn/quantum_invariants.py) | Bounded symbolic monomial circuit invariant checks. | `audit-only` |
+| [apedp_dyn/polar_dynamics.py](../apedp_dyn/polar_dynamics.py) | Finite-difference amplitude/phase and Schrödinger diagnostics; not physical validation. | `audit-only` |
+| [apedp_dyn/ensemble_certificate.py](../apedp_dyn/ensemble_certificate.py) | Numerical pure-ensemble reconstruction and Helstrom measurement check; not a formal generic optimum proof. | `audit-only` |
+| [apedp_dyn/phase_contract.py](../apedp_dyn/phase_contract.py) | Bounded finite-domain monomial phase/restoration checker with HMR outcomes. | `audit-only` |
+| [apedp_dyn/pivot_certificate.py](../apedp_dyn/pivot_certificate.py) | Exact local classical-mask pivot phase macro check. | `audit-only` |
+| [apedp_dyn/support_certificate.py](../apedp_dyn/support_certificate.py) | Combinatorial support multiplicity and binary elimination checking. | `audit-only` |
+| [apedp_dyn/phase_mask_certificate.py](../apedp_dyn/phase_mask_certificate.py) | GF(2) symbolic parity-control lowering. | `audit-only` |
+| [apedp_dyn/affine_quotient_certificate.py](../apedp_dyn/affine_quotient_certificate.py) | Independent dynamic affine coordinate trace checker, conditional source domain. | `audit-only` |
+| [apedp_dyn/fixed_affine_certificate.py](../apedp_dyn/fixed_affine_certificate.py) | Symbolic fixed affine quotient event and phase checker. | `audit-only` |
+| [apedp_dyn/adaptive_affine_certificate.py](../apedp_dyn/adaptive_affine_certificate.py) | Symbolic in-place affine pivot exchange checker. | `audit-only` |
+| [apedp_dyn/measured_projection_certificate.py](../apedp_dyn/measured_projection_certificate.py) | Independently replays measured projection in input/product/outcome coordinates; validates declared physical width, disjoint source interface, trace and exact operation grammar before checking outputs and phases. Source tensor and legal entry domain remain caller obligations. | `audit-only` |
+| [scripts/replay_r27_measured_projection.py](../scripts/replay_r27_measured_projection.py) | Replays the three digest-pinned members of the locally provided R27 terminal evidence ZIP without executing archive code; verifies the terminal proof and deliberate phase mutation. | `audit-only` |
+| [tests/test_measured_projection_certificate.py](../tests/test_measured_projection_certificate.py) | Valid measured-product fixture and malformed width, operands, namespaces, interfaces, trace and circuit mutation controls. | `audit-only` |
+
+Run `PYTHONPATH=. python -m unittest -v tests.test_measured_projection_certificate`; optional actual terminal replay: `PYTHONPATH=. python -m scripts.replay_r27_measured_projection /path/to/AXIOM-Q-R27-Measured-Terminal-Evidence.zip`. The latter checks only the 892-qubit terminal proof, not a whole competition circuit. See [R27 hardening in decision memory](DECISION_MEMORY.md).
+
+
+### AXIOM-OMEGA research modules (experimental)
+
+This index preserves the separately proposed Omega research modules. They are experimental, not released, and remain subject to the independent proof, validation and governance gates in [AXIOM_OMEGA_CONTINUATION.md](AXIOM_OMEGA_CONTINUATION.md).
+
+- [`apedp_dyn/omega_affine_certificate.py`](../apedp_dyn/omega_affine_certificate.py) (`experimental`)
+- [`apedp_dyn/omega_chart_certificate.py`](../apedp_dyn/omega_chart_certificate.py) (`experimental`)
+- [`apedp_dyn/omega_clean_projection_certificate.py`](../apedp_dyn/omega_clean_projection_certificate.py) (`experimental`)
+- [`apedp_dyn/omega_evidence_registry.py`](../apedp_dyn/omega_evidence_registry.py) (`experimental`)
+- [`apedp_dyn/omega_field_isotopy_certificate.py`](../apedp_dyn/omega_field_isotopy_certificate.py) (`experimental`)
+- [`apedp_dyn/omega_interval_certificate.py`](../apedp_dyn/omega_interval_certificate.py) (`experimental`)
+- [`apedp_dyn/omega_invariant_models.py`](../apedp_dyn/omega_invariant_models.py) (`experimental`)
+- [`apedp_dyn/omega_nonlinear_certificate.py`](../apedp_dyn/omega_nonlinear_certificate.py) (`experimental`)
+- [`apedp_dyn/omega_packet_certificate.py`](../apedp_dyn/omega_packet_certificate.py) (`experimental`)
+- [`apedp_dyn/omega_panel_certificate.py`](../apedp_dyn/omega_panel_certificate.py) (`experimental`)
+- [`apedp_dyn/omega_partial_field_certificate.py`](../apedp_dyn/omega_partial_field_certificate.py) (`experimental`)
+- [`apedp_dyn/omega_pebble_certificate.py`](../apedp_dyn/omega_pebble_certificate.py) (`experimental`)
+- [`apedp_dyn/omega_quantum_accounting.py`](../apedp_dyn/omega_quantum_accounting.py) (`experimental`)
+- [`apedp_dyn/omega_rectification_certificate.py`](../apedp_dyn/omega_rectification_certificate.py) (`experimental`)
+- [`apedp_dyn/omega_syndrome_index_certificate.py`](../apedp_dyn/omega_syndrome_index_certificate.py) (`experimental`)
+- [`apedp_dyn/omega_tower_certificate.py`](../apedp_dyn/omega_tower_certificate.py) (`experimental`)
+- [`apedp_dyn/omega_trace_certificate.py`](../apedp_dyn/omega_trace_certificate.py) (`experimental`)
+- [`apedp_dyn/omega_virtual_certificate.py`](../apedp_dyn/omega_virtual_certificate.py) (`experimental`)
+- [`apedp_dyn/omega_xag_certificate.py`](../apedp_dyn/omega_xag_certificate.py) (`experimental`)
+- [`apedp_dyn/omega_clean_lifetimes.cpp`](../apedp_dyn/omega_clean_lifetimes.cpp) (`experimental`)
+- [`apedp_dyn/omega_exact_arity.cpp`](../apedp_dyn/omega_exact_arity.cpp) (`experimental`)
+- [`apedp_dyn/omega_exact_zero.cpp`](../apedp_dyn/omega_exact_zero.cpp) (`experimental`)
+
+### AXIOM-OMEGA corrective verification (2026-12-26)
+
+**Status:** `audit-only`. `apedp_dyn.omega_interval_certificate.verify_allocation` independently validates exact integer half-open lifetimes, wire/slot collisions and an optimal clique witness (`axiom.interval-allocation/v1`; unversioned historical receipts remain readable). The unified `proofs/check_all_omega_lean.py` checks the complete declared OMEGA proof manifest and invokes Lean for R2/R4/R5/R6/R7/R9. Missing Lean is a failed check, never a proof pass. No production referee or preregistration is changed.
+
+### AXIOM-OMEGA R10 discovery campaign
+
+- `apedp_dyn/omega_discovery_roadmap_certificate.py` — audit-only independent exact polynomial normal-form and small CSS logical-distance certificates. No proposer imports or production referee changes. Bounded exploratory evidence only.
+
+- `proofs/OmegaR10Discovery.lean` checks the discovered integer polynomial identity and the universal Boolean shared-factor identity. Registered in the existing complete proof manifest (no new acceptance threshold); Lean 4.24.0 verified both, while a separately corrupted identity failed. The new exact certificate tests include malformed and false expressions and anticommuting/dependent CSS checks. No change to the production referee, frozen evidence, preregistered thresholds, or route defaults. R10 is exploratory only; the raw campaign and report are in AXIOM-LOOP.

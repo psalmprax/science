@@ -136,8 +136,6 @@ def forney_builder(base: type) -> type:
 def division_builder(base: type) -> type:
     """The change-of-basis / quotient-sweep division, and nothing else."""
     return scoped_policy_builder(base, ("init_gf2_div_with_scaffold",))
-    ForneyAnd54.__name__ = f"{base.__name__}[forney_and54]"
-    return ForneyAnd54
 
 
 def toffoli_like(circuit) -> int:

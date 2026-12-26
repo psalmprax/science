@@ -1,0 +1,163 @@
+{
+  "source_head": "85c45e558f1794976ee7bfd411798ca3eb901863",
+  "source_receipt_sha256": {
+    "higher-order-independent.json": "f2fcccddbd93ac1385d542aa94a23d580abce41fe1915efcea7d62c4158d1743",
+    "minimum-y-basis-degree7.json": "e6437ecd1a8727ad7cc49dae522df870d70def05af3eee4dbf63766ec8104420"
+  },
+  "source_selected_stabilizers": [
+    906029696,
+    88239109,
+    1012956934,
+    325285312,
+    559963776,
+    446713796,
+    518265480,
+    362954188,
+    881352068,
+    180511760,
+    552734752,
+    945832164
+  ],
+  "extraction_basis": [
+    11993664,
+    39124999,
+    42278208,
+    76288409,
+    118788640,
+    135716904,
+    342638672,
+    552734752,
+    576782484,
+    592593280,
+    671192338,
+    774378048
+  ],
+  "source_generator_eigenvalue_signs": [
+    1,
+    1,
+    1,
+    -1,
+    -1,
+    1,
+    -1,
+    -1,
+    -1,
+    1,
+    1,
+    -1
+  ],
+  "logical_x_masks": [
+    6005,
+    9912,
+    25398
+  ],
+  "logical_z_masks": [
+    33272,
+    263483,
+    76394
+  ],
+  "physical_data_qubits": 15,
+  "logical_qubits": 3,
+  "physical_complex_amplitudes": 32768,
+  "physical_state_bytes_complex128": 524288,
+  "logical_basis_matrix_bytes": 4194304,
+  "logical_reference_amplitudes": 8,
+  "logical_state_bytes_complex128": 128,
+  "logical_state_only_compression_ratio": 4096,
+  "basis_gram_max_error": 1.787459069646502e-14,
+  "stabilizer_eigenvector_norm_error": 0.0,
+  "logical_pauli_action_norm_error": 0.0,
+  "circuits": 20,
+  "logical_gate_steps_compared": 400,
+  "max_logical_amplitude_difference": 3.3337947354252293e-14,
+  "max_codespace_leakage": 8.992806499463768e-15,
+  "examples": {
+    "bell": {
+      "probabilities": [
+        0.4999999999999985,
+        0.0,
+        0.0,
+        0.4999999999999985,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_amplitude_difference": 2.9976342908246044e-15
+    },
+    "ghz": {
+      "probabilities": [
+        0.4999999999999985,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.4999999999999985
+      ],
+      "max_amplitude_difference": 2.9976342908246044e-15
+    },
+    "phase_interference": {
+      "probabilities": [
+        0.0,
+        0.9999999999999969,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_amplitude_difference": 1.2225062931717345e-15
+    },
+    "nonclifford": {
+      "probabilities": [
+        0.24999999999999922,
+        0.24999999999999928,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.24999999999999928,
+        0.24999999999999922
+      ],
+      "max_amplitude_difference": 2.0807427796300304e-15
+    }
+  },
+  "grover": {
+    "target": 5,
+    "iterations": 2,
+    "success_probability": 0.9453124999998918,
+    "expected": 0.9453125,
+    "max_amplitude_difference": 5.606629752390653e-14
+  },
+  "qft": {
+    "states_compared": 9,
+    "max_amplitude_difference": 1.8497550263991045e-14
+  },
+  "ideal_schedule_branch_checks": {
+    "261226": 4096,
+    "261234": 4096
+  },
+  "ideal_syndrome_extraction_state_samples": 991,
+  "all_correctable_pauli_weight_le_2": 991,
+  "unique_syndromes": 991,
+  "degenerate_errors": 0,
+  "matched_syndrome_samples": 991,
+  "min_recovery_fidelity": 1.0,
+  "min_measurement_branch_probability": 0.999999999999954,
+  "maximum_recovery_infidelity_clipped": 0.0,
+  "maximum_recovery_phase_aligned_vector_norm_error": 1.8005995158918827e-14,
+  "minimum_absolute_check_eigenvalue_expectation": 0.9999999999999774,
+  "max_factorized_ancilla_readout_error": 3.774758283725532e-15,
+  "coherent_error_branch_probabilities": [
+    0.5000000000000184,
+    0.5000000000000184
+  ],
+  "negative_control_wrong_recovery_code_probability": 0.0,
+  "negative_control_undetectable_logical_syndrome": 0,
+  "negative_control_duplicate_schedule_rejected": true,
+  "elapsed_seconds": 8.986191700000063,
+  "scope": "Classical 15-data-qubit amplitude simulation and 3 abstract encoded logical qubits; actual selected ideal syndrome schedule checked exactly branchwise and factorized ancilla readout; no noisy physical syndrome, native logical-gadget fault tolerance, hardware speedup or quantum advantage."
+}
