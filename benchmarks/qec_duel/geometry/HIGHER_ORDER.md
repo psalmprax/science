@@ -57,3 +57,5 @@ python -m unittest test_qec_schedule test_higher_order_qec -v
 ```
 
 Receipts: higher-order search and orientation results, independent capacity and selected schedule (`higher-order-independent.json`), exact balanced basis, ideal signed schedule, one-gate-fault portfolio, flag negative/positive controls, and repeated-fault bounds. All are in this directory. Reported lossless compact receipts preserve full data. No stage promotion or official competition submission.
+
+See [ELEMENTARY_TEMPORAL.md](ELEMENTARY_TEMPORAL.md) for the subsequent elementary-gate and temporal schedule audit.
