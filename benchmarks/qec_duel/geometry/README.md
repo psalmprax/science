@@ -51,3 +51,7 @@ Run in this directory with `PYTHONPATH` pointing to the root `science` repositor
 **Decoder and modeled-noise follow-up:** [indexed two-fault MAP](QEC64_MULTIFAULT.md), [heterogeneous/correlated noise and noisy destructive readout](QEC64_NOISE_STRESS.md), and [physical Pauli recovery lift with recovery-gate noise](QEC64_RECOVERY_GATE_NOISE.md) extend the frozen model without changing it. The [native cyclic simulator executable](https://github.com/psalmprax/axiom-gtc/blob/fc92e33e0c4e0645009e5d03c9249d63c7413e76/native/css64/README.md) is a reproducible Linux x86-64 build.
 
 **Joint noisy correction:** [weighted indexed decoder, correlated events and noisy readout](QEC64_WEIGHTED_MULTIFAULT.md), [joint physical recovery audit](QEC64_JOINT_RECOVERY.md), and [circuit-witness gate reduction](QEC64_WITNESS_RECOVERY.md) retain the frozen benchmark and add separate joint evidence.
+
+**QEC equation ledger:** [Exact stabilizer equations, matched textbook-style reference and weighted decoder comparison](QEC_EQUATION_COMPARISON_LEDGER.md) preserves the actual polynomial/mask data and exact score boundaries with an independently checked numeric register.
+
+**Expanded code-family discovery:** [exact root-interval and quotient search, independent tightened risk and virtual validation](QEC64_ROOT_FAMILY_DISCOVERY.md) is a new ideal-syndrome candidate; the [CNOT-shear study](QEC64_SHEAR_SEARCH.md) is a separately verified smaller improvement over the old code. Neither replaces any frozen noisy-extraction benchmark.
