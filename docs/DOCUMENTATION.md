@@ -4060,3 +4060,6 @@ This index preserves the separately proposed Omega research modules. They are ex
 - `apedp_dyn/omega_discovery_roadmap_certificate.py` — audit-only independent exact polynomial normal-form and small CSS logical-distance certificates. No proposer imports or production referee changes. Bounded exploratory evidence only.
 
 - `proofs/OmegaR10Discovery.lean` checks the discovered integer polynomial identity and the universal Boolean shared-factor identity. Registered in the existing complete proof manifest (no new acceptance threshold); Lean 4.24.0 verified both, while a separately corrupted identity failed. The new exact certificate tests include malformed and false expressions and anticommuting/dependent CSS checks. No change to the production referee, frozen evidence, preregistered thresholds, or route defaults. R10 is exploratory only; the raw campaign and report are in AXIOM-LOOP.
+
+### AXIOM-OMEGA R11 exploratory discovery
+- `apedp_dyn/omega_r11_certificate.py`: audit-only independent exact addition-chain and small CSS minimum-weight decoder certificates, and finite prediction-loss accounting. Proposers do not import this module. No changes to the production referee or any preregistered or held-back evidence.
