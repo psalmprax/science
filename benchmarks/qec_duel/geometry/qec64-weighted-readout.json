@@ -1,0 +1,5028 @@
+{
+  "source_head": "4f7598bc1e84c99bb39b6b0a6ef7c35f83f83967",
+  "source_sha256": "271863c7981b5d5ddf353101a68444fb00d87636fb9ca10bcad46a9ea7ea6274",
+  "stress_sha256": "50e312011645866bad124ce3fa338aa1beabf055d2deb9fef91b204b5e466bbc",
+  "seed": 261230,
+  "samples": 1000,
+  "modes": [
+    "noisy_logical_Z_readout",
+    "noisy_logical_X_readout"
+  ],
+  "rounds": 3,
+  "models": {
+    "uniform": {
+      "gate": "1",
+      "idle": "1",
+      "prep": "1",
+      "read": "1",
+      "shock": "0"
+    },
+    "gate_readout_dominated": {
+      "gate": "1",
+      "idle": "1/10",
+      "prep": "3",
+      "read": "5",
+      "shock": "0"
+    },
+    "idle_dominated": {
+      "gate": "1",
+      "idle": "5",
+      "prep": "1",
+      "read": "1",
+      "shock": "0"
+    },
+    "correlated_idle_pairs": {
+      "gate": "1",
+      "idle": "1/10",
+      "prep": "3",
+      "read": "5",
+      "shock": "1/5"
+    }
+  },
+  "arms": {
+    "cyclic_combined": {
+      "independent_shock_checks": 64,
+      "noisy_logical_Z_readout": {
+        "uniform": [
+          {
+            "p": 1e-07,
+            "event_locations": 4651,
+            "location_types": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "integer_denominator": "149999985",
+            "single_observations": 13790,
+            "single_target_cells": 13790,
+            "same_location_correction_cells": 13790,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 994,
+            "sample_pair_type_counts": {
+              "gate+gate": 172,
+              "idle+idle": 263,
+              "gate+prep": 34,
+              "idle+prep": 37,
+              "gate+idle": 399,
+              "gate+read": 41,
+              "idle+read": 43,
+              "prep+read": 6,
+              "prep+prep": 3,
+              "read+read": 2
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.16508000360657785,
+              "gate+idle": 0.40531554088264055,
+              "gate+prep": 0.03303347875240149,
+              "gate+read": 0.04421941864739459,
+              "idle+idle": 0.24855064120792614,
+              "idle+prep": 0.04053155408826406,
+              "idle+read": 0.05425652478481908,
+              "prep+prep": 0.0016429349220771115,
+              "prep+read": 0.004421941864739459,
+              "read+read": 0.00294796124315964
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 123,
+            "new_failures": 0,
+            "fixed_by_new": 123,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 883,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.123,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.10407414325107295,
+              0.1448112326470356
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 13790,
+            "exact_probability_two_events": 1.0808548937130035e-07,
+            "exact_probability_ge3_events": 1.675159616826204e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              1.0810224096746861e-07
+            ],
+            "estimated_le2_risk_old": 1.3294515192669943e-08,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              2.3437304478104548e-26,
+              4.136170636170017e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 4651,
+            "location_types": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "integer_denominator": "1499985",
+            "single_observations": 13790,
+            "single_target_cells": 13790,
+            "same_location_correction_cells": 13790,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 994,
+            "sample_pair_type_counts": {
+              "gate+gate": 172,
+              "idle+idle": 263,
+              "gate+prep": 34,
+              "idle+prep": 37,
+              "gate+idle": 399,
+              "gate+read": 41,
+              "idle+read": 43,
+              "prep+read": 6,
+              "prep+prep": 3,
+              "read+read": 2
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.16508000360657785,
+              "gate+idle": 0.40531554088264055,
+              "gate+prep": 0.03303347875240149,
+              "gate+read": 0.04421941864739459,
+              "idle+idle": 0.24855064120792614,
+              "idle+prep": 0.04053155408826406,
+              "idle+read": 0.05425652478481908,
+              "prep+prep": 0.0016429349220771115,
+              "prep+read": 0.004421941864739459,
+              "read+read": 0.00294796124315964
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 123,
+            "new_failures": 0,
+            "fixed_by_new": 123,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 883,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.123,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.10407414325107295,
+              0.1448112326470356
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 13790,
+            "exact_probability_two_events": 0.0010322356291688217,
+            "exact_probability_ge3_events": 1.618399217505157e-05,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.0010484196213438734
+            ],
+            "estimated_le2_risk_old": 0.00012696498238776508,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              2.238304223323556e-22,
+              3.95011645301412e-06
+            ]
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "p": 1e-07,
+            "event_locations": 4651,
+            "location_types": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "integer_denominator": "33333303000007966666090000005",
+            "single_observations": 13790,
+            "single_target_cells": 13790,
+            "same_location_correction_cells": 13790,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 995,
+            "sample_pair_type_counts": {
+              "gate+read": 303,
+              "idle+idle": 5,
+              "gate+prep": 123,
+              "gate+gate": 240,
+              "prep+prep": 16,
+              "read+read": 104,
+              "prep+read": 96,
+              "gate+idle": 62,
+              "idle+prep": 19,
+              "idle+read": 32
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.2285169754596192,
+              "gate+idle": 0.05610702153489449,
+              "gate+prep": 0.13718279618786328,
+              "gate+read": 0.3060604442414671,
+              "idle+idle": 0.0034406366193872615,
+              "idle+prep": 0.016832109826890648,
+              "idle+read": 0.03755312731841726,
+              "prep+prep": 0.020468548286819824,
+              "prep+read": 0.09181815163607229,
+              "read+read": 0.10202018888856866
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 120,
+            "new_failures": 0,
+            "fixed_by_new": 120,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 952,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.12,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.10129926060130913,
+              0.14160907584771276
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 13790,
+            "exact_probability_two_events": 7.808608879290265e-08,
+            "exact_probability_ge3_events": 1.0279421453810562e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              7.809636821435646e-08
+            ],
+            "estimated_le2_risk_old": 9.370330655148318e-09,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.693222142203221e-26,
+              2.9881660289205106e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 4651,
+            "location_types": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "integer_denominator": "47614714399522985715",
+            "single_observations": 13790,
+            "single_target_cells": 13790,
+            "same_location_correction_cells": 13790,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 997,
+            "sample_pair_type_counts": {
+              "idle+read": 26,
+              "gate+read": 345,
+              "gate+gate": 227,
+              "prep+read": 77,
+              "gate+prep": 134,
+              "read+read": 108,
+              "gate+idle": 49,
+              "prep+prep": 19,
+              "idle+prep": 13,
+              "idle+idle": 2
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.22851012997967338,
+              "gate+idle": 0.056104840887577605,
+              "gate+prep": 0.1371814029445106,
+              "gate+read": 0.3060633960984895,
+              "idle+idle": 0.003440472241191636,
+              "idle+prep": 0.016831788905417783,
+              "idle+read": 0.03755315490459626,
+              "prep+prep": 0.020468745691363165,
+              "prep+read": 0.0918208552650165,
+              "read+read": 0.10202521308216361
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 121,
+            "new_failures": 0,
+            "fixed_by_new": 121,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 951,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.121,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.10222378228920963,
+              0.14267690064284116
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 6785,
+            "exact_probability_two_events": 0.0007509226596177372,
+            "exact_probability_ge3_events": 9.982875683283454e-06,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.0007609055353010207
+            ],
+            "estimated_le2_risk_old": 9.08616418137462e-05,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.6283039578522872e-22,
+              2.873599659687797e-06
+            ]
+          }
+        ],
+        "idle_dominated": [
+          {
+            "p": 1e-07,
+            "event_locations": 4651,
+            "location_types": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "integer_denominator": "299999820000015",
+            "single_observations": 13790,
+            "single_target_cells": 13790,
+            "same_location_correction_cells": 13790,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 987,
+            "sample_pair_type_counts": {
+              "idle+idle": 691,
+              "gate+idle": 222,
+              "idle+read": 31,
+              "idle+prep": 29,
+              "gate+gate": 19,
+              "gate+read": 7,
+              "gate+prep": 1
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.01841252606804779,
+              "gate+idle": 0.22603845966792244,
+              "gate+prep": 0.003684454660519886,
+              "gate+read": 0.004932100683129794,
+              "idle+idle": 0.6930652898058317,
+              "idle+prep": 0.02260384596679224,
+              "idle+read": 0.03025805835766369,
+              "prep+prep": 0.0001832480095708303,
+              "prep+read": 0.0004932100683129794,
+              "read+read": 0.00032880671220865296
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 98,
+            "new_failures": 0,
+            "fixed_by_new": 98,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 853,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.098,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.08108201152335034,
+              0.11799470229903597
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 13790,
+            "exact_probability_two_events": 9.681566581730006e-07,
+            "exact_probability_ge3_events": 4.4932759644874204e-10,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              9.686059857694493e-07
+            ],
+            "estimated_le2_risk_old": 9.487935250095406e-08,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              2.099355104194946e-25,
+              3.704901707010221e-09
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 4651,
+            "location_types": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "integer_denominator": "29998200015",
+            "single_observations": 13790,
+            "single_target_cells": 13790,
+            "same_location_correction_cells": 13790,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 991,
+            "sample_pair_type_counts": {
+              "idle+idle": 696,
+              "gate+idle": 220,
+              "idle+read": 23,
+              "gate+gate": 22,
+              "idle+prep": 28,
+              "gate+read": 8,
+              "gate+prep": 3
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.01841131203320534,
+              "gate+idle": 0.22603250674273861,
+              "gate+prep": 0.0036842117250140915,
+              "gate+read": 0.004931775483749022,
+              "idle+idle": 0.69307448334872,
+              "idle+prep": 0.02260325067427386,
+              "idle+read": 0.03025726148460998,
+              "prep+prep": 0.00018323592706419293,
+              "prep+read": 0.0004931775483749023,
+              "read+read": 0.0003287850322499348
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 95,
+            "new_failures": 0,
+            "fixed_by_new": 95,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 857,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.095,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.07834523457904741,
+              0.11475443979425223
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 2334,
+            "exact_probability_two_events": 0.008435332611664842,
+            "exact_probability_ge3_events": 0.000405371809362794,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.008840704421027638
+            ],
+            "estimated_le2_risk_old": 0.00080135659810816,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.829121188640969e-21,
+              3.2279980650168295e-05
+            ]
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "p": 1e-07,
+            "event_locations": 5353,
+            "location_types": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253,
+              "shock": 702
+            },
+            "integer_denominator": "476190033333455809513295238331428570",
+            "single_observations": 14503,
+            "single_target_cells": 14503,
+            "same_location_correction_cells": 14231,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 1000,
+            "sample_pair_type_counts": {
+              "gate+idle": 58,
+              "prep+prep": 22,
+              "gate+gate": 220,
+              "gate+prep": 141,
+              "gate+read": 279,
+              "prep+read": 66,
+              "idle+read": 28,
+              "read+shock": 20,
+              "read+read": 107,
+              "idle+idle": 6,
+              "gate+shock": 24,
+              "idle+prep": 14,
+              "prep+shock": 11,
+              "shock+shock": 1,
+              "idle+shock": 3
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.21310449892713715,
+              "gate+idle": 0.05232284685388996,
+              "gate+prep": 0.12793041297802454,
+              "gate+read": 0.2854179978546944,
+              "gate+shock": 0.03167799815328774,
+              "idle+idle": 0.003208580637347209,
+              "idle+prep": 0.01569685719553874,
+              "idle+read": 0.03502033214049976,
+              "idle+shock": 0.0038868397410560434,
+              "prep+prep": 0.01908803369051872,
+              "prep+read": 0.08562541648149333,
+              "prep+shock": 0.009503401346666784,
+              "read+read": 0.09513937067398354,
+              "read+shock": 0.02120247814443602,
+              "shock+shock": 0.0011749351814260602
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 113,
+            "new_failures": 0,
+            "fixed_by_new": 113,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 955,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.113,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.09484035831643467,
+              0.13412155275138501
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 14503,
+            "exact_probability_two_events": 8.37323772998663e-08,
+            "exact_probability_ge3_events": 1.1415100269392582e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              8.374379240013569e-08
+            ],
+            "estimated_le2_risk_old": 9.461758634884893e-09,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.8156565075178196e-26,
+              3.2042358534796656e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 5353,
+            "location_types": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253,
+              "shock": 702
+            },
+            "integer_denominator": "47614619170094186669028570",
+            "single_observations": 14503,
+            "single_target_cells": 14503,
+            "same_location_correction_cells": 14231,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 997,
+            "sample_pair_type_counts": {
+              "prep+read": 96,
+              "gate+read": 275,
+              "idle+shock": 3,
+              "gate+gate": 192,
+              "gate+prep": 149,
+              "gate+shock": 39,
+              "read+read": 92,
+              "idle+read": 40,
+              "prep+prep": 18,
+              "gate+idle": 54,
+              "idle+prep": 12,
+              "prep+shock": 13,
+              "read+shock": 14,
+              "idle+idle": 3
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.2130984498599611,
+              "gate+idle": 0.052320895462472754,
+              "gate+prep": 0.12792931464215734,
+              "gate+read": 0.28542119893444123,
+              "gate+shock": 0.03167684807589301,
+              "idle+idle": 0.0032084323852486557,
+              "idle+prep": 0.015696582573532646,
+              "idle+read": 0.03502041287286609,
+              "idle+shock": 0.0038866639978750567,
+              "prep+prep": 0.0190882477629996,
+              "prep+read": 0.08562807225890333,
+              "prep+shock": 0.009503244489558362,
+              "read+read": 0.09514420545108984,
+              "read+shock": 0.021202548013049594,
+              "shock+shock": 0.0011748832199514128
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 125,
+            "new_failures": 0,
+            "fixed_by_new": 125,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 944,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.125,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.10592623063520473,
+              0.14694383822896162
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 7498,
+            "exact_probability_two_events": 0.0008041010447921279,
+            "exact_probability_ge3_events": 1.1074245259719022e-05,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.0008151752900518469
+            ],
+            "estimated_le2_risk_old": 0.00010051263059901599,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.743616199322978e-22,
+              3.0771004964020156e-06
+            ]
+          }
+        ]
+      },
+      "noisy_logical_X_readout": {
+        "uniform": [
+          {
+            "p": 1e-07,
+            "event_locations": 4651,
+            "location_types": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "integer_denominator": "149999985",
+            "single_observations": 14045,
+            "single_target_cells": 14045,
+            "same_location_correction_cells": 14045,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 995,
+            "sample_pair_type_counts": {
+              "gate+gate": 172,
+              "idle+idle": 263,
+              "gate+prep": 34,
+              "idle+prep": 37,
+              "gate+idle": 399,
+              "gate+read": 41,
+              "idle+read": 43,
+              "prep+read": 6,
+              "prep+prep": 3,
+              "read+read": 2
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.16508000360657785,
+              "gate+idle": 0.40531554088264055,
+              "gate+prep": 0.03303347875240149,
+              "gate+read": 0.04421941864739459,
+              "idle+idle": 0.24855064120792614,
+              "idle+prep": 0.04053155408826406,
+              "idle+read": 0.05425652478481908,
+              "prep+prep": 0.0016429349220771115,
+              "prep+read": 0.004421941864739459,
+              "read+read": 0.00294796124315964
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 308,
+            "new_failures": 0,
+            "fixed_by_new": 308,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 887,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.308,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.28016622636313016,
+              0.33730324889532304
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 14045,
+            "exact_probability_two_events": 1.0808548937130035e-07,
+            "exact_probability_ge3_events": 1.675159616826204e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              1.0810224096746861e-07
+            ],
+            "estimated_le2_risk_old": 3.329033072636051e-08,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              2.3437304478104548e-26,
+              4.136170636170017e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 4651,
+            "location_types": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "integer_denominator": "1499985",
+            "single_observations": 14045,
+            "single_target_cells": 14045,
+            "same_location_correction_cells": 14045,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 995,
+            "sample_pair_type_counts": {
+              "gate+gate": 172,
+              "idle+idle": 263,
+              "gate+prep": 34,
+              "idle+prep": 37,
+              "gate+idle": 399,
+              "gate+read": 41,
+              "idle+read": 43,
+              "prep+read": 6,
+              "prep+prep": 3,
+              "read+read": 2
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.16508000360657785,
+              "gate+idle": 0.40531554088264055,
+              "gate+prep": 0.03303347875240149,
+              "gate+read": 0.04421941864739459,
+              "idle+idle": 0.24855064120792614,
+              "idle+prep": 0.04053155408826406,
+              "idle+read": 0.05425652478481908,
+              "prep+prep": 0.0016429349220771115,
+              "prep+read": 0.004421941864739459,
+              "read+read": 0.00294796124315964
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 308,
+            "new_failures": 0,
+            "fixed_by_new": 308,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 887,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.308,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.28016622636313016,
+              0.33730324889532304
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 14045,
+            "exact_probability_two_events": 0.0010322356291688217,
+            "exact_probability_ge3_events": 1.618399217505157e-05,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.0010484196213438734
+            ],
+            "estimated_le2_risk_old": 0.0003179285737839971,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              2.238304223323556e-22,
+              3.95011645301412e-06
+            ]
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "p": 1e-07,
+            "event_locations": 4651,
+            "location_types": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "integer_denominator": "33333303000007966666090000005",
+            "single_observations": 14045,
+            "single_target_cells": 14045,
+            "same_location_correction_cells": 14045,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 996,
+            "sample_pair_type_counts": {
+              "gate+read": 303,
+              "idle+idle": 5,
+              "gate+prep": 123,
+              "gate+gate": 240,
+              "prep+prep": 16,
+              "read+read": 104,
+              "prep+read": 96,
+              "gate+idle": 62,
+              "idle+prep": 19,
+              "idle+read": 32
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.2285169754596192,
+              "gate+idle": 0.05610702153489449,
+              "gate+prep": 0.13718279618786328,
+              "gate+read": 0.3060604442414671,
+              "idle+idle": 0.0034406366193872615,
+              "idle+prep": 0.016832109826890648,
+              "idle+read": 0.03755312731841726,
+              "prep+prep": 0.020468548286819824,
+              "prep+read": 0.09181815163607229,
+              "read+read": 0.10202018888856866
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 260,
+            "new_failures": 0,
+            "fixed_by_new": 260,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 954,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.26,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.23376861850763092,
+              0.2880682255654355
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 14045,
+            "exact_probability_two_events": 7.808608879290265e-08,
+            "exact_probability_ge3_events": 1.0279421453810562e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              7.809636821435646e-08
+            ],
+            "estimated_le2_risk_old": 2.030238308615469e-08,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.693222142203221e-26,
+              2.9881660289205106e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 4651,
+            "location_types": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "integer_denominator": "47614714399522985715",
+            "single_observations": 14045,
+            "single_target_cells": 14045,
+            "same_location_correction_cells": 14045,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 998,
+            "sample_pair_type_counts": {
+              "idle+read": 26,
+              "gate+read": 345,
+              "gate+gate": 227,
+              "prep+read": 77,
+              "gate+prep": 134,
+              "read+read": 108,
+              "gate+idle": 49,
+              "prep+prep": 19,
+              "idle+prep": 13,
+              "idle+idle": 2
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.22851012997967338,
+              "gate+idle": 0.056104840887577605,
+              "gate+prep": 0.1371814029445106,
+              "gate+read": 0.3060633960984895,
+              "idle+idle": 0.003440472241191636,
+              "idle+prep": 0.016831788905417783,
+              "idle+read": 0.03755315490459626,
+              "prep+prep": 0.020468745691363165,
+              "prep+read": 0.0918208552650165,
+              "read+read": 0.10202521308216361
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 255,
+            "new_failures": 0,
+            "fixed_by_new": 255,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 947,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.255,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.2289585370509225,
+              0.2829165746069995
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 6849,
+            "exact_probability_two_events": 0.0007509226596177372,
+            "exact_probability_ge3_events": 9.982875683283454e-06,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.0007609055353010207
+            ],
+            "estimated_le2_risk_old": 0.00019148527820252298,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.6283039578522872e-22,
+              2.873599659687797e-06
+            ]
+          }
+        ],
+        "idle_dominated": [
+          {
+            "p": 1e-07,
+            "event_locations": 4651,
+            "location_types": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "integer_denominator": "299999820000015",
+            "single_observations": 14045,
+            "single_target_cells": 14045,
+            "same_location_correction_cells": 14045,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 989,
+            "sample_pair_type_counts": {
+              "idle+idle": 691,
+              "gate+idle": 222,
+              "idle+read": 31,
+              "idle+prep": 29,
+              "gate+gate": 19,
+              "gate+read": 7,
+              "gate+prep": 1
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.01841252606804779,
+              "gate+idle": 0.22603845966792244,
+              "gate+prep": 0.003684454660519886,
+              "gate+read": 0.004932100683129794,
+              "idle+idle": 0.6930652898058317,
+              "idle+prep": 0.02260384596679224,
+              "idle+read": 0.03025805835766369,
+              "prep+prep": 0.0001832480095708303,
+              "prep+read": 0.0004932100683129794,
+              "read+read": 0.00032880671220865296
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 297,
+            "new_failures": 0,
+            "fixed_by_new": 297,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 852,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.297,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.26949969988900685,
+              0.32605396405612846
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 14045,
+            "exact_probability_two_events": 9.681566581730006e-07,
+            "exact_probability_ge3_events": 4.4932759644874204e-10,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              9.686059857694493e-07
+            ],
+            "estimated_le2_risk_old": 2.8754252747738115e-07,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              2.099355104194946e-25,
+              3.704901707010221e-09
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 4651,
+            "location_types": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253
+            },
+            "integer_denominator": "29998200015",
+            "single_observations": 14045,
+            "single_target_cells": 14045,
+            "same_location_correction_cells": 14045,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 994,
+            "sample_pair_type_counts": {
+              "idle+idle": 696,
+              "gate+idle": 220,
+              "idle+read": 23,
+              "gate+gate": 22,
+              "idle+prep": 28,
+              "gate+read": 8,
+              "gate+prep": 3
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.01841131203320534,
+              "gate+idle": 0.22603250674273861,
+              "gate+prep": 0.0036842117250140915,
+              "gate+read": 0.004931775483749022,
+              "idle+idle": 0.69307448334872,
+              "idle+prep": 0.02260325067427386,
+              "idle+read": 0.03025726148460998,
+              "prep+prep": 0.00018323592706419293,
+              "prep+read": 0.0004931775483749023,
+              "read+read": 0.0003287850322499348
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 308,
+            "new_failures": 0,
+            "fixed_by_new": 308,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 865,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.308,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.28016622636313016,
+              0.33730324889532304
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 2400,
+            "exact_probability_two_events": 0.008435332611664842,
+            "exact_probability_ge3_events": 0.000405371809362794,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.008840704421027638
+            ],
+            "estimated_le2_risk_old": 0.002598082444392771,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.829121188640969e-21,
+              3.2279980650168295e-05
+            ]
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "p": 1e-07,
+            "event_locations": 5353,
+            "location_types": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253,
+              "shock": 702
+            },
+            "integer_denominator": "476190033333455809513295238331428570",
+            "single_observations": 14749,
+            "single_target_cells": 14749,
+            "same_location_correction_cells": 14480,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 999,
+            "sample_pair_type_counts": {
+              "gate+idle": 58,
+              "prep+prep": 22,
+              "gate+gate": 220,
+              "gate+prep": 141,
+              "gate+read": 279,
+              "prep+read": 66,
+              "idle+read": 28,
+              "read+shock": 20,
+              "read+read": 107,
+              "idle+idle": 6,
+              "gate+shock": 24,
+              "idle+prep": 14,
+              "prep+shock": 11,
+              "shock+shock": 1,
+              "idle+shock": 3
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.21310449892713715,
+              "gate+idle": 0.05232284685388996,
+              "gate+prep": 0.12793041297802454,
+              "gate+read": 0.2854179978546944,
+              "gate+shock": 0.03167799815328774,
+              "idle+idle": 0.003208580637347209,
+              "idle+prep": 0.01569685719553874,
+              "idle+read": 0.03502033214049976,
+              "idle+shock": 0.0038868397410560434,
+              "prep+prep": 0.01908803369051872,
+              "prep+read": 0.08562541648149333,
+              "prep+shock": 0.009503401346666784,
+              "read+read": 0.09513937067398354,
+              "read+shock": 0.02120247814443602,
+              "shock+shock": 0.0011749351814260602
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 252,
+            "new_failures": 0,
+            "fixed_by_new": 252,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 960,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.252,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.22607471123809428,
+              0.279823360970741
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 14749,
+            "exact_probability_two_events": 8.37323772998663e-08,
+            "exact_probability_ge3_events": 1.1415100269392582e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              8.374379240013569e-08
+            ],
+            "estimated_le2_risk_old": 2.1100559079566308e-08,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.8156565075178196e-26,
+              3.2042358534796656e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 5353,
+            "location_types": {
+              "prep": 189,
+              "idle": 2319,
+              "gate": 1890,
+              "read": 253,
+              "shock": 702
+            },
+            "integer_denominator": "47614619170094186669028570",
+            "single_observations": 14749,
+            "single_target_cells": 14749,
+            "same_location_correction_cells": 14480,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 1000,
+            "sample_pair_type_counts": {
+              "prep+read": 96,
+              "gate+read": 275,
+              "idle+shock": 3,
+              "gate+gate": 192,
+              "gate+prep": 149,
+              "gate+shock": 39,
+              "read+read": 92,
+              "idle+read": 40,
+              "prep+prep": 18,
+              "gate+idle": 54,
+              "idle+prep": 12,
+              "prep+shock": 13,
+              "read+shock": 14,
+              "idle+idle": 3
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.2130984498599611,
+              "gate+idle": 0.052320895462472754,
+              "gate+prep": 0.12792931464215734,
+              "gate+read": 0.28542119893444123,
+              "gate+shock": 0.03167684807589301,
+              "idle+idle": 0.0032084323852486557,
+              "idle+prep": 0.015696582573532646,
+              "idle+read": 0.03502041287286609,
+              "idle+shock": 0.0038866639978750567,
+              "prep+prep": 0.0190882477629996,
+              "prep+read": 0.08562807225890333,
+              "prep+shock": 0.009503244489558362,
+              "read+read": 0.09514420545108984,
+              "read+shock": 0.021202548013049594,
+              "shock+shock": 0.0011748832199514128
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 260,
+            "new_failures": 0,
+            "fixed_by_new": 260,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 957,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.26,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.23376861850763092,
+              0.2880682255654355
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 7553,
+            "exact_probability_two_events": 0.0008041010447921279,
+            "exact_probability_ge3_events": 1.1074245259719022e-05,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.0008151752900518469
+            ],
+            "estimated_le2_risk_old": 0.00020906627164595326,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.743616199322978e-22,
+              3.0771004964020156e-06
+            ]
+          }
+        ]
+      }
+    },
+    "incumbent": {
+      "independent_shock_checks": 64,
+      "noisy_logical_Z_readout": {
+        "uniform": [
+          {
+            "p": 1e-07,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "149999985",
+            "single_observations": 2167,
+            "single_target_cells": 2525,
+            "same_location_correction_cells": 2525,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 971,
+            "sample_pair_type_counts": {
+              "idle+idle": 636,
+              "idle+prep": 51,
+              "gate+gate": 14,
+              "gate+idle": 201,
+              "idle+read": 75,
+              "gate+read": 13,
+              "prep+read": 3,
+              "gate+prep": 7
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.016173694912545396,
+              "gate+idle": 0.20076688355512937,
+              "gate+prep": 0.009152180654105028,
+              "gate+read": 0.012251331775071811,
+              "idle+idle": 0.6219571990553148,
+              "idle+prep": 0.05671889535413969,
+              "idle+read": 0.0759252937809383,
+              "prep+prep": 0.0012859566240446527,
+              "prep+read": 0.0034611385732265655,
+              "read+read": 0.002307425715484377
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 141,
+            "new_failures": 25,
+            "fixed_by_new": 123,
+            "regressed_by_new": 7,
+            "old_unknown_histories": 876,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.141,
+            "new_conditional_failure": 0.025,
+            "old_wilson_95": [
+              0.12080112670494819,
+              0.1639464858876804
+            ],
+            "new_wilson_95": [
+              0.016990131293434067,
+              0.0366452892678433
+            ],
+            "old_le1_failure_units": "763",
+            "new_le1_failure_units": "763",
+            "exact_le1_failure_old": 5.0839938170194435e-06,
+            "exact_le1_failure_new": 5.0839938170194435e-06,
+            "single_history_decisions_changed": 25,
+            "single_histories_proven_unchanged": 2047,
+            "exact_probability_two_events": 1.3808137916267623e-07,
+            "exact_probability_ge3_events": 2.4190434665761067e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              5.0839938170194435e-06,
+              5.222099386616786e-06
+            ],
+            "estimated_le2_risk_old": 5.103463291481381e-06,
+            "estimated_le2_risk_new": 5.08744585149851e-06,
+            "estimated_le2_new_wilson_95": [
+              5.086339837780596e-06,
+              5.089053849101363e-06
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "1499985",
+            "single_observations": 2167,
+            "single_target_cells": 2525,
+            "same_location_correction_cells": 2525,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 971,
+            "sample_pair_type_counts": {
+              "idle+idle": 636,
+              "idle+prep": 51,
+              "gate+gate": 14,
+              "gate+idle": 201,
+              "idle+read": 75,
+              "gate+read": 13,
+              "prep+read": 3,
+              "gate+prep": 7
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.016173694912545396,
+              "gate+idle": 0.20076688355512937,
+              "gate+prep": 0.009152180654105028,
+              "gate+read": 0.012251331775071811,
+              "idle+idle": 0.6219571990553148,
+              "idle+prep": 0.05671889535413969,
+              "idle+read": 0.0759252937809383,
+              "prep+prep": 0.0012859566240446527,
+              "prep+read": 0.0034611385732265655,
+              "read+read": 0.002307425715484377
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 141,
+            "new_failures": 25,
+            "fixed_by_new": 123,
+            "regressed_by_new": 7,
+            "old_unknown_histories": 876,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.141,
+            "new_conditional_failure": 0.025,
+            "old_wilson_95": [
+              0.12080112670494819,
+              0.1639464858876804
+            ],
+            "new_wilson_95": [
+              0.016990131293434067,
+              0.0366452892678433
+            ],
+            "old_le1_failure_units": "763",
+            "new_le1_failure_units": "763",
+            "exact_le1_failure_old": 0.0004826214796448055,
+            "exact_le1_failure_new": 0.0004826214796448055,
+            "single_history_decisions_changed": 25,
+            "single_histories_proven_unchanged": 980,
+            "exact_probability_two_events": 0.0013108139323986152,
+            "exact_probability_ge3_events": 2.3266116874310137e-05,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0004826214796448055,
+              0.0018167015289177308
+            ],
+            "estimated_le2_risk_old": 0.0006674462441130103,
+            "estimated_le2_risk_new": 0.0005153918279547709,
+            "estimated_le2_new_wilson_95": [
+              0.0005048923804575206,
+              0.0005306566353738719
+            ]
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "p": 1e-07,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "33333303000007966666090000005",
+            "single_observations": 2167,
+            "single_target_cells": 2525,
+            "same_location_correction_cells": 2525,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 993,
+            "sample_pair_type_counts": {
+              "gate+read": 217,
+              "idle+idle": 21,
+              "gate+prep": 83,
+              "read+read": 182,
+              "gate+gate": 54,
+              "prep+read": 173,
+              "gate+idle": 60,
+              "idle+prep": 51,
+              "prep+prep": 39,
+              "idle+read": 120
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.052625119061154045,
+              "gate+idle": 0.0653244682607807,
+              "gate+prep": 0.08933667208193004,
+              "gate+read": 0.19931377916372284,
+              "idle+idle": 0.020236913047207986,
+              "idle+prep": 0.05536469493521611,
+              "idle+read": 0.12352090493884163,
+              "prep+prep": 0.03765761818489401,
+              "prep+read": 0.16892516500451446,
+              "read+read": 0.18769466532173817
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 103,
+            "new_failures": 26,
+            "fixed_by_new": 77,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 932,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.103,
+            "new_conditional_failure": 0.026,
+            "old_wilson_95": [
+              0.08565481000508716,
+              0.1233836362324436
+            ],
+            "new_wilson_95": [
+              0.017803938201616326,
+              0.03782382884268993
+            ],
+            "old_le1_failure_units": "169555418215582345333079",
+            "new_le1_failure_units": "169555418215582345333079",
+            "exact_le1_failure_old": 5.085184322610353e-06,
+            "exact_le1_failure_new": 5.085184322610353e-06,
+            "single_history_decisions_changed": 26,
+            "single_histories_proven_unchanged": 2047,
+            "exact_probability_two_events": 4.244758211139006e-08,
+            "exact_probability_ge3_events": 4.117163675480606e-12,
+            "rigorous_full_map_risk_interval_from_le1": [
+              5.085184322610353e-06,
+              5.127636021885419e-06
+            ],
+            "estimated_le2_risk_old": 5.089556423567826e-06,
+            "estimated_le2_risk_new": 5.086287959745249e-06,
+            "estimated_le2_new_wilson_95": [
+              5.085940056739072e-06,
+              5.08678985269092e-06
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "47614714399522985715",
+            "single_observations": 2167,
+            "single_target_cells": 2525,
+            "same_location_correction_cells": 2525,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 995,
+            "sample_pair_type_counts": {
+              "prep+read": 177,
+              "idle+prep": 46,
+              "read+read": 193,
+              "gate+read": 195,
+              "gate+idle": 86,
+              "gate+prep": 74,
+              "idle+read": 115,
+              "gate+gate": 59,
+              "prep+prep": 37,
+              "idle+idle": 18
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.05262304013741568,
+              "gate+idle": 0.06532130563821621,
+              "gate+prep": 0.08933491173979863,
+              "gate+read": 0.1993137983018106,
+              "idle+idle": 0.02023575299377149,
+              "idle+prep": 0.05536311070657325,
+              "idle+read": 0.1235198162267264,
+              "prep+prep": 0.03765762178571203,
+              "prep+read": 0.16892852604395805,
+              "read+read": 0.18770211642601767
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 89,
+            "new_failures": 23,
+            "fixed_by_new": 73,
+            "regressed_by_new": 7,
+            "old_unknown_histories": 933,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.089,
+            "new_conditional_failure": 0.023,
+            "old_wilson_95": [
+              0.07288824391300744,
+              0.10825735156211885
+            ],
+            "new_wilson_95": [
+              0.015374276932992918,
+              0.03427645066222667
+            ],
+            "old_le1_failure_units": "24220260260493297",
+            "new_le1_failure_units": "24220260260493297",
+            "exact_le1_failure_old": 0.0004940548218279451,
+            "exact_le1_failure_new": 0.0004940548218279451,
+            "single_history_decisions_changed": 26,
+            "single_histories_proven_unchanged": 1813,
+            "exact_probability_two_events": 0.00041242298037982264,
+            "exact_probability_ge3_events": 4.029323355450838e-06,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0004940548218279451,
+              0.0009105071255632185
+            ],
+            "estimated_le2_risk_old": 0.0005307604670817493,
+            "estimated_le2_risk_new": 0.000503540550376681,
+            "estimated_le2_new_wilson_95": [
+              0.0005003955269418347,
+              0.0005081912177669026
+            ]
+          }
+        ],
+        "idle_dominated": [
+          {
+            "p": 1e-07,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "299999820000015",
+            "single_observations": 2167,
+            "single_target_cells": 2525,
+            "same_location_correction_cells": 2525,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 964,
+            "sample_pair_type_counts": {
+              "idle+idle": 893,
+              "gate+idle": 64,
+              "idle+read": 23,
+              "idle+prep": 18,
+              "prep+read": 1,
+              "read+read": 1
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.0009370280661507119,
+              "gate+idle": 0.05815748377588283,
+              "gate+prep": 0.0005302344446182172,
+              "gate+read": 0.0007097847327429045,
+              "idle+idle": 0.9008328351128201,
+              "idle+prep": 0.01643014115641533,
+              "idle+read": 0.021993786839010997,
+              "prep+prep": 7.450229864590794e-05,
+              "prep+read": 0.00020052214422781607,
+              "read+read": 0.0001336814294852107
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 138,
+            "new_failures": 9,
+            "fixed_by_new": 131,
+            "regressed_by_new": 2,
+            "old_unknown_histories": 866,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.138,
+            "new_conditional_failure": 0.009,
+            "old_wilson_95": [
+              0.11800457326997434,
+              0.16076599987356766
+            ],
+            "new_wilson_95": [
+              0.004742060667477063,
+              0.01701581616533807
+            ],
+            "old_le1_failure_units": "1525999237",
+            "new_le1_failure_units": "1525999237",
+            "exact_le1_failure_old": 5.075569506515051e-06,
+            "exact_le1_failure_new": 5.075569506515051e-06,
+            "single_history_decisions_changed": 30,
+            "single_histories_proven_unchanged": 1813,
+            "exact_probability_two_events": 2.3794223106449507e-06,
+            "exact_probability_ge3_events": 1.7324839812428655e-09,
+            "rigorous_full_map_risk_interval_from_le1": [
+              5.075569506515051e-06,
+              7.456724301141245e-06
+            ],
+            "estimated_le2_risk_old": 5.403929785384055e-06,
+            "estimated_le2_risk_new": 5.096984307310856e-06,
+            "estimated_le2_new_wilson_95": [
+              5.086852871465679e-06,
+              5.11605731913269e-06
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "29998200015",
+            "single_observations": 2167,
+            "single_target_cells": 2525,
+            "same_location_correction_cells": 2525,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 964,
+            "sample_pair_type_counts": {
+              "idle+idle": 908,
+              "idle+read": 18,
+              "gate+idle": 56,
+              "prep+read": 1,
+              "gate+read": 2,
+              "idle+prep": 14,
+              "gate+gate": 1
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.0009369576296455611,
+              "gate+idle": 0.058155415049901765,
+              "gate+prep": 0.0005301945868353624,
+              "gate+read": 0.0007097313781446916,
+              "idle+idle": 0.9008364649917436,
+              "idle+prep": 0.016429556718133682,
+              "idle+read": 0.02199300449570276,
+              "prep+prep": 7.449669829973703e-05,
+              "prep+read": 0.0002005070709556752,
+              "read+read": 0.0001336713806371168
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 126,
+            "new_failures": 7,
+            "fixed_by_new": 121,
+            "regressed_by_new": 2,
+            "old_unknown_histories": 862,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.126,
+            "new_conditional_failure": 0.007,
+            "old_wilson_95": [
+              0.10685291068700914,
+              0.14800950466018614
+            ],
+            "new_wilson_95": [
+              0.0033948684009907646,
+              0.014378315465766588
+            ],
+            "old_le1_failure_units": "15259237",
+            "new_le1_failure_units": "15439228",
+            "exact_le1_failure_old": 0.00040886608627241957,
+            "exact_le1_failure_new": 0.0004136888841445713,
+            "single_history_decisions_changed": 39,
+            "single_histories_proven_unchanged": 567,
+            "exact_probability_two_events": 0.019169235187386478,
+            "exact_probability_ge3_events": 0.0014746114677359947,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.00040886608627241957,
+              0.021057535539267046
+            ],
+            "estimated_le2_risk_old": 0.0028241897198831157,
+            "estimated_le2_risk_new": 0.0005478735304562767,
+            "estimated_le2_new_wilson_95": [
+              0.00047876591495338994,
+              0.0006893101949062873
+            ]
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "p": 1e-07,
+            "event_locations": 8956,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253,
+              "shock": 3699
+            },
+            "integer_denominator": "476190033333455809513295238331428570",
+            "single_observations": 2401,
+            "single_target_cells": 2765,
+            "same_location_correction_cells": 2771,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 963,
+            "sample_pair_type_counts": {
+              "gate+shock": 74,
+              "idle+read": 70,
+              "read+read": 122,
+              "prep+shock": 62,
+              "read+shock": 139,
+              "prep+read": 107,
+              "gate+prep": 73,
+              "gate+read": 137,
+              "shock+shock": 41,
+              "gate+idle": 52,
+              "prep+prep": 16,
+              "gate+gate": 33,
+              "idle+idle": 8,
+              "idle+prep": 24,
+              "idle+shock": 42
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.033467363556786645,
+              "gate+idle": 0.04154361581389978,
+              "gate+prep": 0.05681436805957543,
+              "gate+read": 0.12675518513122613,
+              "gate+shock": 0.07412920233107267,
+              "idle+idle": 0.01286982601276297,
+              "idle+prep": 0.03520961865101438,
+              "idle+read": 0.07855410317737418,
+              "idle+shock": 0.045940156233790205,
+              "prep+prep": 0.023948662178074127,
+              "prep+read": 0.10742930395134159,
+              "prep+shock": 0.06282700467559384,
+              "read+read": 0.11936591715245903,
+              "read+shock": 0.14016962400329158,
+              "shock+shock": 0.04097604907173739
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 116,
+            "new_failures": 32,
+            "fixed_by_new": 88,
+            "regressed_by_new": 4,
+            "old_unknown_histories": 783,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.116,
+            "new_conditional_failure": 0.032,
+            "old_wilson_95": [
+              0.09760567703963383,
+              0.13733327347727253
+            ],
+            "new_wilson_95": [
+              0.022757107858710962,
+              0.04482473808376865
+            ],
+            "old_le1_failure_units": "2504759825809960139035946857218",
+            "new_le1_failure_units": "2504759825809960139035946857218",
+            "exact_le1_failure_old": 5.258078136550687e-06,
+            "exact_le1_failure_new": 5.258078136550687e-06,
+            "single_history_decisions_changed": 41,
+            "single_histories_proven_unchanged": 2301,
+            "exact_probability_two_events": 6.674095518748104e-08,
+            "exact_probability_ge3_events": 8.122096688972605e-12,
+            "rigorous_full_map_risk_interval_from_le1": [
+              5.258078136550687e-06,
+              5.324827213834857e-06
+            ],
+            "estimated_le2_risk_old": 5.2658200873524345e-06,
+            "estimated_le2_risk_new": 5.260213847116686e-06,
+            "estimated_le2_new_wilson_95": [
+              5.259596967666481e-06,
+              5.261069782386426e-06
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 8956,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253,
+              "shock": 3699
+            },
+            "integer_denominator": "47614619170094186669028570",
+            "single_observations": 2401,
+            "single_target_cells": 2765,
+            "same_location_correction_cells": 2771,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 954,
+            "sample_pair_type_counts": {
+              "idle+read": 78,
+              "gate+idle": 36,
+              "read+read": 124,
+              "prep+read": 129,
+              "read+shock": 129,
+              "prep+prep": 21,
+              "gate+shock": 65,
+              "shock+shock": 39,
+              "gate+prep": 69,
+              "gate+read": 129,
+              "idle+shock": 42,
+              "prep+shock": 66,
+              "idle+prep": 31,
+              "idle+idle": 13,
+              "gate+gate": 29
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.033466416389860164,
+              "gate+idle": 0.04154206993570368,
+              "gate+prep": 0.05681388507065326,
+              "gate+read": 0.12675661742070868,
+              "gate+shock": 0.07412651729695705,
+              "idle+idle": 0.012869232448058527,
+              "idle+prep": 0.035209005612481456,
+              "idle+read": 0.07855429088566607,
+              "idle+shock": 0.045938082922802916,
+              "prep+prep": 0.02394893278004367,
+              "prep+read": 0.1074326450533741,
+              "prep+shock": 0.06282597298549983,
+              "read+read": 0.11937199312634798,
+              "read+shock": 0.14017009771296765,
+              "shock+shock": 0.04097424035887496
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 118,
+            "new_failures": 27,
+            "fixed_by_new": 95,
+            "regressed_by_new": 4,
+            "old_unknown_histories": 794,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.118,
+            "new_conditional_failure": 0.027,
+            "old_wilson_95": [
+              0.09945155840122327,
+              0.13947208508174083
+            ],
+            "new_wilson_95": [
+              0.018621382774294995,
+              0.03899873075304015
+            ],
+            "old_le1_failure_units": "25045540138870930897218",
+            "new_le1_failure_units": "25045540138870930897218",
+            "exact_le1_failure_old": 0.0005071246181490263,
+            "exact_le1_failure_new": 0.0005071246181490263,
+            "single_history_decisions_changed": 41,
+            "single_histories_proven_unchanged": 2067,
+            "exact_probability_two_events": 0.0006437195023120584,
+            "exact_probability_ge3_events": 7.905239857776381e-06,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0005071246181490263,
+              0.001158749360318861
+            ],
+            "estimated_le2_risk_old": 0.0005830835194218491,
+            "estimated_le2_risk_new": 0.0005245050447114519,
+            "estimated_le2_new_wilson_95": [
+              0.0005191115654008578,
+              0.0005322288617001752
+            ]
+          }
+        ]
+      },
+      "noisy_logical_X_readout": {
+        "uniform": [
+          {
+            "p": 1e-07,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "149999985",
+            "single_observations": 2224,
+            "single_target_cells": 2224,
+            "same_location_correction_cells": 2224,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 979,
+            "sample_pair_type_counts": {
+              "idle+idle": 636,
+              "idle+prep": 51,
+              "gate+gate": 14,
+              "gate+idle": 201,
+              "idle+read": 75,
+              "gate+read": 13,
+              "prep+read": 3,
+              "gate+prep": 7
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.016173694912545396,
+              "gate+idle": 0.20076688355512937,
+              "gate+prep": 0.009152180654105028,
+              "gate+read": 0.012251331775071811,
+              "idle+idle": 0.6219571990553148,
+              "idle+prep": 0.05671889535413969,
+              "idle+read": 0.0759252937809383,
+              "prep+prep": 0.0012859566240446527,
+              "prep+read": 0.0034611385732265655,
+              "read+read": 0.002307425715484377
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 135,
+            "new_failures": 0,
+            "fixed_by_new": 135,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 924,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.135,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.11521137849166019,
+              0.15758215520279512
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 2224,
+            "exact_probability_two_events": 1.3808137916267623e-07,
+            "exact_probability_ge3_events": 2.4190434665761067e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              1.3810556959734199e-07
+            ],
+            "estimated_le2_risk_old": 1.864098618696129e-08,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              2.9941626253593646e-26,
+              5.284040894079257e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "1499985",
+            "single_observations": 2224,
+            "single_target_cells": 2224,
+            "same_location_correction_cells": 2224,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 979,
+            "sample_pair_type_counts": {
+              "idle+idle": 636,
+              "idle+prep": 51,
+              "gate+gate": 14,
+              "gate+idle": 201,
+              "idle+read": 75,
+              "gate+read": 13,
+              "prep+read": 3,
+              "gate+prep": 7
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.016173694912545396,
+              "gate+idle": 0.20076688355512937,
+              "gate+prep": 0.009152180654105028,
+              "gate+read": 0.012251331775071811,
+              "idle+idle": 0.6219571990553148,
+              "idle+prep": 0.05671889535413969,
+              "idle+read": 0.0759252937809383,
+              "prep+prep": 0.0012859566240446527,
+              "prep+read": 0.0034611385732265655,
+              "read+read": 0.002307425715484377
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 135,
+            "new_failures": 0,
+            "fixed_by_new": 135,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 924,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.135,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.11521137849166019,
+              0.15758215520279512
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 973,
+            "exact_probability_two_events": 0.0013108139323986152,
+            "exact_probability_ge3_events": 2.3266116874310137e-05,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.0013340800492729252
+            ],
+            "estimated_le2_risk_old": 0.00017695988087381307,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              2.8423746264616915e-22,
+              5.0161683387902805e-06
+            ]
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "p": 1e-07,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "33333303000007966666090000005",
+            "single_observations": 2224,
+            "single_target_cells": 2224,
+            "same_location_correction_cells": 2224,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 979,
+            "sample_pair_type_counts": {
+              "gate+read": 217,
+              "idle+idle": 21,
+              "gate+prep": 83,
+              "read+read": 182,
+              "gate+gate": 54,
+              "prep+read": 173,
+              "gate+idle": 60,
+              "idle+prep": 51,
+              "prep+prep": 39,
+              "idle+read": 120
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.052625119061154045,
+              "gate+idle": 0.0653244682607807,
+              "gate+prep": 0.08933667208193004,
+              "gate+read": 0.19931377916372284,
+              "idle+idle": 0.020236913047207986,
+              "idle+prep": 0.05536469493521611,
+              "idle+read": 0.12352090493884163,
+              "prep+prep": 0.03765761818489401,
+              "prep+read": 0.16892516500451446,
+              "read+read": 0.18769466532173817
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 71,
+            "new_failures": 0,
+            "fixed_by_new": 71,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 944,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.071,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.056669695350451466,
+              0.08861366343015481
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 2224,
+            "exact_probability_two_events": 4.244758211139006e-08,
+            "exact_probability_ge3_events": 4.117163675480606e-12,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              4.245169927506554e-08
+            ],
+            "estimated_le2_risk_old": 3.013778329908694e-09,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              9.204352148385187e-27,
+              1.6243664503605976e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "47614714399522985715",
+            "single_observations": 2224,
+            "single_target_cells": 2224,
+            "same_location_correction_cells": 2224,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 977,
+            "sample_pair_type_counts": {
+              "prep+read": 177,
+              "idle+prep": 46,
+              "read+read": 193,
+              "gate+read": 195,
+              "gate+idle": 86,
+              "gate+prep": 74,
+              "idle+read": 115,
+              "gate+gate": 59,
+              "prep+prep": 37,
+              "idle+idle": 18
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.05262304013741568,
+              "gate+idle": 0.06532130563821621,
+              "gate+prep": 0.08933491173979863,
+              "gate+read": 0.1993137983018106,
+              "idle+idle": 0.02023575299377149,
+              "idle+prep": 0.05536311070657325,
+              "idle+read": 0.1235198162267264,
+              "prep+prep": 0.03765762178571203,
+              "prep+read": 0.16892852604395805,
+              "read+read": 0.18770211642601767
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 72,
+            "new_failures": 0,
+            "fixed_by_new": 72,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 931,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.072,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.05756392168091441,
+              0.08971178358272076
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 1497,
+            "exact_probability_two_events": 0.00041242298037982264,
+            "exact_probability_ge3_events": 4.029323355450838e-06,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.00041645230373527347
+            ],
+            "estimated_le2_risk_old": 2.9694454587347227e-05,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              8.942997826215006e-23,
+              1.5782431398064206e-06
+            ]
+          }
+        ],
+        "idle_dominated": [
+          {
+            "p": 1e-07,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "299999820000015",
+            "single_observations": 2224,
+            "single_target_cells": 2224,
+            "same_location_correction_cells": 2224,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 985,
+            "sample_pair_type_counts": {
+              "idle+idle": 893,
+              "gate+idle": 64,
+              "idle+read": 23,
+              "idle+prep": 18,
+              "prep+read": 1,
+              "read+read": 1
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.0009370280661507119,
+              "gate+idle": 0.05815748377588283,
+              "gate+prep": 0.0005302344446182172,
+              "gate+read": 0.0007097847327429045,
+              "idle+idle": 0.9008328351128201,
+              "idle+prep": 0.01643014115641533,
+              "idle+read": 0.021993786839010997,
+              "prep+prep": 7.450229864590794e-05,
+              "prep+read": 0.00020052214422781607,
+              "read+read": 0.0001336814294852107
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 187,
+            "new_failures": 0,
+            "fixed_by_new": 187,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 947,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.187,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.1640478150490631,
+              0.21234773576289442
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 1969,
+            "exact_probability_two_events": 2.3794223106449507e-06,
+            "exact_probability_ge3_events": 1.7324839812428655e-09,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              2.3811547946261935e-06
+            ],
+            "estimated_le2_risk_old": 4.4495197209060577e-07,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              5.159549676923469e-25,
+              9.105474517979744e-09
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "29998200015",
+            "single_observations": 2224,
+            "single_target_cells": 2224,
+            "same_location_correction_cells": 2224,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 990,
+            "sample_pair_type_counts": {
+              "idle+idle": 908,
+              "idle+read": 18,
+              "gate+idle": 56,
+              "prep+read": 1,
+              "gate+read": 2,
+              "idle+prep": 14,
+              "gate+gate": 1
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.0009369576296455611,
+              "gate+idle": 0.058155415049901765,
+              "gate+prep": 0.0005301945868353624,
+              "gate+read": 0.0007097313781446916,
+              "idle+idle": 0.9008364649917436,
+              "idle+prep": 0.016429556718133682,
+              "idle+read": 0.02199300449570276,
+              "prep+prep": 7.449669829973703e-05,
+              "prep+read": 0.0002005070709556752,
+              "read+read": 0.0001336713806371168
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 181,
+            "new_failures": 0,
+            "fixed_by_new": 181,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 947,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.181,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.15837194044398084,
+              0.20606953146980334
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 620,
+            "exact_probability_two_events": 0.019169235187386478,
+            "exact_probability_ge3_events": 0.0014746114677359947,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.020643846655122474
+            ],
+            "estimated_le2_risk_old": 0.0034696315689169525,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              4.156665287009999e-21,
+              7.335603341493306e-05
+            ]
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "p": 1e-07,
+            "event_locations": 8956,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253,
+              "shock": 3699
+            },
+            "integer_denominator": "476190033333455809513295238331428570",
+            "single_observations": 2407,
+            "single_target_cells": 2407,
+            "same_location_correction_cells": 2407,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 948,
+            "sample_pair_type_counts": {
+              "gate+shock": 74,
+              "idle+read": 70,
+              "read+read": 122,
+              "prep+shock": 62,
+              "read+shock": 139,
+              "prep+read": 107,
+              "gate+prep": 73,
+              "gate+read": 137,
+              "shock+shock": 41,
+              "gate+idle": 52,
+              "prep+prep": 16,
+              "gate+gate": 33,
+              "idle+idle": 8,
+              "idle+prep": 24,
+              "idle+shock": 42
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.033467363556786645,
+              "gate+idle": 0.04154361581389978,
+              "gate+prep": 0.05681436805957543,
+              "gate+read": 0.12675518513122613,
+              "gate+shock": 0.07412920233107267,
+              "idle+idle": 0.01286982601276297,
+              "idle+prep": 0.03520961865101438,
+              "idle+read": 0.07855410317737418,
+              "idle+shock": 0.045940156233790205,
+              "prep+prep": 0.023948662178074127,
+              "prep+read": 0.10742930395134159,
+              "prep+shock": 0.06282700467559384,
+              "read+read": 0.11936591715245903,
+              "read+shock": 0.14016962400329158,
+              "shock+shock": 0.04097604907173739
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 66,
+            "new_failures": 0,
+            "fixed_by_new": 66,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 779,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.066,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.05221235045948584,
+              0.08310927590597601
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 2407,
+            "exact_probability_two_events": 6.674095518748104e-08,
+            "exact_probability_ge3_events": 8.122096688972605e-12,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              6.674907728417001e-08
+            ],
+            "estimated_le2_risk_old": 4.404903042373749e-09,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.4472137721604928e-26,
+              2.554015165977473e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 8956,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253,
+              "shock": 3699
+            },
+            "integer_denominator": "47614619170094186669028570",
+            "single_observations": 2407,
+            "single_target_cells": 2407,
+            "same_location_correction_cells": 2407,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 947,
+            "sample_pair_type_counts": {
+              "idle+read": 78,
+              "gate+idle": 36,
+              "read+read": 124,
+              "prep+read": 129,
+              "read+shock": 129,
+              "prep+prep": 21,
+              "gate+shock": 65,
+              "shock+shock": 39,
+              "gate+prep": 69,
+              "gate+read": 129,
+              "idle+shock": 42,
+              "prep+shock": 66,
+              "idle+prep": 31,
+              "idle+idle": 13,
+              "gate+gate": 29
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.033466416389860164,
+              "gate+idle": 0.04154206993570368,
+              "gate+prep": 0.05681388507065326,
+              "gate+read": 0.12675661742070868,
+              "gate+shock": 0.07412651729695705,
+              "idle+idle": 0.012869232448058527,
+              "idle+prep": 0.035209005612481456,
+              "idle+read": 0.07855429088566607,
+              "idle+shock": 0.045938082922802916,
+              "prep+prep": 0.02394893278004367,
+              "prep+read": 0.1074326450533741,
+              "prep+shock": 0.06282597298549983,
+              "read+read": 0.11937199312634798,
+              "read+shock": 0.14017009771296765,
+              "shock+shock": 0.04097424035887496
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 56,
+            "new_failures": 0,
+            "fixed_by_new": 56,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 793,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.056,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.043374813385442,
+              0.07202334814973096
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 1683,
+            "exact_probability_two_events": 0.0006437195023120584,
+            "exact_probability_ge3_events": 7.905239857776381e-06,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.0006516247421698349
+            ],
+            "estimated_le2_risk_old": 3.604829212947527e-05,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.395844165756043e-22,
+              2.4633590677899906e-06
+            ]
+          }
+        ]
+      }
+    },
+    "incumbent_interleaved": {
+      "independent_shock_checks": 64,
+      "noisy_logical_Z_readout": {
+        "uniform": [
+          {
+            "p": 1e-07,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "149999985",
+            "single_observations": 3035,
+            "single_target_cells": 3035,
+            "same_location_correction_cells": 3035,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 965,
+            "sample_pair_type_counts": {
+              "idle+idle": 636,
+              "idle+prep": 51,
+              "gate+gate": 14,
+              "gate+idle": 201,
+              "idle+read": 75,
+              "gate+read": 13,
+              "prep+read": 3,
+              "gate+prep": 7
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.016173694912545396,
+              "gate+idle": 0.20076688355512937,
+              "gate+prep": 0.009152180654105028,
+              "gate+read": 0.012251331775071811,
+              "idle+idle": 0.6219571990553148,
+              "idle+prep": 0.05671889535413969,
+              "idle+read": 0.0759252937809383,
+              "prep+prep": 0.0012859566240446527,
+              "prep+read": 0.0034611385732265655,
+              "read+read": 0.002307425715484377
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 116,
+            "new_failures": 0,
+            "fixed_by_new": 116,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 859,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.116,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.09760567703963383,
+              0.13733327347727253
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 3035,
+            "exact_probability_two_events": 1.3808137916267623e-07,
+            "exact_probability_ge3_events": 2.4190434665761067e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              1.3810556959734199e-07
+            ],
+            "estimated_le2_risk_old": 1.601743998287044e-08,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              2.9941626253593646e-26,
+              5.284040894079257e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "1499985",
+            "single_observations": 3035,
+            "single_target_cells": 3035,
+            "same_location_correction_cells": 3035,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 965,
+            "sample_pair_type_counts": {
+              "idle+idle": 636,
+              "idle+prep": 51,
+              "gate+gate": 14,
+              "gate+idle": 201,
+              "idle+read": 75,
+              "gate+read": 13,
+              "prep+read": 3,
+              "gate+prep": 7
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.016173694912545396,
+              "gate+idle": 0.20076688355512937,
+              "gate+prep": 0.009152180654105028,
+              "gate+read": 0.012251331775071811,
+              "idle+idle": 0.6219571990553148,
+              "idle+prep": 0.05671889535413969,
+              "idle+read": 0.0759252937809383,
+              "prep+prep": 0.0012859566240446527,
+              "prep+read": 0.0034611385732265655,
+              "read+read": 0.002307425715484377
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 116,
+            "new_failures": 0,
+            "fixed_by_new": 116,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 859,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.116,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.09760567703963383,
+              0.13733327347727253
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 839,
+            "exact_probability_two_events": 0.0013108139323986152,
+            "exact_probability_ge3_events": 2.3266116874310137e-05,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.0013340800492729252
+            ],
+            "estimated_le2_risk_old": 0.00015205441615823937,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              2.8423746264616915e-22,
+              5.0161683387902805e-06
+            ]
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "p": 1e-07,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "33333303000007966666090000005",
+            "single_observations": 3035,
+            "single_target_cells": 3035,
+            "same_location_correction_cells": 3035,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 993,
+            "sample_pair_type_counts": {
+              "gate+read": 217,
+              "idle+idle": 21,
+              "gate+prep": 83,
+              "read+read": 182,
+              "gate+gate": 54,
+              "prep+read": 173,
+              "gate+idle": 60,
+              "idle+prep": 51,
+              "prep+prep": 39,
+              "idle+read": 120
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.052625119061154045,
+              "gate+idle": 0.0653244682607807,
+              "gate+prep": 0.08933667208193004,
+              "gate+read": 0.19931377916372284,
+              "idle+idle": 0.020236913047207986,
+              "idle+prep": 0.05536469493521611,
+              "idle+read": 0.12352090493884163,
+              "prep+prep": 0.03765761818489401,
+              "prep+read": 0.16892516500451446,
+              "read+read": 0.18769466532173817
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 60,
+            "new_failures": 0,
+            "fixed_by_new": 60,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 933,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.06,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.04689647267593196,
+              0.07647107479135655
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 3035,
+            "exact_probability_two_events": 4.244758211139006e-08,
+            "exact_probability_ge3_events": 4.117163675480606e-12,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              4.245169927506554e-08
+            ],
+            "estimated_le2_risk_old": 2.5468549266834036e-09,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              9.204352148385187e-27,
+              1.6243664503605976e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "47614714399522985715",
+            "single_observations": 3035,
+            "single_target_cells": 3035,
+            "same_location_correction_cells": 3035,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 993,
+            "sample_pair_type_counts": {
+              "prep+read": 177,
+              "idle+prep": 46,
+              "read+read": 193,
+              "gate+read": 195,
+              "gate+idle": 86,
+              "gate+prep": 74,
+              "idle+read": 115,
+              "gate+gate": 59,
+              "prep+prep": 37,
+              "idle+idle": 18
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.05262304013741568,
+              "gate+idle": 0.06532130563821621,
+              "gate+prep": 0.08933491173979863,
+              "gate+read": 0.1993137983018106,
+              "idle+idle": 0.02023575299377149,
+              "idle+prep": 0.05536311070657325,
+              "idle+read": 0.1235198162267264,
+              "prep+prep": 0.03765762178571203,
+              "prep+read": 0.16892852604395805,
+              "read+read": 0.18770211642601767
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 53,
+            "new_failures": 0,
+            "fixed_by_new": 53,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 936,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.053,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.04074650524859452,
+              0.06867461683749176
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 1869,
+            "exact_probability_two_events": 0.00041242298037982264,
+            "exact_probability_ge3_events": 4.029323355450838e-06,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.00041645230373527347
+            ],
+            "estimated_le2_risk_old": 2.1858417960130603e-05,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              8.942997826215006e-23,
+              1.5782431398064206e-06
+            ]
+          }
+        ],
+        "idle_dominated": [
+          {
+            "p": 1e-07,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "299999820000015",
+            "single_observations": 3035,
+            "single_target_cells": 3035,
+            "same_location_correction_cells": 3035,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 950,
+            "sample_pair_type_counts": {
+              "idle+idle": 893,
+              "gate+idle": 64,
+              "idle+read": 23,
+              "idle+prep": 18,
+              "prep+read": 1,
+              "read+read": 1
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.0009370280661507119,
+              "gate+idle": 0.05815748377588283,
+              "gate+prep": 0.0005302344446182172,
+              "gate+read": 0.0007097847327429045,
+              "idle+idle": 0.9008328351128201,
+              "idle+prep": 0.01643014115641533,
+              "idle+read": 0.021993786839010997,
+              "prep+prep": 7.450229864590794e-05,
+              "prep+read": 0.00020052214422781607,
+              "read+read": 0.0001336814294852107
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 136,
+            "new_failures": 0,
+            "fixed_by_new": 136,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 851,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.136,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.1161420645496615,
+              0.15864381562782268
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 1869,
+            "exact_probability_two_events": 2.3794223106449507e-06,
+            "exact_probability_ge3_events": 1.7324839812428655e-09,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              2.3811547946261935e-06
+            ],
+            "estimated_le2_risk_old": 3.236014342477133e-07,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              5.159549676923469e-25,
+              9.105474517979744e-09
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "29998200015",
+            "single_observations": 3035,
+            "single_target_cells": 3035,
+            "same_location_correction_cells": 3035,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 941,
+            "sample_pair_type_counts": {
+              "idle+idle": 908,
+              "idle+read": 18,
+              "gate+idle": 56,
+              "prep+read": 1,
+              "gate+read": 2,
+              "idle+prep": 14,
+              "gate+gate": 1
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.0009369576296455611,
+              "gate+idle": 0.058155415049901765,
+              "gate+prep": 0.0005301945868353624,
+              "gate+read": 0.0007097313781446916,
+              "idle+idle": 0.9008364649917436,
+              "idle+prep": 0.016429556718133682,
+              "idle+read": 0.02199300449570276,
+              "prep+prep": 7.449669829973703e-05,
+              "prep+read": 0.0002005070709556752,
+              "read+read": 0.0001336713806371168
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 113,
+            "new_failures": 0,
+            "fixed_by_new": 113,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 840,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.113,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.09484035831643467,
+              0.13412155275138501
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 443,
+            "exact_probability_two_events": 0.019169235187386478,
+            "exact_probability_ge3_events": 0.0014746114677359947,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.020643846655122474
+            ],
+            "estimated_le2_risk_old": 0.0021661235761746716,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              4.156665287009999e-21,
+              7.335603341493306e-05
+            ]
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "p": 1e-07,
+            "event_locations": 8956,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253,
+              "shock": 3699
+            },
+            "integer_denominator": "476190033333455809513295238331428570",
+            "single_observations": 3312,
+            "single_target_cells": 3312,
+            "same_location_correction_cells": 3368,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 959,
+            "sample_pair_type_counts": {
+              "gate+shock": 74,
+              "idle+read": 70,
+              "read+read": 122,
+              "prep+shock": 62,
+              "read+shock": 139,
+              "prep+read": 107,
+              "gate+prep": 73,
+              "gate+read": 137,
+              "shock+shock": 41,
+              "gate+idle": 52,
+              "prep+prep": 16,
+              "gate+gate": 33,
+              "idle+idle": 8,
+              "idle+prep": 24,
+              "idle+shock": 42
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.033467363556786645,
+              "gate+idle": 0.04154361581389978,
+              "gate+prep": 0.05681436805957543,
+              "gate+read": 0.12675518513122613,
+              "gate+shock": 0.07412920233107267,
+              "idle+idle": 0.01286982601276297,
+              "idle+prep": 0.03520961865101438,
+              "idle+read": 0.07855410317737418,
+              "idle+shock": 0.045940156233790205,
+              "prep+prep": 0.023948662178074127,
+              "prep+read": 0.10742930395134159,
+              "prep+shock": 0.06282700467559384,
+              "read+read": 0.11936591715245903,
+              "read+shock": 0.14016962400329158,
+              "shock+shock": 0.04097604907173739
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 71,
+            "new_failures": 0,
+            "fixed_by_new": 71,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 775,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.071,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.056669695350451466,
+              0.08861366343015481
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 3312,
+            "exact_probability_two_events": 6.674095518748104e-08,
+            "exact_probability_ge3_events": 8.122096688972605e-12,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              6.674907728417001e-08
+            ],
+            "estimated_le2_risk_old": 4.738607818311154e-09,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.4472137721604928e-26,
+              2.554015165977473e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 8956,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253,
+              "shock": 3699
+            },
+            "integer_denominator": "47614619170094186669028570",
+            "single_observations": 3312,
+            "single_target_cells": 3312,
+            "same_location_correction_cells": 3368,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 957,
+            "sample_pair_type_counts": {
+              "idle+read": 78,
+              "gate+idle": 36,
+              "read+read": 124,
+              "prep+read": 129,
+              "read+shock": 129,
+              "prep+prep": 21,
+              "gate+shock": 65,
+              "shock+shock": 39,
+              "gate+prep": 69,
+              "gate+read": 129,
+              "idle+shock": 42,
+              "prep+shock": 66,
+              "idle+prep": 31,
+              "idle+idle": 13,
+              "gate+gate": 29
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.033466416389860164,
+              "gate+idle": 0.04154206993570368,
+              "gate+prep": 0.05681388507065326,
+              "gate+read": 0.12675661742070868,
+              "gate+shock": 0.07412651729695705,
+              "idle+idle": 0.012869232448058527,
+              "idle+prep": 0.035209005612481456,
+              "idle+read": 0.07855429088566607,
+              "idle+shock": 0.045938082922802916,
+              "prep+prep": 0.02394893278004367,
+              "prep+read": 0.1074326450533741,
+              "prep+shock": 0.06282597298549983,
+              "read+read": 0.11937199312634798,
+              "read+shock": 0.14017009771296765,
+              "shock+shock": 0.04097424035887496
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 83,
+            "new_failures": 0,
+            "fixed_by_new": 83,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 800,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.083,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.06745502144289929,
+              0.10173649513405368
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 2146,
+            "exact_probability_two_events": 0.0006437195023120584,
+            "exact_probability_ge3_events": 7.905239857776381e-06,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.0006516247421698349
+            ],
+            "estimated_le2_risk_old": 5.342871869190085e-05,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.395844165756043e-22,
+              2.4633590677899906e-06
+            ]
+          }
+        ]
+      },
+      "noisy_logical_X_readout": {
+        "uniform": [
+          {
+            "p": 1e-07,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "149999985",
+            "single_observations": 3316,
+            "single_target_cells": 3316,
+            "same_location_correction_cells": 3316,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 976,
+            "sample_pair_type_counts": {
+              "idle+idle": 636,
+              "idle+prep": 51,
+              "gate+gate": 14,
+              "gate+idle": 201,
+              "idle+read": 75,
+              "gate+read": 13,
+              "prep+read": 3,
+              "gate+prep": 7
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.016173694912545396,
+              "gate+idle": 0.20076688355512937,
+              "gate+prep": 0.009152180654105028,
+              "gate+read": 0.012251331775071811,
+              "idle+idle": 0.6219571990553148,
+              "idle+prep": 0.05671889535413969,
+              "idle+read": 0.0759252937809383,
+              "prep+prep": 0.0012859566240446527,
+              "prep+read": 0.0034611385732265655,
+              "read+read": 0.002307425715484377
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 135,
+            "new_failures": 0,
+            "fixed_by_new": 135,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 922,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.135,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.11521137849166019,
+              0.15758215520279512
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 3316,
+            "exact_probability_two_events": 1.3808137916267623e-07,
+            "exact_probability_ge3_events": 2.4190434665761067e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              1.3810556959734199e-07
+            ],
+            "estimated_le2_risk_old": 1.864098618696129e-08,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              2.9941626253593646e-26,
+              5.284040894079257e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "1499985",
+            "single_observations": 3316,
+            "single_target_cells": 3316,
+            "same_location_correction_cells": 3316,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 976,
+            "sample_pair_type_counts": {
+              "idle+idle": 636,
+              "idle+prep": 51,
+              "gate+gate": 14,
+              "gate+idle": 201,
+              "idle+read": 75,
+              "gate+read": 13,
+              "prep+read": 3,
+              "gate+prep": 7
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.016173694912545396,
+              "gate+idle": 0.20076688355512937,
+              "gate+prep": 0.009152180654105028,
+              "gate+read": 0.012251331775071811,
+              "idle+idle": 0.6219571990553148,
+              "idle+prep": 0.05671889535413969,
+              "idle+read": 0.0759252937809383,
+              "prep+prep": 0.0012859566240446527,
+              "prep+read": 0.0034611385732265655,
+              "read+read": 0.002307425715484377
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 135,
+            "new_failures": 0,
+            "fixed_by_new": 135,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 922,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.135,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.11521137849166019,
+              0.15758215520279512
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 790,
+            "exact_probability_two_events": 0.0013108139323986152,
+            "exact_probability_ge3_events": 2.3266116874310137e-05,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.0013340800492729252
+            ],
+            "estimated_le2_risk_old": 0.00017695988087381307,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              2.8423746264616915e-22,
+              5.0161683387902805e-06
+            ]
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "p": 1e-07,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "33333303000007966666090000005",
+            "single_observations": 3316,
+            "single_target_cells": 3316,
+            "same_location_correction_cells": 3316,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 978,
+            "sample_pair_type_counts": {
+              "gate+read": 217,
+              "idle+idle": 21,
+              "gate+prep": 83,
+              "read+read": 182,
+              "gate+gate": 54,
+              "prep+read": 173,
+              "gate+idle": 60,
+              "idle+prep": 51,
+              "prep+prep": 39,
+              "idle+read": 120
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.052625119061154045,
+              "gate+idle": 0.0653244682607807,
+              "gate+prep": 0.08933667208193004,
+              "gate+read": 0.19931377916372284,
+              "idle+idle": 0.020236913047207986,
+              "idle+prep": 0.05536469493521611,
+              "idle+read": 0.12352090493884163,
+              "prep+prep": 0.03765761818489401,
+              "prep+read": 0.16892516500451446,
+              "read+read": 0.18769466532173817
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 73,
+            "new_failures": 0,
+            "fixed_by_new": 73,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 947,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.073,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.05845902621241335,
+              0.0908090255342507
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 3316,
+            "exact_probability_two_events": 4.244758211139006e-08,
+            "exact_probability_ge3_events": 4.117163675480606e-12,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              4.245169927506554e-08
+            ],
+            "estimated_le2_risk_old": 3.0986734941314744e-09,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              9.204352148385187e-27,
+              1.6243664503605976e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "47614714399522985715",
+            "single_observations": 3316,
+            "single_target_cells": 3316,
+            "same_location_correction_cells": 3316,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 975,
+            "sample_pair_type_counts": {
+              "prep+read": 177,
+              "idle+prep": 46,
+              "read+read": 193,
+              "gate+read": 195,
+              "gate+idle": 86,
+              "gate+prep": 74,
+              "idle+read": 115,
+              "gate+gate": 59,
+              "prep+prep": 37,
+              "idle+idle": 18
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.05262304013741568,
+              "gate+idle": 0.06532130563821621,
+              "gate+prep": 0.08933491173979863,
+              "gate+read": 0.1993137983018106,
+              "idle+idle": 0.02023575299377149,
+              "idle+prep": 0.05536311070657325,
+              "idle+read": 0.1235198162267264,
+              "prep+prep": 0.03765762178571203,
+              "prep+read": 0.16892852604395805,
+              "read+read": 0.18770211642601767
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 63,
+            "new_failures": 0,
+            "fixed_by_new": 63,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 935,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.063,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.049549663211729086,
+              0.0797949237046461
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 1205,
+            "exact_probability_two_events": 0.00041242298037982264,
+            "exact_probability_ge3_events": 4.029323355450838e-06,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.00041645230373527347
+            ],
+            "estimated_le2_risk_old": 2.5982647763928826e-05,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              8.942997826215006e-23,
+              1.5782431398064206e-06
+            ]
+          }
+        ],
+        "idle_dominated": [
+          {
+            "p": 1e-07,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "299999820000015",
+            "single_observations": 3316,
+            "single_target_cells": 3316,
+            "same_location_correction_cells": 3316,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 978,
+            "sample_pair_type_counts": {
+              "idle+idle": 893,
+              "gate+idle": 64,
+              "idle+read": 23,
+              "idle+prep": 18,
+              "prep+read": 1,
+              "read+read": 1
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.0009370280661507119,
+              "gate+idle": 0.05815748377588283,
+              "gate+prep": 0.0005302344446182172,
+              "gate+read": 0.0007097847327429045,
+              "idle+idle": 0.9008328351128201,
+              "idle+prep": 0.01643014115641533,
+              "idle+read": 0.021993786839010997,
+              "prep+prep": 7.450229864590794e-05,
+              "prep+read": 0.00020052214422781607,
+              "read+read": 0.0001336814294852107
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 185,
+            "new_failures": 0,
+            "fixed_by_new": 185,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 952,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.185,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.16215480378454947,
+              0.2102560540613503
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 1868,
+            "exact_probability_two_events": 2.3794223106449507e-06,
+            "exact_probability_ge3_events": 1.7324839812428655e-09,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              2.3811547946261935e-06
+            ],
+            "estimated_le2_risk_old": 4.401931274693159e-07,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              5.159549676923469e-25,
+              9.105474517979744e-09
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 5257,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "29998200015",
+            "single_observations": 3316,
+            "single_target_cells": 3316,
+            "same_location_correction_cells": 3316,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 972,
+            "sample_pair_type_counts": {
+              "idle+idle": 908,
+              "idle+read": 18,
+              "gate+idle": 56,
+              "prep+read": 1,
+              "gate+read": 2,
+              "idle+prep": 14,
+              "gate+gate": 1
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.0009369576296455611,
+              "gate+idle": 0.058155415049901765,
+              "gate+prep": 0.0005301945868353624,
+              "gate+read": 0.0007097313781446916,
+              "idle+idle": 0.9008364649917436,
+              "idle+prep": 0.016429556718133682,
+              "idle+read": 0.02199300449570276,
+              "prep+prep": 7.449669829973703e-05,
+              "prep+read": 0.0002005070709556752,
+              "read+read": 0.0001336713806371168
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 182,
+            "new_failures": 0,
+            "fixed_by_new": 182,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 949,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.182,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.15931725722829052,
+              0.2071165611685226
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 473,
+            "exact_probability_two_events": 0.019169235187386478,
+            "exact_probability_ge3_events": 0.0014746114677359947,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.020643846655122474
+            ],
+            "estimated_le2_risk_old": 0.003488800804104339,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              4.156665287009999e-21,
+              7.335603341493306e-05
+            ]
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "p": 1e-07,
+            "event_locations": 8956,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253,
+              "shock": 3699
+            },
+            "integer_denominator": "476190033333455809513295238331428570",
+            "single_observations": 3531,
+            "single_target_cells": 3531,
+            "same_location_correction_cells": 3579,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 943,
+            "sample_pair_type_counts": {
+              "gate+shock": 74,
+              "idle+read": 70,
+              "read+read": 122,
+              "prep+shock": 62,
+              "read+shock": 139,
+              "prep+read": 107,
+              "gate+prep": 73,
+              "gate+read": 137,
+              "shock+shock": 41,
+              "gate+idle": 52,
+              "prep+prep": 16,
+              "gate+gate": 33,
+              "idle+idle": 8,
+              "idle+prep": 24,
+              "idle+shock": 42
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.033467363556786645,
+              "gate+idle": 0.04154361581389978,
+              "gate+prep": 0.05681436805957543,
+              "gate+read": 0.12675518513122613,
+              "gate+shock": 0.07412920233107267,
+              "idle+idle": 0.01286982601276297,
+              "idle+prep": 0.03520961865101438,
+              "idle+read": 0.07855410317737418,
+              "idle+shock": 0.045940156233790205,
+              "prep+prep": 0.023948662178074127,
+              "prep+read": 0.10742930395134159,
+              "prep+shock": 0.06282700467559384,
+              "read+read": 0.11936591715245903,
+              "read+shock": 0.14016962400329158,
+              "shock+shock": 0.04097604907173739
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 63,
+            "new_failures": 0,
+            "fixed_by_new": 63,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 771,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.063,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.049549663211729086,
+              0.0797949237046461
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 3531,
+            "exact_probability_two_events": 6.674095518748104e-08,
+            "exact_probability_ge3_events": 8.122096688972605e-12,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              6.674907728417001e-08
+            ],
+            "estimated_le2_risk_old": 4.204680176811306e-09,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.4472137721604928e-26,
+              2.554015165977473e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 8956,
+            "location_types": {
+              "prep": 189,
+              "idle": 4146,
+              "gate": 669,
+              "read": 253,
+              "shock": 3699
+            },
+            "integer_denominator": "47614619170094186669028570",
+            "single_observations": 3531,
+            "single_target_cells": 3531,
+            "same_location_correction_cells": 3579,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 946,
+            "sample_pair_type_counts": {
+              "idle+read": 78,
+              "gate+idle": 36,
+              "read+read": 124,
+              "prep+read": 129,
+              "read+shock": 129,
+              "prep+prep": 21,
+              "gate+shock": 65,
+              "shock+shock": 39,
+              "gate+prep": 69,
+              "gate+read": 129,
+              "idle+shock": 42,
+              "prep+shock": 66,
+              "idle+prep": 31,
+              "idle+idle": 13,
+              "gate+gate": 29
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.033466416389860164,
+              "gate+idle": 0.04154206993570368,
+              "gate+prep": 0.05681388507065326,
+              "gate+read": 0.12675661742070868,
+              "gate+shock": 0.07412651729695705,
+              "idle+idle": 0.012869232448058527,
+              "idle+prep": 0.035209005612481456,
+              "idle+read": 0.07855429088566607,
+              "idle+shock": 0.045938082922802916,
+              "prep+prep": 0.02394893278004367,
+              "prep+read": 0.1074326450533741,
+              "prep+shock": 0.06282597298549983,
+              "read+read": 0.11937199312634798,
+              "read+shock": 0.14017009771296765,
+              "shock+shock": 0.04097424035887496
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 57,
+            "new_failures": 0,
+            "fixed_by_new": 57,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 803,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.057,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.04425344035871594,
+              0.07313706765948591
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 1417,
+            "exact_probability_two_events": 0.0006437195023120584,
+            "exact_probability_ge3_events": 7.905239857776381e-06,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.0006516247421698349
+            ],
+            "estimated_le2_risk_old": 3.669201163178734e-05,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.395844165756043e-22,
+              2.4633590677899906e-06
+            ]
+          }
+        ]
+      }
+    },
+    "incumbent_combined": {
+      "independent_shock_checks": 64,
+      "noisy_logical_Z_readout": {
+        "uniform": [
+          {
+            "p": 1e-07,
+            "event_locations": 7396,
+            "location_types": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "149999985",
+            "single_observations": 3001,
+            "single_target_cells": 3001,
+            "same_location_correction_cells": 3001,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 930,
+            "sample_pair_type_counts": {
+              "idle+idle": 713,
+              "gate+idle": 166,
+              "idle+prep": 40,
+              "idle+read": 61,
+              "gate+gate": 7,
+              "gate+prep": 6,
+              "gate+read": 4,
+              "read+read": 1,
+              "prep+read": 2
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.008170854921853488,
+              "gate+idle": 0.15375396162829094,
+              "gate+prep": 0.004623627485719489,
+              "gate+read": 0.006189300285116564,
+              "idle+idle": 0.7221150185890735,
+              "idle+prep": 0.043437217859113586,
+              "idle+read": 0.05814611702833723,
+              "prep+prep": 0.0006496576736287473,
+              "prep+read": 0.0017485467173199262,
+              "read+read": 0.0011656978115466175
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 65,
+            "new_failures": 0,
+            "fixed_by_new": 65,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 725,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.065,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.051323770569062045,
+              0.0820055093133709
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 3001,
+            "exact_probability_two_events": 2.7326497315165827e-07,
+            "exact_probability_ge3_events": 6.736316372199034e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              2.7333233631538025e-07
+            ],
+            "estimated_le2_risk_old": 1.7762223254857787e-08,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              5.925489551104419e-26,
+              1.0457190548131012e-09
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 7396,
+            "location_types": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "1499985",
+            "single_observations": 3001,
+            "single_target_cells": 3001,
+            "same_location_correction_cells": 3001,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 930,
+            "sample_pair_type_counts": {
+              "idle+idle": 713,
+              "gate+idle": 166,
+              "idle+prep": 40,
+              "idle+read": 61,
+              "gate+gate": 7,
+              "gate+prep": 6,
+              "gate+read": 4,
+              "read+read": 1,
+              "prep+read": 2
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.008170854921853488,
+              "gate+idle": 0.15375396162829094,
+              "gate+prep": 0.004623627485719489,
+              "gate+read": 0.006189300285116564,
+              "idle+idle": 0.7221150185890735,
+              "idle+prep": 0.043437217859113586,
+              "idle+read": 0.05814611702833723,
+              "prep+prep": 0.0006496576736287473,
+              "prep+read": 0.0017485467173199262,
+              "read+read": 0.0011656978115466175
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 65,
+            "new_failures": 0,
+            "fixed_by_new": 65,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 725,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.065,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.051323770569062045,
+              0.0820055093133709
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 1140,
+            "exact_probability_two_events": 0.0025397629919762074,
+            "exact_probability_ge3_events": 6.377160205875463e-05,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.002603534594034962
+            ],
+            "estimated_le2_risk_old": 0.00016508459447845346,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              5.507233106997778e-22,
+              9.71905958084382e-06
+            ]
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "p": 1e-07,
+            "event_locations": 7396,
+            "location_types": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "33333303000007966666090000005",
+            "single_observations": 3001,
+            "single_target_cells": 3001,
+            "same_location_correction_cells": 3001,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 984,
+            "sample_pair_type_counts": {
+              "read+read": 157,
+              "prep+read": 146,
+              "idle+read": 162,
+              "idle+prep": 71,
+              "gate+read": 168,
+              "gate+gate": 45,
+              "idle+idle": 46,
+              "gate+idle": 86,
+              "gate+prep": 77,
+              "prep+prep": 42
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.04567105498734814,
+              "gate+idle": 0.0859408846591768,
+              "gate+prep": 0.07753141723630415,
+              "gate+read": 0.1729757714627568,
+              "idle+idle": 0.04036266596364274,
+              "idle+prep": 0.07283780470471225,
+              "idle+read": 0.1625041294169926,
+              "prep+prep": 0.03268141111122722,
+              "prep+read": 0.14660281320604107,
+              "read+read": 0.1628920472517982
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 79,
+            "new_failures": 0,
+            "fixed_by_new": 79,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 894,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.079,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.06384721576082919,
+              0.09737491488400823
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 3001,
+            "exact_probability_two_events": 4.890978065699917e-08,
+            "exact_probability_ge3_events": 5.093383547770935e-12,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              4.8914874040546936e-08
+            ],
+            "estimated_le2_risk_old": 3.863872671902934e-09,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.06056180888216e-26,
+              1.871659181558114e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 7396,
+            "location_types": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "47614714399522985715",
+            "single_observations": 3001,
+            "single_target_cells": 3001,
+            "same_location_correction_cells": 3001,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 982,
+            "sample_pair_type_counts": {
+              "gate+read": 179,
+              "read+read": 158,
+              "prep+read": 146,
+              "gate+idle": 68,
+              "idle+read": 169,
+              "idle+prep": 76,
+              "gate+gate": 47,
+              "prep+prep": 34,
+              "idle+idle": 43,
+              "gate+prep": 80
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.04566942979528019,
+              "gate+idle": 0.08593706076929832,
+              "gate+prep": 0.07753019341555376,
+              "gate+read": 0.17297646610696565,
+              "idle+idle": 0.04036051043445452,
+              "idle+prep": 0.07283600599655894,
+              "idle+read": 0.1625033340894902,
+              "prep+prep": 0.03268154234169735,
+              "prep+read": 0.14660630477522202,
+              "read+read": 0.16289915227547908
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 85,
+            "new_failures": 0,
+            "fixed_by_new": 85,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 898,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.085,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.06926331853965456,
+              0.10391289100335621
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 2164,
+            "exact_probability_two_events": 0.0004742029433111789,
+            "exact_probability_ge3_events": 4.976795092455361e-06,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.0004791797384036343
+            ],
+            "estimated_le2_risk_old": 4.030725018145021e-05,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.0282637226740014e-22,
+              1.814660137191269e-06
+            ]
+          }
+        ],
+        "idle_dominated": [
+          {
+            "p": 1e-07,
+            "event_locations": 7396,
+            "location_types": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "299999820000015",
+            "single_observations": 3001,
+            "single_target_cells": 3001,
+            "same_location_correction_cells": 3001,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 906,
+            "sample_pair_type_counts": {
+              "idle+idle": 937,
+              "idle+read": 13,
+              "gate+idle": 34,
+              "gate+prep": 2,
+              "idle+prep": 14
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.0004222200454470116,
+              "gate+idle": 0.03972535998646995,
+              "gate+prep": 0.00023892092392061435,
+              "gate+read": 0.0003198253637667483,
+              "idle+idle": 0.932863460421121,
+              "idle+prep": 0.011222859547747117,
+              "idle+read": 0.015023192939576827,
+              "prep+prep": 3.357035403368871e-05,
+              "prep+read": 9.035425075024728e-05,
+              "read+read": 6.0236167166831515e-05
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 69,
+            "new_failures": 0,
+            "fixed_by_new": 69,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 683,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.069,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.054883945585911253,
+              0.08641472022863728
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 2164,
+            "exact_probability_two_events": 5.274979818515301e-06,
+            "exact_probability_ge3_events": 5.723836865346117e-09,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              5.280703655380647e-06
+            ],
+            "estimated_le2_risk_old": 3.6397360747755575e-07,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.1438289158102962e-24,
+              2.0186073781635452e-08
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 7396,
+            "location_types": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "29998200015",
+            "single_observations": 3001,
+            "single_target_cells": 3001,
+            "same_location_correction_cells": 3001,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 912,
+            "sample_pair_type_counts": {
+              "idle+idle": 931,
+              "gate+idle": 38,
+              "idle+prep": 14,
+              "idle+read": 17
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.0004221877478522543,
+              "gate+idle": 0.039723894289796315,
+              "gate+prep": 0.00023890264773675468,
+              "gate+read": 0.0003198008988222166,
+              "idle+idle": 0.9328659836114483,
+              "idle+prep": 0.011222445472005236,
+              "idle+read": 0.015022638647710713,
+              "prep+prep": 3.356778607960379e-05,
+              "prep+read": 9.034733912914639e-05,
+              "read+read": 6.0231559419430924e-05
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 68,
+            "new_failures": 0,
+            "fixed_by_new": 68,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 712,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.068,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.05399245780853015,
+              0.08531386152298948
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 628,
+            "exact_probability_two_events": 0.03822699467506251,
+            "exact_probability_ge3_events": 0.0045049736007680375,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.04273196827583055
+            ],
+            "estimated_le2_risk_old": 0.002599435637904251,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              8.289158134858917e-21,
+              0.00014628547625006598
+            ]
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "p": 1e-07,
+            "event_locations": 10195,
+            "location_types": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253,
+              "shock": 2799
+            },
+            "integer_denominator": "476190033333455809513295238331428570",
+            "single_observations": 3455,
+            "single_target_cells": 3455,
+            "same_location_correction_cells": 3658,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 970,
+            "sample_pair_type_counts": {
+              "gate+shock": 56,
+              "idle+prep": 68,
+              "idle+read": 121,
+              "gate+read": 132,
+              "gate+gate": 35,
+              "read+shock": 89,
+              "shock+shock": 21,
+              "read+read": 115,
+              "gate+idle": 60,
+              "prep+read": 105,
+              "idle+shock": 58,
+              "idle+idle": 23,
+              "prep+shock": 43,
+              "gate+prep": 50,
+              "prep+prep": 24
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.03285470883385982,
+              "gate+idle": 0.061823900130701416,
+              "gate+prep": 0.055774322259052746,
+              "gate+read": 0.1244348002973762,
+              "gate+shock": 0.055066061478531186,
+              "idle+idle": 0.02903597559463396,
+              "idle+prep": 0.0523978451194919,
+              "idle+read": 0.11690174132772256,
+              "idle+shock": 0.05173246117256361,
+              "prep+prep": 0.023510257134118973,
+              "prep+read": 0.10546269937148416,
+              "prep+shock": 0.04667034843470916,
+              "read+read": 0.11718080051559397,
+              "read+shock": 0.1041234613359985,
+              "shock+shock": 0.023030616994161857
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 87,
+            "new_failures": 0,
+            "fixed_by_new": 87,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 844,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.087,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.071074421452375,
+              0.10608648105669352
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 3455,
+            "exact_probability_two_events": 6.798526965014955e-08,
+            "exact_probability_ge3_events": 8.350481207197338e-12,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              6.799362013135675e-08
+            ],
+            "estimated_le2_risk_old": 5.914718459563011e-09,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.4741955410340995e-26,
+              2.60163207526463e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 10195,
+            "location_types": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253,
+              "shock": 2799
+            },
+            "integer_denominator": "47614619170094186669028570",
+            "single_observations": 3455,
+            "single_target_cells": 3455,
+            "same_location_correction_cells": 3658,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 977,
+            "sample_pair_type_counts": {
+              "idle+read": 138,
+              "prep+read": 125,
+              "gate+idle": 55,
+              "read+shock": 113,
+              "read+read": 118,
+              "gate+read": 96,
+              "gate+shock": 52,
+              "gate+gate": 26,
+              "idle+prep": 48,
+              "prep+shock": 54,
+              "gate+prep": 53,
+              "idle+shock": 49,
+              "shock+shock": 19,
+              "prep+prep": 26,
+              "idle+idle": 28
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.03285379610838781,
+              "gate+idle": 0.06182163178574316,
+              "gate+prep": 0.05577387714575136,
+              "gate+read": 0.12443627114466445,
+              "gate+shock": 0.055064095595032156,
+              "idle+idle": 0.029034651551114076,
+              "idle+prep": 0.05239696009096139,
+              "idle+read": 0.11690208152458895,
+              "idle+shock": 0.05173015337983484,
+              "prep+prep": 0.023510535021234992,
+              "prep+read": 0.1054660342132646,
+              "prep+shock": 0.04666960634971696,
+              "read+read": 0.1171868262660224,
+              "read+shock": 0.10412386742940495,
+              "shock+shock": 0.023029612394277886
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 98,
+            "new_failures": 0,
+            "fixed_by_new": 98,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 838,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.098,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.08108201152335034,
+              0.11799470229903597
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 2514,
+            "exact_probability_two_events": 0.00065550060069714,
+            "exact_probability_ge3_events": 8.125480147353572e-06,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.0006636260808444936
+            ],
+            "estimated_le2_risk_old": 6.423905886831972e-05,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.4213903506827846e-22,
+              2.508442486004261e-06
+            ]
+          }
+        ]
+      },
+      "noisy_logical_X_readout": {
+        "uniform": [
+          {
+            "p": 1e-07,
+            "event_locations": 7396,
+            "location_types": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "149999985",
+            "single_observations": 2652,
+            "single_target_cells": 2652,
+            "same_location_correction_cells": 2652,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 900,
+            "sample_pair_type_counts": {
+              "idle+idle": 713,
+              "gate+idle": 166,
+              "idle+prep": 40,
+              "idle+read": 61,
+              "gate+gate": 7,
+              "gate+prep": 6,
+              "gate+read": 4,
+              "read+read": 1,
+              "prep+read": 2
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.008170854921853488,
+              "gate+idle": 0.15375396162829094,
+              "gate+prep": 0.004623627485719489,
+              "gate+read": 0.006189300285116564,
+              "idle+idle": 0.7221150185890735,
+              "idle+prep": 0.043437217859113586,
+              "idle+read": 0.05814611702833723,
+              "prep+prep": 0.0006496576736287473,
+              "prep+read": 0.0017485467173199262,
+              "read+read": 0.0011656978115466175
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 84,
+            "new_failures": 0,
+            "fixed_by_new": 84,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 706,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.084,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.0683588136777643,
+              0.10282504938221758
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 2652,
+            "exact_probability_two_events": 2.7326497315165827e-07,
+            "exact_probability_ge3_events": 6.736316372199034e-11,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              2.7333233631538025e-07
+            ],
+            "estimated_le2_risk_old": 2.2954257744739297e-08,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              5.925489551104419e-26,
+              1.0457190548131012e-09
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 7396,
+            "location_types": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "1499985",
+            "single_observations": 2652,
+            "single_target_cells": 2652,
+            "same_location_correction_cells": 2652,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 900,
+            "sample_pair_type_counts": {
+              "idle+idle": 713,
+              "gate+idle": 166,
+              "idle+prep": 40,
+              "idle+read": 61,
+              "gate+gate": 7,
+              "gate+prep": 6,
+              "gate+read": 4,
+              "read+read": 1,
+              "prep+read": 2
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.008170854921853488,
+              "gate+idle": 0.15375396162829094,
+              "gate+prep": 0.004623627485719489,
+              "gate+read": 0.006189300285116564,
+              "idle+idle": 0.7221150185890735,
+              "idle+prep": 0.043437217859113586,
+              "idle+read": 0.05814611702833723,
+              "prep+prep": 0.0006496576736287473,
+              "prep+read": 0.0017485467173199262,
+              "read+read": 0.0011656978115466175
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 84,
+            "new_failures": 0,
+            "fixed_by_new": 84,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 706,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.084,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.0683588136777643,
+              0.10282504938221758
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 884,
+            "exact_probability_two_events": 0.0025397629919762074,
+            "exact_probability_ge3_events": 6.377160205875463e-05,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.002603534594034962
+            ],
+            "estimated_le2_risk_old": 0.00021334009132600144,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              5.507233106997778e-22,
+              9.71905958084382e-06
+            ]
+          }
+        ],
+        "gate_readout_dominated": [
+          {
+            "p": 1e-07,
+            "event_locations": 7396,
+            "location_types": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "33333303000007966666090000005",
+            "single_observations": 2652,
+            "single_target_cells": 2652,
+            "same_location_correction_cells": 2652,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 966,
+            "sample_pair_type_counts": {
+              "read+read": 157,
+              "prep+read": 146,
+              "idle+read": 162,
+              "idle+prep": 71,
+              "gate+read": 168,
+              "gate+gate": 45,
+              "idle+idle": 46,
+              "gate+idle": 86,
+              "gate+prep": 77,
+              "prep+prep": 42
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.04567105498734814,
+              "gate+idle": 0.0859408846591768,
+              "gate+prep": 0.07753141723630415,
+              "gate+read": 0.1729757714627568,
+              "idle+idle": 0.04036266596364274,
+              "idle+prep": 0.07283780470471225,
+              "idle+read": 0.1625041294169926,
+              "prep+prep": 0.03268141111122722,
+              "prep+read": 0.14660281320604107,
+              "read+read": 0.1628920472517982
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 82,
+            "new_failures": 0,
+            "fixed_by_new": 82,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 892,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.082,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.06655195342021952,
+              0.10064721667370458
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 2652,
+            "exact_probability_two_events": 4.890978065699917e-08,
+            "exact_probability_ge3_events": 5.093383547770935e-12,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              4.8914874040546936e-08
+            ],
+            "estimated_le2_risk_old": 4.010602013873932e-09,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.06056180888216e-26,
+              1.871659181558114e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 7396,
+            "location_types": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "47614714399522985715",
+            "single_observations": 2652,
+            "single_target_cells": 2652,
+            "same_location_correction_cells": 2652,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 955,
+            "sample_pair_type_counts": {
+              "gate+read": 179,
+              "read+read": 158,
+              "prep+read": 146,
+              "gate+idle": 68,
+              "idle+read": 169,
+              "idle+prep": 76,
+              "gate+gate": 47,
+              "prep+prep": 34,
+              "idle+idle": 43,
+              "gate+prep": 80
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.04566942979528019,
+              "gate+idle": 0.08593706076929832,
+              "gate+prep": 0.07753019341555376,
+              "gate+read": 0.17297646610696565,
+              "idle+idle": 0.04036051043445452,
+              "idle+prep": 0.07283600599655894,
+              "idle+read": 0.1625033340894902,
+              "prep+prep": 0.03268154234169735,
+              "prep+read": 0.14660630477522202,
+              "read+read": 0.16289915227547908
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 79,
+            "new_failures": 0,
+            "fixed_by_new": 79,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 878,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.079,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.06384721576082919,
+              0.09737491488400823
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 1227,
+            "exact_probability_two_events": 0.0004742029433111789,
+            "exact_probability_ge3_events": 4.976795092455361e-06,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.0004791797384036343
+            ],
+            "estimated_le2_risk_old": 3.746203252158314e-05,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.0282637226740014e-22,
+              1.814660137191269e-06
+            ]
+          }
+        ],
+        "idle_dominated": [
+          {
+            "p": 1e-07,
+            "event_locations": 7396,
+            "location_types": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "299999820000015",
+            "single_observations": 2652,
+            "single_target_cells": 2652,
+            "same_location_correction_cells": 2652,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 859,
+            "sample_pair_type_counts": {
+              "idle+idle": 937,
+              "idle+read": 13,
+              "gate+idle": 34,
+              "gate+prep": 2,
+              "idle+prep": 14
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.0004222200454470116,
+              "gate+idle": 0.03972535998646995,
+              "gate+prep": 0.00023892092392061435,
+              "gate+read": 0.0003198253637667483,
+              "idle+idle": 0.932863460421121,
+              "idle+prep": 0.011222859547747117,
+              "idle+read": 0.015023192939576827,
+              "prep+prep": 3.357035403368871e-05,
+              "prep+read": 9.035425075024728e-05,
+              "read+read": 6.0236167166831515e-05
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 78,
+            "new_failures": 0,
+            "fixed_by_new": 78,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 649,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.078,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.06294716759073615,
+              0.09628261657107237
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 1879,
+            "exact_probability_two_events": 5.274979818515301e-06,
+            "exact_probability_ge3_events": 5.723836865346117e-09,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              5.280703655380647e-06
+            ],
+            "estimated_le2_risk_old": 4.114484258441935e-07,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.1438289158102962e-24,
+              2.0186073781635452e-08
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 7396,
+            "location_types": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253
+            },
+            "integer_denominator": "29998200015",
+            "single_observations": 2652,
+            "single_target_cells": 2652,
+            "same_location_correction_cells": 2652,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 889,
+            "sample_pair_type_counts": {
+              "idle+idle": 931,
+              "gate+idle": 38,
+              "idle+prep": 14,
+              "idle+read": 17
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.0004221877478522543,
+              "gate+idle": 0.039723894289796315,
+              "gate+prep": 0.00023890264773675468,
+              "gate+read": 0.0003198008988222166,
+              "idle+idle": 0.9328659836114483,
+              "idle+prep": 0.011222445472005236,
+              "idle+read": 0.015022638647710713,
+              "prep+prep": 3.356778607960379e-05,
+              "prep+read": 9.034733912914639e-05,
+              "read+read": 6.0231559419430924e-05
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 94,
+            "new_failures": 0,
+            "fixed_by_new": 94,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 682,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.094,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.07743417357376373,
+              0.11367315431650704
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 497,
+            "exact_probability_two_events": 0.03822699467506251,
+            "exact_probability_ge3_events": 0.0045049736007680375,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.04273196827583055
+            ],
+            "estimated_le2_risk_old": 0.0035933374994558762,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              8.289158134858917e-21,
+              0.00014628547625006598
+            ]
+          }
+        ],
+        "correlated_idle_pairs": [
+          {
+            "p": 1e-07,
+            "event_locations": 10195,
+            "location_types": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253,
+              "shock": 2799
+            },
+            "integer_denominator": "476190033333455809513295238331428570",
+            "single_observations": 3000,
+            "single_target_cells": 3000,
+            "same_location_correction_cells": 3143,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 945,
+            "sample_pair_type_counts": {
+              "gate+shock": 56,
+              "idle+prep": 68,
+              "idle+read": 121,
+              "gate+read": 132,
+              "gate+gate": 35,
+              "read+shock": 89,
+              "shock+shock": 21,
+              "read+read": 115,
+              "gate+idle": 60,
+              "prep+read": 105,
+              "idle+shock": 58,
+              "idle+idle": 23,
+              "prep+shock": 43,
+              "gate+prep": 50,
+              "prep+prep": 24
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.03285470883385982,
+              "gate+idle": 0.061823900130701416,
+              "gate+prep": 0.055774322259052746,
+              "gate+read": 0.1244348002973762,
+              "gate+shock": 0.055066061478531186,
+              "idle+idle": 0.02903597559463396,
+              "idle+prep": 0.0523978451194919,
+              "idle+read": 0.11690174132772256,
+              "idle+shock": 0.05173246117256361,
+              "prep+prep": 0.023510257134118973,
+              "prep+read": 0.10546269937148416,
+              "prep+shock": 0.04667034843470916,
+              "read+read": 0.11718080051559397,
+              "read+shock": 0.1041234613359985,
+              "shock+shock": 0.023030616994161857
+            },
+            "rejected_equal_location_draws": 0,
+            "old_failures": 66,
+            "new_failures": 0,
+            "fixed_by_new": 66,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 813,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.066,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.05221235045948584,
+              0.08310927590597601
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 3000,
+            "exact_probability_two_events": 6.798526965014955e-08,
+            "exact_probability_ge3_events": 8.350481207197338e-12,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              6.799362013135675e-08
+            ],
+            "estimated_le2_risk_old": 4.487027796909871e-09,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.4741955410340995e-26,
+              2.60163207526463e-10
+            ]
+          },
+          {
+            "p": 1e-05,
+            "event_locations": 10195,
+            "location_types": {
+              "prep": 189,
+              "idle": 6285,
+              "gate": 669,
+              "read": 253,
+              "shock": 2799
+            },
+            "integer_denominator": "47614619170094186669028570",
+            "single_observations": 3000,
+            "single_target_cells": 3000,
+            "same_location_correction_cells": 3143,
+            "heldout_samples": 1000,
+            "heldout_distinct_observations": 947,
+            "sample_pair_type_counts": {
+              "idle+read": 138,
+              "prep+read": 125,
+              "gate+idle": 55,
+              "read+shock": 113,
+              "read+read": 118,
+              "gate+read": 96,
+              "gate+shock": 52,
+              "gate+gate": 26,
+              "idle+prep": 48,
+              "prep+shock": 54,
+              "gate+prep": 53,
+              "idle+shock": 49,
+              "shock+shock": 19,
+              "prep+prep": 26,
+              "idle+idle": 28
+            },
+            "exact_conditional_pair_type_probabilities": {
+              "gate+gate": 0.03285379610838781,
+              "gate+idle": 0.06182163178574316,
+              "gate+prep": 0.05577387714575136,
+              "gate+read": 0.12443627114466445,
+              "gate+shock": 0.055064095595032156,
+              "idle+idle": 0.029034651551114076,
+              "idle+prep": 0.05239696009096139,
+              "idle+read": 0.11690208152458895,
+              "idle+shock": 0.05173015337983484,
+              "prep+prep": 0.023510535021234992,
+              "prep+read": 0.1054660342132646,
+              "prep+shock": 0.04666960634971696,
+              "read+read": 0.1171868262660224,
+              "read+shock": 0.10412386742940495,
+              "shock+shock": 0.023029612394277886
+            },
+            "rejected_equal_location_draws": 1,
+            "old_failures": 59,
+            "new_failures": 0,
+            "fixed_by_new": 59,
+            "regressed_by_new": 0,
+            "old_unknown_histories": 794,
+            "new_unknown_histories": 0,
+            "old_conditional_failure": 0.059,
+            "new_conditional_failure": 0.0,
+            "old_wilson_95": [
+              0.04601429821280047,
+              0.07536090277145915
+            ],
+            "new_wilson_95": [
+              2.168404344971009e-19,
+              0.0038267584855551234
+            ],
+            "old_le1_failure_units": "0",
+            "new_le1_failure_units": "0",
+            "exact_le1_failure_old": 0.0,
+            "exact_le1_failure_new": 0.0,
+            "single_history_decisions_changed": 0,
+            "single_histories_proven_unchanged": 1293,
+            "exact_probability_two_events": 0.00065550060069714,
+            "exact_probability_ge3_events": 8.125480147353572e-06,
+            "rigorous_full_map_risk_interval_from_le1": [
+              0.0,
+              0.0006636260808444936
+            ],
+            "estimated_le2_risk_old": 3.867453544113126e-05,
+            "estimated_le2_risk_new": 0.0,
+            "estimated_le2_new_wilson_95": [
+              1.4213903506827846e-22,
+              2.508442486004261e-06
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
