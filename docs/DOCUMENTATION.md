@@ -4123,3 +4123,14 @@ or authorize a physical fault-tolerant deployment.
 - [R18 experimental flagship numerical guard and negative multi-confirm development](R18_FLAGSHIP_DEVELOPMENT.md). No default or certification change.
 
 - [AXIOM R12–R15 QEC independent research replay package](AXIOM_R12_R15_QEC_RESEARCH.md) (audit-only).
+
+### AXIOM cross-repository verification and R18 experimental discovery index
+
+- `apedp_dyn/axiom_ir_admission.py` — audit-only: exact source-bound consumer-region admission for phase-only substitutions, not a global decoder certification.
+- `apedp_dyn/axiom_ir_certificate.py` — audit-only: independent finite-field / reversible-region Boolean-ANF verifier; rejects unsupported instructions and unbounded expansion.
+- `apedp_dyn/axiom_ir_chart_admission.py` — audit-only: exact chart cardinality and reversible interface checks; legal-domain assumptions stay explicit.
+- `apedp_dyn/vqc_batch_verifier.py` — audit-only: exact integer-coefficient batch verification and source-bound repeat reuse under proven product structure.
+- `apedp_dyn/vqc_exact_oracle.py` — audit-only: independent bounded dense Clifford+T reference and analytic structured VQC families.
+- `apedp_dyn/vqc_rewrite_verifier.py` — audit-only: local cyclotomic unitary equivalence and output-permutation proof checking.
+- `apedp_dyn/discovery_l2/contrast_beyond_multi_confirm.py` — experimental: rejected independent-confirmation development arm; never in force.
+- `apedp_dyn/discovery_l2/numerical_quarantine_route.py` — experimental: candidate-local nonfinite numeric screen and fail-closed wrapper; historical error root cause remains unverified.
