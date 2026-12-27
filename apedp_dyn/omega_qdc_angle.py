@@ -53,7 +53,7 @@ def verify_rz(num,den,g,epsilon_ppb=None):
     if type(num) is not int or type(den) is not int or not 1<=den<=1000000 or not -den<=num<=den:raise ValueError('rational angle')
     if epsilon_ppb is not None and (type(epsilon_ppb) is not int or not 0<=epsilon_ppb<=2000000000):raise ValueError('epsilon')
     g=gates_for(1,g)
-    if len(g)>512 or any(op not in NATIVE for op,*_ in g):raise ValueError('native one-qubit bounds')
+    if len(g)>2048 or any(op not in NATIVE for op,*_ in g):raise ValueError('native one-qubit bounds')
     c,s=_target(num,den);zero=(F(0),F(0));v=candidate_intervals(g);sq=F(0)
     for col in (0,1):
         for row in (0,1):
@@ -64,3 +64,26 @@ def verify_rz(num,den,g,epsilon_ppb=None):
     if upper*upper<scaled:upper+=1
     if epsilon_ppb is not None and upper>epsilon_ppb:raise ValueError('certified error exceeds requested tolerance')
     return {'status':'RATIONAL_OPERATOR_NORM_UPPER_BOUND','angle_pi':[num,den],'error_upper_ppb':upper,'gate_count':len(g),'t_count':sum(op in ('T','TDG') for op,*_ in g),'circuit_sha256':digest([1,g]),'requested_epsilon_ppb':epsilon_ppb}
+
+def verify_pauli_rotations(n,rotations,blocks,epsilon_ppb=None):
+    """Compositional operator-norm certificate for exp(-i*pi*a*P/(2*b)).
+    Reconstruct exact Clifford conjugation; verify each Rz and telescope.
+    """
+    from .omega_qdc_scalable import inverse,validate,resources
+    if type(n) is not int or not 1<=n<=128 or not isinstance(rotations,(list,tuple)) or not 1<=len(rotations)<=128 or len(blocks)!=len(rotations):raise ValueError('Pauli angle specification')
+    if epsilon_ppb is not None and (type(epsilon_ppb) is not int or not 0<=epsilon_ppb<=2000000000):raise ValueError('epsilon')
+    total=0;g=[];certs=[]
+    for rot,block in zip(rotations,blocks):
+        if not isinstance(rot,(list,tuple)) or len(rot)!=3:raise ValueError('Pauli rotation')
+        word,num,den=rot
+        if type(word) is not str or len(word)!=n or any(c not in 'IXYZ' for c in word) or set(word)=={'I'}:raise ValueError('Pauli word')
+        active=[i for i,c in enumerate(word) if c!='I'];t=active[-1];pre=[]
+        for i in active:
+            if word[i]=='X':pre.append(('H',i))
+            elif word[i]=='Y':pre.extend((('SDG',i),('H',i)))
+        pre.extend(('CX',i,t) for i in active[:-1])
+        cert=verify_rz(num,den,block);certs.append(cert);total+=cert['error_upper_ppb']
+        g+=pre+[(op,*(t for _ in qq)) for op,*qq in block]+list(inverse(pre))
+    if epsilon_ppb is not None and total>epsilon_ppb:raise ValueError('telescoping bound exceeds tolerance')
+    validate(n,g)
+    return {'method':'RIGOROUS_PAULI_ROTATION_TELESCOPING','error_upper_ppb':min(total,2000000000),'sum_error_upper_ppb':total,'rotation_certificates':certs,'circuit_sha256':digest([n,g]),'resources':resources(n,g),'gates':g}
