@@ -1,0 +1,66 @@
+"""Audit-only exact rational upper bounds on single-qubit Rz approximation.
+Target angle is pi * numerator/denominator, in [-pi,pi]. Exact cyclotomic
+candidate amplitudes from R2. Pi is enclosed by Machin's identity alternating
+arctan sums; sin/cos by Taylor with rigorous remainder. Frobenius norm is an
+upper bound on the operator norm. Global phase is NOT quotiented out.
+"""
+from fractions import Fraction as F
+from math import isqrt,factorial
+from functools import lru_cache
+from .omega_qdc_unitary import gates_for,evolve,NATIVE
+from .omega_qdc_certificate import digest
+
+
+def add(a,b):return a[0]+b[0],a[1]+b[1]
+def mul(a,b):
+    z=[x*y for x in a for y in b];return min(z),max(z)
+def scale(a,k):return mul(a,(k,k))
+def sub(a,b):return add(a,scale(b,-1))
+def powi(a,k):
+    b=(F(1),F(1))
+    for _ in range(k):b=mul(a,b)
+    return b
+
+def atan_inv(n,terms):
+    s=sum((F((-1)**k,(2*k+1)*n**(2*k+1)) for k in range(terms)),F(0));e=F((-1)**terms,(2*terms+1)*n**(2*terms+1));return min(s,s+e),max(s,s+e)
+
+@lru_cache(maxsize=1)
+def pi_interval():return sub(scale(atan_inv(5,48),16),scale(atan_inv(239,16),4))
+
+def trig(a,sine):
+    # Taylor to degree 25 (sin) or 24 (cos), Lagrange remainder <= |x|^(degree+1)/(degree+1)!
+    r=(F(0),F(0));start=int(sine);degree=24+start
+    for k in range(start,degree+1,2):r=add(r,scale(powi(a,k),F((-1)**((k-start)//2),factorial(k))))
+    e=max(map(abs,a))**(degree+1)/factorial(degree+1)
+    return r[0]-e,r[1]+e
+
+
+def candidate_intervals(g):
+    # omega=(1+i)/sqrt(2). sqrt(2) enclosure via integer square root.
+    D=10**36;b=isqrt(2*D*D);root=(F(b,D),F(b+1,D));h=scale(root,F(1,2));v=[]
+    for col in (0,1):
+        d,e=evolve(1,g,col);row=[]
+        for r in (0,1):
+            a,b,c,f=d.get(r,(0,0,0,0));row.append((scale(add((F(a),F(a)),scale(h,b-f)),F(1,2**e)),scale(add((F(c),F(c)),scale(h,b+f)),F(1,2**e))))
+        v.append(row)
+    return v
+
+@lru_cache(maxsize=64)
+def _target(num,den):
+    a=scale(pi_interval(),F(num,2*den));return trig(a,False),trig(a,True)
+
+def verify_rz(num,den,g,epsilon_ppb=None):
+    if type(num) is not int or type(den) is not int or not 1<=den<=1000000 or not -den<=num<=den:raise ValueError('rational angle')
+    if epsilon_ppb is not None and (type(epsilon_ppb) is not int or not 0<=epsilon_ppb<=2000000000):raise ValueError('epsilon')
+    g=gates_for(1,g)
+    if len(g)>512 or any(op not in NATIVE for op,*_ in g):raise ValueError('native one-qubit bounds')
+    c,s=_target(num,den);zero=(F(0),F(0));v=candidate_intervals(g);sq=F(0)
+    for col in (0,1):
+        for row in (0,1):
+            a,b=v[col][row];e,f=(c,scale(s,1 if col else -1)) if col==row else (zero,zero)
+            sq+=max(map(abs,sub(a,e)))**2+max(map(abs,sub(b,f)))**2
+    # integer ceil(sqrt(sq)*1e9) without float conversion.
+    scaled=sq*10**18;upper=isqrt(scaled.numerator//scaled.denominator)
+    if upper*upper<scaled:upper+=1
+    if epsilon_ppb is not None and upper>epsilon_ppb:raise ValueError('certified error exceeds requested tolerance')
+    return {'status':'RATIONAL_OPERATOR_NORM_UPPER_BOUND','angle_pi':[num,den],'error_upper_ppb':upper,'gate_count':len(g),'t_count':sum(op in ('T','TDG') for op,*_ in g),'circuit_sha256':digest([1,g]),'requested_epsilon_ppb':epsilon_ppb}
