@@ -1,0 +1,501 @@
+{
+  "seed": 712985,
+  "selection": "min(max risk ratio + .5 mean risk ratio) over three training geometries and three Z probabilities",
+  "site_to_code": [
+    50,
+    41,
+    2,
+    3,
+    4,
+    63,
+    36,
+    7,
+    8,
+    10,
+    9,
+    11,
+    16,
+    13,
+    46,
+    49,
+    12,
+    22,
+    20,
+    18,
+    19,
+    21,
+    17,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    38,
+    31,
+    0,
+    48,
+    34,
+    35,
+    6,
+    33,
+    61,
+    39,
+    40,
+    37,
+    42,
+    43,
+    44,
+    45,
+    47,
+    55,
+    1,
+    32,
+    30,
+    52,
+    51,
+    53,
+    54,
+    15,
+    56,
+    57,
+    58,
+    59,
+    60,
+    14,
+    5,
+    62
+  ],
+  "source_sha256": "15c23533f2541ddbae4ec8ab3dc222fb95e6d845a199490a81abec0e0841d395",
+  "heldout_shape_hash": "684803aa6551651b259c331d577a966d46d8f96c8b39a9ad66c1313fb973f232",
+  "random_best": 1.3526718662968205,
+  "search_history": [
+    [
+      138,
+      1.3520396808727582,
+      [
+        50169980282,
+        19771748,
+        31950,
+        44567092806,
+        16300701,
+        24045,
+        11923510816,
+        4415920,
+        6703
+      ]
+    ],
+    [
+      142,
+      1.3506197342772779,
+      [
+        47431286135,
+        19030514,
+        31462,
+        44609325237,
+        16378530,
+        24179,
+        11232226603,
+        4271011,
+        6767
+      ]
+    ],
+    [
+      195,
+      1.347420140931488,
+      [
+        46641456891,
+        18792519,
+        31271,
+        44759782686,
+        16407171,
+        24268,
+        10352764269,
+        4003575,
+        6553
+      ]
+    ],
+    [
+      202,
+      1.340863808928706,
+      [
+        43929614524,
+        17876899,
+        30474,
+        43347198140,
+        16108007,
+        24342,
+        10134738884,
+        3911036,
+        6525
+      ]
+    ],
+    [
+      274,
+      1.3197858063054044,
+      [
+        41571146218,
+        16750402,
+        29049,
+        42102926391,
+        15822855,
+        24241,
+        8984253233,
+        3556511,
+        6194
+      ]
+    ],
+    [
+      290,
+      1.3176099188032535,
+      [
+        41009965889,
+        17049956,
+        30107,
+        41473626786,
+        15614046,
+        24124,
+        8966760781,
+        3594757,
+        6544
+      ]
+    ],
+    [
+      317,
+      1.316874661247358,
+      [
+        40778526473,
+        16781333,
+        29049,
+        41792185622,
+        15765998,
+        24196,
+        9604910615,
+        3566552,
+        5925
+      ]
+    ],
+    [
+      340,
+      1.3146416898164472,
+      [
+        40209712926,
+        16556589,
+        29010,
+        41261938999,
+        15646891,
+        24221,
+        9477363478,
+        3523045,
+        5833
+      ]
+    ],
+    [
+      342,
+      1.3116758398044412,
+      [
+        40511537655,
+        16508121,
+        28712,
+        41664726278,
+        15680708,
+        24109,
+        9694612497,
+        3599364,
+        5878
+      ]
+    ],
+    [
+      347,
+      1.3077444648546321,
+      [
+        41601286791,
+        16809984,
+        28899,
+        41778187344,
+        15638658,
+        23954,
+        9854833575,
+        3629064,
+        5879
+      ]
+    ],
+    [
+      358,
+      1.3026607061504518,
+      [
+        41293358102,
+        16863488,
+        29026,
+        41891870716,
+        15718192,
+        23836,
+        9903846790,
+        3658873,
+        5722
+      ]
+    ],
+    [
+      410,
+      1.2969391943223647,
+      [
+        40944005108,
+        16653428,
+        28718,
+        41784757332,
+        15724614,
+        23739,
+        9654831983,
+        3634892,
+        5810
+      ]
+    ]
+  ],
+  "panels": [
+    {
+      "panel": "selection_0",
+      "site_Z_probability": "1/10",
+      "regions": 60,
+      "source": 64468736424,
+      "proposed": 40944005108,
+      "total": 60000000000000,
+      "relative_reduction": 0.3649013866392822
+    },
+    {
+      "panel": "selection_0",
+      "site_Z_probability": "1/4",
+      "regions": 60,
+      "source": 25072755,
+      "proposed": 16653428,
+      "total": 1006632960,
+      "relative_reduction": 0.3357958469262752
+    },
+    {
+      "panel": "selection_0",
+      "site_Z_probability": "1/2",
+      "regions": 60,
+      "source": 36667,
+      "proposed": 28718,
+      "total": 245760,
+      "relative_reduction": 0.21678893828237922
+    },
+    {
+      "panel": "selection_1",
+      "site_Z_probability": "1/10",
+      "regions": 48,
+      "source": 47406299229,
+      "proposed": 41784757332,
+      "total": 48000000000000,
+      "relative_reduction": 0.11858217132378723
+    },
+    {
+      "panel": "selection_1",
+      "site_Z_probability": "1/4",
+      "regions": 48,
+      "source": 17287617,
+      "proposed": 15724614,
+      "total": 805306368,
+      "relative_reduction": 0.09041170914418106
+    },
+    {
+      "panel": "selection_1",
+      "site_Z_probability": "1/2",
+      "regions": 48,
+      "source": 25231,
+      "proposed": 23739,
+      "total": 196608,
+      "relative_reduction": 0.059133605485315655
+    },
+    {
+      "panel": "selection_2",
+      "site_Z_probability": "1/10",
+      "regions": 25,
+      "source": 20659371040,
+      "proposed": 9654831983,
+      "total": 25000000000000,
+      "relative_reduction": 0.532665734871278
+    },
+    {
+      "panel": "selection_2",
+      "site_Z_probability": "1/4",
+      "regions": 25,
+      "source": 7262542,
+      "proposed": 3634892,
+      "total": 419430400,
+      "relative_reduction": 0.4995014142431121
+    },
+    {
+      "panel": "selection_2",
+      "site_Z_probability": "1/2",
+      "regions": 25,
+      "source": 9265,
+      "proposed": 5810,
+      "total": 102400,
+      "relative_reduction": 0.3729087965461414
+    },
+    {
+      "panel": "blind_3",
+      "site_Z_probability": "1/10",
+      "regions": 40,
+      "source": 48441485071,
+      "proposed": 27394738809,
+      "total": 40000000000000,
+      "relative_reduction": 0.43447772567567
+    },
+    {
+      "panel": "blind_3",
+      "site_Z_probability": "1/4",
+      "regions": 40,
+      "source": 18469741,
+      "proposed": 11141472,
+      "total": 671088640,
+      "relative_reduction": 0.39677161688407003
+    },
+    {
+      "panel": "blind_3",
+      "site_Z_probability": "1/2",
+      "regions": 40,
+      "source": 25251,
+      "proposed": 18489,
+      "total": 163840,
+      "relative_reduction": 0.2677913745990258
+    },
+    {
+      "panel": "blind_4",
+      "site_Z_probability": "1/10",
+      "regions": 40,
+      "source": 42528292579,
+      "proposed": 21619521117,
+      "total": 40000000000000,
+      "relative_reduction": 0.4916438021385443
+    },
+    {
+      "panel": "blind_4",
+      "site_Z_probability": "1/4",
+      "regions": 40,
+      "source": 15824569,
+      "proposed": 9198648,
+      "total": 671088640,
+      "relative_reduction": 0.41871099301345904
+    },
+    {
+      "panel": "blind_4",
+      "site_Z_probability": "1/2",
+      "regions": 40,
+      "source": 21735,
+      "proposed": 16627,
+      "total": 163840,
+      "relative_reduction": 0.23501265240395675
+    },
+    {
+      "panel": "blind_5",
+      "site_Z_probability": "1/10",
+      "regions": 48,
+      "source": 33545741439,
+      "proposed": 29901199041,
+      "total": 48000000000000,
+      "relative_reduction": 0.10864396616862027
+    },
+    {
+      "panel": "blind_5",
+      "site_Z_probability": "1/4",
+      "regions": 48,
+      "source": 13278579,
+      "proposed": 11958831,
+      "total": 805306368,
+      "relative_reduction": 0.0993892494068831
+    },
+    {
+      "panel": "blind_5",
+      "site_Z_probability": "1/2",
+      "regions": 48,
+      "source": 20030,
+      "proposed": 20314,
+      "total": 196608,
+      "relative_reduction": -0.01417873190214669
+    },
+    {
+      "panel": "blind_6",
+      "site_Z_probability": "1/10",
+      "regions": 40,
+      "source": 26565117588,
+      "proposed": 20043340047,
+      "total": 40000000000000,
+      "relative_reduction": 0.24550154989511574
+    },
+    {
+      "panel": "blind_6",
+      "site_Z_probability": "1/4",
+      "regions": 40,
+      "source": 10692960,
+      "proposed": 8230377,
+      "total": 671088640,
+      "relative_reduction": 0.23029946806122903
+    },
+    {
+      "panel": "blind_6",
+      "site_Z_probability": "1/2",
+      "regions": 40,
+      "source": 16565,
+      "proposed": 14224,
+      "total": 163840,
+      "relative_reduction": 0.14132206459402352
+    },
+    {
+      "panel": "blind_7",
+      "site_Z_probability": "1/10",
+      "regions": 48,
+      "source": 35295971616,
+      "proposed": 29887068371,
+      "total": 48000000000000,
+      "relative_reduction": 0.15324420882489864
+    },
+    {
+      "panel": "blind_7",
+      "site_Z_probability": "1/4",
+      "regions": 48,
+      "source": 14002866,
+      "proposed": 12032048,
+      "total": 805306368,
+      "relative_reduction": 0.14074390199834808
+    },
+    {
+      "panel": "blind_7",
+      "site_Z_probability": "1/2",
+      "regions": 48,
+      "source": 22814,
+      "proposed": 20606,
+      "total": 196608,
+      "relative_reduction": 0.09678267730341017
+    },
+    {
+      "panel": "blind_8",
+      "site_Z_probability": "1/10",
+      "regions": 32,
+      "source": 17863138058,
+      "proposed": 19230568190,
+      "total": 32000000000000,
+      "relative_reduction": -0.07655038703502592
+    },
+    {
+      "panel": "blind_8",
+      "site_Z_probability": "1/4",
+      "regions": 32,
+      "source": 7343876,
+      "proposed": 7812314,
+      "total": 536870912,
+      "relative_reduction": -0.06378620771919352
+    },
+    {
+      "panel": "blind_8",
+      "site_Z_probability": "1/2",
+      "regions": 32,
+      "source": 11917,
+      "proposed": 13106,
+      "total": 131072,
+      "relative_reduction": -0.09977343291096763
+    }
+  ],
+  "elapsed_s": 128.76441299600003
+}

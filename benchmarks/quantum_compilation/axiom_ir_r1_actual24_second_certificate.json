@@ -1,0 +1,26 @@
+{
+  "basis_pairs": 576,
+  "degree": 24,
+  "payload_sha256": "89ee4a13ca46fef4dfb20511a742a453803eabbb4919f7cdf39d0e47d20b5e2f",
+  "rank_upper": 99,
+  "resources": {
+    "ccx": 99,
+    "cx": 1906,
+    "gate_counts": {
+      "CCX": 99,
+      "CCZ": 0,
+      "CX": 1906,
+      "CZ": 0,
+      "SWAP": 0,
+      "X": 0,
+      "Z": 0
+    },
+    "intervals": [],
+    "peak_gate": null,
+    "peak_live_scratch": 0,
+    "scratch": 0,
+    "width": 72
+  },
+  "source_tensor_sha256": "c32a7d0d63f434d0cd20e666fc5bde235a4ed40bf9df765abe813f1de5452ba4",
+  "status": "EXACT_FF_ISOTOPY_TENSOR_AND_UNITARY"
+}

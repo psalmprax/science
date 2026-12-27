@@ -1,0 +1,17 @@
+{
+  "candidate_stream_sha256": "4f9d0e3e6bd5a98485b58a824b88e206302f9087d78e153c881bb58a98230064",
+  "data": 18,
+  "extra_ccx": 31,
+  "extra_instructions": 56,
+  "measurements": 3,
+  "omitted_phase_rejected": true,
+  "opaque": 0,
+  "restore_order": [
+    881,
+    884,
+    892
+  ],
+  "scope": "saved R4 trace and joint endpoint only, not global decoder or independently verified raw source",
+  "source_trace_sha256": "79bf7a01a89bb4441f8b6b3abcf71715dd2957e7b1e85207e30b496423b349a8",
+  "status": "EXACT_LOCAL_JOINT_STREAM_AND_INSTRUMENT"
+}

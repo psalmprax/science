@@ -1,0 +1,238 @@
+{
+  "GF4096_exact_shared_macro": [
+    {
+      "gates": 82,
+      "guards": 12,
+      "status": "EXACT_ARBITRARY_INPUT_ANF",
+      "terms": 1
+    },
+    {
+      "gates": 104,
+      "guards": 12,
+      "status": "EXACT_ARBITRARY_INPUT_ANF",
+      "terms": 12
+    },
+    {
+      "gates": 198,
+      "guards": 24,
+      "status": "EXACT_ARBITRARY_INPUT_ANF",
+      "terms": 11
+    },
+    {
+      "gates": 178,
+      "guards": 24,
+      "status": "EXACT_ARBITRARY_INPUT_ANF",
+      "terms": 1
+    }
+  ],
+  "GF4096_full_consumer_finite_panel_only": [
+    {
+      "degree": 0,
+      "gates": 106,
+      "mask": 1,
+      "sampled_assignments": 256
+    },
+    {
+      "degree": 0,
+      "gates": 116,
+      "mask": 1365,
+      "sampled_assignments": 256
+    },
+    {
+      "degree": 0,
+      "gates": 128,
+      "mask": 4095,
+      "sampled_assignments": 256
+    },
+    {
+      "degree": 1,
+      "gates": 574,
+      "mask": 1,
+      "sampled_assignments": 256
+    },
+    {
+      "degree": 1,
+      "gates": 614,
+      "mask": 1365,
+      "sampled_assignments": 256
+    },
+    {
+      "degree": 1,
+      "gates": 634,
+      "mask": 4095,
+      "sampled_assignments": 256
+    },
+    {
+      "degree": 2,
+      "gates": 628,
+      "mask": 1,
+      "sampled_assignments": 256
+    },
+    {
+      "degree": 2,
+      "gates": 672,
+      "mask": 1365,
+      "sampled_assignments": 256
+    },
+    {
+      "degree": 2,
+      "gates": 644,
+      "mask": 4095,
+      "sampled_assignments": 256
+    }
+  ],
+  "GF8_full_basis": [
+    {
+      "ANF_terms": 8,
+      "basis_assignments": 4096,
+      "degree": 0,
+      "gate_count": 16,
+      "mask": 1
+    },
+    {
+      "ANF_terms": 8,
+      "basis_assignments": 4096,
+      "degree": 0,
+      "gate_count": 16,
+      "mask": 2
+    },
+    {
+      "ANF_terms": 16,
+      "basis_assignments": 4096,
+      "degree": 0,
+      "gate_count": 18,
+      "mask": 3
+    },
+    {
+      "ANF_terms": 8,
+      "basis_assignments": 4096,
+      "degree": 0,
+      "gate_count": 16,
+      "mask": 4
+    },
+    {
+      "ANF_terms": 16,
+      "basis_assignments": 4096,
+      "degree": 0,
+      "gate_count": 18,
+      "mask": 5
+    },
+    {
+      "ANF_terms": 16,
+      "basis_assignments": 4096,
+      "degree": 0,
+      "gate_count": 18,
+      "mask": 6
+    },
+    {
+      "ANF_terms": 24,
+      "basis_assignments": 4096,
+      "degree": 0,
+      "gate_count": 20,
+      "mask": 7
+    },
+    {
+      "ANF_terms": 216,
+      "basis_assignments": 4096,
+      "degree": 1,
+      "gate_count": 102,
+      "mask": 1
+    },
+    {
+      "ANF_terms": 360,
+      "basis_assignments": 4096,
+      "degree": 1,
+      "gate_count": 106,
+      "mask": 2
+    },
+    {
+      "ANF_terms": 288,
+      "basis_assignments": 4096,
+      "degree": 1,
+      "gate_count": 100,
+      "mask": 3
+    },
+    {
+      "ANF_terms": 288,
+      "basis_assignments": 4096,
+      "degree": 1,
+      "gate_count": 104,
+      "mask": 4
+    },
+    {
+      "ANF_terms": 504,
+      "basis_assignments": 4096,
+      "degree": 1,
+      "gate_count": 104,
+      "mask": 5
+    },
+    {
+      "ANF_terms": 504,
+      "basis_assignments": 4096,
+      "degree": 1,
+      "gate_count": 108,
+      "mask": 6
+    },
+    {
+      "ANF_terms": 432,
+      "basis_assignments": 4096,
+      "degree": 1,
+      "gate_count": 110,
+      "mask": 7
+    },
+    {
+      "ANF_terms": 288,
+      "basis_assignments": 4096,
+      "degree": 2,
+      "gate_count": 98,
+      "mask": 1
+    },
+    {
+      "ANF_terms": 360,
+      "basis_assignments": 4096,
+      "degree": 2,
+      "gate_count": 110,
+      "mask": 2
+    },
+    {
+      "ANF_terms": 360,
+      "basis_assignments": 4096,
+      "degree": 2,
+      "gate_count": 110,
+      "mask": 3
+    },
+    {
+      "ANF_terms": 432,
+      "basis_assignments": 4096,
+      "degree": 2,
+      "gate_count": 112,
+      "mask": 4
+    },
+    {
+      "ANF_terms": 432,
+      "basis_assignments": 4096,
+      "degree": 2,
+      "gate_count": 102,
+      "mask": 5
+    },
+    {
+      "ANF_terms": 360,
+      "basis_assignments": 4096,
+      "degree": 2,
+      "gate_count": 108,
+      "mask": 6
+    },
+    {
+      "ANF_terms": 360,
+      "basis_assignments": 4096,
+      "degree": 2,
+      "gate_count": 104,
+      "mask": 7
+    }
+  ],
+  "actual_source_contract_proven": false,
+  "global_width_claimed": false,
+  "input_receipt_sha256": "2a2c1196335864f064977bed3b7ace989eae162f9a616a7a4d012a5b111da386",
+  "omitted_gate_negative_rejected": true,
+  "status": "EXACT_BOUNDED_SMALL_FIELD_AND_MACRO_CHECKS"
+}

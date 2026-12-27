@@ -1,0 +1,62 @@
+[
+  {
+    "panel": "blind_L",
+    "site_Z_probability": "1/10",
+    "source": 39085895954,
+    "proposed": 36006527974,
+    "total": 48000000000000,
+    "source_probability": 0.0008142894990416667,
+    "proposed_probability": 0.0007501359994583333,
+    "relative_reduction": 0.07878463330159025
+  },
+  {
+    "panel": "blind_L",
+    "site_Z_probability": "1/4",
+    "source": 15328838,
+    "proposed": 14393377,
+    "total": 805306368,
+    "source_probability": 0.019034790496031444,
+    "proposed_probability": 0.017873169233401615,
+    "relative_reduction": 0.06102621738190461
+  },
+  {
+    "panel": "blind_stair",
+    "site_Z_probability": "1/10",
+    "source": 19491353367,
+    "proposed": 21873674396,
+    "total": 40000000000000,
+    "source_probability": 0.000487283834175,
+    "proposed_probability": 0.0005468418599,
+    "relative_reduction": -0.1222245056124942
+  },
+  {
+    "panel": "blind_stair",
+    "site_Z_probability": "1/4",
+    "source": 8745627,
+    "proposed": 8770541,
+    "total": 671088640,
+    "source_probability": 0.013031999766826629,
+    "proposed_probability": 0.013069124519824981,
+    "relative_reduction": -0.00284873800357599
+  },
+  {
+    "panel": "blind_T",
+    "site_Z_probability": "1/10",
+    "source": 38119584770,
+    "proposed": 25357116787,
+    "total": 40000000000000,
+    "source_probability": 0.00095298961925,
+    "proposed_probability": 0.000633927919675,
+    "relative_reduction": 0.33480081328283573
+  },
+  {
+    "panel": "blind_T",
+    "site_Z_probability": "1/4",
+    "source": 15662624,
+    "proposed": 10547929,
+    "total": 671088640,
+    "source_probability": 0.023339128494262694,
+    "proposed_probability": 0.01571763902902603,
+    "relative_reduction": 0.32655415848583225
+  }
+]

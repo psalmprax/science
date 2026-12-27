@@ -1,0 +1,614 @@
+{
+  "schema": "apedp.vqc-r4-loop/v1",
+  "source_sha256": "4c5bcfc6fa43c7c72e5d84415ea4768eb35c154c5e62c7f893831a3698a05f5b",
+  "dense": [
+    {
+      "name": "mixed-4-0",
+      "width": 4,
+      "source_sha256": "ad71724de07d7ed1c95a9ffbb277a76a343ad2ef4a954a84668dcb9ab93160d9",
+      "basis_checks": 32,
+      "cold_metrics": {
+        "suffix_removed": 19,
+        "prefix_gates": 4,
+        "factors": 4,
+        "unique_factor_structures": 1,
+        "exact_cache_hits": 0,
+        "backend_compilations": 1,
+        "backend_session_reuses": 0,
+        "resident_session_records": 8,
+        "prepare_ns": 1173317
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 16,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "mixed-4-1",
+      "width": 4,
+      "source_sha256": "ad57f060c52342e1e458077dfd14426e48688db17999ef1d2bd2817537e4f903",
+      "basis_checks": 32,
+      "cold_metrics": {
+        "suffix_removed": 15,
+        "prefix_gates": 19,
+        "factors": 1,
+        "unique_factor_structures": 1,
+        "exact_cache_hits": 0,
+        "backend_compilations": 1,
+        "backend_session_reuses": 0,
+        "resident_session_records": 64,
+        "prepare_ns": 1429344
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 16,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "mixed-4-2",
+      "width": 4,
+      "source_sha256": "1571d81f704dc2dfa740777a659fc8d5736e1b4d634d229e73d911c00f10583c",
+      "basis_checks": 32,
+      "cold_metrics": {
+        "suffix_removed": 2,
+        "prefix_gates": 32,
+        "factors": 1,
+        "unique_factor_structures": 1,
+        "exact_cache_hits": 0,
+        "backend_compilations": 1,
+        "backend_session_reuses": 0,
+        "resident_session_records": 64,
+        "prepare_ns": 2138264
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 16,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "mixed-5-0",
+      "width": 5,
+      "source_sha256": "16f3f1d5e7a52bca3733f4e75892199405af732701459a61ac7367cd6a761351",
+      "basis_checks": 64,
+      "cold_metrics": {
+        "suffix_removed": 0,
+        "prefix_gates": 26,
+        "factors": 1,
+        "unique_factor_structures": 1,
+        "exact_cache_hits": 0,
+        "backend_compilations": 1,
+        "backend_session_reuses": 0,
+        "resident_session_records": 128,
+        "prepare_ns": 1353342
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 32,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "mixed-5-1",
+      "width": 5,
+      "source_sha256": "9dc3833d4e4bcf3f887e34071c49c4087fd1234b413ef57c5deb3cbfc03bdddc",
+      "basis_checks": 64,
+      "cold_metrics": {
+        "suffix_removed": 4,
+        "prefix_gates": 30,
+        "factors": 1,
+        "unique_factor_structures": 1,
+        "exact_cache_hits": 0,
+        "backend_compilations": 1,
+        "backend_session_reuses": 0,
+        "resident_session_records": 128,
+        "prepare_ns": 1722389
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 32,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "mixed-5-2",
+      "width": 5,
+      "source_sha256": "45891a3fdd5f93d5eac656f79ccc9b01d87019439430568cec4698dc7feac264",
+      "basis_checks": 64,
+      "cold_metrics": {
+        "suffix_removed": 16,
+        "prefix_gates": 26,
+        "factors": 1,
+        "unique_factor_structures": 1,
+        "exact_cache_hits": 0,
+        "backend_compilations": 1,
+        "backend_session_reuses": 0,
+        "resident_session_records": 128,
+        "prepare_ns": 1614509
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 32,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "mixed-6-0",
+      "width": 6,
+      "source_sha256": "63b9026bba22c13ecb96f0bb29bc9fc4a97d6a9a86b14859381276cd1720a78a",
+      "basis_checks": 128,
+      "cold_metrics": {
+        "suffix_removed": 1,
+        "prefix_gates": 28,
+        "factors": 1,
+        "unique_factor_structures": 1,
+        "exact_cache_hits": 0,
+        "backend_compilations": 1,
+        "backend_session_reuses": 0,
+        "resident_session_records": 256,
+        "prepare_ns": 1147008
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 64,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "mixed-6-1",
+      "width": 6,
+      "source_sha256": "10d444e063ecce29da4f56c06ab297e32c2bb1bca78a2f4dc3daea020dc808a7",
+      "basis_checks": 128,
+      "cold_metrics": {
+        "suffix_removed": 11,
+        "prefix_gates": 20,
+        "factors": 1,
+        "unique_factor_structures": 1,
+        "exact_cache_hits": 0,
+        "backend_compilations": 1,
+        "backend_session_reuses": 0,
+        "resident_session_records": 256,
+        "prepare_ns": 2041715
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 64,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "mixed-6-2",
+      "width": 6,
+      "source_sha256": "3bc71a4bc64d241d0dcbeb0b7967ceea38271f34902bc5bedc0971a035aaf70f",
+      "basis_checks": 128,
+      "cold_metrics": {
+        "suffix_removed": 8,
+        "prefix_gates": 31,
+        "factors": 1,
+        "unique_factor_structures": 1,
+        "exact_cache_hits": 0,
+        "backend_compilations": 1,
+        "backend_session_reuses": 0,
+        "resident_session_records": 256,
+        "prepare_ns": 1557713
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 64,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "mixed-7-0",
+      "width": 7,
+      "source_sha256": "d3de0cb742f71ccf5fe6c33f9000e68f786327ef2c9ea6a4b315525966685dd8",
+      "basis_checks": 256,
+      "cold_metrics": {
+        "suffix_removed": 3,
+        "prefix_gates": 24,
+        "factors": 1,
+        "unique_factor_structures": 1,
+        "exact_cache_hits": 0,
+        "backend_compilations": 1,
+        "backend_session_reuses": 0,
+        "resident_session_records": 512,
+        "prepare_ns": 1172946
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 128,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "mixed-7-1",
+      "width": 7,
+      "source_sha256": "5088beca540a982a21f55f6ab40fabcd1e03c74083229994bad1aabc0cd5435c",
+      "basis_checks": 256,
+      "cold_metrics": {
+        "suffix_removed": 6,
+        "prefix_gates": 29,
+        "factors": 1,
+        "unique_factor_structures": 1,
+        "exact_cache_hits": 0,
+        "backend_compilations": 1,
+        "backend_session_reuses": 0,
+        "resident_session_records": 512,
+        "prepare_ns": 1700039
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 128,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "mixed-7-2",
+      "width": 7,
+      "source_sha256": "0d20a7c576a4336f0f056db86a407dc4b113627ed6f4c1a89dd7d4205f5dcc5c",
+      "basis_checks": 256,
+      "cold_metrics": {
+        "suffix_removed": 38,
+        "prefix_gates": 7,
+        "factors": 7,
+        "unique_factor_structures": 1,
+        "exact_cache_hits": 0,
+        "backend_compilations": 1,
+        "backend_session_reuses": 0,
+        "resident_session_records": 8,
+        "prepare_ns": 1656958
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 128,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "mixed-8-0",
+      "width": 8,
+      "source_sha256": "0f81be405a475d177bc728d97e6c6061139ce52f5d66d6cfb2d930ccef82e04b",
+      "basis_checks": 512,
+      "cold_metrics": {
+        "suffix_removed": 18,
+        "prefix_gates": 8,
+        "factors": 8,
+        "unique_factor_structures": 1,
+        "exact_cache_hits": 0,
+        "backend_compilations": 1,
+        "backend_session_reuses": 0,
+        "resident_session_records": 8,
+        "prepare_ns": 995496
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 256,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "mixed-8-1",
+      "width": 8,
+      "source_sha256": "4a8cd1e565388e6ce9fe3a262d84d4cd8f0b48814f167fd2e3cd4c9d8a0481dc",
+      "basis_checks": 512,
+      "cold_metrics": {
+        "suffix_removed": 13,
+        "prefix_gates": 23,
+        "factors": 2,
+        "unique_factor_structures": 2,
+        "exact_cache_hits": 0,
+        "backend_compilations": 2,
+        "backend_session_reuses": 0,
+        "resident_session_records": 520,
+        "prepare_ns": 1378148
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 256,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "mixed-8-2",
+      "width": 8,
+      "source_sha256": "5464367edcac837874b5e124d8c001d96ef02bd8323c9b444ee2209c7c50b805",
+      "basis_checks": 512,
+      "cold_metrics": {
+        "suffix_removed": 0,
+        "prefix_gates": 38,
+        "factors": 2,
+        "unique_factor_structures": 2,
+        "exact_cache_hits": 0,
+        "backend_compilations": 2,
+        "backend_session_reuses": 0,
+        "resident_session_records": 520,
+        "prepare_ns": 1806667
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 256,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "mixed-9-0",
+      "width": 9,
+      "source_sha256": "fedbfaa519ce99c98624a55eebcb70edaf0fb1808a729a2ade05c1347ecd8976",
+      "basis_checks": 1024,
+      "cold_metrics": {
+        "suffix_removed": 9,
+        "prefix_gates": 22,
+        "factors": 1,
+        "unique_factor_structures": 1,
+        "exact_cache_hits": 0,
+        "backend_compilations": 1,
+        "backend_session_reuses": 0,
+        "resident_session_records": 2048,
+        "prepare_ns": 1369542
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 512,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "mixed-9-1",
+      "width": 9,
+      "source_sha256": "330c0fa5cb346821624b8003472cd733f876c781d1d083de85999c6feec40f28",
+      "basis_checks": 1024,
+      "cold_metrics": {
+        "suffix_removed": 17,
+        "prefix_gates": 23,
+        "factors": 3,
+        "unique_factor_structures": 3,
+        "exact_cache_hits": 0,
+        "backend_compilations": 3,
+        "backend_session_reuses": 0,
+        "resident_session_records": 528,
+        "prepare_ns": 1392414
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 512,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "mixed-9-2",
+      "width": 9,
+      "source_sha256": "271730702c23defe67fb01aeb50375efbd4639de0a2fc9287a78fa10be464a99",
+      "basis_checks": 1024,
+      "cold_metrics": {
+        "suffix_removed": 28,
+        "prefix_gates": 18,
+        "factors": 5,
+        "unique_factor_structures": 5,
+        "exact_cache_hits": 0,
+        "backend_compilations": 5,
+        "backend_session_reuses": 0,
+        "resident_session_records": 80,
+        "prepare_ns": 1921080
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 512,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "dense-interference-4",
+      "width": 4,
+      "source_sha256": "5a03c4d5e315453529e6cb1bea53d66b406b0904d9f8cc5624b182064b8ab0b6",
+      "basis_checks": 32,
+      "cold_metrics": {
+        "suffix_removed": 0,
+        "prefix_gates": 14,
+        "factors": 1,
+        "unique_factor_structures": 1,
+        "exact_cache_hits": 0,
+        "backend_compilations": 1,
+        "backend_session_reuses": 0,
+        "resident_session_records": 64,
+        "prepare_ns": 662555
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 16,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "dense-interference-6",
+      "width": 6,
+      "source_sha256": "537102385eb9a9d2a3800ef21b249cc3b055afe6d49dedfbf14cbf25b0da83e7",
+      "basis_checks": 128,
+      "cold_metrics": {
+        "suffix_removed": 0,
+        "prefix_gates": 22,
+        "factors": 1,
+        "unique_factor_structures": 1,
+        "exact_cache_hits": 0,
+        "backend_compilations": 1,
+        "backend_session_reuses": 0,
+        "resident_session_records": 256,
+        "prepare_ns": 963285
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 64,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "name": "dense-interference-8",
+      "width": 8,
+      "source_sha256": "6e2285c5defa43c46714322512cdd607c9130ba46b22b607fd62c211afd99fdc",
+      "basis_checks": 512,
+      "cold_metrics": {
+        "suffix_removed": 0,
+        "prefix_gates": 30,
+        "factors": 1,
+        "unique_factor_structures": 1,
+        "exact_cache_hits": 0,
+        "backend_compilations": 1,
+        "backend_session_reuses": 0,
+        "resident_session_records": 1024,
+        "prepare_ns": 1515454
+      },
+      "warm_metrics": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 256,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    }
+  ],
+  "structured": [
+    {
+      "width": 6,
+      "source_sha256": "3449c2e8625ecebdd30b6f259b4a987764ca6df4ee18a0143e5f12c9a2577f77",
+      "exact_basis_checks": 102,
+      "nonzero_expected": 28,
+      "metrics": {
+        "suffix_removed": 15,
+        "prefix_gates": 14,
+        "factors": 2,
+        "unique_factor_structures": 2,
+        "exact_cache_hits": 0,
+        "backend_compilations": 2,
+        "backend_session_reuses": 0,
+        "resident_session_records": 64,
+        "prepare_ns": 1044406
+      },
+      "warm": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 34,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "width": 9,
+      "source_sha256": "539a139545405f828a4cea9d7cea1e48649fda3cc0aa6b0c14f3bb4070b66e28",
+      "exact_basis_checks": 102,
+      "nonzero_expected": 27,
+      "metrics": {
+        "suffix_removed": 22,
+        "prefix_gates": 20,
+        "factors": 3,
+        "unique_factor_structures": 3,
+        "exact_cache_hits": 0,
+        "backend_compilations": 3,
+        "backend_session_reuses": 0,
+        "resident_session_records": 96,
+        "prepare_ns": 1422491
+      },
+      "warm": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 34,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "width": 63,
+      "source_sha256": "278c3b5b77eaec5ea2fa8f2725207c5254f88c1daf7dd66f41cfdc911a9d6450",
+      "exact_basis_checks": 102,
+      "nonzero_expected": 20,
+      "metrics": {
+        "suffix_removed": 139,
+        "prefix_gates": 146,
+        "factors": 21,
+        "unique_factor_structures": 11,
+        "exact_cache_hits": 0,
+        "backend_compilations": 11,
+        "backend_session_reuses": 0,
+        "resident_session_records": 352,
+        "prepare_ns": 8473501
+      },
+      "warm": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 34,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "width": 126,
+      "source_sha256": "5d131f3363610e3cdce8bc78dec8cd4b98e072869426c5a3daf44f6c90a7655d",
+      "exact_basis_checks": 102,
+      "nonzero_expected": 20,
+      "metrics": {
+        "suffix_removed": 275,
+        "prefix_gates": 294,
+        "factors": 42,
+        "unique_factor_structures": 11,
+        "exact_cache_hits": 0,
+        "backend_compilations": 11,
+        "backend_session_reuses": 0,
+        "resident_session_records": 352,
+        "prepare_ns": 30925530
+      },
+      "warm": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 34,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    },
+    {
+      "width": 255,
+      "source_sha256": "1ae0561e9013197dfd23030ecae6ccd9fbfa24613dbf848d6684c679b2f42619",
+      "exact_basis_checks": 102,
+      "nonzero_expected": 20,
+      "metrics": {
+        "suffix_removed": 555,
+        "prefix_gates": 594,
+        "factors": 85,
+        "unique_factor_structures": 13,
+        "exact_cache_hits": 0,
+        "backend_compilations": 13,
+        "backend_session_reuses": 0,
+        "resident_session_records": 416,
+        "prepare_ns": 42341758
+      },
+      "warm": {
+        "repeated_query_batch": true,
+        "exact_global_cache_hits": 34,
+        "backend_compilations": 0,
+        "backend_session_reuses": 0
+      }
+    }
+  ],
+  "cache_tag_mutation_rejected": true,
+  "plan_mutation_rejected": true,
+  "cli": {
+    "return_code": 0,
+    "basis_checks": 8,
+    "certificate_sha256": "7c56414766cf9e29e8e294ccb2f7174b48758d7cffd3444d5af257e49d86feb7"
+  },
+  "no_general_quantum_advantage": true
+}

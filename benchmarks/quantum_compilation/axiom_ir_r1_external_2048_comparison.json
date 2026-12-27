@@ -1,0 +1,96 @@
+{
+  "additional_gtc_candidates": {
+    "reference12-crt-linear-mul": {
+      "basis_pairs": 144,
+      "degree": 12,
+      "payload_sha256": "da17f33a63b817d0618ad59e238c6f445abe17dd9469220648907d8b6e549b96",
+      "rank_upper": 42,
+      "resources": {
+        "ccx": 42,
+        "cx": 403,
+        "gate_counts": {
+          "CCX": 42,
+          "CCZ": 0,
+          "CX": 403,
+          "CZ": 0,
+          "SWAP": 0,
+          "X": 0,
+          "Z": 0
+        },
+        "intervals": [],
+        "peak_gate": null,
+        "peak_live_scratch": 0,
+        "scratch": 0,
+        "width": 36
+      },
+      "source_tensor_sha256": "b63fb3eb2beb4c8b94103d4fbdd20d53822777da6b0f855afa0c257dd9a04539",
+      "status": "EXACT_FF_ISOTOPY_TENSOR_AND_UNITARY"
+    },
+    "reference12-scientia-linear-mul": {
+      "basis_pairs": 144,
+      "degree": 12,
+      "payload_sha256": "41a35f61bb90e2b0d28994de1bfcd9f978a67c80b59698b732784c8e3a86c649",
+      "rank_upper": 42,
+      "resources": {
+        "ccx": 42,
+        "cx": 391,
+        "gate_counts": {
+          "CCX": 42,
+          "CCZ": 0,
+          "CX": 391,
+          "CZ": 0,
+          "SWAP": 0,
+          "X": 0,
+          "Z": 0
+        },
+        "intervals": [],
+        "peak_gate": null,
+        "peak_live_scratch": 0,
+        "scratch": 0,
+        "width": 36
+      },
+      "source_tensor_sha256": "b63fb3eb2beb4c8b94103d4fbdd20d53822777da6b0f855afa0c257dd9a04539",
+      "status": "EXACT_FF_ISOTOPY_TENSOR_AND_UNITARY"
+    }
+  },
+  "canonical_hash_implementation": "disk-backed byte-equivalent canonical serialization and streaming SHA256",
+  "confidence_bound": 0.04239671930142635,
+  "controls": {
+    "batch_size": 256,
+    "default_salt": true,
+    "log2_delta": -128,
+    "note": "default salt seeds are derived from each circuit SHA, not a paired shot-seed experiment",
+    "num_shots": 2048,
+    "workers": 1
+  },
+  "exact_patched_verifier_sha256": "008d3727535e8d03c810ca9aae0ed586077e166bbc1e3ae80feeb7a9b6ce3e7f",
+  "liston_lower_Q2T_fraction": 0.06860855626110696,
+  "liston_lower_mean_T_fraction": 0.06651200893614473,
+  "liston_original_report_reproduced": true,
+  "liston_public": {
+    "Q2T": 263365003290.36133,
+    "SHA256": "3c03fa53dd86be8e2ea3caa5d37597d371bc49426605a57a6ae8d31adc3c2ef3",
+    "elapsed_s": 10.861342991999663,
+    "mean_toffoli": 333238.017578125,
+    "peak_rss_kib": 648516,
+    "width": 889
+  },
+  "phase_errors": [
+    0,
+    0
+  ],
+  "scope": "two public external candidates only; not a new official competition score or current AXIOM result",
+  "status": "BOUNDED_LOCAL_MATCHED_CONTROLS",
+  "syed_public": {
+    "Q2T": 282765109193.11523,
+    "SHA256": "a31716fa3d8966fa3f44a852cabd7b4cc112cd7991ed5b6c4e9ff1df8b5f9fe2",
+    "elapsed_s": 18.190449745999786,
+    "mean_toffoli": 356981.57958984375,
+    "peak_rss_kib": 973892,
+    "width": 890
+  },
+  "value_errors": [
+    0,
+    0
+  ]
+}

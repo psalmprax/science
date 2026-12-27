@@ -1,0 +1,9 @@
+test_exact_oracles (test_burst_layout.Tests.test_exact_oracles) ... ok
+test_layout_permutation (test_burst_layout.Tests.test_layout_permutation) ... ok
+test_negative_control (test_burst_layout.Tests.test_negative_control) ... ok
+test_pinned_audit (test_burst_layout.Tests.test_pinned_audit) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.386s
+
+OK

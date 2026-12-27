@@ -1,0 +1,215 @@
+{
+  "all_clean_source_starts_are_conditional_on_inherited_scanner_receipt": true,
+  "distinct_peak_coordinates_relieved": 691,
+  "global_width_claimed": false,
+  "inherited_lifetime_sha256": "3f656e23bd5dfbce1b622935e6963593a827700d7349dcb46b36cb1a6ba97631",
+  "longest_contiguous_relief": 269,
+  "max_simultaneous_virtual": 24,
+  "receipt_sha256": "8e29e352de15ee02379e2e857f704e333b032ecb25b7e84cc878af37647530e6",
+  "removed_clean_premise_rejected": true,
+  "rows": [
+    {
+      "candidate_sha256": "138ec8cdbfa97ffd718003e2fe2ade455e2aba16b2bf5f79ce5bc6f2e49ab17b",
+      "clean_start_premises": 24,
+      "distinct_peak_coordinates_relieved": 91,
+      "longest_contiguous_relief": 91,
+      "max_simultaneous_virtual": 24,
+      "peak_region": [
+        19887421,
+        20260468
+      ],
+      "pointwise_min_local_scratch": 25,
+      "source_sha256": "92074b2e4aedf48231e1c19d18c2094d7bf39291a23059bfaddba0f78b9e6a08",
+      "union": [
+        [
+          19887421,
+          19887512
+        ]
+      ],
+      "wire_event_coordinates_relieved": 906
+    },
+    {
+      "candidate_sha256": "71df82f440ca08f9ec07e27d5a827a85d9945923a991ebc41bc8931d2983a58d",
+      "clean_start_premises": 24,
+      "distinct_peak_coordinates_relieved": 14,
+      "longest_contiguous_relief": 14,
+      "max_simultaneous_virtual": 4,
+      "peak_region": [
+        19524991,
+        19882468
+      ],
+      "pointwise_min_local_scratch": 45,
+      "source_sha256": "2465a10ea0aeea9ca0871dc7ab90ec1a0ed66bd7a66bb0079299aef75674a1bc",
+      "union": [
+        [
+          19524991,
+          19525005
+        ]
+      ],
+      "wire_event_coordinates_relieved": 56
+    },
+    {
+      "candidate_sha256": "efb05b650ff26a3c2cb768504e02bb87b5c6fcfa947381bc33bdb0e51a86187d",
+      "clean_start_premises": 24,
+      "distinct_peak_coordinates_relieved": 14,
+      "longest_contiguous_relief": 14,
+      "max_simultaneous_virtual": 4,
+      "peak_region": [
+        19184987,
+        19519866
+      ],
+      "pointwise_min_local_scratch": 45,
+      "source_sha256": "b65df1a232bad3e6b06260eb73443a36493515915678bedc76a312d5ed1a2da9",
+      "union": [
+        [
+          19184987,
+          19185001
+        ]
+      ],
+      "wire_event_coordinates_relieved": 56
+    },
+    {
+      "candidate_sha256": "3ff7990850b7b27aa10046429b48269127e67421a20ac612a13be049a69fd40a",
+      "clean_start_premises": 24,
+      "distinct_peak_coordinates_relieved": 9,
+      "longest_contiguous_relief": 9,
+      "max_simultaneous_virtual": 8,
+      "peak_region": [
+        18862387,
+        19180218
+      ],
+      "pointwise_min_local_scratch": 41,
+      "source_sha256": "29ce5ea25269c07acf405d89791f925f1c997268ad317d69db8594a1d63b6281",
+      "union": [
+        [
+          18862387,
+          18862396
+        ]
+      ],
+      "wire_event_coordinates_relieved": 72
+    },
+    {
+      "candidate_sha256": "3170d50ac329e9fecd37cb3e348b09a064bf49be836a402d4a51cc3bf6b1f6b1",
+      "clean_start_premises": 24,
+      "distinct_peak_coordinates_relieved": 9,
+      "longest_contiguous_relief": 9,
+      "max_simultaneous_virtual": 8,
+      "peak_region": [
+        18560546,
+        18857883
+      ],
+      "pointwise_min_local_scratch": 41,
+      "source_sha256": "365a9fea4617d7d4bd33daeaeefbc75fd4b54d9718684ae4d4f14b7b3a8fe68b",
+      "union": [
+        [
+          18560546,
+          18560555
+        ]
+      ],
+      "wire_event_coordinates_relieved": 72
+    },
+    {
+      "candidate_sha256": "796dc8cde2660e0b99c2d2c366e21bea6378ca8a88a8f03bab7083b7a038d4a1",
+      "clean_start_premises": 24,
+      "distinct_peak_coordinates_relieved": 269,
+      "longest_contiguous_relief": 269,
+      "max_simultaneous_virtual": 24,
+      "peak_region": [
+        18269360,
+        18555982
+      ],
+      "pointwise_min_local_scratch": 25,
+      "source_sha256": "8cfed1dcf7261ba302aa8c5f04dab136b730baf9f3faee6dd9a9d89e86417077",
+      "union": [
+        [
+          18269360,
+          18269629
+        ]
+      ],
+      "wire_event_coordinates_relieved": 2794
+    },
+    {
+      "candidate_sha256": "e19f8307ef1bbf3eb0f30fcbf857c67a538e5749d14146d26082a6f5b12cd24a",
+      "clean_start_premises": 24,
+      "distinct_peak_coordinates_relieved": 269,
+      "longest_contiguous_relief": 269,
+      "max_simultaneous_virtual": 24,
+      "peak_region": [
+        17998526,
+        18264998
+      ],
+      "pointwise_min_local_scratch": 25,
+      "source_sha256": "594b97bf36e7fae19cba2c319026c0ddd1e05d1329005c1e5051223f152c1bdc",
+      "union": [
+        [
+          17998526,
+          17998795
+        ]
+      ],
+      "wire_event_coordinates_relieved": 2794
+    },
+    {
+      "candidate_sha256": "47fc88b4e4bdcf28526179f61dc4b5c18503ad1bd8cb94a0c2688563826fca72",
+      "clean_start_premises": 24,
+      "distinct_peak_coordinates_relieved": 5,
+      "longest_contiguous_relief": 5,
+      "max_simultaneous_virtual": 6,
+      "peak_region": [
+        17745268,
+        17994238
+      ],
+      "pointwise_min_local_scratch": 43,
+      "source_sha256": "6c3f2441de656943683317d78c4fed2a56b6ec350cdaa64e4193d0e8d92500c2",
+      "union": [
+        [
+          17745268,
+          17745273
+        ]
+      ],
+      "wire_event_coordinates_relieved": 30
+    },
+    {
+      "candidate_sha256": "5680d452fca2e87a5424565b337a7d58d9cb7588b28255f529ce00ac86d1feef",
+      "clean_start_premises": 24,
+      "distinct_peak_coordinates_relieved": 5,
+      "longest_contiguous_relief": 5,
+      "max_simultaneous_virtual": 6,
+      "peak_region": [
+        17511853,
+        17741247
+      ],
+      "pointwise_min_local_scratch": 43,
+      "source_sha256": "f4a2e1abddf7f3e65fbcc7089c4e6d5115189226846289b3fa9cd03552d7330e",
+      "union": [
+        [
+          17511853,
+          17511858
+        ]
+      ],
+      "wire_event_coordinates_relieved": 30
+    },
+    {
+      "candidate_sha256": "6edb43ed3d14dfbcfe604f8510eeb4b335a40a4b7d943966a82b347799febcf9",
+      "clean_start_premises": 24,
+      "distinct_peak_coordinates_relieved": 6,
+      "longest_contiguous_relief": 6,
+      "max_simultaneous_virtual": 2,
+      "peak_region": [
+        17291734,
+        17507979
+      ],
+      "pointwise_min_local_scratch": 47,
+      "source_sha256": "095f00ee79c133e3e4ca9fb21e574b25e32646e3241a3cf3f757628c699fd2c0",
+      "union": [
+        [
+          17291734,
+          17291740
+        ]
+      ],
+      "wire_event_coordinates_relieved": 12
+    }
+  ],
+  "source_sha256": "3c03fa53dd86be8e2ea3caa5d37597d371bc49426605a57a6ae8d31adc3c2ef3",
+  "status": "INDEPENDENT_EXACT_LOCAL_JOINT_REPLAY",
+  "wire_event_coordinates_relieved": 6822
+}

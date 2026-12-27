@@ -1,0 +1,20 @@
+{
+  "status": "EXACT_COMMUTING_LAYER_SCHEDULE_AND_FF_MAP",
+  "source_payload_sha256": "106a8594dec62ef3d805b170e0f918b2ea1afff3799c2fb97e9d034498cf315b",
+  "candidate_payload_sha256": "724c250d043ac2aa7a0918252d348a38b3ca2c0a8e8efa5c83a403fd7054f431",
+  "basis_pairs": 144,
+  "gate_count": 412,
+  "width": 36,
+  "scratch": 0,
+  "source_fixed_order_depth": 120,
+  "candidate_depth": 76,
+  "critical_path_bound": 60,
+  "wire_load_bound": 40,
+  "combined_lower_bound": 60,
+  "noncommutation_edges": 5265,
+  "physical_hardware_depth_claimed": false,
+  "global_width_claimed": false,
+  "duplicate_or_alias_negative": "occurrence",
+  "layer_file_sha256": "18978d968e4f49f32fcb4992b47eec4e2531bed82129f6521149840d5a2f91af",
+  "candidate_file_sha256": "d9a0a0a734330086d2e7aed4449a33aeab4fe60157947b8183230dc0706700c8"
+}

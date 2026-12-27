@@ -1,0 +1,37 @@
+{
+  "rows": [
+    {
+      "axis": "X",
+      "kind": "old",
+      "basis_rank": 19,
+      "interactions": 381,
+      "layers": 28,
+      "exact_same_span": true
+    },
+    {
+      "axis": "X",
+      "kind": "new",
+      "basis_rank": 19,
+      "interactions": 301,
+      "layers": 16,
+      "exact_same_span": true
+    },
+    {
+      "axis": "Z",
+      "kind": "old",
+      "basis_rank": 33,
+      "interactions": 551,
+      "layers": 21,
+      "exact_same_span": true
+    },
+    {
+      "axis": "Z",
+      "kind": "new",
+      "basis_rank": 33,
+      "interactions": 397,
+      "layers": 16,
+      "exact_same_span": true
+    }
+  ],
+  "scope": "Basis equality, check edge sets, minimal fixed-graph per-axis edge coloring and enumerated rank witnesses independently audited; entire stabilizer census completeness is supplied by source-native exhaustive enumerator, not independently re-enumerated here."
+}

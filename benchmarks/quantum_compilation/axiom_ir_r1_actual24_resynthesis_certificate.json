@@ -1,0 +1,54 @@
+{
+  "actual24-linear-mul": {
+    "basis_pairs": 576,
+    "degree": 24,
+    "payload_sha256": "7aec51baa5170a07ba2d49440a1aa660191ebe2d8efa9487826ccb32706cce84",
+    "rank_upper": 99,
+    "resources": {
+      "ccx": 99,
+      "cx": 2023,
+      "gate_counts": {
+        "CCX": 99,
+        "CCZ": 0,
+        "CX": 2023,
+        "CZ": 0,
+        "SWAP": 0,
+        "X": 0,
+        "Z": 0
+      },
+      "intervals": [],
+      "peak_gate": null,
+      "peak_live_scratch": 0,
+      "scratch": 0,
+      "width": 72
+    },
+    "source_tensor_sha256": "c32a7d0d63f434d0cd20e666fc5bde235a4ed40bf9df765abe813f1de5452ba4",
+    "status": "EXACT_FF_ISOTOPY_TENSOR_AND_UNITARY"
+  },
+  "actual24-packed-linear-mul": {
+    "basis_pairs": 576,
+    "degree": 24,
+    "payload_sha256": "5be17eb851ca71b1a1524666d4e6e8bc3c40094ce42b88067b7ab341c29728db",
+    "rank_upper": 99,
+    "resources": {
+      "ccx": 99,
+      "cx": 1967,
+      "gate_counts": {
+        "CCX": 99,
+        "CCZ": 0,
+        "CX": 1967,
+        "CZ": 0,
+        "SWAP": 0,
+        "X": 0,
+        "Z": 0
+      },
+      "intervals": [],
+      "peak_gate": null,
+      "peak_live_scratch": 0,
+      "scratch": 0,
+      "width": 72
+    },
+    "source_tensor_sha256": "c32a7d0d63f434d0cd20e666fc5bde235a4ed40bf9df765abe813f1de5452ba4",
+    "status": "EXACT_FF_ISOTOPY_TENSOR_AND_UNITARY"
+  }
+}

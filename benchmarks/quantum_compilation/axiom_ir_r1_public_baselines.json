@@ -1,0 +1,182 @@
+{
+  "dqi_rows": 216,
+  "external_code_executed": false,
+  "kickmix_runtime": {
+    "extension_sha256": "d965e0ad42e7e3a147d4b28d6971a517f772dd79795cfc364be2fe9ffe3a7b80",
+    "historical_extension_match": false,
+    "liston_smoke": {
+      "log2_delta": -128,
+      "message": "Effective error rate 0.7500 >= 1/16 at log2_delta=-128.0 (empirical=0.0000, value_errors=0/64, phase_errors=0/64)",
+      "rss_kib": 1962108,
+      "runtime_seconds": 4.6774678230285645,
+      "shots": 64,
+      "status": "BOUNDED_SMOKE_NOT_FULL_VERIFIER_PASS"
+    },
+    "runtime_register_validation": [
+      {
+        "file": "liston-3c03fa53dd86.kmb",
+        "mbuc": 49140,
+        "num_bits": 155314,
+        "num_ops": 58413215,
+        "num_qubits": 889,
+        "peak_rss_kib": 522172,
+        "scratch": 49,
+        "syndrome": 840
+      },
+      {
+        "file": "syed-a31716fa3d89.kmb",
+        "mbuc": 49140,
+        "num_bits": 97519,
+        "num_ops": 105702547,
+        "num_qubits": 890,
+        "peak_rss_kib": 847972,
+        "scratch": 50,
+        "syndrome": 840
+      }
+    ],
+    "source": "https://pypi.org/project/kickmix/",
+    "version": "1.0.0",
+    "wheel_sha256": "cc26abcd5efa5e72f373148d5cca2ffa43e158a724e94c213b97622f23c6241a"
+  },
+  "kickmix_runtime_available": true,
+  "liston_generator_archive": {
+    "bytes": 19771211,
+    "dqi_entries": 92,
+    "license_notice_present": true,
+    "sha256": "9fe082e0d22e3b95b802b0c0ba548c6798ebd869cff503446af2fb82ea11148e",
+    "source_execution": false,
+    "total_entries": 1822,
+    "zip_integrity": true
+  },
+  "liston_readme_reported_full_local_run": 313736314690.17,
+  "new_gtc_crt_payload": {
+    "basis_pairs": 144,
+    "degree": 12,
+    "payload_sha256": "c6f8e2c1a4e307d15062224d2fa9371d8e0b01872a859fd4ba6fcd2878076d28",
+    "rank_upper": 42,
+    "resources": {
+      "ccx": 42,
+      "cx": 437,
+      "gate_counts": {
+        "CCX": 42,
+        "CCZ": 0,
+        "CX": 437,
+        "CZ": 0,
+        "SWAP": 0,
+        "X": 0,
+        "Z": 0
+      },
+      "intervals": [],
+      "peak_gate": null,
+      "peak_live_scratch": 0,
+      "scratch": 0,
+      "width": 36
+    },
+    "source_tensor_sha256": "b63fb3eb2beb4c8b94103d4fbdd20d53822777da6b0f855afa0c257dd9a04539",
+    "status": "EXACT_FF_ISOTOPY_TENSOR_AND_UNITARY"
+  },
+  "official_competition_data_access_unauthenticated_http": 401,
+  "official_score_run": false,
+  "our_source_in_manifest": false,
+  "our_source_sha256": "89c87e70e977f90065561ca4fa2fd68ba0e454b5c1bb81bc04c38a62c9da7177",
+  "public_baselines": [
+    {
+      "author": "Matt Liston",
+      "generator_dataset_version": 3,
+      "original_dataset_license": "Apache 2.0",
+      "original_generator_dataset": "https://www.kaggle.com/datasets/mliston/vqcc-milestone-generators-32-30740",
+      "source_notebook_url": "https://www.kaggle.com/code/mliston/vqcc-verified-three-task-set-32-30740",
+      "static_local": {
+        "bytes": 495618056,
+        "classical_bits": 155314,
+        "fixed_syndrome_wires": 840,
+        "mbuc_register_bits": 49140,
+        "num_ops": 58413215,
+        "scope": "hash, register shape, column lengths, flag and operand bounds only; no dynamic or official score verification",
+        "scratch_wires": 49,
+        "sha256": "3c03fa53dd86be8e2ea3caa5d37597d371bc49426605a57a6ae8d31adc3c2ef3",
+        "static_opcode_histogram": {
+          "1": 2143570,
+          "128": 3,
+          "129": 2143570,
+          "144": 52446,
+          "145": 144,
+          "16": 108,
+          "160": 445415,
+          "161": 11736,
+          "17": 103529,
+          "18": 41686,
+          "192": 24339,
+          "193": 49725,
+          "194": 16759614,
+          "32": 741,
+          "33": 33752022,
+          "34": 665594,
+          "48": 8004,
+          "49": 324840,
+          "50": 840,
+          "64": 1815273,
+          "65": 4287,
+          "66": 392,
+          "80": 65337
+        },
+        "status": "STATIC_KMB_V2_DQI_REGISTER_AND_COLUMN_COMPATIBLE",
+        "width": 889
+      },
+      "third_party_local_score_tier": "local official verifier, default salt",
+      "third_party_rebuild_label": "byte-exact",
+      "third_party_reported_local_task_score": "317508715032.3894"
+    },
+    {
+      "author": "Syed Asad Ali",
+      "generator_dataset_version": 17,
+      "original_dataset_license": "Apache 2.0",
+      "original_generator_dataset": "https://www.kaggle.com/datasets/syed3000/vqcc-own-circuit-portfolio",
+      "source_notebook_url": "https://www.kaggle.com/code/syed3000/vqcc-own-circuit-portfolio-notebook",
+      "static_local": {
+        "bytes": 828975592,
+        "classical_bits": 97519,
+        "fixed_syndrome_wires": 840,
+        "mbuc_register_bits": 49140,
+        "num_ops": 105702547,
+        "scope": "hash, register shape, column lengths, flag and operand bounds only; no dynamic or official score verification",
+        "scratch_wires": 50,
+        "sha256": "a31716fa3d8966fa3f44a852cabd7b4cc112cd7991ed5b6c4e9ff1df8b5f9fe2",
+        "static_opcode_histogram": {
+          "1": 6308638,
+          "128": 64,
+          "129": 6308638,
+          "144": 50240,
+          "145": 456,
+          "16": 6986,
+          "160": 467490,
+          "161": 15540,
+          "17": 115460,
+          "18": 49285,
+          "192": 353524,
+          "193": 59052,
+          "194": 46498359,
+          "32": 88957,
+          "33": 31949216,
+          "34": 587288,
+          "48": 6260,
+          "49": 353337,
+          "64": 12354951,
+          "65": 32564,
+          "66": 24169,
+          "80": 72073
+        },
+        "status": "STATIC_KMB_V2_DQI_REGISTER_AND_COLUMN_COMPATIBLE",
+        "width": 890
+      },
+      "third_party_local_score_tier": "local official verifier, default salt",
+      "third_party_rebuild_label": "byte-exact",
+      "third_party_reported_local_task_score": "336846688159.40564"
+    }
+  ],
+  "public_manifest_rows": 1144,
+  "public_manifest_sha256": "2643ea3eab1eab51215e78202c770febdcc4f2e168e4b472cc5ef5cff3499b4e",
+  "public_manifest_url": "https://www.kaggle.com/datasets/manwithacat/vqcc-apache-public-circuits",
+  "scope": "External public baselines only; not our circuit/source or official score",
+  "vendored_official_verifier_sha256": "f14274bc0943fb9769ddb01131be6063191a15009fe1caf1d4bdd9fd25194e65"
+}

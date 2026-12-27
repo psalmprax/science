@@ -1,0 +1,187 @@
+{
+  "schema": "apedp.vqc-r5-reversible/v1",
+  "source_sha256": "7e317b412d8fc1b1abe4744f8e49d71d5f91a3686846c52510001308369e75fe",
+  "dirty_monomials": [
+    {
+      "degree": 3,
+      "width": 5,
+      "basis_labels": 32,
+      "gates": 4
+    },
+    {
+      "degree": 4,
+      "width": 6,
+      "basis_labels": 64,
+      "gates": 10
+    },
+    {
+      "degree": 5,
+      "width": 7,
+      "basis_labels": 128,
+      "gates": 22
+    }
+  ],
+  "synthesis": [
+    {
+      "status": "BASELINE_RETAINED",
+      "basis_labels": 32,
+      "proof": {
+        "status": "EXACT_PHASE_FREE_REVERSIBLE_PERMUTATION",
+        "n": 5,
+        "basis_labels_checked": 32,
+        "source_sha256": "374d0fbf9e3622f806c986e5c89e293404d2f65fd7007697592dadcf7da8b894",
+        "candidate_sha256": "86dc4677209f76b5561ea3b25ccf7b5bcfb84e56c2f71864a66d7246b7c5cb99",
+        "truth_sha256": "52b224a61c994caa25e8da81c45a5c965d6f685e202dbfbac2809eeeaca5c276",
+        "source_gates": 10,
+        "candidate_gates": 8,
+        "source_counts": {
+          "X": 2,
+          "CX": 2,
+          "CNOT": 0,
+          "CCX": 1,
+          "SWAP": 5
+        },
+        "candidate_counts": {
+          "X": 2,
+          "CX": 2,
+          "CNOT": 0,
+          "CCX": 1,
+          "SWAP": 3
+        },
+        "coherent_unitary_equality": true,
+        "absolute_phase_preserved": true
+      }
+    },
+    {
+      "status": "BASELINE_RETAINED",
+      "basis_labels": 32,
+      "proof": {
+        "status": "EXACT_PHASE_FREE_REVERSIBLE_PERMUTATION",
+        "n": 5,
+        "basis_labels_checked": 32,
+        "source_sha256": "8d93fce0db61708a2e9d6dac6a28c6496fbb21b73a2189939dfbc049079a9424",
+        "candidate_sha256": "dc5e7433b838acc14b3e25fb01b0993739a8a861b8aac0ee1b74b80de0454c41",
+        "truth_sha256": "63772fbca34f294d0c54179ab0e4d0bb79924a845e4143e2bd30c2a7912fed92",
+        "source_gates": 10,
+        "candidate_gates": 10,
+        "source_counts": {
+          "X": 1,
+          "CX": 5,
+          "CNOT": 0,
+          "CCX": 3,
+          "SWAP": 1
+        },
+        "candidate_counts": {
+          "X": 1,
+          "CX": 5,
+          "CNOT": 0,
+          "CCX": 3,
+          "SWAP": 1
+        },
+        "coherent_unitary_equality": true,
+        "absolute_phase_preserved": true
+      }
+    },
+    {
+      "status": "BASELINE_RETAINED",
+      "basis_labels": 32,
+      "proof": {
+        "status": "EXACT_PHASE_FREE_REVERSIBLE_PERMUTATION",
+        "n": 5,
+        "basis_labels_checked": 32,
+        "source_sha256": "3d37252189b6aa88da894309d48971f6b09f9d53c48d8164b212b3675fc6191f",
+        "candidate_sha256": "cbc386cecd901135e9c3a73501d78cd9adfff85106e3e0499ef5eb3dafecc0ae",
+        "truth_sha256": "6b0c57909916d325fe5de3b3fed3c7a3cd09754f89bfec827aca5b002ecf2ed1",
+        "source_gates": 10,
+        "candidate_gates": 8,
+        "source_counts": {
+          "X": 2,
+          "CX": 2,
+          "CNOT": 0,
+          "CCX": 2,
+          "SWAP": 4
+        },
+        "candidate_counts": {
+          "X": 2,
+          "CX": 2,
+          "CNOT": 0,
+          "CCX": 2,
+          "SWAP": 2
+        },
+        "coherent_unitary_equality": true,
+        "absolute_phase_preserved": true
+      }
+    },
+    {
+      "status": "IMPROVED",
+      "basis_labels": 32,
+      "proof": {
+        "status": "EXACT_PHASE_FREE_REVERSIBLE_PERMUTATION",
+        "n": 5,
+        "basis_labels_checked": 32,
+        "source_sha256": "17fb3acadab793e32f2391aa7b9c98e03fab8a69237d1b1d679837e4336aa93d",
+        "candidate_sha256": "4f7cbb8be410aef65b20b3fff545292b69f95475d06c49b8eb60f502d129c593",
+        "truth_sha256": "90ea6cef17831c2618974184490b07fded44e65ab439cd6828fbc42b2ebba8ba",
+        "source_gates": 10,
+        "candidate_gates": 9,
+        "source_counts": {
+          "X": 2,
+          "CX": 4,
+          "CNOT": 0,
+          "CCX": 0,
+          "SWAP": 4
+        },
+        "candidate_counts": {
+          "X": 3,
+          "CX": 3,
+          "CNOT": 0,
+          "CCX": 0,
+          "SWAP": 3
+        },
+        "coherent_unitary_equality": true,
+        "absolute_phase_preserved": true
+      }
+    }
+  ],
+  "mixed_window": {
+    "status": "EXACT_PHASE_FREE_LOCAL_WINDOW_SPLICES",
+    "n": 3,
+    "source_sha256": "ce07248f60197292d9f119152af61f4a2a0c7706d1f0a855492c7a9eba3fec00",
+    "candidate_sha256": "0df5d18961ce72d6e5c6333a632f76e808e42c0dca19e0f2cef0266c650edb09",
+    "window_count": 1,
+    "basis_labels_checked": 4,
+    "window_proofs": [
+      {
+        "status": "EXACT_PHASE_FREE_REVERSIBLE_PERMUTATION",
+        "n": 2,
+        "basis_labels_checked": 4,
+        "source_sha256": "83decaca611dd4dc36ab49a26a866f409efd5f987a06e656ac97dc55ec24fa45",
+        "candidate_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "truth_sha256": "f2f991d74dfbb2edf7f4475dcb7d82989de00a71e44bb11d4a6fbb49442577b6",
+        "source_gates": 2,
+        "candidate_gates": 0,
+        "source_counts": {
+          "X": 0,
+          "CX": 2,
+          "CNOT": 0,
+          "CCX": 0,
+          "SWAP": 0
+        },
+        "candidate_counts": {
+          "X": 0,
+          "CX": 0,
+          "CNOT": 0,
+          "CCX": 0,
+          "SWAP": 0
+        },
+        "coherent_unitary_equality": true,
+        "absolute_phase_preserved": true
+      }
+    ],
+    "coherent_unitary_equality": true,
+    "absolute_phase_preserved": true,
+    "source_gates": 4,
+    "candidate_gates": 2
+  },
+  "mutation_phase_rejected": true
+}

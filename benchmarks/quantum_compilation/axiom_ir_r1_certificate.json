@@ -1,0 +1,219 @@
+{
+  "decoder_receipt_only": {
+    "binary_available": false,
+    "fixed": 840,
+    "notes": "Receipt arithmetic and hashes only; interval witnesses not replayed; no official score or full decoder equivalence.",
+    "raw_decoder_replayed": false,
+    "reported_R10_operations_saved": 510127,
+    "reported_clean_operations_saved": 40594,
+    "reported_optimistic_over_target_steps": 29523085,
+    "reported_optimistic_peak": 60,
+    "reported_peak_scratch": 60,
+    "reported_total_operations_saved": 550721,
+    "reported_width": 900,
+    "required_scratch_reduction_fraction": [
+      11,
+      60
+    ],
+    "required_scratch_saved": 11,
+    "target_met": false,
+    "target_scratch": 49,
+    "target_width": 889
+  },
+  "ff": {
+    "actual24": {
+      "basis_pairs": 576,
+      "degree": 24,
+      "payload_sha256": "215ccc0c03de450c3a91395cc9113808f4c22dd5d084ea75b35b68d3a701a357",
+      "rank_upper": 99,
+      "resources": {
+        "ccx": 99,
+        "cx": 2098,
+        "gate_counts": {
+          "CCX": 99,
+          "CCZ": 0,
+          "CX": 2098,
+          "CZ": 0,
+          "SWAP": 0,
+          "X": 0,
+          "Z": 0
+        },
+        "intervals": [],
+        "peak_gate": null,
+        "peak_live_scratch": 0,
+        "scratch": 0,
+        "width": 72
+      },
+      "source_tensor_sha256": "c32a7d0d63f434d0cd20e666fc5bde235a4ed40bf9df765abe813f1de5452ba4",
+      "status": "EXACT_FF_ISOTOPY_TENSOR_AND_UNITARY"
+    },
+    "reference12": {
+      "basis_pairs": 144,
+      "degree": 12,
+      "payload_sha256": "d8de99e8c1a257981a69474e4d38d4f4506db0b93bff103438f4187bc4fce6f8",
+      "rank_upper": 42,
+      "resources": {
+        "ccx": 42,
+        "cx": 464,
+        "gate_counts": {
+          "CCX": 42,
+          "CCZ": 0,
+          "CX": 464,
+          "CZ": 0,
+          "SWAP": 0,
+          "X": 0,
+          "Z": 0
+        },
+        "intervals": [],
+        "peak_gate": null,
+        "peak_live_scratch": 0,
+        "scratch": 0,
+        "width": 36
+      },
+      "source_tensor_sha256": "b63fb3eb2beb4c8b94103d4fbdd20d53822777da6b0f855afa0c257dd9a04539",
+      "status": "EXACT_FF_ISOTOPY_TENSOR_AND_UNITARY"
+    }
+  },
+  "input_sha256": {
+    "actual24-mul": "57a4fa6cad17648db7d0d100bae712c626bee63f7075dd61a0da1500239fea32",
+    "actual24-phase": "86edb68356b9de47b2bc9eae7d0e85f6545bcea9b274ff4c4dca6dbe9d068771",
+    "axiom-ir-r1-local": "4664719c194a5ffc512fec85a984419e570cd65a595af53cee4d1ed5456ab952",
+    "gf4096-projective-receipt": "d8d654071b34171696d1f2a9546e677da9d6c99828326b31566804e038583097",
+    "omega-r11-r10-rebuild": "f36b3c00b23551bac1bcb6c20a736f9f8ae8d57d057c8782f99665a443f67e58",
+    "omega-r11-r10-rebuilt-clean": "5c4dcd918103bed956b9af7299cb865cc10942a976b135e8c4e8a063ad3485de",
+    "omega-r11-width": "42413a3271335199f57bfc5e3f42ec75a0e8c774b2684097371160f7a3702154",
+    "omega-r6-actual-tensor": "d2f73dd619fe41a6946bb22d20615d9dae3c81be6fe961fafe8312fdc1a98a6b",
+    "reference12-mul": "1d4be2ae79bc91481f9b9ef337679a45704085bad13321dea16b9e312fb86e28",
+    "reference12-phase": "e2dbe688a78ee373b4ea74b2341fc817953d08d9a5d3ff282bf54f679b609810"
+  },
+  "loop": {
+    "ff": [
+      {
+        "cost": 54432,
+        "dependency_depth": 535,
+        "gates": 1364,
+        "qubits": 36,
+        "toffoli": 42
+      },
+      {
+        "cost": 57498,
+        "dependency_depth": 537,
+        "gates": 1160,
+        "qubits": 37,
+        "toffoli": 42
+      },
+      {
+        "cost": 60648,
+        "dependency_depth": 464,
+        "gates": 956,
+        "qubits": 38,
+        "toffoli": 42
+      }
+    ],
+    "field_basis_pairs": 144,
+    "payload_sha256": "7ecee3749a602a159e3f4208a9bf2a21900f1c0c1efbaa34ef014b2b9f8c22b6",
+    "rev": [
+      {
+        "budget": 2,
+        "states": 5,
+        "status": "EXACT_FIXED_DAG_INFEASIBLE"
+      },
+      {
+        "cost": 294,
+        "dependency_depth": 13,
+        "gates": 15,
+        "peak_plan_scratch": 3,
+        "qubits": 7,
+        "toffoli": 6
+      },
+      {
+        "cost": 256,
+        "dependency_depth": 12,
+        "gates": 13,
+        "peak_plan_scratch": 4,
+        "qubits": 8,
+        "toffoli": 4
+      }
+    ],
+    "status": "EXACT_LOOP_CONCRETE_CIRCUIT_REPLAY"
+  },
+  "phase": {
+    "actual24": {
+      "basis_pairs": 576,
+      "degree": 24,
+      "payload_sha256": "5abbd1f674f1cba59d87286415a4b906cbad208c3944a8eec18cbfa2a4488c6e",
+      "resources": {
+        "ccx": 0,
+        "cx": 350,
+        "gate_counts": {
+          "CCX": 0,
+          "CCZ": 0,
+          "CX": 350,
+          "CZ": 24,
+          "SWAP": 0,
+          "X": 0,
+          "Z": 0
+        },
+        "intervals": [],
+        "peak_gate": null,
+        "peak_live_scratch": 0,
+        "scratch": 0,
+        "width": 48
+      },
+      "scope": "phase only; separate consumer equivalence required",
+      "status": "EXACT_FF_PROJECTED_PHASE_UNITARY"
+    },
+    "reference12": {
+      "basis_pairs": 144,
+      "degree": 12,
+      "payload_sha256": "3983e2c685342b6131796496b6dc9225addb8746799af7ba4250d1bf462002c9",
+      "resources": {
+        "ccx": 0,
+        "cx": 46,
+        "gate_counts": {
+          "CCX": 0,
+          "CCZ": 0,
+          "CX": 46,
+          "CZ": 12,
+          "SWAP": 0,
+          "X": 0,
+          "Z": 0
+        },
+        "intervals": [],
+        "peak_gate": null,
+        "peak_live_scratch": 0,
+        "scratch": 0,
+        "width": 24
+      },
+      "scope": "phase only; separate consumer equivalence required",
+      "status": "EXACT_FF_PROJECTED_PHASE_UNITARY"
+    }
+  },
+  "scientia_alternate": {
+    "basis_pairs": 144,
+    "degree": 12,
+    "payload_sha256": "dd0de630961fb6b9715261bc5c70767c1467ae244f43ba81a82433ac13fc2568",
+    "rank_upper": 42,
+    "resources": {
+      "ccx": 42,
+      "cx": 449,
+      "gate_counts": {
+        "CCX": 42,
+        "CCZ": 0,
+        "CX": 449,
+        "CZ": 0,
+        "SWAP": 0,
+        "X": 0,
+        "Z": 0
+      },
+      "intervals": [],
+      "peak_gate": null,
+      "peak_live_scratch": 0,
+      "scratch": 0,
+      "width": 36
+    },
+    "source_tensor_sha256": "b63fb3eb2beb4c8b94103d4fbdd20d53822777da6b0f855afa0c257dd9a04539",
+    "status": "EXACT_FF_ISOTOPY_TENSOR_AND_UNITARY"
+  },
+  "status": "EXACT_REGIONAL_PROOFS_AND_RECEIPT_RECONCILIATION"
+}

@@ -1,0 +1,502 @@
+{
+  "backend_source_sha256": {
+    "axiom_gtc.exact_component_readout": "7cdfb3ba306e76d63716923d1894496dda3b5e102e5ed0a3a6e7caa779169e23",
+    "axiom_gtc.exact_frame_simulator": "601ca605bd3e220adea196eb5864751a9ddfd06a3251f747b0981784c337cb6a"
+  },
+  "cache_invalidated_after_gate": true,
+  "large_structured": [
+    {
+      "basis_queries": 5,
+      "factor_metrics": {
+        "active_support": 192,
+        "cartesian_frame_support": 18446744073709551616,
+        "clifford_updates": 128,
+        "coefficient_bits": 1088,
+        "coefficient_integer_count": 768,
+        "denominator_exponent_max": 1,
+        "factor_count": 128,
+        "factor_merges": 0,
+        "frame_mask_bits": 66048,
+        "frame_pauli_rows": 256,
+        "max_factor_support": 2,
+        "nonclifford_updates": 64,
+        "peak_active_support": 192,
+        "peak_factor_support": 2,
+        "qubits": 128,
+        "steps": 192
+      },
+      "max_per_pair_absolute_standard_deviations": 2.872621298570349,
+      "name": "phase-bell",
+      "odd_parity_samples": 0,
+      "readout": {
+        "admission": true,
+        "component_count": 64,
+        "max_measurement_component": 2,
+        "predicted_table_entries": 256
+      },
+      "sample_count": 2048,
+      "table_entries": 256,
+      "width": 128
+    },
+    {
+      "basis_queries": 5,
+      "factor_metrics": {
+        "active_support": 192,
+        "cartesian_frame_support": 18446744073709551616,
+        "clifford_updates": 192,
+        "coefficient_bits": 1088,
+        "coefficient_integer_count": 768,
+        "denominator_exponent_max": 1,
+        "factor_count": 128,
+        "factor_merges": 0,
+        "frame_mask_bits": 66048,
+        "frame_pauli_rows": 256,
+        "max_factor_support": 2,
+        "nonclifford_updates": 64,
+        "peak_active_support": 192,
+        "peak_factor_support": 2,
+        "qubits": 128,
+        "steps": 256
+      },
+      "max_per_pair_absolute_standard_deviations": 2.495166004060956,
+      "name": "biased-bell",
+      "odd_parity_samples": 0,
+      "readout": {
+        "admission": true,
+        "component_count": 64,
+        "max_measurement_component": 2,
+        "predicted_table_entries": 256
+      },
+      "sample_count": 2048,
+      "table_entries": 256,
+      "width": 128
+    }
+  ],
+  "quantum_advantage_claimed": false,
+  "small_basis_count": 3032,
+  "small_rows": [
+    {
+      "basis_count": 8,
+      "name": "mixed-3-0",
+      "readout": {
+        "admission": true,
+        "component_count": 2,
+        "max_measurement_component": 2,
+        "predicted_table_entries": 6
+      },
+      "verified_table_entries": 6,
+      "width": 3
+    },
+    {
+      "basis_count": 8,
+      "name": "mixed-3-1",
+      "readout": {
+        "admission": true,
+        "component_count": 2,
+        "max_measurement_component": 2,
+        "predicted_table_entries": 6
+      },
+      "verified_table_entries": 6,
+      "width": 3
+    },
+    {
+      "basis_count": 8,
+      "name": "mixed-3-2",
+      "readout": {
+        "admission": true,
+        "component_count": 2,
+        "max_measurement_component": 2,
+        "predicted_table_entries": 6
+      },
+      "verified_table_entries": 6,
+      "width": 3
+    },
+    {
+      "basis_count": 8,
+      "name": "mixed-3-3",
+      "readout": {
+        "admission": true,
+        "component_count": 1,
+        "max_measurement_component": 3,
+        "predicted_table_entries": 8
+      },
+      "verified_table_entries": 8,
+      "width": 3
+    },
+    {
+      "basis_count": 8,
+      "name": "mixed-3-4",
+      "readout": {
+        "admission": true,
+        "component_count": 1,
+        "max_measurement_component": 3,
+        "predicted_table_entries": 8
+      },
+      "verified_table_entries": 8,
+      "width": 3
+    },
+    {
+      "basis_count": 16,
+      "name": "mixed-4-0",
+      "readout": {
+        "admission": true,
+        "component_count": 4,
+        "max_measurement_component": 1,
+        "predicted_table_entries": 8
+      },
+      "verified_table_entries": 8,
+      "width": 4
+    },
+    {
+      "basis_count": 16,
+      "name": "mixed-4-1",
+      "readout": {
+        "admission": true,
+        "component_count": 3,
+        "max_measurement_component": 2,
+        "predicted_table_entries": 8
+      },
+      "verified_table_entries": 8,
+      "width": 4
+    },
+    {
+      "basis_count": 16,
+      "name": "mixed-4-2",
+      "readout": {
+        "admission": true,
+        "component_count": 1,
+        "max_measurement_component": 4,
+        "predicted_table_entries": 16
+      },
+      "verified_table_entries": 16,
+      "width": 4
+    },
+    {
+      "basis_count": 16,
+      "name": "mixed-4-3",
+      "readout": {
+        "admission": true,
+        "component_count": 1,
+        "max_measurement_component": 4,
+        "predicted_table_entries": 16
+      },
+      "verified_table_entries": 16,
+      "width": 4
+    },
+    {
+      "basis_count": 16,
+      "name": "mixed-4-4",
+      "readout": {
+        "admission": true,
+        "component_count": 3,
+        "max_measurement_component": 2,
+        "predicted_table_entries": 8
+      },
+      "verified_table_entries": 8,
+      "width": 4
+    },
+    {
+      "basis_count": 32,
+      "name": "mixed-5-0",
+      "readout": {
+        "admission": true,
+        "component_count": 2,
+        "max_measurement_component": 4,
+        "predicted_table_entries": 18
+      },
+      "verified_table_entries": 18,
+      "width": 5
+    },
+    {
+      "basis_count": 32,
+      "name": "mixed-5-1",
+      "readout": {
+        "admission": true,
+        "component_count": 2,
+        "max_measurement_component": 4,
+        "predicted_table_entries": 18
+      },
+      "verified_table_entries": 18,
+      "width": 5
+    },
+    {
+      "basis_count": 32,
+      "name": "mixed-5-2",
+      "readout": {
+        "admission": true,
+        "component_count": 4,
+        "max_measurement_component": 2,
+        "predicted_table_entries": 10
+      },
+      "verified_table_entries": 10,
+      "width": 5
+    },
+    {
+      "basis_count": 32,
+      "name": "mixed-5-3",
+      "readout": {
+        "admission": true,
+        "component_count": 4,
+        "max_measurement_component": 2,
+        "predicted_table_entries": 10
+      },
+      "verified_table_entries": 10,
+      "width": 5
+    },
+    {
+      "basis_count": 32,
+      "name": "mixed-5-4",
+      "readout": {
+        "admission": true,
+        "component_count": 1,
+        "max_measurement_component": 5,
+        "predicted_table_entries": 32
+      },
+      "verified_table_entries": 32,
+      "width": 5
+    },
+    {
+      "basis_count": 64,
+      "name": "mixed-6-0",
+      "readout": {
+        "admission": true,
+        "component_count": 5,
+        "max_measurement_component": 2,
+        "predicted_table_entries": 12
+      },
+      "verified_table_entries": 12,
+      "width": 6
+    },
+    {
+      "basis_count": 64,
+      "name": "mixed-6-1",
+      "readout": {
+        "admission": true,
+        "component_count": 3,
+        "max_measurement_component": 4,
+        "predicted_table_entries": 20
+      },
+      "verified_table_entries": 20,
+      "width": 6
+    },
+    {
+      "basis_count": 64,
+      "name": "mixed-6-2",
+      "readout": {
+        "admission": true,
+        "component_count": 2,
+        "max_measurement_component": 5,
+        "predicted_table_entries": 34
+      },
+      "verified_table_entries": 34,
+      "width": 6
+    },
+    {
+      "basis_count": 64,
+      "name": "mixed-6-3",
+      "readout": {
+        "admission": true,
+        "component_count": 5,
+        "max_measurement_component": 2,
+        "predicted_table_entries": 12
+      },
+      "verified_table_entries": 12,
+      "width": 6
+    },
+    {
+      "basis_count": 64,
+      "name": "mixed-6-4",
+      "readout": {
+        "admission": true,
+        "component_count": 4,
+        "max_measurement_component": 3,
+        "predicted_table_entries": 14
+      },
+      "verified_table_entries": 14,
+      "width": 6
+    },
+    {
+      "basis_count": 256,
+      "name": "mixed-8-0",
+      "readout": {
+        "admission": true,
+        "component_count": 6,
+        "max_measurement_component": 3,
+        "predicted_table_entries": 18
+      },
+      "verified_table_entries": 18,
+      "width": 8
+    },
+    {
+      "basis_count": 256,
+      "name": "mixed-8-1",
+      "readout": {
+        "admission": true,
+        "component_count": 7,
+        "max_measurement_component": 2,
+        "predicted_table_entries": 16
+      },
+      "verified_table_entries": 16,
+      "width": 8
+    },
+    {
+      "basis_count": 256,
+      "name": "mixed-8-2",
+      "readout": {
+        "admission": true,
+        "component_count": 5,
+        "max_measurement_component": 4,
+        "predicted_table_entries": 24
+      },
+      "verified_table_entries": 24,
+      "width": 8
+    },
+    {
+      "basis_count": 256,
+      "name": "mixed-8-3",
+      "readout": {
+        "admission": true,
+        "component_count": 5,
+        "max_measurement_component": 2,
+        "predicted_table_entries": 16
+      },
+      "verified_table_entries": 16,
+      "width": 8
+    },
+    {
+      "basis_count": 256,
+      "name": "mixed-8-4",
+      "readout": {
+        "admission": true,
+        "component_count": 5,
+        "max_measurement_component": 3,
+        "predicted_table_entries": 18
+      },
+      "verified_table_entries": 18,
+      "width": 8
+    },
+    {
+      "basis_count": 64,
+      "name": "interference-0",
+      "readout": {
+        "admission": true,
+        "component_count": 1,
+        "max_measurement_component": 6,
+        "predicted_table_entries": 64
+      },
+      "verified_table_entries": 64,
+      "width": 6
+    },
+    {
+      "basis_count": 64,
+      "name": "interference-1",
+      "readout": {
+        "admission": true,
+        "component_count": 1,
+        "max_measurement_component": 6,
+        "predicted_table_entries": 64
+      },
+      "verified_table_entries": 64,
+      "width": 6
+    },
+    {
+      "basis_count": 64,
+      "name": "interference-2",
+      "readout": {
+        "admission": true,
+        "component_count": 1,
+        "max_measurement_component": 6,
+        "predicted_table_entries": 64
+      },
+      "verified_table_entries": 64,
+      "width": 6
+    },
+    {
+      "basis_count": 64,
+      "name": "interference-3",
+      "readout": {
+        "admission": true,
+        "component_count": 1,
+        "max_measurement_component": 6,
+        "predicted_table_entries": 64
+      },
+      "verified_table_entries": 64,
+      "width": 6
+    },
+    {
+      "basis_count": 32,
+      "name": "connected-post-product-5-0",
+      "readout": {
+        "admission": true,
+        "component_count": 1,
+        "max_measurement_component": 5,
+        "predicted_table_entries": 32
+      },
+      "verified_table_entries": 32,
+      "width": 5
+    },
+    {
+      "basis_count": 32,
+      "name": "connected-post-product-5-1",
+      "readout": {
+        "admission": true,
+        "component_count": 1,
+        "max_measurement_component": 5,
+        "predicted_table_entries": 32
+      },
+      "verified_table_entries": 32,
+      "width": 5
+    },
+    {
+      "basis_count": 256,
+      "name": "connected-post-product-8-0",
+      "readout": {
+        "admission": true,
+        "component_count": 1,
+        "max_measurement_component": 8,
+        "predicted_table_entries": 256
+      },
+      "verified_table_entries": 256,
+      "width": 8
+    },
+    {
+      "basis_count": 256,
+      "name": "connected-post-product-8-1",
+      "readout": {
+        "admission": true,
+        "component_count": 1,
+        "max_measurement_component": 8,
+        "predicted_table_entries": 256
+      },
+      "verified_table_entries": 256,
+      "width": 8
+    },
+    {
+      "basis_count": 64,
+      "name": "conjugated-product-6",
+      "readout": {
+        "admission": true,
+        "component_count": 6,
+        "max_measurement_component": 1,
+        "predicted_table_entries": 12
+      },
+      "verified_table_entries": 12,
+      "width": 6
+    },
+    {
+      "basis_count": 256,
+      "name": "conjugated-product-8",
+      "readout": {
+        "admission": true,
+        "component_count": 8,
+        "max_measurement_component": 1,
+        "predicted_table_entries": 16
+      },
+      "verified_table_entries": 16,
+      "width": 8
+    }
+  ],
+  "small_table_entries": 1222,
+  "status": "INDEPENDENT_EXACT_COMPONENT_TABLE_AND_FALLBACK",
+  "width_cap_sequential_fallback_exact": true
+}

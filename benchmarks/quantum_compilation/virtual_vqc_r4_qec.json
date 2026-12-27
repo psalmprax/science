@@ -1,0 +1,501 @@
+{
+  "schema": "apedp.vqc-r4-css12-logical-readout/v1",
+  "physical_data_qubits": 64,
+  "logical_qubits": 12,
+  "code_masks_sha256": "c8bd7e841d41544eb3d9225b69cb93c7a8f9f7cfe98be7565cfea6a26934fa3e",
+  "source_sha256": {
+    "axiom_gtc.parity_twelve_css64": "37329af00365d9946cbabbc70a669d9e3f813e9a8a9bc2a0bc75e1c15cef8678",
+    "axiom_gtc.multi_css_sector": "290839e4d4eca465d34890f7c56a362f4cff5d8a1b9a1c713243b5c612a755ad",
+    "axiom_gtc.exact_batch_readout": "1539ca74d17c91ebfa20f1f5aad0597cf41b04482a2ddd89f95fa7408b5c93f9"
+  },
+  "ideal_syndrome_cases": [
+    {
+      "x": 0,
+      "z": 0,
+      "syndrome": [
+        0,
+        0
+      ],
+      "recovery": [
+        0,
+        0
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 16384,
+      "z": 0,
+      "syndrome": [
+        3172684029,
+        0
+      ],
+      "recovery": [
+        16384,
+        0
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 4295229440,
+      "z": 0,
+      "syndrome": [
+        3679941766,
+        0
+      ],
+      "recovery": [
+        4295229440,
+        0
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 0,
+      "z": 64,
+      "syndrome": [
+        0,
+        124034
+      ],
+      "recovery": [
+        0,
+        64
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 4194304,
+      "z": 137438953472,
+      "syndrome": [
+        1177871804,
+        172326
+      ],
+      "recovery": [
+        4194304,
+        137438953472
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 268435584,
+      "z": 4398046511104,
+      "syndrome": [
+        4976348977,
+        69866
+      ],
+      "recovery": [
+        268435584,
+        4398046511104
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 0,
+      "z": 274882101248,
+      "syndrome": [
+        0,
+        930
+      ],
+      "recovery": [
+        0,
+        274882101248
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 35184372088832,
+      "z": 4620693217682128896,
+      "syndrome": [
+        32768,
+        131328
+      ],
+      "recovery": [
+        35184372088832,
+        4620693217682128896
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 34359746560,
+      "z": 536872960,
+      "syndrome": [
+        8068128237,
+        350009
+      ],
+      "recovery": [
+        34359746560,
+        536872960
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 0,
+      "z": 0,
+      "syndrome": [
+        0,
+        0
+      ],
+      "recovery": [
+        0,
+        0
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 2,
+      "z": 0,
+      "syndrome": [
+        6533758377,
+        0
+      ],
+      "recovery": [
+        2,
+        0
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 18014398509482240,
+      "z": 0,
+      "syndrome": [
+        2458026166,
+        0
+      ],
+      "recovery": [
+        18014398509482240,
+        0
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 0,
+      "z": 17179869184,
+      "syndrome": [
+        0,
+        111767
+      ],
+      "recovery": [
+        0,
+        17179869184
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 68719476736,
+      "z": 2251799813685248,
+      "syndrome": [
+        64,
+        64
+      ],
+      "recovery": [
+        68719476736,
+        2251799813685248
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 144115196665790464,
+      "z": 4398046511104,
+      "syndrome": [
+        134217736,
+        69866
+      ],
+      "recovery": [
+        144115196665790464,
+        4398046511104
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 0,
+      "z": 8196,
+      "syndrome": [
+        0,
+        202306
+      ],
+      "recovery": [
+        0,
+        8196
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 131072,
+      "z": 22517998136852480,
+      "syndrome": [
+        1839970881,
+        640
+      ],
+      "recovery": [
+        131072,
+        22517998136852480
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 18014398509481988,
+      "z": 1152921504606847040,
+      "syndrome": [
+        1999802421,
+        91266
+      ],
+      "recovery": [
+        18014398509481988,
+        1152921504606847040
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 0,
+      "z": 0,
+      "syndrome": [
+        0,
+        0
+      ],
+      "recovery": [
+        0,
+        0
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 4,
+      "z": 0,
+      "syndrome": [
+        1983025205,
+        0
+      ],
+      "recovery": [
+        4,
+        0
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 2251799813685256,
+      "z": 0,
+      "syndrome": [
+        3963953258,
+        0
+      ],
+      "recovery": [
+        2251799813685256,
+        0
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 0,
+      "z": 1152921504606846976,
+      "syndrome": [
+        0,
+        32768
+      ],
+      "recovery": [
+        0,
+        1152921504606846976
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 17179869184,
+      "z": 1048576,
+      "syndrome": [
+        16,
+        430364
+      ],
+      "recovery": [
+        17179869184,
+        1048576
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    },
+    {
+      "x": 281474976776192,
+      "z": 268435456,
+      "syndrome": [
+        6588835987,
+        469479
+      ],
+      "recovery": [
+        281474976776192,
+        268435456
+      ],
+      "residual_logical_x": 0,
+      "residual_logical_z": 0
+    }
+  ],
+  "undetected_logical_phase_control_detected": true,
+  "logical_gates": [
+    [
+      "H",
+      0
+    ],
+    [
+      "H",
+      1
+    ],
+    [
+      "H",
+      2
+    ],
+    [
+      "H",
+      3
+    ],
+    [
+      "H",
+      4
+    ],
+    [
+      "H",
+      5
+    ],
+    [
+      "H",
+      6
+    ],
+    [
+      "H",
+      7
+    ],
+    [
+      "H",
+      8
+    ],
+    [
+      "H",
+      9
+    ],
+    [
+      "H",
+      10
+    ],
+    [
+      "H",
+      11
+    ],
+    [
+      "T",
+      0
+    ],
+    [
+      "T",
+      3
+    ],
+    [
+      "T",
+      7
+    ],
+    [
+      "T",
+      11
+    ],
+    [
+      "CX",
+      0,
+      1
+    ],
+    [
+      "CX",
+      1,
+      2
+    ],
+    [
+      "CX",
+      2,
+      3
+    ],
+    [
+      "CX",
+      3,
+      4
+    ],
+    [
+      "CX",
+      4,
+      5
+    ],
+    [
+      "CX",
+      5,
+      6
+    ],
+    [
+      "CX",
+      6,
+      7
+    ],
+    [
+      "CX",
+      7,
+      8
+    ],
+    [
+      "CX",
+      8,
+      9
+    ],
+    [
+      "CX",
+      9,
+      10
+    ],
+    [
+      "CX",
+      10,
+      11
+    ],
+    [
+      "H",
+      1
+    ],
+    [
+      "H",
+      5
+    ],
+    [
+      "H",
+      9
+    ]
+  ],
+  "readout_exact_full_basis": 4096,
+  "matched_timing_queries_per_trial": 128,
+  "trials": [
+    {
+      "old_seconds": 0.13027381800003468,
+      "new_seconds": 0.0012470429999780208
+    },
+    {
+      "old_seconds": 0.09070297599998867,
+      "new_seconds": 0.000751229999991665
+    },
+    {
+      "old_seconds": 0.08596755500002473,
+      "new_seconds": 0.0009278179999796521
+    }
+  ],
+  "median_query_speedup": 97.75944851466329,
+  "scope": "readout on abstract ideal-recovered logical state; does not accelerate physical error extraction/decoding or change distance, code capacity, real noise, circuit fault tolerance, or hardware"
+}

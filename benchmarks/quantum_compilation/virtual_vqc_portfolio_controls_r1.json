@@ -1,0 +1,67 @@
+{
+  "cases": [
+    {
+      "cache_hits": 2,
+      "cold_execution_queries": 2,
+      "identical_factor_reuses": 63,
+      "n": 64,
+      "name": "prepared-singletons-64",
+      "query_count": 4,
+      "source_and_returned_result_mutation_preserved": true,
+      "source_id": "78ac0def066dfb29609f144a1e85f1c8fd4e223befead218cb1bb3a8f3a74b19",
+      "source_query_sha256": "ad6afb5377da1498b9a08412287576a1972a95c88459b688ed985524fcc94aa5",
+      "warm_execution_queries": 0
+    },
+    {
+      "cache_hits": 2,
+      "cold_execution_queries": 2,
+      "identical_factor_reuses": 127,
+      "n": 128,
+      "name": "prepared-singletons-128",
+      "query_count": 4,
+      "source_and_returned_result_mutation_preserved": true,
+      "source_id": "a757559a3b3c46a73987263f60555d59cb19326e6c027d466f042bb2e42e36bd",
+      "source_query_sha256": "e79156a3e0f4f2df3ff3a67958ddda43adb21f6581e7f49efd5e501d3849047c",
+      "warm_execution_queries": 0
+    },
+    {
+      "mutated_local_projection_rejected": true,
+      "mutated_permutation_rejected": true,
+      "name": "prepared-entangled-swap-relabel",
+      "permutation": [
+        3,
+        1,
+        2,
+        0
+      ],
+      "query_count": 16
+    }
+  ],
+  "hard_cap_control": {
+    "high_cap_query_count": 4,
+    "high_cap_status": "EXACT",
+    "low_cap_execution_ledger": [
+      [
+        {
+          "backend": "path",
+          "reason": "residual branch budget exceeded",
+          "status": "REJECTED_OR_BOUNDED"
+        },
+        {
+          "backend": "frame-factored",
+          "reason": "factor resource budget exceeded",
+          "status": "REJECTED_OR_BOUNDED"
+        },
+        {
+          "backend": "frame",
+          "reason": "exact support budget exceeded",
+          "status": "REJECTED_OR_BOUNDED"
+        }
+      ]
+    ],
+    "low_cap_status": "BOUNDED_STOP",
+    "source_query_sha256": "de8ae29fab16577f365a04473e17eb50837ae846e0f6013fd3992b827f8ff6c2"
+  },
+  "quantum_advantage_claimed": false,
+  "status": "INDEPENDENT_PREPARED_CACHE_AND_FAIL_CLOSED_CONTROLS"
+}

@@ -1,0 +1,63 @@
+{
+  "batch_size": 256,
+  "canonical_hash_substitution": {
+    "replaced": "    buf = io.BytesIO()\n    circuit.to_file(buf, format='kmb')\n    return hashlib.sha256(buf.getvalue()).hexdigest()",
+    "semantics": "same canonical KMB bytes hashed in disk-backed stream",
+    "with": "    with _axiom_tempfile.TemporaryDirectory(dir=_axiom_tempdir) as d:\n        path = _axiom_path(d) / 'canonical.kmb'\n        circuit.to_file(path, format='kmb')\n        with path.open('rb') as f:\n            return hashlib.file_digest(f, 'sha256').hexdigest()"
+  },
+  "default_salt": true,
+  "diagnostic_only_substitution": {
+    "replaced": "'reaction_depth': circuit.reaction_depth(),",
+    "with": "'reaction_depth': None,  # bounded local diagnostic deliberately omitted"
+  },
+  "elapsed_seconds": 18.190449745999786,
+  "local_report": {
+    "circuit_sha256": "a31716fa3d8966fa3f44a852cabd7b4cc112cd7991ed5b6c4e9ff1df8b5f9fe2",
+    "degree": 12,
+    "effective_error_rate": 0.04239671930142635,
+    "empirical_error_rate": 0.0,
+    "log2_delta": -128.0,
+    "m": 4095,
+    "max_toffoli_count": 359597,
+    "mean_error_weight": 31.046737331746634,
+    "n": 70,
+    "num_bits": 97519,
+    "num_ops": 105702547,
+    "num_qubits": 890,
+    "phase_errors": 0,
+    "r": 2016,
+    "reaction_depth": null,
+    "repetition_factor": 7.507732187290039,
+    "score": 2122924711731.734,
+    "shot_operation_counts": {
+      "BIT_INVERT": 33666988739,
+      "BIT_STORE0": 18214397950,
+      "BIT_STORE1": 120826619,
+      "CCX": 718674427,
+      "CCZ": 12423848,
+      "CX": 64751302467,
+      "CZ": 475002800,
+      "HMR": 142330713,
+      "NEG": 65307,
+      "POP_CONDITION": 12920090624,
+      "PUSH_CONDITION": 12920090624,
+      "R": 96832545,
+      "SWAP": 793179097,
+      "X": 215020652,
+      "Z": 48665298
+    },
+    "status": "PASS",
+    "toffoli_count": 356981.57958984375,
+    "value_errors": 0,
+    "verified_shots": 2048
+  },
+  "official_verifier_pass": false,
+  "patched_verifier_sha256": "008d3727535e8d03c810ca9aae0ed586077e166bbc1e3ae80feeb7a9b6ce3e7f",
+  "peak_rss_kib": 973892,
+  "runtime": "official PyPI kickmix 1.0.0, not historical competition simulator",
+  "runtime_extension_sha256": "d965e0ad42e7e3a147d4b28d6971a517f772dd79795cfc364be2fe9ffe3a7b80",
+  "scope": "external competitor baseline; score is bounded local sample only; neither our source nor official leaderboard score",
+  "source_verifier_sha256": "f14274bc0943fb9769ddb01131be6063191a15009fe1caf1d4bdd9fd25194e65",
+  "status": "BOUNDED_LOCAL_CONFIDENCE_PANEL",
+  "workers": 1
+}

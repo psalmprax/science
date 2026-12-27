@@ -1,0 +1,28 @@
+{
+  "status": "EXACT_FF_ISOTOPY_TENSOR_AND_UNITARY",
+  "degree": 12,
+  "basis_pairs": 144,
+  "rank_upper": 42,
+  "resources": {
+    "width": 36,
+    "scratch": 0,
+    "peak_live_scratch": 0,
+    "peak_gate": null,
+    "ccx": 42,
+    "cx": 371,
+    "gate_counts": {
+      "X": 0,
+      "CX": 371,
+      "CCX": 42,
+      "SWAP": 0,
+      "Z": 0,
+      "CZ": 0,
+      "CCZ": 0
+    },
+    "intervals": []
+  },
+  "source_tensor_sha256": "b63fb3eb2beb4c8b94103d4fbdd20d53822777da6b0f855afa0c257dd9a04539",
+  "payload_sha256": "64c8366a2b6a37588dc7d7bdeb416a2e8ca6871df608c0e66c5eab0adc40c252",
+  "omitted_gate_negative": "compiled arbitrary-input or exact phase mismatch",
+  "exact_payload_bytes_sha256": "24b6b32fa39eb690aa88c17a40b011b35035365a10fc71c8e0bc38f5fdafb166"
+}

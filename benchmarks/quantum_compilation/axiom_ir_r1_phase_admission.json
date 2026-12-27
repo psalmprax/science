@@ -1,0 +1,418 @@
+{
+  "complete_decoder_emitted": false,
+  "global_width_target_established": false,
+  "rows": [
+    {
+      "arbitrary_target": false,
+      "field_fixture": "reference12",
+      "proof": {
+        "candidate_region_sha256": "100c3e13958099be9f1894bc9002fff89dfb74ab677bb096cfa7f5b5d70536ac",
+        "candidate_resources": {
+          "ccx": 0,
+          "cx": 46,
+          "gate_counts": {
+            "CCX": 0,
+            "CCZ": 0,
+            "CX": 46,
+            "CZ": 12,
+            "SWAP": 0,
+            "X": 0,
+            "Z": 0
+          },
+          "intervals": [],
+          "peak_gate": null,
+          "peak_live_scratch": 0,
+          "scratch": 0,
+          "width": 24
+        },
+        "packet_sha256": "c07bd11304dc53bb286f9af19b04ee9d4bdb3fa0f8bf5b0da9fd654490cf23f8",
+        "phase_artifact_sha256": "3983e2c685342b6131796496b6dc9225addb8746799af7ba4250d1bf462002c9",
+        "scope": "local region only; no global width, decoder, or score claim",
+        "source_resources": {
+          "ccx": 84,
+          "cx": 928,
+          "gate_counts": {
+            "CCX": 84,
+            "CCZ": 0,
+            "CX": 928,
+            "CZ": 0,
+            "SWAP": 0,
+            "X": 0,
+            "Z": 1
+          },
+          "intervals": [
+            [
+              24,
+              0,
+              1025,
+              "ALLOC_CLEAN"
+            ],
+            [
+              25,
+              1,
+              1026,
+              "ALLOC_CLEAN"
+            ],
+            [
+              26,
+              2,
+              1027,
+              "ALLOC_CLEAN"
+            ],
+            [
+              27,
+              3,
+              1028,
+              "ALLOC_CLEAN"
+            ],
+            [
+              28,
+              4,
+              1029,
+              "ALLOC_CLEAN"
+            ],
+            [
+              29,
+              5,
+              1030,
+              "ALLOC_CLEAN"
+            ],
+            [
+              30,
+              6,
+              1031,
+              "ALLOC_CLEAN"
+            ],
+            [
+              31,
+              7,
+              1032,
+              "ALLOC_CLEAN"
+            ],
+            [
+              32,
+              8,
+              1033,
+              "ALLOC_CLEAN"
+            ],
+            [
+              33,
+              9,
+              1034,
+              "ALLOC_CLEAN"
+            ],
+            [
+              34,
+              10,
+              1035,
+              "ALLOC_CLEAN"
+            ],
+            [
+              35,
+              11,
+              1036,
+              "ALLOC_CLEAN"
+            ]
+          ],
+          "peak_gate": 11,
+          "peak_live_scratch": 12,
+          "scratch": 12,
+          "width": 36
+        },
+        "source_sha256": "285096c8e467f46e5fcebc70b60acce4e06e9b24d411fc1a0059f0de89b144f5",
+        "status": "EXACT_PHASE_CONSUMER_REGION_EQUIVALENCE"
+      }
+    },
+    {
+      "arbitrary_target": true,
+      "field_fixture": "reference12",
+      "proof": {
+        "candidate_region_sha256": "bddc0ea55712b893a07adef3849c25bf1d2cf7e5ad6880ece4ac7f2237496c6c",
+        "candidate_resources": {
+          "ccx": 0,
+          "cx": 46,
+          "gate_counts": {
+            "CCX": 0,
+            "CCZ": 0,
+            "CX": 46,
+            "CZ": 12,
+            "SWAP": 0,
+            "X": 0,
+            "Z": 1
+          },
+          "intervals": [],
+          "peak_gate": null,
+          "peak_live_scratch": 0,
+          "scratch": 0,
+          "width": 36
+        },
+        "packet_sha256": "88d0875e25adfdb9433f9d66d10cbb79703dba53860f2014ef221bcbdbe75e05",
+        "phase_artifact_sha256": "3983e2c685342b6131796496b6dc9225addb8746799af7ba4250d1bf462002c9",
+        "scope": "local region only; no global width, decoder, or score claim",
+        "source_resources": {
+          "ccx": 84,
+          "cx": 928,
+          "gate_counts": {
+            "CCX": 84,
+            "CCZ": 0,
+            "CX": 928,
+            "CZ": 0,
+            "SWAP": 0,
+            "X": 0,
+            "Z": 1
+          },
+          "intervals": [],
+          "peak_gate": null,
+          "peak_live_scratch": 0,
+          "scratch": 0,
+          "width": 36
+        },
+        "source_sha256": "edba927e35ce5c34354a739c7555ead6ba5d0fe966b745a2ff4704c43bf7f072",
+        "status": "EXACT_PHASE_CONSUMER_REGION_EQUIVALENCE"
+      }
+    },
+    {
+      "arbitrary_target": false,
+      "field_fixture": "actual24",
+      "proof": {
+        "candidate_region_sha256": "9b78967e0ce64a5a552767392220b3103dc5b4c978b04406ac74c06b1cea9314",
+        "candidate_resources": {
+          "ccx": 0,
+          "cx": 350,
+          "gate_counts": {
+            "CCX": 0,
+            "CCZ": 0,
+            "CX": 350,
+            "CZ": 24,
+            "SWAP": 0,
+            "X": 0,
+            "Z": 0
+          },
+          "intervals": [],
+          "peak_gate": null,
+          "peak_live_scratch": 0,
+          "scratch": 0,
+          "width": 48
+        },
+        "packet_sha256": "4e1793b83709f6fe3307f669c5e4aeaf23afa2ffb398fc0cd70755b70fdcfe2b",
+        "phase_artifact_sha256": "5abbd1f674f1cba59d87286415a4b906cbad208c3944a8eec18cbfa2a4488c6e",
+        "scope": "local region only; no global width, decoder, or score claim",
+        "source_resources": {
+          "ccx": 198,
+          "cx": 4196,
+          "gate_counts": {
+            "CCX": 198,
+            "CCZ": 0,
+            "CX": 4196,
+            "CZ": 0,
+            "SWAP": 0,
+            "X": 0,
+            "Z": 1
+          },
+          "intervals": [
+            [
+              48,
+              0,
+              4419,
+              "ALLOC_CLEAN"
+            ],
+            [
+              49,
+              1,
+              4420,
+              "ALLOC_CLEAN"
+            ],
+            [
+              50,
+              2,
+              4421,
+              "ALLOC_CLEAN"
+            ],
+            [
+              51,
+              3,
+              4422,
+              "ALLOC_CLEAN"
+            ],
+            [
+              52,
+              4,
+              4423,
+              "ALLOC_CLEAN"
+            ],
+            [
+              53,
+              5,
+              4424,
+              "ALLOC_CLEAN"
+            ],
+            [
+              54,
+              6,
+              4425,
+              "ALLOC_CLEAN"
+            ],
+            [
+              55,
+              7,
+              4426,
+              "ALLOC_CLEAN"
+            ],
+            [
+              56,
+              8,
+              4427,
+              "ALLOC_CLEAN"
+            ],
+            [
+              57,
+              9,
+              4428,
+              "ALLOC_CLEAN"
+            ],
+            [
+              58,
+              10,
+              4429,
+              "ALLOC_CLEAN"
+            ],
+            [
+              59,
+              11,
+              4430,
+              "ALLOC_CLEAN"
+            ],
+            [
+              60,
+              12,
+              4431,
+              "ALLOC_CLEAN"
+            ],
+            [
+              61,
+              13,
+              4432,
+              "ALLOC_CLEAN"
+            ],
+            [
+              62,
+              14,
+              4433,
+              "ALLOC_CLEAN"
+            ],
+            [
+              63,
+              15,
+              4434,
+              "ALLOC_CLEAN"
+            ],
+            [
+              64,
+              16,
+              4435,
+              "ALLOC_CLEAN"
+            ],
+            [
+              65,
+              17,
+              4436,
+              "ALLOC_CLEAN"
+            ],
+            [
+              66,
+              18,
+              4437,
+              "ALLOC_CLEAN"
+            ],
+            [
+              67,
+              19,
+              4438,
+              "ALLOC_CLEAN"
+            ],
+            [
+              68,
+              20,
+              4439,
+              "ALLOC_CLEAN"
+            ],
+            [
+              69,
+              21,
+              4440,
+              "ALLOC_CLEAN"
+            ],
+            [
+              70,
+              22,
+              4441,
+              "ALLOC_CLEAN"
+            ],
+            [
+              71,
+              23,
+              4442,
+              "ALLOC_CLEAN"
+            ]
+          ],
+          "peak_gate": 23,
+          "peak_live_scratch": 24,
+          "scratch": 24,
+          "width": 72
+        },
+        "source_sha256": "7384b71059ae0d2ad80865a2e31e4c369f44cf946760e34f8c72bb037560fe52",
+        "status": "EXACT_PHASE_CONSUMER_REGION_EQUIVALENCE"
+      }
+    },
+    {
+      "arbitrary_target": true,
+      "field_fixture": "actual24",
+      "proof": {
+        "candidate_region_sha256": "9fa832d61053c9e4a6459e56f939c325e93a8be61a46da5ae0d2668d9f7d225a",
+        "candidate_resources": {
+          "ccx": 0,
+          "cx": 350,
+          "gate_counts": {
+            "CCX": 0,
+            "CCZ": 0,
+            "CX": 350,
+            "CZ": 24,
+            "SWAP": 0,
+            "X": 0,
+            "Z": 1
+          },
+          "intervals": [],
+          "peak_gate": null,
+          "peak_live_scratch": 0,
+          "scratch": 0,
+          "width": 72
+        },
+        "packet_sha256": "e9ef71bf050ef84219d5e870547a4044e444d1ccbc6f02273c108ca031fc4877",
+        "phase_artifact_sha256": "5abbd1f674f1cba59d87286415a4b906cbad208c3944a8eec18cbfa2a4488c6e",
+        "scope": "local region only; no global width, decoder, or score claim",
+        "source_resources": {
+          "ccx": 198,
+          "cx": 4196,
+          "gate_counts": {
+            "CCX": 198,
+            "CCZ": 0,
+            "CX": 4196,
+            "CZ": 0,
+            "SWAP": 0,
+            "X": 0,
+            "Z": 1
+          },
+          "intervals": [],
+          "peak_gate": null,
+          "peak_live_scratch": 0,
+          "scratch": 0,
+          "width": 72
+        },
+        "source_sha256": "9b78f7bdc88d56c0ff62a042ebfbd24a48866a5474463a5d3d953cc21b9f3736",
+        "status": "EXACT_PHASE_CONSUMER_REGION_EQUIVALENCE"
+      }
+    }
+  ],
+  "scope": "constructed consumer patterns using actual and reference FF tensor receipts",
+  "source_consumer_extracted_from_raw_decoder": false
+}

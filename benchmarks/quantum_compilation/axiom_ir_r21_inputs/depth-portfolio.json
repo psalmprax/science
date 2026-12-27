@@ -1,0 +1,100 @@
+{
+  "schema": "axiom.ff.depth-portfolio/v1",
+  "scope": "fixed all-to-all logical unit-duration layers; no physical routing/gate duration/decoder latency claim; gates and arithmetic unchanged",
+  "row_schema": [
+    "seed",
+    "direction",
+    "policy",
+    "depth"
+  ],
+  "separate_fixed_gate_sources": {
+    "gf12-cost": {
+      "source_file": "gf12-r2-final-mul.json",
+      "source_canonical_sha256": "106a8594dec62ef3d805b170e0f918b2ea1afff3799c2fb97e9d034498cf315b",
+      "payload_file": "gf12-cost-depth-mul.json",
+      "payload_canonical_sha256": "724c250d043ac2aa7a0918252d348a38b3ca2c0a8e8efa5c83a403fd7054f431",
+      "gate_resources": {
+        "width": 36,
+        "scratch": 0,
+        "cx": 370,
+        "ccx": 42,
+        "cz": 0
+      },
+      "source_depth": 120,
+      "selected_depth": 76,
+      "selection": [
+        "forward",
+        "critical",
+        0
+      ],
+      "lower_bounds": {
+        "dependency_chain": 60,
+        "wire_load": 40,
+        "combined": 60
+      },
+      "dependency_edges": 5265,
+      "candidate_count": 256,
+      "ccx_bearing_layers": 34
+    },
+    "gf12-depth": {
+      "source_file": "gf12-exact-small-mul.json",
+      "source_canonical_sha256": "64c8366a2b6a37588dc7d7bdeb416a2e8ca6871df608c0e66c5eab0adc40c252",
+      "payload_file": "gf12-depth-depth-mul.json",
+      "payload_canonical_sha256": "83d27d8a5b8795b6defcb22d488837a182616cd08f9bd54e2d0b99682aa9090d",
+      "gate_resources": {
+        "width": 36,
+        "scratch": 0,
+        "cx": 371,
+        "ccx": 42,
+        "cz": 0
+      },
+      "source_depth": 113,
+      "selected_depth": 76,
+      "selection": [
+        "forward",
+        "critical",
+        0
+      ],
+      "lower_bounds": {
+        "dependency_chain": 60,
+        "wire_load": 40,
+        "combined": 60
+      },
+      "dependency_edges": 5282,
+      "candidate_count": 256,
+      "ccx_bearing_layers": 34
+    },
+    "gf24-cost": {
+      "source_file": "gf24-r2-final-mul.json",
+      "source_canonical_sha256": "f8386cd3f4d4b6eec7fc70a78310ce67e16eeb159329ff4a02c8c197f48993fd",
+      "payload_file": "gf24-cost-depth-mul.json",
+      "payload_canonical_sha256": "9ffb8f61508f641719296027e189fca0fcfecc088632aee154ce3e324a2564f5",
+      "gate_resources": {
+        "width": 72,
+        "scratch": 0,
+        "cx": 1760,
+        "ccx": 99,
+        "cz": 0
+      },
+      "source_depth": 445,
+      "selected_depth": 272,
+      "selection": [
+        "backward",
+        "critical_pressure",
+        0
+      ],
+      "lower_bounds": {
+        "dependency_chain": 173,
+        "wire_load": 114,
+        "combined": 173
+      },
+      "dependency_edges": 55817,
+      "candidate_count": 256,
+      "ccx_bearing_layers": 73
+    }
+  },
+  "selection": "one sequential independent invocation of GF12 cost and GF24 cost; depth sum arithmetic only",
+  "prior_depth_sum": 565,
+  "selected_depth_sum": 348,
+  "total_gates": 2271
+}

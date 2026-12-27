@@ -1,0 +1,489 @@
+{
+  "circuit": [
+    [
+      "H",
+      0
+    ],
+    [
+      "CX",
+      0,
+      1
+    ],
+    [
+      "H",
+      2
+    ],
+    [
+      "T",
+      2
+    ],
+    [
+      "H",
+      2
+    ],
+    [
+      "CCX",
+      0,
+      1,
+      2
+    ]
+  ],
+  "general_quantum_advantage_claimed": false,
+  "rows": [
+    {
+      "backend": "ExactFrameSimulator",
+      "basis_probabilities_exact": [
+        {
+          "coefficients": [
+            2,
+            1,
+            0,
+            0
+          ],
+          "denominator_power_two": 3
+        },
+        {
+          "coefficients": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "denominator_power_two": 0
+        },
+        {
+          "coefficients": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "denominator_power_two": 0
+        },
+        {
+          "coefficients": [
+            2,
+            -1,
+            0,
+            0
+          ],
+          "denominator_power_two": 3
+        },
+        {
+          "coefficients": [
+            2,
+            -1,
+            0,
+            0
+          ],
+          "denominator_power_two": 3
+        },
+        {
+          "coefficients": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "denominator_power_two": 0
+        },
+        {
+          "coefficients": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "denominator_power_two": 0
+        },
+        {
+          "coefficients": [
+            2,
+            1,
+            0,
+            0
+          ],
+          "denominator_power_two": 3
+        }
+      ],
+      "conditional_panels": [
+        {
+          "absolute_standard_deviations": 0.1782031465144389,
+          "condition_q0": 0,
+          "count": 1045,
+          "exact_conditional_p_numeric": 0.1464466094067262,
+          "q2_one": 151
+        },
+        {
+          "absolute_standard_deviations": 1.0818920170224313,
+          "condition_q0": 1,
+          "count": 1003,
+          "exact_conditional_p_numeric": 0.8535533905932737,
+          "q2_one": 844
+        }
+      ],
+      "hard_cap_rollback": [
+        {
+          "atomic": true,
+          "gate": [
+            "T",
+            0
+          ],
+          "message": "exact support budget exceeded"
+        },
+        {
+          "atomic": true,
+          "gate": [
+            "CCX",
+            0,
+            1,
+            2
+          ],
+          "message": "temporary support budget exceeded"
+        }
+      ],
+      "histogram": {
+        "0": 894,
+        "3": 159,
+        "4": 151,
+        "7": 844
+      },
+      "samples": 2048
+    },
+    {
+      "backend": "FactoredFrameSimulator",
+      "basis_probabilities_exact": [
+        {
+          "coefficients": [
+            2,
+            1,
+            0,
+            0
+          ],
+          "denominator_power_two": 3
+        },
+        {
+          "coefficients": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "denominator_power_two": 0
+        },
+        {
+          "coefficients": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "denominator_power_two": 0
+        },
+        {
+          "coefficients": [
+            2,
+            -1,
+            0,
+            0
+          ],
+          "denominator_power_two": 3
+        },
+        {
+          "coefficients": [
+            2,
+            -1,
+            0,
+            0
+          ],
+          "denominator_power_two": 3
+        },
+        {
+          "coefficients": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "denominator_power_two": 0
+        },
+        {
+          "coefficients": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "denominator_power_two": 0
+        },
+        {
+          "coefficients": [
+            2,
+            1,
+            0,
+            0
+          ],
+          "denominator_power_two": 3
+        }
+      ],
+      "conditional_panels": [
+        {
+          "absolute_standard_deviations": 0.1782031465144389,
+          "condition_q0": 0,
+          "count": 1045,
+          "exact_conditional_p_numeric": 0.1464466094067262,
+          "q2_one": 151
+        },
+        {
+          "absolute_standard_deviations": 1.0818920170224313,
+          "condition_q0": 1,
+          "count": 1003,
+          "exact_conditional_p_numeric": 0.8535533905932737,
+          "q2_one": 844
+        }
+      ],
+      "hard_cap_rollback": [
+        {
+          "atomic": true,
+          "gate": [
+            "T",
+            0
+          ],
+          "message": "factor resource budget exceeded"
+        },
+        {
+          "atomic": true,
+          "gate": [
+            "CCX",
+            0,
+            1,
+            2
+          ],
+          "message": "temporary factor support budget exceeded"
+        }
+      ],
+      "histogram": {
+        "0": 894,
+        "3": 159,
+        "4": 151,
+        "7": 844
+      },
+      "samples": 2048
+    }
+  ],
+  "scientia_query_cap_rejected": "sampling marginal query budget exceeded",
+  "scientia_sampling": [
+    {
+      "exact_marginals": [
+        {
+          "coefficients": [
+            2,
+            1,
+            0,
+            0
+          ],
+          "denominator_power_two": 3
+        },
+        {
+          "coefficients": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "denominator_power_two": 0
+        },
+        {
+          "coefficients": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "denominator_power_two": 0
+        },
+        {
+          "coefficients": [
+            2,
+            -1,
+            0,
+            0
+          ],
+          "denominator_power_two": 3
+        },
+        {
+          "coefficients": [
+            2,
+            -1,
+            0,
+            0
+          ],
+          "denominator_power_two": 3
+        },
+        {
+          "coefficients": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "denominator_power_two": 0
+        },
+        {
+          "coefficients": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "denominator_power_two": 0
+        },
+        {
+          "coefficients": [
+            2,
+            1,
+            0,
+            0
+          ],
+          "denominator_power_two": 3
+        }
+      ],
+      "histogram": {
+        "0": 844,
+        "3": 151,
+        "4": 159,
+        "7": 894
+      },
+      "max_absolute_standard_deviations": 1.3420029940129325,
+      "stats": {
+        "marginal_queries": 5,
+        "prefix_cache_hits": 6139,
+        "random_bits": 6170,
+        "shots": 2048,
+        "total_branches": 4
+      },
+      "wires": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "exact_marginals": [
+        {
+          "coefficients": [
+            2,
+            1,
+            0,
+            0
+          ],
+          "denominator_power_two": 3
+        },
+        {
+          "coefficients": [
+            2,
+            -1,
+            0,
+            0
+          ],
+          "denominator_power_two": 3
+        },
+        {
+          "coefficients": [
+            2,
+            -1,
+            0,
+            0
+          ],
+          "denominator_power_two": 3
+        },
+        {
+          "coefficients": [
+            2,
+            1,
+            0,
+            0
+          ],
+          "denominator_power_two": 3
+        }
+      ],
+      "histogram": {
+        "0": 844,
+        "1": 151,
+        "2": 159,
+        "3": 894
+      },
+      "max_absolute_standard_deviations": 1.3420029940129325,
+      "stats": {
+        "marginal_queries": 3,
+        "prefix_cache_hits": 4093,
+        "random_bits": 6170,
+        "shots": 2048,
+        "total_branches": 4
+      },
+      "wires": [
+        2,
+        0
+      ]
+    },
+    {
+      "exact_marginals": [
+        {
+          "coefficients": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "denominator_power_two": 1
+        },
+        {
+          "coefficients": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "denominator_power_two": 0
+        },
+        {
+          "coefficients": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "denominator_power_two": 0
+        },
+        {
+          "coefficients": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "denominator_power_two": 1
+        }
+      ],
+      "histogram": {
+        "0": 1021,
+        "3": 1027
+      },
+      "max_absolute_standard_deviations": 0.13258252147247765,
+      "stats": {
+        "marginal_queries": 3,
+        "prefix_cache_hits": 4093,
+        "random_bits": 2048,
+        "shots": 2048,
+        "total_branches": 0
+      },
+      "wires": [
+        1,
+        0
+      ]
+    }
+  ],
+  "seed": 20261230,
+  "statistical_scope": "finite seeded conditional checks within conservative 5-sigma thresholds; exact probability oracle separate",
+  "status": "INDEPENDENT_CONDITIONAL_SAMPLING_AND_ATOMIC_CAP_CONTROLS"
+}

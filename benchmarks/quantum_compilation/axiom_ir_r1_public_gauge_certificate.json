@@ -1,0 +1,315 @@
+{
+  "actual_motif": {
+    "chart_flag_wire": 874,
+    "idle_gap": [
+      15160290,
+      45514641
+    ],
+    "idle_gap_events": 30354351,
+    "untouched_registered": [],
+    "untouched_scratch": [
+      852,
+      853,
+      854,
+      855,
+      856,
+      857,
+      858,
+      859,
+      860,
+      861,
+      862,
+      863,
+      874
+    ],
+    "uses": [
+      [
+        15160245,
+        49,
+        [
+          885,
+          851,
+          874
+        ]
+      ],
+      [
+        15160278,
+        50,
+        [
+          874,
+          840,
+          852
+        ]
+      ],
+      [
+        15160279,
+        50,
+        [
+          874,
+          841,
+          853
+        ]
+      ],
+      [
+        15160280,
+        50,
+        [
+          874,
+          842,
+          854
+        ]
+      ],
+      [
+        15160281,
+        50,
+        [
+          874,
+          843,
+          855
+        ]
+      ],
+      [
+        15160282,
+        50,
+        [
+          874,
+          844,
+          856
+        ]
+      ],
+      [
+        15160283,
+        50,
+        [
+          874,
+          845,
+          857
+        ]
+      ],
+      [
+        15160284,
+        50,
+        [
+          874,
+          846,
+          858
+        ]
+      ],
+      [
+        15160285,
+        50,
+        [
+          874,
+          847,
+          859
+        ]
+      ],
+      [
+        15160286,
+        50,
+        [
+          874,
+          848,
+          860
+        ]
+      ],
+      [
+        15160287,
+        50,
+        [
+          874,
+          849,
+          861
+        ]
+      ],
+      [
+        15160288,
+        50,
+        [
+          874,
+          850,
+          862
+        ]
+      ],
+      [
+        15160289,
+        50,
+        [
+          874,
+          851,
+          863
+        ]
+      ],
+      [
+        45514641,
+        50,
+        [
+          874,
+          840,
+          852
+        ]
+      ],
+      [
+        45514642,
+        50,
+        [
+          874,
+          841,
+          853
+        ]
+      ],
+      [
+        45514643,
+        50,
+        [
+          874,
+          842,
+          854
+        ]
+      ],
+      [
+        45514644,
+        50,
+        [
+          874,
+          843,
+          855
+        ]
+      ],
+      [
+        45514645,
+        50,
+        [
+          874,
+          844,
+          856
+        ]
+      ],
+      [
+        45514646,
+        50,
+        [
+          874,
+          845,
+          857
+        ]
+      ],
+      [
+        45514647,
+        50,
+        [
+          874,
+          846,
+          858
+        ]
+      ],
+      [
+        45514648,
+        50,
+        [
+          874,
+          847,
+          859
+        ]
+      ],
+      [
+        45514649,
+        50,
+        [
+          874,
+          848,
+          860
+        ]
+      ],
+      [
+        45514650,
+        50,
+        [
+          874,
+          849,
+          861
+        ]
+      ],
+      [
+        45514651,
+        50,
+        [
+          874,
+          850,
+          862
+        ]
+      ],
+      [
+        45514652,
+        50,
+        [
+          874,
+          851,
+          863
+        ]
+      ],
+      [
+        45514653,
+        80,
+        [
+          874
+        ]
+      ]
+    ]
+  },
+  "archive_sha256": "9fe082e0d22e3b95b802b0c0ba548c6798ebd869cff503446af2fb82ea11148e",
+  "binary_sha256": "3c03fa53dd86be8e2ea3caa5d37597d371bc49426605a57a6ae8d31adc3c2ef3",
+  "collision_pairs_exhausted": 4095,
+  "exact_chart_cardinality": {
+    "codomain_size": 16773120,
+    "deficit": 4095,
+    "domain_size": 16777215,
+    "gauge_free_injective_same_width_possible": false,
+    "half_bits": 12,
+    "minimum_excluded_inputs_without_context": 4095,
+    "minimum_extra_bits": 1,
+    "scope": "arbitrary nonzero input pairs, normalized nonzero low half, no other distinguishing context",
+    "singleton_fibers": 16769025,
+    "two_element_fibers": 4095
+  },
+  "global_width_claimed": false,
+  "hmr_flag_drop_counterexample": {
+    "branch_coefficients": [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        -1
+      ]
+    ],
+    "common_amplitude_denominator": "sqrt(2)",
+    "inputs": [
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "normalized": [
+      1,
+      0
+    ],
+    "rank_each_branch": 1,
+    "rank_required": 2,
+    "reversible_with_only_normalized_pair_and_classical_HMR_outcome": false
+  },
+  "inherited_peak_coords": 8523037,
+  "inherited_peak_coords_in_idle_gap": 7441705,
+  "inherited_peak_receipt_sha256": "3a365266dfddd9a77342a66ba251f9195107e6a9224339648532ceb48d3c0c96",
+  "legal_DQI_reachability_proved": false,
+  "source_member_sha256": {
+    "generators/dqi/repo/tools/dqi_pair_v12/confluent_ext.py": "1c65ab0d826a091440ed63fdbce55ac3c2f01dedd337b1afa3444ce34a268da6",
+    "generators/dqi/repo/tools/dqi_public_syed_v12/dqi_source_zip:dqi_source/src/controller_work/night_c27/controller/rolling_tail.py": "fa5cc8a0e4f3124355825ea74ddd42c37be6a59b25e784a6a73951d1637b6463"
+  },
+  "status": "EXACT_STATIC_CHART_MOTIF_AND_CARDINALITY_OBSTRUCTION"
+}

@@ -4092,3 +4092,30 @@ The R11 addition-chain evaluation panel is preserved in `proofs/omega-r11-chains
 - `apedp_dyn/omega_adelic_trace.py`: local tensor construction and exact modular ring contraction of relative trace; deterministic uniqueness bound, verified elimination order, operation caps and failure on mismatched residues. Limited to unitary Clifford+T with exact global phase and bounded contraction complexity.
 - `apedp_dyn/omega_adelic_projection.py`: audit-only checkpoint polynomial dependency verification under independently scanned clean-start facts. No admission of unproved dependencies or physical global allocation.
 - `proofs/OmegaAdelicR1.lean`: five independently kernel-checked local identities (including bounded residue uniqueness); not a complete formalization of the Python algorithms or the published arithmetic object. No active routes, canonical spec, frozen data or preregistration modified.
+
+### AXIOM R5 independent virtual-computation and QEC research checkpoint
+
+**Status:** experimental, opt-in research only. No change to production defaults,
+preregistered thresholds, existing trustee governance, or incumbent code.
+The preserved R5 archive is
+[AXIOM-FIRST-PRINCIPLES-R5-public-checkpoint.zip](evidence/checkpoints/AXIOM-FIRST-PRINCIPLES-R5-public-checkpoint.zip),
+SHA-256 `2f39c28d796392789888de0341261fedfa3481f42817524dfa36b6f5588ac572`.
+
+- [R5 independent reversible/virtual simulation controls](VIRTUAL_VQC_INDEPENDENT_R5.md):
+  exact small-basis permutation, phase-aware local splice and chart checks.
+- [R5 first-principles QEC obstruction and minimum check support](../benchmarks/qec_duel/geometry/QEC64_R5_FIRST_PRINCIPLES.md):
+  symbolic finite constructions, exact exclusion of specified families, same
+  64-data/12-logical stabilizer spans and reduced direct check interactions.
+- [R5 conditional burst-layout research](../benchmarks/qec_duel/geometry/r5_burst_layout/README.md):
+  frozen code, channel-specific placement; mixed blind outcomes retained,
+  no promoted layout or noisy extraction claim.
+- [Independent QEC graph audit](../benchmarks/qec_duel/geometry/r5_qec_audit/verify.py):
+  reproduces check span equality and fixed-graph separate-axis edge coloring.
+- [R4 independent exact-query validation](VIRTUAL_VQC_INDEPENDENT_R4.md).
+- [R4 bounded QEC reliability follow-up](../benchmarks/qec_duel/geometry/QEC64_R4_BOUNDED_RELIABILITY.md).
+
+The archive contains evidence, source patches and standalone experiments from
+the related research repositories. This commit preserves the exact public-sanitized archive
+bytes, not a claim that any separate repository has already been published.
+The package does not change scientific acceptance thresholds, merge to master,
+or authorize a physical fault-tolerant deployment.

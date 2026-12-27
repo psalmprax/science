@@ -1,0 +1,451 @@
+{
+  "schema": "apedp.vqc-r4-cross/v1",
+  "sources": {
+    "axiom_gtc.exact_factored_batch_readout": "0cf28aaad627d9efad68a1abb6fc81d4835bd56b1cc0398089830a1ff9a17451",
+    "scientia_x.quantum_path_discovery": "407eab5772de803ab4a58c9ba6a315a95dd0830fa9927da8a2ccb07aa740d9ae"
+  },
+  "dense": [
+    {
+      "name": "mixed-4-0",
+      "width": 4,
+      "initial_basis": 1,
+      "source_sha256": "ad71724de07d7ed1c95a9ffbb277a76a343ad2ef4a954a84668dcb9ab93160d9",
+      "factored_basis_checks": 16,
+      "factored_metrics": {
+        "component_count": 1,
+        "max_component_width": 4,
+        "predicted_local_product_terms": 16,
+        "largest_local_product": 16,
+        "global_cartesian_terms": 16,
+        "admission": true,
+        "stored_chart_terms": 16
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "mixed-4-1",
+      "width": 4,
+      "initial_basis": 1,
+      "source_sha256": "ad57f060c52342e1e458077dfd14426e48688db17999ef1d2bd2817537e4f903",
+      "factored_basis_checks": 16,
+      "factored_metrics": {
+        "component_count": 1,
+        "max_component_width": 4,
+        "predicted_local_product_terms": 12,
+        "largest_local_product": 12,
+        "global_cartesian_terms": 12,
+        "admission": true,
+        "stored_chart_terms": 12
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "mixed-4-2",
+      "width": 4,
+      "initial_basis": 1,
+      "source_sha256": "1571d81f704dc2dfa740777a659fc8d5736e1b4d634d229e73d911c00f10583c",
+      "factored_basis_checks": 16,
+      "factored_metrics": {
+        "component_count": 1,
+        "max_component_width": 4,
+        "predicted_local_product_terms": 11,
+        "largest_local_product": 11,
+        "global_cartesian_terms": 11,
+        "admission": true,
+        "stored_chart_terms": 11
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "mixed-5-0",
+      "width": 5,
+      "initial_basis": 23,
+      "source_sha256": "16f3f1d5e7a52bca3733f4e75892199405af732701459a61ac7367cd6a761351",
+      "factored_basis_checks": 32,
+      "factored_metrics": {
+        "component_count": 1,
+        "max_component_width": 5,
+        "predicted_local_product_terms": 24,
+        "largest_local_product": 24,
+        "global_cartesian_terms": 24,
+        "admission": true,
+        "stored_chart_terms": 24
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "mixed-5-1",
+      "width": 5,
+      "initial_basis": 23,
+      "source_sha256": "9dc3833d4e4bcf3f887e34071c49c4087fd1234b413ef57c5deb3cbfc03bdddc",
+      "factored_basis_checks": 32,
+      "factored_metrics": {
+        "component_count": 1,
+        "max_component_width": 5,
+        "predicted_local_product_terms": 32,
+        "largest_local_product": 32,
+        "global_cartesian_terms": 32,
+        "admission": true,
+        "stored_chart_terms": 32
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "mixed-5-2",
+      "width": 5,
+      "initial_basis": 23,
+      "source_sha256": "45891a3fdd5f93d5eac656f79ccc9b01d87019439430568cec4698dc7feac264",
+      "factored_basis_checks": 32,
+      "factored_metrics": {
+        "component_count": 1,
+        "max_component_width": 5,
+        "predicted_local_product_terms": 32,
+        "largest_local_product": 32,
+        "global_cartesian_terms": 32,
+        "admission": true,
+        "stored_chart_terms": 32
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "mixed-6-0",
+      "width": 6,
+      "initial_basis": 6,
+      "source_sha256": "63b9026bba22c13ecb96f0bb29bc9fc4a97d6a9a86b14859381276cd1720a78a",
+      "factored_basis_checks": 64,
+      "factored_metrics": {
+        "component_count": 2,
+        "max_component_width": 5,
+        "predicted_local_product_terms": 17,
+        "largest_local_product": 16,
+        "global_cartesian_terms": 16,
+        "admission": true,
+        "stored_chart_terms": 17
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "mixed-6-1",
+      "width": 6,
+      "initial_basis": 6,
+      "source_sha256": "10d444e063ecce29da4f56c06ab297e32c2bb1bca78a2f4dc3daea020dc808a7",
+      "factored_basis_checks": 64,
+      "factored_metrics": {
+        "component_count": 3,
+        "max_component_width": 4,
+        "predicted_local_product_terms": 15,
+        "largest_local_product": 12,
+        "global_cartesian_terms": 24,
+        "admission": true,
+        "stored_chart_terms": 15
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "mixed-6-2",
+      "width": 6,
+      "initial_basis": 6,
+      "source_sha256": "3bc71a4bc64d241d0dcbeb0b7967ceea38271f34902bc5bedc0971a035aaf70f",
+      "factored_basis_checks": 64,
+      "factored_metrics": {
+        "component_count": 1,
+        "max_component_width": 6,
+        "predicted_local_product_terms": 32,
+        "largest_local_product": 32,
+        "global_cartesian_terms": 32,
+        "admission": true,
+        "stored_chart_terms": 32
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "mixed-7-0",
+      "width": 7,
+      "initial_basis": 26,
+      "source_sha256": "d3de0cb742f71ccf5fe6c33f9000e68f786327ef2c9ea6a4b315525966685dd8",
+      "factored_basis_checks": 128,
+      "factored_metrics": {
+        "component_count": 2,
+        "max_component_width": 6,
+        "predicted_local_product_terms": 12,
+        "largest_local_product": 10,
+        "global_cartesian_terms": 20,
+        "admission": true,
+        "stored_chart_terms": 12
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "mixed-7-1",
+      "width": 7,
+      "initial_basis": 26,
+      "source_sha256": "5088beca540a982a21f55f6ab40fabcd1e03c74083229994bad1aabc0cd5435c",
+      "factored_basis_checks": 128,
+      "factored_metrics": {
+        "component_count": 1,
+        "max_component_width": 7,
+        "predicted_local_product_terms": 128,
+        "largest_local_product": 128,
+        "global_cartesian_terms": 128,
+        "admission": true,
+        "stored_chart_terms": 128
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "mixed-7-2",
+      "width": 7,
+      "initial_basis": 26,
+      "source_sha256": "0d20a7c576a4336f0f056db86a407dc4b113627ed6f4c1a89dd7d4205f5dcc5c",
+      "factored_basis_checks": 128,
+      "factored_metrics": {
+        "component_count": 1,
+        "max_component_width": 7,
+        "predicted_local_product_terms": 128,
+        "largest_local_product": 128,
+        "global_cartesian_terms": 128,
+        "admission": true,
+        "stored_chart_terms": 128
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "mixed-8-0",
+      "width": 8,
+      "initial_basis": 246,
+      "source_sha256": "0f81be405a475d177bc728d97e6c6061139ce52f5d66d6cfb2d930ccef82e04b",
+      "factored_basis_checks": 256,
+      "factored_metrics": {
+        "component_count": 2,
+        "max_component_width": 7,
+        "predicted_local_product_terms": 129,
+        "largest_local_product": 128,
+        "global_cartesian_terms": 128,
+        "admission": true,
+        "stored_chart_terms": 129
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "mixed-8-1",
+      "width": 8,
+      "initial_basis": 246,
+      "source_sha256": "4a8cd1e565388e6ce9fe3a262d84d4cd8f0b48814f167fd2e3cd4c9d8a0481dc",
+      "factored_basis_checks": 256,
+      "factored_metrics": {
+        "component_count": 1,
+        "max_component_width": 8,
+        "predicted_local_product_terms": 8,
+        "largest_local_product": 8,
+        "global_cartesian_terms": 8,
+        "admission": true,
+        "stored_chart_terms": 8
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "mixed-8-2",
+      "width": 8,
+      "initial_basis": 246,
+      "source_sha256": "5464367edcac837874b5e124d8c001d96ef02bd8323c9b444ee2209c7c50b805",
+      "factored_basis_checks": 256,
+      "factored_metrics": {
+        "component_count": 2,
+        "max_component_width": 7,
+        "predicted_local_product_terms": 66,
+        "largest_local_product": 64,
+        "global_cartesian_terms": 128,
+        "admission": true,
+        "stored_chart_terms": 66
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "mixed-9-0",
+      "width": 9,
+      "initial_basis": 477,
+      "source_sha256": "fedbfaa519ce99c98624a55eebcb70edaf0fb1808a729a2ade05c1347ecd8976",
+      "factored_basis_checks": 512,
+      "factored_metrics": {
+        "component_count": 1,
+        "max_component_width": 9,
+        "predicted_local_product_terms": 512,
+        "largest_local_product": 512,
+        "global_cartesian_terms": 512,
+        "admission": true,
+        "stored_chart_terms": 512
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "mixed-9-1",
+      "width": 9,
+      "initial_basis": 477,
+      "source_sha256": "330c0fa5cb346821624b8003472cd733f876c781d1d083de85999c6feec40f28",
+      "factored_basis_checks": 512,
+      "factored_metrics": {
+        "component_count": 1,
+        "max_component_width": 9,
+        "predicted_local_product_terms": 256,
+        "largest_local_product": 256,
+        "global_cartesian_terms": 256,
+        "admission": true,
+        "stored_chart_terms": 256
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "mixed-9-2",
+      "width": 9,
+      "initial_basis": 477,
+      "source_sha256": "271730702c23defe67fb01aeb50375efbd4639de0a2fc9287a78fa10be464a99",
+      "factored_basis_checks": 512,
+      "factored_metrics": {
+        "component_count": 1,
+        "max_component_width": 9,
+        "predicted_local_product_terms": 512,
+        "largest_local_product": 512,
+        "global_cartesian_terms": 512,
+        "admission": true,
+        "stored_chart_terms": 512
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "dense-interference-4",
+      "width": 4,
+      "initial_basis": 1,
+      "source_sha256": "5a03c4d5e315453529e6cb1bea53d66b406b0904d9f8cc5624b182064b8ab0b6",
+      "factored_basis_checks": 16,
+      "factored_metrics": {
+        "component_count": 1,
+        "max_component_width": 4,
+        "predicted_local_product_terms": 16,
+        "largest_local_product": 16,
+        "global_cartesian_terms": 16,
+        "admission": true,
+        "stored_chart_terms": 16
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "dense-interference-6",
+      "width": 6,
+      "initial_basis": 6,
+      "source_sha256": "537102385eb9a9d2a3800ef21b249cc3b055afe6d49dedfbf14cbf25b0da83e7",
+      "factored_basis_checks": 64,
+      "factored_metrics": {
+        "component_count": 1,
+        "max_component_width": 6,
+        "predicted_local_product_terms": 64,
+        "largest_local_product": 64,
+        "global_cartesian_terms": 64,
+        "admission": true,
+        "stored_chart_terms": 64
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    },
+    {
+      "name": "dense-interference-8",
+      "width": 8,
+      "initial_basis": 246,
+      "source_sha256": "6e2285c5defa43c46714322512cdd607c9130ba46b22b607fd62c211afd99fdc",
+      "factored_basis_checks": 256,
+      "factored_metrics": {
+        "component_count": 1,
+        "max_component_width": 8,
+        "predicted_local_product_terms": 256,
+        "largest_local_product": 256,
+        "global_cartesian_terms": 256,
+        "admission": true,
+        "stored_chart_terms": 256
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 22
+    }
+  ],
+  "large": [
+    {
+      "name": "phase-bell",
+      "width": 128,
+      "factored_basis_checks": 35,
+      "factored_metrics": {
+        "component_count": 64,
+        "max_component_width": 2,
+        "predicted_local_product_terms": 128,
+        "largest_local_product": 2,
+        "global_cartesian_terms": 18446744073709551616,
+        "admission": true,
+        "stored_chart_terms": 128
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 17,
+      "source_sha256": "0dd7db0fc735790d574054029b7855977caa673513827e8780546f0c5dfcfcf8"
+    },
+    {
+      "name": "biased-bell",
+      "width": 128,
+      "factored_basis_checks": 35,
+      "factored_metrics": {
+        "component_count": 64,
+        "max_component_width": 2,
+        "predicted_local_product_terms": 128,
+        "largest_local_product": 2,
+        "global_cartesian_terms": 18446744073709551616,
+        "admission": true,
+        "stored_chart_terms": 128
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 17,
+      "source_sha256": "3e4f964e19ab236db62ca4cdfba0f02896481c45267b1aa9a1f475a8b26e1cff"
+    },
+    {
+      "name": "magic-product",
+      "width": 128,
+      "factored_basis_checks": 32,
+      "factored_metrics": {
+        "component_count": 128,
+        "max_component_width": 1,
+        "predicted_local_product_terms": 256,
+        "largest_local_product": 2,
+        "global_cartesian_terms": 340282366920938463463374607431768211456,
+        "admission": true,
+        "stored_chart_terms": 256
+      },
+      "scientia_status": "EXACT_MATCH",
+      "scientia_checks": 17,
+      "source_sha256": "a757559a3b3c46a73987263f60555d59cb19326e6c027d466f042bb2e42e36bd"
+    }
+  ],
+  "factor_cap_fallback_metrics": {
+    "component_count": 2,
+    "max_component_width": 2,
+    "predicted_local_product_terms": 4,
+    "largest_local_product": 2,
+    "global_cartesian_terms": 4,
+    "admission": false,
+    "stored_chart_terms": 0
+  },
+  "factor_cap_post_gate_exact": true,
+  "no_general_quantum_advantage": true
+}
