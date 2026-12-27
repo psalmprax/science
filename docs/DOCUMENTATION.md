@@ -4119,3 +4119,7 @@ the related research repositories. This commit preserves the exact public-saniti
 bytes, not a claim that any separate repository has already been published.
 The package does not change scientific acceptance thresholds, merge to master,
 or authorize a physical fault-tolerant deployment.
+
+- [R18 experimental flagship numerical guard and negative multi-confirm development](R18_FLAGSHIP_DEVELOPMENT.md). No default or certification change.
+
+- [AXIOM R12–R15 QEC independent research replay package](AXIOM_R12_R15_QEC_RESEARCH.md) (audit-only).

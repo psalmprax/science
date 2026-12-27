@@ -86,6 +86,25 @@ def problems(which: str = "drawn") -> list[curriculum.Problem]:
     return list(curriculum.Curriculum(SEED).batch(DRAWN, f"{TAG}|drawn"))
 
 
+def generation_settings(which: str) -> dict[str, Any]:
+    """The planned generator and actual seed/count for future diagnosis records.
+
+    Trap generators derive their random streams from each problem key, not the
+    curriculum seed. Do not copy round one's metadata onto later panels.
+    """
+    if which == "drawn":
+        return {"seed": SEED, "drawn": DRAWN, "generator": "curriculum", "fixed_noise": None}
+    if which == "drawn2":
+        return {"seed": SEED_2, "drawn": DRAWN_2, "generator": "curriculum", "fixed_noise": NOISE_2}
+    if which == "drawn3":
+        return {"seed": SEED_3, "drawn": DRAWN_3, "generator": "curriculum", "fixed_noise": NOISE_3}
+    if which == "traps":
+        return {"seed": None, "drawn": TRAPS, "generator": "trap_laws:key-derived", "fixed_noise": None}
+    if which == "traps3":
+        return {"seed": None, "drawn": TRAPS_3, "generator": "trap_laws_2:key-derived", "fixed_noise": NOISE_3}
+    raise ValueError(f"unknown diagnosis generator {which!r}")
+
+
 def readings_of(which: str) -> tuple[int, ...]:
     """The seeds a set's tables are read with: two independent readings for rounds 1 and 2, one from round 3 on."""
     return READINGS[:1] if which in ONE_READING else READINGS
@@ -565,9 +584,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0 if gate["status"] == "PASS" else 3
         return 0
     rows = [json.loads(line) for path in sorted(args.out.glob("rows_*.jsonl")) for line in path.read_text(encoding="utf-8").splitlines() if line]
-    record = {"tag": TAG, "set": args.which, "development_not_a_result": True, "seed": SEED,
+    generation = generation_settings(args.which)
+    record = {"tag": TAG, "set": args.which, "development_not_a_result": True, "seed": generation["seed"],
               "readings": list(readings_of(args.which)),
-              "settings": {"seconds": SECONDS, "noise_model": NOISE, "drawn": DRAWN},
+              "settings": {"seconds": SECONDS, "noise_model": NOISE, "drawn": generation["drawn"],
+                           "generator": generation["generator"], "fixed_noise": generation["fixed_noise"],
+                           "collected_rows": len(rows)},
               "what": ("fresh development tables from the curriculum generator, each read by the stage and route in "
                        "force (seeds 0 and 1; seed 0 alone from round 3 on); every candidate refitted and counted by the "
                        "owner's counting; laws are written here because these are development laws"),

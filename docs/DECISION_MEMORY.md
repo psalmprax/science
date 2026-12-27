@@ -1373,3 +1373,11 @@ Consolidation candidate (2026-12-16, GPT-6.2): owner directed reconciliation int
 - **Reason:** the existing complete proof manifest rejects a newly introduced `Omega*.lean` file unless it is registered. R10 adds the independently normalized discovered integer identity and Boolean shared-factor identity; adding only the file would make the existing coverage check fail.
 - **Correction:** register `OmegaR10Discovery` in the same manifest without altering existing checks or their semantics. Keep the polynomial and CSS certificates independent of the proposer. An altered polynomial declaration must fail Lean.
 - **Observed locally:** all seven registered OMEGA files passed Lean 4.24.0; the deliberately altered declaration failed. The new verifier rejects malformed exact values and invalid CSS checks. No independent cold review or preregistered confirmation is claimed.
+
+## R18 flagship development — reject sharp-only multi-confirm (2026-12-27)
+
+- **Scope:** experimental, stage unchanged. Same completed 419 known rows and noise draw; no blind or cold review.
+- **Decision:** preserve H4 as development reference (not promoted). MC4/MC6 increased pooled false-law share from 4.05% to 7.45%/6.27%; H6 also misses trap marks. Preserve negative data. Independent extreme veto is a distinct hypothesis, not a result.
+- **Numerics:** actual traced fixture reproduces SVD failure and exercises candidate-local quarantine. Exact historical PySR row remains unverified. Correct future diagnosis metadata only; frozen artifacts and in-force route unchanged.
+
+- **Runner:** GPT-6.2 Dot research agent. Follow-up monotone outer veto removed no wrong law and one true trap law; retain rejection and the raw records.

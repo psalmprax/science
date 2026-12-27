@@ -334,3 +334,20 @@ def test_full_search_evaluator_failures_are_counted_not_misclassified(monkeypatc
 
     assert identities == []
     assert scoring_failures == 1
+
+
+def test_future_diagnosis_metadata_identifies_selected_generator_and_actual_count(tmp_path: Path) -> None:
+    import json
+    run = _runner()
+    expected={"drawn":(run.SEED,run.DRAWN,None),"drawn2":(run.SEED_2,run.DRAWN_2,run.NOISE_2),
+              "drawn3":(run.SEED_3,run.DRAWN_3,run.NOISE_3),"traps":(None,run.TRAPS,None),
+              "traps3":(None,run.TRAPS_3,run.NOISE_3)}
+    for name,(seed,count,noise) in expected.items():
+        meta=run.generation_settings(name)
+        assert (meta["seed"],meta["drawn"],meta["fixed_noise"])==(seed,count,noise)
+        out=tmp_path/name;out.mkdir()
+        assert run.main(["collect","--set",name,"--out",str(out)])==0
+        record=json.loads((out/"wrong_report_diagnosis.json").read_text())
+        assert record["seed"]==seed and record["settings"]["drawn"]==count
+        assert record["settings"]["collected_rows"]==0
+        assert record["settings"]["generator"]==meta["generator"]
