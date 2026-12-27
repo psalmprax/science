@@ -20,6 +20,7 @@ def main():
         p = ROOT / (target + ".lean")
         if re.search(r"\b(?:sorry|admit|axiom)\b", p.read_text()):
             raise SystemExit(f"Unproved declaration in {p.name}")
+    subprocess.run([sys.executable, str(ROOT / "generate_omega_r11_lean.py"), "--check"], check=True, cwd=ROOT.parent)
     for checker in ("check_omega_lean.py", "check_omega_r5_lean.py", "check_omega_r6_lean.py"):
         subprocess.run([sys.executable, str(ROOT / checker)], check=True, cwd=ROOT.parent)
     for target in targets:
