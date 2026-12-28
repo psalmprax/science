@@ -1,0 +1,20 @@
+#!/usr/bin/env python
+"""Run independent domain-aware parameter uncertainty diagnostic."""
+import argparse
+import json
+from pathlib import Path
+
+from apedp_dyn.domain_aware_parameter_audit import run
+
+
+def main() -> None:
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out",type=Path,required=True)
+    args=parser.parse_args()
+    r=run(Path(__file__).resolve().parents[1])
+    args.out.write_text(json.dumps(r,sort_keys=True,separators=(",",":"),allow_nan=False)+"\n")
+    print(json.dumps(r["summary"],indent=2,sort_keys=True))
+
+
+if __name__=="__main__":
+    main()

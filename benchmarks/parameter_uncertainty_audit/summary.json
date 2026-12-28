@@ -1,0 +1,973 @@
+{
+  "base_stage": "ca6efcc7a4d512dd809dbf04da2e00229a416de4",
+  "independent_gaussian_empirical_control": {
+    "conditional_covariance_rejections": 32,
+    "naive_fixed_rejections": 439,
+    "nominal_diagnostic_alpha": 0.05,
+    "trials": 512,
+    "wrong_quadratic_rejections": 512
+  },
+  "r27_exact_replay_sha256": "12ca03f21c6369cdc95ad612391923b62f1f7be8c92363170aab8caf35ea1364",
+  "r29_plus_r30": {
+    "disagreement": [
+      {
+        "count": 82,
+        "old_label": "accurate beyond its table",
+        "status": "NOT_REJECTED"
+      },
+      {
+        "count": 3,
+        "old_label": "accurate beyond its table",
+        "status": "REFUSED"
+      },
+      {
+        "count": 34,
+        "old_label": "accurate beyond its table",
+        "status": "REJECTED"
+      },
+      {
+        "count": 116,
+        "old_label": "the law",
+        "status": "NOT_REJECTED"
+      },
+      {
+        "count": 2,
+        "old_label": "the law",
+        "status": "REJECTED"
+      },
+      {
+        "count": 1,
+        "old_label": "wrong",
+        "status": "NOT_REJECTED"
+      },
+      {
+        "count": 1,
+        "old_label": "wrong",
+        "status": "REFUSED"
+      },
+      {
+        "count": 8,
+        "old_label": "wrong",
+        "status": "REJECTED"
+      }
+    ],
+    "random": [
+      {
+        "count": 98,
+        "old_label": "accurate beyond its table",
+        "status": "NOT_REJECTED"
+      },
+      {
+        "count": 3,
+        "old_label": "accurate beyond its table",
+        "status": "REFUSED"
+      },
+      {
+        "count": 18,
+        "old_label": "accurate beyond its table",
+        "status": "REJECTED"
+      },
+      {
+        "count": 118,
+        "old_label": "the law",
+        "status": "NOT_REJECTED"
+      },
+      {
+        "count": 4,
+        "old_label": "wrong",
+        "status": "NOT_REJECTED"
+      },
+      {
+        "count": 1,
+        "old_label": "wrong",
+        "status": "REFUSED"
+      },
+      {
+        "count": 5,
+        "old_label": "wrong",
+        "status": "REJECTED"
+      }
+    ]
+  },
+  "receipts": {
+    "R28_parameter_receipt": {
+      "base_stage": "ca6efcc7a4d512dd809dbf04da2e00229a416de4",
+      "coverage": {
+        "round3": 299,
+        "round3_reports": 178,
+        "traps3": 120,
+        "traps3_reports": 69
+      },
+      "gzip_sha256": "d09960bf55a91cea018d722254b056e167f5b0c6a3a15d9c18e9fa20d245bd1b",
+      "limits": [
+        "new numerical calibration model, not admission of original coefficients",
+        "Gaussian covariance exact only conditional on the frozen learned linear span and full rank",
+        "nonlinear shape uncertainty not fully propagated",
+        "top-level amplitude span may relax implicit ties",
+        "synthetic disclosed structures and finite heldout sample only"
+      ],
+      "plan": {
+        "alpha_per_test": 8.434547908232127e-06,
+        "calibration_rows_per_split": 2048,
+        "condition_max": 10000000000.0,
+        "heldout_draws_per_domain": 2,
+        "heldout_rows_per_panel": 1024,
+        "max_decimals": 32,
+        "max_nfev": 60,
+        "max_terms": 32,
+        "old_fixed_alpha": 2.530364372469638e-05,
+        "seed_tag": "apedp-r28-independent-parameter-v1"
+      },
+      "raw_sha256": "acfb61bdd542d23c48ff04dac1743d854eb800003904036d8cc6a3a4c9ded48d",
+      "status": "AUDIT_ONLY_DISCLOSED_SYNTHETIC_PARAMETER_CALIBRATION",
+      "summary": {
+        "by_old_label": {
+          "linear_original_shape/covariance": [
+            {
+              "count": 67,
+              "new_status": "NOT_REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 52,
+              "new_status": "REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 103,
+              "new_status": "NOT_REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 1,
+              "new_status": "REFUSED",
+              "old_label": "the law"
+            },
+            {
+              "count": 14,
+              "new_status": "REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 1,
+              "new_status": "NOT_REJECTED",
+              "old_label": "wrong"
+            },
+            {
+              "count": 9,
+              "new_status": "REJECTED",
+              "old_label": "wrong"
+            }
+          ],
+          "linear_original_shape/naive": [
+            {
+              "count": 51,
+              "new_status": "NOT_REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 68,
+              "new_status": "REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 102,
+              "new_status": "NOT_REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 1,
+              "new_status": "REFUSED",
+              "old_label": "the law"
+            },
+            {
+              "count": 15,
+              "new_status": "REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 1,
+              "new_status": "NOT_REJECTED",
+              "old_label": "wrong"
+            },
+            {
+              "count": 9,
+              "new_status": "REJECTED",
+              "old_label": "wrong"
+            }
+          ],
+          "original/fixed": [
+            {
+              "count": 45,
+              "new_status": "NOT_REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 74,
+              "new_status": "REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 98,
+              "new_status": "NOT_REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 20,
+              "new_status": "REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 1,
+              "new_status": "NOT_REJECTED",
+              "old_label": "wrong"
+            },
+            {
+              "count": 9,
+              "new_status": "REJECTED",
+              "old_label": "wrong"
+            }
+          ],
+          "shape_then_linear/covariance": [
+            {
+              "count": 58,
+              "new_status": "NOT_REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 14,
+              "new_status": "REFUSED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 47,
+              "new_status": "REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 96,
+              "new_status": "NOT_REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 2,
+              "new_status": "REFUSED",
+              "old_label": "the law"
+            },
+            {
+              "count": 20,
+              "new_status": "REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 1,
+              "new_status": "NOT_REJECTED",
+              "old_label": "wrong"
+            },
+            {
+              "count": 1,
+              "new_status": "REFUSED",
+              "old_label": "wrong"
+            },
+            {
+              "count": 8,
+              "new_status": "REJECTED",
+              "old_label": "wrong"
+            }
+          ],
+          "shape_then_linear/naive": [
+            {
+              "count": 43,
+              "new_status": "NOT_REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 14,
+              "new_status": "REFUSED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 62,
+              "new_status": "REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 95,
+              "new_status": "NOT_REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 2,
+              "new_status": "REFUSED",
+              "old_label": "the law"
+            },
+            {
+              "count": 21,
+              "new_status": "REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 1,
+              "new_status": "NOT_REJECTED",
+              "old_label": "wrong"
+            },
+            {
+              "count": 1,
+              "new_status": "REFUSED",
+              "old_label": "wrong"
+            },
+            {
+              "count": 8,
+              "new_status": "REJECTED",
+              "old_label": "wrong"
+            }
+          ]
+        },
+        "clean_accuracy": {
+          "linear_original_shape": [
+            {
+              "clean_accuracy": "ALL_4_ACCURATE",
+              "count": 118,
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "clean_accuracy": "R2_FAILURE",
+              "count": 1,
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "clean_accuracy": "ALL_4_ACCURATE",
+              "count": 117,
+              "old_label": "the law"
+            },
+            {
+              "clean_accuracy": "REFUSED",
+              "count": 1,
+              "old_label": "the law"
+            },
+            {
+              "clean_accuracy": "R2_FAILURE",
+              "count": 10,
+              "old_label": "wrong"
+            }
+          ],
+          "shape_then_linear": [
+            {
+              "clean_accuracy": "ALL_4_ACCURATE",
+              "count": 97,
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "clean_accuracy": "R2_FAILURE",
+              "count": 8,
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "clean_accuracy": "REFUSED",
+              "count": 14,
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "clean_accuracy": "ALL_4_ACCURATE",
+              "count": 112,
+              "old_label": "the law"
+            },
+            {
+              "clean_accuracy": "R2_FAILURE",
+              "count": 4,
+              "old_label": "the law"
+            },
+            {
+              "clean_accuracy": "REFUSED",
+              "count": 2,
+              "old_label": "the law"
+            },
+            {
+              "clean_accuracy": "R2_FAILURE",
+              "count": 9,
+              "old_label": "wrong"
+            },
+            {
+              "clean_accuracy": "REFUSED",
+              "count": 1,
+              "old_label": "wrong"
+            }
+          ]
+        },
+        "offset_control_rejections": 988,
+        "panels_testable": 988,
+        "r27_fixed_rejections_recalibrated": {
+          "linear_original_shape": [
+            {
+              "count": 20,
+              "new_status": "NOT_REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 50,
+              "new_status": "REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 3,
+              "new_status": "NOT_REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 1,
+              "new_status": "REFUSED",
+              "old_label": "the law"
+            },
+            {
+              "count": 13,
+              "new_status": "REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 9,
+              "new_status": "REJECTED",
+              "old_label": "wrong"
+            }
+          ],
+          "shape_then_linear": [
+            {
+              "count": 17,
+              "new_status": "NOT_REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 12,
+              "new_status": "REFUSED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 41,
+              "new_status": "REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 4,
+              "new_status": "NOT_REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 13,
+              "new_status": "REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 1,
+              "new_status": "REFUSED",
+              "old_label": "wrong"
+            },
+            {
+              "count": 8,
+              "new_status": "REJECTED",
+              "old_label": "wrong"
+            }
+          ]
+        },
+        "reports": 247,
+        "shape_refusal_reasons": {
+          "shape optimizer did not converge within budget": 16
+        },
+        "truth_control_failures": 0
+      }
+    },
+    "R29_domain_calibration_receipt": {
+      "base_stage": "ca6efcc7a4d512dd809dbf04da2e00229a416de4",
+      "coverage": {
+        "round3": 299,
+        "round3_reports": 178,
+        "traps3": 120,
+        "traps3_reports": 69
+      },
+      "gzip_sha256": "f18d69879055cd545c0107b4a1268406891ad99462696cb7e60340178c48ac62",
+      "limits": [
+        "new wider measurements required; not free or present in original data",
+        "conditional exact linear covariance only, nonlinear uncertainty not complete",
+        "new calibrated model not original coefficient admission",
+        "disclosed synthetic laws; no universal or physical conclusion"
+      ],
+      "plan": {
+        "alpha_per_test": 6.325910931174095e-06,
+        "calibration_rows_per_split": 2048,
+        "heldout_draws_per_domain": 2,
+        "heldout_rows_per_panel": 1024,
+        "nominal_inside_per_wide_split": 1024,
+        "nominal_wider_per_wide_split": 1024,
+        "old_fixed_alpha": 2.530364372469638e-05,
+        "seed_tag": "apedp-r29-domain-aware-calibration-v1",
+        "shape_max_nfev": 120
+      },
+      "raw_sha256": "303ac00673b52a9b075c126520b2d5f217a740877bea3343dabfa3ae09eef56d",
+      "status": "AUDIT_ONLY_DISCLOSED_SYNTHETIC_WIDER_CALIBRATION",
+      "summary": {
+        "by_old_label": {
+          "inside_linear/covariance": [
+            {
+              "count": 68,
+              "new_status": "NOT_REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 51,
+              "new_status": "REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 104,
+              "new_status": "NOT_REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 14,
+              "new_status": "REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 1,
+              "new_status": "NOT_REJECTED",
+              "old_label": "wrong"
+            },
+            {
+              "count": 9,
+              "new_status": "REJECTED",
+              "old_label": "wrong"
+            }
+          ],
+          "inside_linear/naive": [
+            {
+              "count": 53,
+              "new_status": "NOT_REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 66,
+              "new_status": "REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 99,
+              "new_status": "NOT_REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 19,
+              "new_status": "REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 1,
+              "new_status": "NOT_REJECTED",
+              "old_label": "wrong"
+            },
+            {
+              "count": 9,
+              "new_status": "REJECTED",
+              "old_label": "wrong"
+            }
+          ],
+          "original/fixed": [
+            {
+              "count": 50,
+              "new_status": "NOT_REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 69,
+              "new_status": "REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 98,
+              "new_status": "NOT_REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 20,
+              "new_status": "REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 10,
+              "new_status": "REJECTED",
+              "old_label": "wrong"
+            }
+          ],
+          "wide_linear/covariance": [
+            {
+              "count": 73,
+              "new_status": "NOT_REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 46,
+              "new_status": "REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 103,
+              "new_status": "NOT_REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 2,
+              "new_status": "REFUSED",
+              "old_label": "the law"
+            },
+            {
+              "count": 13,
+              "new_status": "REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 4,
+              "new_status": "NOT_REJECTED",
+              "old_label": "wrong"
+            },
+            {
+              "count": 6,
+              "new_status": "REJECTED",
+              "old_label": "wrong"
+            }
+          ],
+          "wide_linear/naive": [
+            {
+              "count": 71,
+              "new_status": "NOT_REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 48,
+              "new_status": "REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 102,
+              "new_status": "NOT_REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 2,
+              "new_status": "REFUSED",
+              "old_label": "the law"
+            },
+            {
+              "count": 14,
+              "new_status": "REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 3,
+              "new_status": "NOT_REJECTED",
+              "old_label": "wrong"
+            },
+            {
+              "count": 7,
+              "new_status": "REJECTED",
+              "old_label": "wrong"
+            }
+          ],
+          "wide_variable_projection/covariance": [
+            {
+              "count": 98,
+              "new_status": "NOT_REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 3,
+              "new_status": "REFUSED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 18,
+              "new_status": "REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 118,
+              "new_status": "NOT_REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 4,
+              "new_status": "NOT_REJECTED",
+              "old_label": "wrong"
+            },
+            {
+              "count": 1,
+              "new_status": "REFUSED",
+              "old_label": "wrong"
+            },
+            {
+              "count": 5,
+              "new_status": "REJECTED",
+              "old_label": "wrong"
+            }
+          ],
+          "wide_variable_projection/naive": [
+            {
+              "count": 96,
+              "new_status": "NOT_REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 3,
+              "new_status": "REFUSED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 20,
+              "new_status": "REJECTED",
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "count": 118,
+              "new_status": "NOT_REJECTED",
+              "old_label": "the law"
+            },
+            {
+              "count": 3,
+              "new_status": "NOT_REJECTED",
+              "old_label": "wrong"
+            },
+            {
+              "count": 1,
+              "new_status": "REFUSED",
+              "old_label": "wrong"
+            },
+            {
+              "count": 6,
+              "new_status": "REJECTED",
+              "old_label": "wrong"
+            }
+          ]
+        },
+        "clean_accuracy": {
+          "inside_linear": [
+            {
+              "clean_accuracy": "ALL_4_ACCURATE",
+              "count": 117,
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "clean_accuracy": "R2_FAILURE",
+              "count": 2,
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "clean_accuracy": "ALL_4_ACCURATE",
+              "count": 117,
+              "old_label": "the law"
+            },
+            {
+              "clean_accuracy": "R2_FAILURE",
+              "count": 1,
+              "old_label": "the law"
+            },
+            {
+              "clean_accuracy": "R2_FAILURE",
+              "count": 10,
+              "old_label": "wrong"
+            }
+          ],
+          "wide_linear": [
+            {
+              "clean_accuracy": "ALL_4_ACCURATE",
+              "count": 119,
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "clean_accuracy": "ALL_4_ACCURATE",
+              "count": 115,
+              "old_label": "the law"
+            },
+            {
+              "clean_accuracy": "R2_FAILURE",
+              "count": 1,
+              "old_label": "the law"
+            },
+            {
+              "clean_accuracy": "REFUSED",
+              "count": 2,
+              "old_label": "the law"
+            },
+            {
+              "clean_accuracy": "ALL_4_ACCURATE",
+              "count": 5,
+              "old_label": "wrong"
+            },
+            {
+              "clean_accuracy": "R2_FAILURE",
+              "count": 5,
+              "old_label": "wrong"
+            }
+          ],
+          "wide_variable_projection": [
+            {
+              "clean_accuracy": "ALL_4_ACCURATE",
+              "count": 116,
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "clean_accuracy": "REFUSED",
+              "count": 3,
+              "old_label": "accurate beyond its table"
+            },
+            {
+              "clean_accuracy": "ALL_4_ACCURATE",
+              "count": 118,
+              "old_label": "the law"
+            },
+            {
+              "clean_accuracy": "ALL_4_ACCURATE",
+              "count": 5,
+              "old_label": "wrong"
+            },
+            {
+              "clean_accuracy": "R2_FAILURE",
+              "count": 4,
+              "old_label": "wrong"
+            },
+            {
+              "clean_accuracy": "REFUSED",
+              "count": 1,
+              "old_label": "wrong"
+            }
+          ]
+        },
+        "offset_control_rejections": 988,
+        "panels_testable": 988,
+        "reports": 247,
+        "truth_control_failures": 0,
+        "variable_refusals": {
+          "variable-projection optimizer did not converge within budget": 4
+        },
+        "wider_calibration_refused": 932,
+        "wider_calibration_requested": 506788
+      }
+    },
+    "R30_calibration_challenge_receipt": {
+      "base_stage": "ca6efcc7a4d512dd809dbf04da2e00229a416de4",
+      "coverage": {
+        "round3": 299,
+        "round3_reports": 178,
+        "traps3": 120,
+        "traps3_reports": 69
+      },
+      "gzip_sha256": "1f6aba40b5d42f639613f6f721e6654bec47a55db1aafad8efa524be52d0255f",
+      "limits": [
+        "new synthetic source observations beyond prior calibration and holdout",
+        "conditional linear-span covariance; nonlinear learned-shape uncertainty not fully propagated",
+        "selection uses first calibration only; no physical or blind generalization"
+      ],
+      "plan": {
+        "alpha_per_test": 2.530364372469638e-05,
+        "budget": 256,
+        "neighbors": 40,
+        "pool": 4096,
+        "seed_tag": "apedp-r30-calibration-only-challenge-v1"
+      },
+      "raw_sha256": "727031bfed78ca5f2aaf9b9ce858543096b47e7306eba32c6722389912082e68",
+      "status": "AUDIT_ONLY_DISCLOSED_SYNTHETIC_PROSPECTIVE_CHALLENGE",
+      "summary": {
+        "by_old_label": {
+          "disagreement": [
+            {
+              "count": 82,
+              "old_label": "accurate beyond its table",
+              "status": "NOT_REJECTED"
+            },
+            {
+              "count": 3,
+              "old_label": "accurate beyond its table",
+              "status": "REFUSED"
+            },
+            {
+              "count": 34,
+              "old_label": "accurate beyond its table",
+              "status": "REJECTED"
+            },
+            {
+              "count": 116,
+              "old_label": "the law",
+              "status": "NOT_REJECTED"
+            },
+            {
+              "count": 2,
+              "old_label": "the law",
+              "status": "REJECTED"
+            },
+            {
+              "count": 1,
+              "old_label": "wrong",
+              "status": "NOT_REJECTED"
+            },
+            {
+              "count": 1,
+              "old_label": "wrong",
+              "status": "REFUSED"
+            },
+            {
+              "count": 8,
+              "old_label": "wrong",
+              "status": "REJECTED"
+            }
+          ],
+          "random": [
+            {
+              "count": 111,
+              "old_label": "accurate beyond its table",
+              "status": "NOT_REJECTED"
+            },
+            {
+              "count": 3,
+              "old_label": "accurate beyond its table",
+              "status": "REFUSED"
+            },
+            {
+              "count": 5,
+              "old_label": "accurate beyond its table",
+              "status": "REJECTED"
+            },
+            {
+              "count": 118,
+              "old_label": "the law",
+              "status": "NOT_REJECTED"
+            },
+            {
+              "count": 5,
+              "old_label": "wrong",
+              "status": "NOT_REJECTED"
+            },
+            {
+              "count": 1,
+              "old_label": "wrong",
+              "status": "REFUSED"
+            },
+            {
+              "count": 4,
+              "old_label": "wrong",
+              "status": "REJECTED"
+            }
+          ]
+        },
+        "offset_control_rejections": 972,
+        "reports": 247,
+        "source_attempts": {
+          "disagreement": 125929,
+          "random": 124509
+        },
+        "testable_panels": 972,
+        "truth_control_failures": 0
+      }
+    }
+  },
+  "runtime": {
+    "mpmath": "1.3.0",
+    "numpy": "2.3.5",
+    "python": "3.12.16",
+    "scipy": "1.17.0"
+  }
+}
