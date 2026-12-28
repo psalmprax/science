@@ -1,0 +1,88 @@
+{
+  "seed_tag": "apedp-review-r31-fresh-law-20261228-v1",
+  "noise": 0.01,
+  "design": "Eight hand-authored new synthetic families, four candidates each, distinct independent seeds per candidate. Candidate types are exact truth, same functional form with perturbed coefficients, omitted term, and near-alias different functional form. R29 and R30 unchanged; original 247-case multiplicity. Interventions retain pinned inside/wider ranges and source cap, original point/fit budgets and fixed cutoffs. No after-the-fact thresholds or substitutions. Both methods must not reject to retain; any demonstrated rejection is a rejection, otherwise refusal is counted separately and not retained. Primary counts denominators are 16 structurally valid and 16 structurally wrong, regardless of refusals. Truth and +8 sigma offset controls evaluated within methods. Near aliases may be accurate approximations at 1% noise; structural truth not synonymous with predictive accuracy. Exact Clopper-Pearson 95% intervals descriptive only (not iid population samples). Alternative bases are genuinely different from the generating forms, with closeness not guaranteed; some may fit within the observation noise. No nested extra term with amplitude allowed to vanish.",
+  "prediction": "Most exact/same-shape candidates will be retained; omitted terms usually rejected; near-alias alternatives may be retained, so universal discrimination is not expected.",
+  "families": [
+    [
+      "1.35*sin(0.73*x0)+0.48/x0",
+      1,
+      {
+        "truth": "1.35*sin(0.73*x0)+0.48/x0",
+        "same_shape": "1.29*sin(0.76*x0)+0.55/x0",
+        "omitted": "1.35*sin(0.73*x0)",
+        "near_alias": "1.35*sin(0.73*x0)+0.48*exp(-0.43*x0)"
+      }
+    ],
+    [
+      "0.61*exp(-0.43*x0)+0.27*x1",
+      2,
+      {
+        "truth": "0.61*exp(-0.43*x0)+0.27*x1",
+        "same_shape": "0.67*exp(-0.41*x0)+0.31*x1",
+        "omitted": "0.61*exp(-0.43*x0)",
+        "near_alias": "0.61/(x0+1)+0.27*x1"
+      }
+    ],
+    [
+      "0.82*log(x0)+0.37*x1**2",
+      2,
+      {
+        "truth": "0.82*log(x0)+0.37*x1**2",
+        "same_shape": "0.77*log(x0)+0.41*x1**2",
+        "omitted": "0.37*x1**2",
+        "near_alias": "0.82*sqrt(x0)+0.37*x1**2"
+      }
+    ],
+    [
+      "0.91*sqrt(x0*x1)+0.28/(x0+x1)",
+      2,
+      {
+        "truth": "0.91*sqrt(x0*x1)+0.28/(x0+x1)",
+        "same_shape": "0.94*sqrt(x0*x1)+0.24/(x0+x1)",
+        "omitted": "0.91*sqrt(x0*x1)",
+        "near_alias": "0.91*sqrt(x0*x1)+0.28/(x0+x1)**2"
+      }
+    ],
+    [
+      "0.53*tanh(0.86*x0)+0.64*cos(0.47*x1)",
+      2,
+      {
+        "truth": "0.53*tanh(0.86*x0)+0.64*cos(0.47*x1)",
+        "same_shape": "0.57*tanh(0.82*x0)+0.61*cos(0.49*x1)",
+        "omitted": "0.64*cos(0.47*x1)",
+        "near_alias": "0.53*(x0/(x0+1))+0.64*cos(0.47*x1)"
+      }
+    ],
+    [
+      "0.38*x0*x1+0.59/x2",
+      3,
+      {
+        "truth": "0.38*x0*x1+0.59/x2",
+        "same_shape": "0.41*x0*x1+0.56/x2",
+        "omitted": "0.38*x0*x1",
+        "near_alias": "0.38*x0*x1+0.59/(x2**2)"
+      }
+    ],
+    [
+      "0.66*cos(0.93*x0)+0.19*x0**2",
+      1,
+      {
+        "truth": "0.66*cos(0.93*x0)+0.19*x0**2",
+        "same_shape": "0.64*cos(0.89*x0)+0.21*x0**2",
+        "omitted": "0.19*x0**2",
+        "near_alias": "0.66*sin(0.93*x0)+0.19*x0**2"
+      }
+    ],
+    [
+      "0.47*log(x0+x1)+0.74*exp(-0.36*x2)",
+      3,
+      {
+        "truth": "0.47*log(x0+x1)+0.74*exp(-0.36*x2)",
+        "same_shape": "0.43*log(x0+x1)+0.78*exp(-0.33*x2)",
+        "omitted": "0.47*log(x0+x1)",
+        "near_alias": "0.47*sqrt(x0+x1)+0.74*exp(-0.36*x2)"
+      }
+    ]
+  ]
+}
