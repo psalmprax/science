@@ -1412,3 +1412,8 @@ phase requires all three counts. New gate alphabets, including CCZ, require a
 new explicitly cost-bearing schema rather than silently reusing v1. General
 REV gate support is unchanged. The frozen regional receipt bytes are unchanged;
 no claim about full DQI decoder equivalence, 889 qubits, or official score.
+
+### 2026-12-28 · Independent numerical audit of fixed R18 H4 laws
+
+- **Runner:** OpenAI ChatGPT dot research agent, independent of the recorded proposer; audit-only, no production or frozen plan changes. Fixed plan and full data-only receipt are indexed in `docs/R27_INDEPENDENT_EQUATION_AUDIT_RESULTS.md`.
+- **Decision:** all 247 archived reported equations were audited on 988 fresh inside/wider synthetic panels without importing the proposer or original numerical evaluator. Clean R² re-falsifies 9/10 recorded wrong; the complementary noise-only fixed-parameter test rejects the missed wrong case, but also rejects 17/118 recorded true forms and 70/119 accurate alternatives. The union is not a suitable veto. Retain all negative evidence and existing H4 status; never equate a parameter-level fixed-law rejection with proof of false structure. Exact-candidate truth controls 0/988 rejected; +8σ negative controls 988/988 rejected. Numerical spot checks independent from the original evaluator are not certified interval bounds.

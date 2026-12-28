@@ -1,0 +1,29 @@
+============================= test session starts ==============================
+configfile: pyproject.toml
+plugins: platformdirs-4.16.0, anyio-4.14.2
+collected 88 items
+
+tests/test_independent_equation_audit.py ....
+tests/test_axiom_ir_r2.py ..........
+tests/test_axiom_ir_certificate.py ..........
+tests/test_axiom_ir_schedule.py .
+tests/test_documentation_and_spec_integrity.py .................
+tests/test_wider_rows.py ..........
+tests/test_report_share.py ......
+tests/test_contrast_beyond.py .................
+tests/test_contrast_beyond_multi_confirm.py ....
+tests/test_eval_contrast_beyond.py .........
+
+=============================== warnings summary ===============================
+../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+apedp_referee/novelty_adjudication.py:17
+    from apedp_referee.canonical_spec import (
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 88 passed, 2 warnings in 10.30s ========================
