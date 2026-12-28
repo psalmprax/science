@@ -120,6 +120,42 @@ def _expected_tensor(T):
     return out
 
 
+# FF v1 is the existing GTC interchange alphabet, not the general REV
+# alphabet. Other gates require a new cost-bearing schema; even cancelling
+# pairs must be rejected rather than silently omitted from the cost.
+_FF_V1_GATES = {"CX", "CCX", "CZ"}
+
+
+def _execute_ff_v1(width, gates):
+    if not _seq(gates) or len(gates) > 100_000 or any(
+        not _seq(g) or not g or type(g[0]) is not str or g[0] not in _FF_V1_GATES
+        for g in gates
+    ):
+        raise ValueError("unsupported FF v1 gate (CX, CCX, CZ only)")
+    return _execute(width, gates)
+
+
+def _verify_ff_v1_resources(declared, actual, *, allow_legacy_no_cz=False):
+    """Compare every gate kind that FF v1 can emit, not merely nonzero counts.
+
+    Historical mul-xor constructors omitted the CZ field. Accept that exact
+    legacy shape only at zero actual CZ; phase always declares all counters.
+    """
+    required = {"width", "scratch", "cx", "ccx", "cz"}
+    legacy = required - {"cz"}
+    if not isinstance(declared, dict) or (
+        set(declared) != required
+        and not (allow_legacy_no_cz and set(declared) == legacy
+                 and actual["gate_counts"]["CZ"] == 0)
+    ):
+        raise ValueError("unsupported FF v1 resource declaration")
+    expected = {k: actual[k] for k in ("width", "scratch")}
+    expected.update({op.lower(): actual["gate_counts"][op] for op in _FF_V1_GATES})
+    for key, value in declared.items():
+        if type(value) is not int or value != expected[key]:
+            raise ValueError("resource mismatch: " + key)
+
+
 def verify_ff(payload):
     """GTC R1 interchange contract. Certifies actual tensor, not just terms."""
     if payload.get("schema") != "axiom.ff.mul-xor/v1":
@@ -155,15 +191,10 @@ def verify_ff(payload):
         raise ValueError("source tensor digest")
     iso = verify_isotopy(T, field)
     dec = verify_terms(T, terms)
-    wires, phase, actual = _execute(3*d, payload["gates"])
+    wires, phase, actual = _execute_ff_v1(3*d, payload["gates"])
     if wires != _expected_tensor(T) or phase:
         raise ValueError("compiled arbitrary-input or exact phase mismatch")
-    if "cz" in payload["resources"] and (type(payload["resources"]["cz"]) is not int or payload["resources"]["cz"] != actual["gate_counts"]["CZ"]):
-        raise ValueError("resource mismatch: cz")
-    for k in ("width", "scratch", "ccx", "cx"):
-        v = payload["resources"][k]
-        if type(v) is not int or v != actual[k]:
-            raise ValueError("resource mismatch: " + k)
+    _verify_ff_v1_resources(payload.get("resources"), actual, allow_legacy_no_cz=True)
     return {
         "status": "EXACT_FF_ISOTOPY_TENSOR_AND_UNITARY",
         "degree": d,
@@ -207,7 +238,18 @@ def verify_phase(payload):
         raise ValueError("field degree")
     if any(not _seq(row) or len(row) != d or any(not _integer(x,0,(1<<d)-1) for x in row) for row in T):
         raise ValueError("tensor shape/range")
-    if payload["source_tensor_sha256"] != _digest(T):
+    interface = payload.get("interface")
+    if (not isinstance(interface, dict)
+            or set(interface) != {"inputs", "outputs", "bank_width", "scratch",
+                                  "phase", "requires_phase_only_consumer_proof"}
+            or interface["inputs"] != ["left", "right"]
+            or interface["outputs"] != ["left", "right"]
+            or not _integer(interface["bank_width"], d, d)
+            or not _integer(interface["scratch"], 0, 0)
+            or interface["phase"] != "(-1)^parity(projection & product)"
+            or interface["requires_phase_only_consumer_proof"] is not True):
+        raise ValueError("unsupported phase interface or missing consumer-proof requirement")
+    if payload.get("source_tensor_sha256") != _digest(T):
         raise ValueError("source digest")
     if not _integer(payload["projection"],1,(1<<d)-1):
         raise ValueError("projection")
@@ -218,15 +260,12 @@ def verify_phase(payload):
         if not _seq(cols) or len(cols)!=d or any(not _integer(x,0,(1<<d)-1) for x in cols):
             raise ValueError("basis shape/range")
     iso = verify_isotopy(T,field)
-    wires,phase,actual = _execute(2*d,payload["gates"])
+    wires,phase,actual = _execute_ff_v1(2*d,payload["gates"])
     expected = {(1<<i)|(1<<(d+j)) for i,row in enumerate(T) for j,v in enumerate(row)
                 if (v&payload["projection"]).bit_count() & 1}
     if wires != {i:{1<<i} for i in range(2*d)} or phase != expected:
         raise ValueError("phase polynomial mismatch")
-    for k in ("width","scratch","cx","ccx","cz"):
-        value = actual["gate_counts"]["CZ"] if k == "cz" else actual[k]
-        if type(payload["resources"][k]) is not int or payload["resources"][k] != value:
-            raise ValueError("resource mismatch: "+k)
+    _verify_ff_v1_resources(payload.get("resources"), actual)
     return {"status":"EXACT_FF_PROJECTED_PHASE_UNITARY","degree":d,"basis_pairs":iso["basis_pairs"],
             "scope":"phase only; separate consumer equivalence required",
             "resources":actual,"payload_sha256":_digest(payload)}

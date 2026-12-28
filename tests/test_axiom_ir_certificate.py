@@ -1,9 +1,11 @@
 """Independent verifier controls; no GTC/LOOP imports."""
-import unittest
 import hashlib
 import json
+import unittest
+from copy import deepcopy
+from pathlib import Path
 
-from apedp_dyn.axiom_ir_certificate import verify_ff, verify_rev
+from apedp_dyn.axiom_ir_certificate import verify_ff, verify_phase, verify_rev
 from apedp_dyn.omega_field_isotopy_certificate import product
 
 
@@ -64,6 +66,109 @@ class FieldTests(unittest.TestCase):
                     c["field"]["polynomial"] = 4097
                 with self.assertRaises(ValueError):
                     verify_ff(c)
+
+
+    def test_ff_gate_cost_contract(self):
+        for verifier, payload in ((verify_ff, ff(12,4179)),
+                                  (verify_phase, self._phase_receipt())):
+            with self.subTest(schema=payload["schema"]):
+                # Signed ANF equivalence alone would accept these cancelling pairs.
+                # FF v1 has no declared resource fields for them.
+                for gate in (["CCZ",0,1,2], ["X",0], ["Z",0], ["SWAP",0,1]):
+                    bad=deepcopy(payload)
+                    bad["gates"].extend([gate, gate])
+                    with self.assertRaisesRegex(ValueError, "unsupported FF v1 gate"):
+                        verifier(bad)
+                bad=deepcopy(payload)
+                bad["resources"]["ccz"]=0
+                with self.assertRaisesRegex(ValueError, "resource declaration"):
+                    verifier(bad)
+                for key in ("cx","ccx","width","scratch"):
+                    bad=deepcopy(payload)
+                    bad["resources"][key]=float(bad["resources"][key])
+                    with self.assertRaisesRegex(ValueError, "resource mismatch"):
+                        verifier(bad)
+                bad=deepcopy(payload)
+                del bad["resources"]["cx"]
+                with self.assertRaisesRegex(ValueError, "resource declaration"):
+                    verifier(bad)
+                for opcode, operands in (("CX",[0,1]), ("CCX",[0,1,2])):
+                    bad=deepcopy(payload)
+                    bad["gates"].extend([[opcode,*operands],[opcode,*operands]])
+                    with self.assertRaisesRegex(ValueError, "resource mismatch: "+opcode.lower()):
+                        verifier(bad)
+                    bad["resources"][opcode.lower()]+=2
+                    self.assertEqual(verifier(bad)["resources"]["gate_counts"][opcode],
+                                     bad["resources"][opcode.lower()])
+                # A declared, genuine cancelling CZ pair is valid and counted.
+                pair=deepcopy(payload)
+                pair["gates"].extend([["CZ",0,1],["CZ",0,1]])
+                pair["resources"]["cz"]=payload["resources"].get("cz",0)+2
+                self.assertEqual(verifier(pair)["resources"]["gate_counts"]["CZ"],
+                                 pair["resources"]["cz"])
+                missing=deepcopy(pair)
+                del missing["resources"]["cz"]
+                with self.assertRaisesRegex(ValueError, "resource declaration"):
+                    verifier(missing)
+                pair["resources"]["cz"]-=1
+                with self.assertRaisesRegex(ValueError, "resource mismatch: cz"):
+                    verifier(pair)
+        # Exact historical mul-xor declaration stays compatible at zero CZ.
+        self.assertEqual(verify_ff(ff(12,4179))["resources"]["gate_counts"]["CZ"],0)
+        # Phase never permits an omitted CZ field.
+        missing=self._phase_receipt()
+        del missing["resources"]["cz"]
+        with self.assertRaisesRegex(ValueError, "resource declaration"):
+            verify_phase(missing)
+
+    @staticmethod
+    def _phase_receipt():
+        path=Path(__file__).resolve().parents[1]/"benchmarks/quantum_compilation/axiom_ir_r1_inputs/reference12-phase.json"
+        return json.loads(path.read_bytes())
+
+    def test_phase_interface_contract(self):
+        base=self._phase_receipt()
+        self.assertEqual(verify_phase(base)["status"],"EXACT_FF_PROJECTED_PHASE_UNITARY")
+        for key,value in (
+            ("inputs",["right","left"]), ("outputs",["left"]),
+            ("bank_width",12.0), ("scratch",False), ("scratch",999),
+            ("phase","identity"), ("requires_phase_only_consumer_proof",False),
+            ("requires_phase_only_consumer_proof",1), ("extra",True),
+        ):
+            with self.subTest(key=key,value=value):
+                bad=deepcopy(base)
+                bad["interface"][key]=value
+                with self.assertRaisesRegex(ValueError, "phase interface"):
+                    verify_phase(bad)
+        for key in base["interface"]:
+            bad=deepcopy(base)
+            del bad["interface"][key]
+            with self.assertRaisesRegex(ValueError, "phase interface"):
+                verify_phase(bad)
+        bad=deepcopy(base)
+        del bad["interface"]
+        with self.assertRaisesRegex(ValueError, "phase interface"):
+            verify_phase(bad)
+        bad=deepcopy(base)
+        del bad["source_tensor_sha256"]
+        with self.assertRaisesRegex(ValueError, "source digest"):
+            verify_phase(bad)
+
+    def test_all_frozen_ff_contracts(self):
+        root=Path(__file__).resolve().parents[1]/"benchmarks/quantum_compilation"
+        counts={"axiom.ff.mul-xor/v1":0,"axiom.ff.mul-phase/v1":0}
+        for path in sorted(root.glob("axiom_ir_r*/**/*.json")):
+            obj=json.loads(path.read_bytes())
+            if not isinstance(obj,dict) or obj.get("schema") not in counts:
+                continue
+            with self.subTest(path=path.name):
+                schema=obj["schema"]
+                verifier=verify_ff if schema=="axiom.ff.mul-xor/v1" else verify_phase
+                result=verifier(obj)
+                self.assertEqual(result["resources"]["gate_counts"]["CCZ"],0)
+                counts[schema]+=1
+        self.assertGreaterEqual(counts["axiom.ff.mul-xor/v1"],19)
+        self.assertGreaterEqual(counts["axiom.ff.mul-phase/v1"],2)
 
 
 def rev():

@@ -1394,3 +1394,21 @@ The experimental schedule checker replays independently supplied reference jobs,
 rejects altered gates and disallows overlapping physical allocations. It only
 covers the declared program. It makes no claim about omitted external wires.
 These changes leave the scientific discovery routes and thresholds unchanged.
+
+
+### 2026-12-28 · FF v1 phase interface and full declared gate costs
+
+The independent R3 audit found that the phase-only verifier could accept
+contradictory bank declarations and a disabled requirement for consumer proof.
+It also accepted cancelling CCZ, X, Z and SWAP gates absent from the existing
+FF resource schema. Both are now fail-closed. The exact two-bank phase
+interface is required, including its non-optional independent consumer-proof
+requirement. This does not constitute that consumer proof.
+
+The FF v1 gate alphabet remains CX, CCX and CZ, matching the existing GTC emitter.
+All three counts are reconciled exactly, with no unknown cost fields. A
+historical mul-xor resource map omitting CZ remains valid only at actual CZ=0;
+phase requires all three counts. New gate alphabets, including CCZ, require a
+new explicitly cost-bearing schema rather than silently reusing v1. General
+REV gate support is unchanged. The frozen regional receipt bytes are unchanged;
+no claim about full DQI decoder equivalence, 889 qubits, or official score.
