@@ -33,6 +33,9 @@ def replay():
     T=[[product(x,y,p) for y in b] for x in b]
     alt=sci['candidate'];g=alt['gates']
     alt_payload=dict(schema='axiom.ff.mul-xor/v1',field=dict(degree=d,polynomial=p,left_to_poly=b,right_to_poly=b,poly_to_out=b),source_tensor=T,terms=alt['terms'],gates=g,resources=dict(width=36,scratch=0,cx=sum(r[0]=='CX' for r in g),ccx=sum(r[0]=='CCX' for r in g)))
+    alt_payload["interface"] = dict(inputs=["left","right","target"],outputs=["left","right","target XOR product"],
+                                    bank_width=d,scratch=0,target_initial_state="arbitrary")
+    alt_payload["source_tensor_sha256"] = sha256(json.dumps(T,separators=(",",":")).encode()).hexdigest()
     alternate=verify_ff(alt_payload)
     if alt['count']!=len(g):raise ValueError('SCIENTIA count')
     width=read('omega-r11-width');clean=read('omega-r11-r10-rebuilt-clean');r10=read('omega-r11-r10-rebuild')

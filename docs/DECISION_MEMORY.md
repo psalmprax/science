@@ -1381,3 +1381,16 @@ Consolidation candidate (2026-12-16, GPT-6.2): owner directed reconciliation int
 - **Numerics:** actual traced fixture reproduces SVD failure and exercises candidate-local quarantine. Exact historical PySR row remains unverified. Correct future diagnosis metadata only; frozen artifacts and in-force route unchanged.
 
 - **Runner:** GPT-6.2 Dot research agent. Follow-up monotone outer veto removed no wrong law and one true trap law; retain rejection and the raw records.
+
+### 2026-12-28 · FF bank declarations and schedule replay
+
+GPT-6.3 Astra reproduced acceptance of contradictory target and bank labels
+on a valid multiplication payload. The verifier assumed a fixed bank order
+without checking its declaration. Require the exact three-bank interface,
+arbitrary target, zero local scratch for this payload class and a tensor digest.
+Historical local constructors now spell out the contract. Keep raw receipts
+unchanged. A new interchange format must define separate semantics and tests.
+The experimental schedule checker replays independently supplied reference jobs,
+rejects altered gates and disallows overlapping physical allocations. It only
+covers the declared program. It makes no claim about omitted external wires.
+These changes leave the scientific discovery routes and thresholds unchanged.

@@ -1,5 +1,7 @@
 """Independent verifier controls; no GTC/LOOP imports."""
 import unittest
+import hashlib
+import json
 
 from apedp_dyn.axiom_ir_certificate import verify_ff, verify_rev
 from apedp_dyn.omega_field_isotopy_certificate import product
@@ -14,6 +16,9 @@ def ff(d, p):
     return {"schema": "axiom.ff.mul-xor/v1", "field": {
         "degree": d, "polynomial": p, "left_to_poly": b,
         "right_to_poly": b, "poly_to_out": b}, "source_tensor": T,
+        "source_tensor_sha256": hashlib.sha256(json.dumps(T, separators=(",", ":")).encode()).hexdigest(),
+        "interface": {"inputs": ["left", "right", "target"], "outputs": ["left", "right", "target XOR product"],
+                      "bank_width": d, "scratch": 0, "target_initial_state": "arbitrary"},
         "terms": terms, "gates": gates, "resources": {
         "width": 3*d, "scratch": 0, "ccx": len(gates), "cx": 0}}
 
@@ -23,6 +28,20 @@ class FieldTests(unittest.TestCase):
         for d,p in ((12,4179),(24,29681291)):
             with self.subTest(d=d):
                 self.assertEqual(verify_ff(ff(d,p))["basis_pairs"], d*d)
+
+    def test_interface(self):
+        for key, value in (("inputs", ["target", "right", "left"]), ("outputs", []),
+                           ("scratch", False), ("bank_width", 12.0),
+                           ("target_initial_state", "zero"), ("extra", True)):
+            bad = ff(12,4179)
+            bad["interface"][key] = value
+            with self.assertRaises(ValueError):
+                verify_ff(bad)
+        for key in ("interface", "source_tensor_sha256"):
+            bad = ff(12,4179)
+            del bad[key]
+            with self.assertRaises(ValueError):
+                verify_ff(bad)
 
     def test_ff_negative(self):
         for fault in ("basis", "type", "term", "target", "phase", "cost", "poly"):

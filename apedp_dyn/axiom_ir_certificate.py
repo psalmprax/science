@@ -128,6 +128,15 @@ def verify_ff(payload):
     d = field["degree"]
     if type(d) is not int or d not in (12, 24) or not _seq(T) or len(T) != d:
         raise ValueError("field degree")
+    interface = payload.get("interface")
+    if (not isinstance(interface, dict)
+            or set(interface) != {"inputs", "outputs", "scratch", "bank_width", "target_initial_state"}
+            or interface["inputs"] != ["left", "right", "target"]
+            or interface["outputs"] != ["left", "right", "target XOR product"]
+            or interface["target_initial_state"] != "arbitrary"
+            or not _integer(interface["bank_width"], d, d)
+            or not _integer(interface["scratch"], 0, 0)):
+        raise ValueError("unsupported FF interface or target initialization")
     if not _integer(field["polynomial"], (1 << d) + 1, (1 << (d + 1)) - 1):
         raise ValueError("polynomial")
     for row in T:
@@ -142,7 +151,7 @@ def verify_ff(payload):
         for t in terms
     ):
         raise ValueError("term shape/range")
-    if "source_tensor_sha256" in payload and payload["source_tensor_sha256"] != _digest(T):
+    if payload.get("source_tensor_sha256") != _digest(T):
         raise ValueError("source tensor digest")
     iso = verify_isotopy(T, field)
     dec = verify_terms(T, terms)

@@ -4134,3 +4134,4 @@ or authorize a physical fault-tolerant deployment.
 - `apedp_dyn/vqc_rewrite_verifier.py` — audit-only: local cyclotomic unitary equivalence and output-permutation proof checking.
 - `apedp_dyn/discovery_l2/contrast_beyond_multi_confirm.py` — experimental: rejected independent-confirmation development arm; never in force.
 - `apedp_dyn/discovery_l2/numerical_quarantine_route.py` — experimental: candidate-local nonfinite numeric screen and fail-closed wrapper; historical error root cause remains unverified.
+- `apedp_dyn/axiom_ir_schedule.py` — experimental independent signed-ANF checker for clean finite schedules, source order, placement and resource accounting. The trusted input is the full reference job list. Dynamic measurement and external live wires are outside its scope.
