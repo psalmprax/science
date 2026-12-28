@@ -72,6 +72,10 @@ def test_strict_raises_when_the_native_call_fails(monkeypatch):
         def evolve_native(self, *args, **kwargs):
             raise RuntimeError("simulated kernel failure")
 
+    # The injected bridge isolates the call-failure branch from installation.
+    # The separate strict-success integration test still requires real Rust.
+    monkeypatch.setattr("apedp.evolutionary_search.is_rust_kernel_available", lambda: True)
+    monkeypatch.setattr("apedp.evolutionary_search.apedp_kernel", object())
     monkeypatch.setattr("apedp.rust_bridge.RustKernelBridge", _ExplodingBridge)
     x, y = _tiny_data()
     with pytest.raises(NativeSearchUnavailableError, match="simulated kernel failure"):

@@ -1,8 +1,8 @@
 """Validate the frozen audit receipt without rerunning the expensive fit."""
-from collections import Counter
 import gzip
 import hashlib
 import json
+from collections import Counter
 from pathlib import Path
 
 from apedp_dyn.calibration_challenge_audit import arm_state
