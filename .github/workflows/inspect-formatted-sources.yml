@@ -1,0 +1,46 @@
+name: Inspect formatting and regenerate audit data
+on:
+  push:
+    branches: [quality-run-20261230-source]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install ruff==0.17.8 numpy sympy
+      - name: Apply safe style fixes only to flagged sources
+        run: |
+          python - <<'PY'
+          import json, subprocess, pathlib, collections
+          def lint():
+              p = subprocess.run(['ruff','check','apedp_dyn','scripts','benchmarks','--output-format=json'],capture_output=True,check=False)
+              return json.loads(p.stdout)
+          files = sorted({x['filename'] for x in lint() if x['code'] in ('E701','E702','E703','I001','E401','F401','F541','UP035')})
+          subprocess.run(['ruff','check','--fix-only','--select','I001,E401,F401,F541,UP035',*files],check=True)
+          subprocess.run(['ruff','format',*files],check=True)
+          issues=lint()
+          print(collections.Counter((pathlib.Path(x['filename']).relative_to(pathlib.Path.cwd()).parts[0],x['code']) for x in issues))
+          for x in issues:
+              p=pathlib.Path(x['filename']).relative_to(pathlib.Path.cwd())
+              if p.parts[0] == 'apedp_dyn' or p.parts[0]=='benchmarks':
+                  print(p,x['location']['row'],x['code'],p.read_text().splitlines()[x['location']['row']-1][:140])
+          PY
+      - run: python scripts/audit_static_tables.py --check || test $? = 1
+      - run: python scripts/check_audit_artifact_drift.py --write
+      - name: Preserve changed files for review
+        if: always()
+        run: |
+          git diff --stat
+          git diff --name-only -z | tar --null -T - -czf /tmp/review.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review
+          path: /tmp/review.tar.gz
