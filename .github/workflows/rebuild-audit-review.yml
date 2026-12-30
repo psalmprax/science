@@ -1,0 +1,27 @@
+name: Rebuild audit artifacts for review
+on:
+  push:
+    branches: ['fix/regenerate-audit-20261230']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e .
+      - run: python scripts/check_audit_artifact_drift.py --write
+      - run: git diff -- benchmarks scripts/static_table_census.json > audit-regeneration.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: regenerated-audit-review
+          path: |
+            audit-regeneration.patch
+            benchmarks/formal/lean_axiom_audit.json
+            benchmarks/applied_basis_report.json
+            benchmarks/untested_modules_register.json
+      - run: python scripts/check_audit_artifact_drift.py --check
