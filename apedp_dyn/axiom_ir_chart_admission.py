@@ -8,38 +8,52 @@ information. Those are explicit interface conditions.
 
 
 def chart(x, y, h=12):
-    if type(h) is not int or not 1<=h<=24:
+    if type(h) is not int or not 1 <= h <= 24:
         raise ValueError("half width")
-    q=1<<h
-    if any(type(v) is not int or not 0<=v<q for v in (x,y)) or not (x or y):
+    q = 1 << h
+    if any(type(v) is not int or not 0 <= v < q for v in (x, y)) or not (x or y):
         raise ValueError("nonzero carry required")
-    return (x,y,0) if x else (y,x,1)
+    return (x, y, 0) if x else (y, x, 1)
 
 
-def inverse(u,v,g,h=12):
-    q=1<<h
-    if any(type(t) is not int for t in (u,v,g)) or not 0<u<q or not 0<=v<q or g not in (0,1):
+def inverse(u, v, g, h=12):
+    q = 1 << h
+    if (
+        any(type(t) is not int for t in (u, v, g))
+        or not 0 < u < q
+        or not 0 <= v < q
+        or g not in (0, 1)
+    ):
         raise ValueError("chart coordinate bounds")
     if g and v:
         raise ValueError("tagged image condition")
-    return (v,u) if g else (u,v)
+    return (v, u) if g else (u, v)
 
 
 def cardinality_bound(h=12):
     """Minimum retained state for *all* nonzero pairs, normalized low half."""
-    if type(h) is not int or not 1<=h<=24:
+    if type(h) is not int or not 1 <= h <= 24:
         raise ValueError("half width")
-    q=1<<h;domain=q*q-1;codomain=(q-1)*q
+    q = 1 << h
+    domain = q * q - 1
+    codomain = (q - 1) * q
     # q-1 two-element fibers (both input orientations), remaining singletons.
-    collisions=q-1;single=(q-1)*(q-1)
-    if single+2*collisions!=domain or single+collisions!=codomain:
+    collisions = q - 1
+    single = (q - 1) * (q - 1)
+    if single + 2 * collisions != domain or single + collisions != codomain:
         raise ArithmeticError("fiber cardinality identity")
-    return {"scope":"arbitrary nonzero input pairs, normalized nonzero low half, no other distinguishing context",
-            "half_bits":h,"domain_size":domain,"codomain_size":codomain,
-            "deficit":domain-codomain,"two_element_fibers":collisions,
-            "singleton_fibers":single,"minimum_extra_bits":1,
-            "minimum_excluded_inputs_without_context":domain-codomain,
-            "gauge_free_injective_same_width_possible":False}
+    return {
+        "scope": "arbitrary nonzero input pairs, normalized nonzero low half, no other distinguishing context",
+        "half_bits": h,
+        "domain_size": domain,
+        "codomain_size": codomain,
+        "deficit": domain - codomain,
+        "two_element_fibers": collisions,
+        "singleton_fibers": single,
+        "minimum_extra_bits": 1,
+        "minimum_excluded_inputs_without_context": domain - codomain,
+        "gauge_free_injective_same_width_possible": False,
+    }
 
 
 def verify_fixed_chart_context(rows, *, h=12):
@@ -49,23 +63,34 @@ def verify_fixed_chart_context(rows, *, h=12):
     supplied and preserved by the candidate, not an ephemeral scratch or
     unverified claim. Report witnesses within the enumerated panel only.
     """
-    seen={};inputs=set();collisions=[]
-    for x,y,c in rows:
-        try:hash(c)
-        except TypeError as e:raise ValueError("context must be immutable") from e
-        inp=x,y,c
-        if inp in inputs:raise ValueError("duplicate input")
+    seen = {}
+    inputs = set()
+    collisions = []
+    for x, y, c in rows:
+        try:
+            hash(c)
+        except TypeError as e:
+            raise ValueError("context must be immutable") from e
+        inp = x, y, c
+        if inp in inputs:
+            raise ValueError("duplicate input")
         inputs.add(inp)
-        u,v,g=chart(x,y,h)
-        out=u,v,c
-        if out in seen:collisions.append((seen[out],inp,out))
-        else:seen[out]=inp
-    return {"status":"COLLISION" if collisions else "INJECTIVE_ON_ENUMERATED_PANEL_ONLY",
-            "inputs":len(inputs),"distinct_outputs":len(seen),"collisions":collisions,
-            "legal_domain_complete":False}
+        u, v, _g = chart(x, y, h)
+        out = u, v, c
+        if out in seen:
+            collisions.append((seen[out], inp, out))
+        else:
+            seen[out] = inp
+    return {
+        "status": "COLLISION" if collisions else "INJECTIVE_ON_ENUMERATED_PANEL_ONLY",
+        "inputs": len(inputs),
+        "distinct_outputs": len(seen),
+        "collisions": collisions,
+        "legal_domain_complete": False,
+    }
 
 
-def hmr_drop_counterexample(x,h=12):
+def hmr_drop_counterexample(x, h=12):
     """Exact branchwise obstruction: HMR on tag cannot resolve ambiguity.
 
     The two basis states have identical normalized pair and opposite chart
@@ -74,14 +99,19 @@ def hmr_drop_counterexample(x,h=12):
     equal nonzero norm 1/sqrt(2). The normalized 1x2 branch matrix has
     rank 1, so no recovery using that output and outcome can invert both.
     """
-    l=chart(x,0,h);r=chart(0,x,h)
-    if l[:2]!=r[:2] or l[2]==r[2]:
+    left_chart = chart(x, 0, h)
+    r = chart(0, x, h)
+    if left_chart[:2] != r[:2] or left_chart[2] == r[2]:
         raise ArithmeticError("not a two-element fiber")
-    return {"inputs":[[x,0],[0,x]],"normalized":list(l[:2]),
-            "branch_coefficients":[[1,1],[1,-1]],
-            "common_amplitude_denominator":"sqrt(2)",
-            "rank_each_branch":1,"rank_required":2,
-            "reversible_with_only_normalized_pair_and_classical_HMR_outcome":False}
+    return {
+        "inputs": [[x, 0], [0, x]],
+        "normalized": list(left_chart[:2]),
+        "branch_coefficients": [[1, 1], [1, -1]],
+        "common_amplitude_denominator": "sqrt(2)",
+        "rank_each_branch": 1,
+        "rank_required": 2,
+        "reversible_with_only_normalized_pair_and_classical_HMR_outcome": False,
+    }
 
 
 def verify_gauge_free_panel(rows, *, h=12):
@@ -92,21 +122,36 @@ def verify_gauge_free_panel(rows, *, h=12):
     domain completeness. The caller must provide/pin the full admissible
     domain and actual circuit-context restoration separately.
     """
-    if type(h) is not int or not 1<=h<=24:raise ValueError("half width")
-    q=1<<h;seen={};inp=set();bad=[]
-    for x,y,c,u,v,cv in rows:
-        chart(x,y,h)  # strict input bounds
-        try:hash(c);hash(cv)
-        except TypeError as e:raise ValueError("context must be immutable") from e
-        i=x,y,c
-        if i in inp:raise ValueError("duplicate input")
+    if type(h) is not int or not 1 <= h <= 24:
+        raise ValueError("half width")
+    q = 1 << h
+    seen = {}
+    inp = set()
+    bad = []
+    for x, y, c, u, v, cv in rows:
+        chart(x, y, h)  # strict input bounds
+        try:
+            hash(c)
+            hash(cv)
+        except TypeError as e:
+            raise ValueError("context must be immutable") from e
+        i = x, y, c
+        if i in inp:
+            raise ValueError("duplicate input")
         inp.add(i)
-        if c!=cv or type(u) is not int or type(v) is not int or not 0<u<q or not 0<=v<q:
-            bad.append({"status":"ENCODING_CONTRACT_VIOLATION","input":i})
+        if c != cv or type(u) is not int or type(v) is not int or not 0 < u < q or not 0 <= v < q:
+            bad.append({"status": "ENCODING_CONTRACT_VIOLATION", "input": i})
             continue
-        out=u,v,cv
-        if out in seen:bad.append({"status":"COLLISION","inputs":[seen[out],i],"encoded":out})
-        else:seen[out]=i
-    return {"status":"FALSIFIED" if bad else "INJECTIVE_ON_ENUMERATED_PANEL_ONLY",
-            "inputs":len(inp),"distinct_valid_encodings":len(seen),"counterexamples":bad,
-            "legal_domain_complete":False,"phase_certified":False}
+        out = u, v, cv
+        if out in seen:
+            bad.append({"status": "COLLISION", "inputs": [seen[out], i], "encoded": out})
+        else:
+            seen[out] = i
+    return {
+        "status": "FALSIFIED" if bad else "INJECTIVE_ON_ENUMERATED_PANEL_ONLY",
+        "inputs": len(inp),
+        "distinct_valid_encodings": len(seen),
+        "counterexamples": bad,
+        "legal_domain_complete": False,
+        "phase_certified": False,
+    }

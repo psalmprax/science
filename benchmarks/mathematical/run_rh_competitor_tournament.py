@@ -179,7 +179,7 @@ class RHCompetitorTournamentRunner:
         # RH-09 to RH-13 (Precision Variants)
         sigmas = [0.0, 1e-12, 1e-6, 1e-3, 0.05]
         names = ["Exact (sigma = 0)", "Ultra-Low (sigma = 1e-12)", "Standard (sigma = 1e-6)", "Moderate (sigma = 1e-3)", "High Noise (sigma = 0.05)"]
-        for i, (sig, nm) in enumerate(zip(sigmas, names), start=9):
+        for i, (sig, nm) in enumerate(zip(sigmas, names, strict=False), start=9):
             dp = self.adversarial.get_precision_variant(noise_scale=sig)
             cases.append({
                 "case_id": f"RH-{i:02d}",
@@ -529,7 +529,7 @@ class RHCompetitorTournamentRunner:
         rh_bench_runner = RHBenchmarkRunner()
         apedp_scorecard_file = Path("tournament_results/mathematical/rh_benchmark/rh_scorecard_expanded.json")
         if apedp_scorecard_file.exists():
-            with open(apedp_scorecard_file, "r", encoding="utf-8") as f:
+            with open(apedp_scorecard_file, encoding="utf-8") as f:
                 apedp_card_dict = json.load(f)
         else:
             apedp_card = rh_bench_runner.run_all_cases()

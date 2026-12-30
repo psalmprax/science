@@ -37,7 +37,7 @@ logger = logging.getLogger("synthesis_benchmark")
 def load_synth_dataset(problem_id: str = "SYNTH_01"):
     prob_dir = CORPUS_SYNTHESIS_DIR / "public" / problem_id
     def read_csv(p: Path) -> tuple[np.ndarray, np.ndarray]:
-        with open(p, "r", encoding="utf-8") as f:
+        with open(p, encoding="utf-8") as f:
             reader = csv.reader(f)
             next(reader)
             rows = [[float(v) for v in r] for r in reader]
@@ -49,7 +49,7 @@ def load_synth_dataset(problem_id: str = "SYNTH_01"):
     x_near, y_near = read_csv(prob_dir / "near_ood.csv")
     x_far, y_far = read_csv(prob_dir / "far_ood.csv")
 
-    with open(prob_dir / "problem_spec.json", "r", encoding="utf-8") as f:
+    with open(prob_dir / "problem_spec.json", encoding="utf-8") as f:
         spec = json.load(f)
 
     return spec, (x_train, y_train), (x_val, y_val), (x_near, y_near), (x_far, y_far)

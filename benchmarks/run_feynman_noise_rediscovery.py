@@ -520,7 +520,7 @@ ADAPTERS: dict[str, Callable[[EquationWorld, dict[str, np.ndarray], str], Adapte
 
 
 def summarise(trials: list[dict[str, Any]]) -> dict[str, Any]:
-    counts = {v: 0 for v in ALLOWED_VERDICTS}
+    counts = dict.fromkeys(ALLOWED_VERDICTS, 0)
     for t in trials:
         counts[t["verdict"]] += 1
     denom = [x for x in trials if x["verdict"] != "skipped_not_applicable"]

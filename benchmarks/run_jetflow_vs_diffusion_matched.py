@@ -34,6 +34,7 @@ Run:
     python benchmarks/run_jetflow_vs_diffusion_matched.py \
         [--train-steps 300] [--n-clips 10] [--n-gen 8] [--threads 4] [--out ...json]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -76,15 +77,21 @@ def _load_domain_latents(domain: str, n_clips: int, t: int, h: int, w: int):
     train ids. ``domain="fluid"`` preserves the original exploratory path
     byte-for-byte (same manifest call, same holdout seeding)."""
     if domain == "fluid":
-        man = fluid_domain_manifest(n_clips=n_clips, holdout_fraction=0.2, holdout_seed=13,
-                                    t=t, h=h, w=w)
-        ids = list(man["train_ids"]) + list(man["holdout_ids"])
-        clips_all = make_domain_set(tuple(man["train_ids"]), tuple(man["holdout_ids"]), t=t, h=h, w=w)
+        man = fluid_domain_manifest(
+            n_clips=n_clips, holdout_fraction=0.2, holdout_seed=13, t=t, h=h, w=w
+        )
+        list(man["train_ids"]) + list(man["holdout_ids"])
+        clips_all = make_domain_set(
+            tuple(man["train_ids"]), tuple(man["holdout_ids"]), t=t, h=h, w=w
+        )
     elif domain == "collision":
-        from apedp_dyn.video.collision_domain import collision_domain_manifest, make_domain_set as _mk
-        man = collision_domain_manifest(n_clips=n_clips, holdout_fraction=0.2, holdout_seed=13,
-                                        t=t, h=h, w=w)
-        ids = list(man["train_ids"]) + list(man["holdout_ids"])
+        from apedp_dyn.video.collision_domain import collision_domain_manifest
+        from apedp_dyn.video.collision_domain import make_domain_set as _mk
+
+        man = collision_domain_manifest(
+            n_clips=n_clips, holdout_fraction=0.2, holdout_seed=13, t=t, h=h, w=w
+        )
+        list(man["train_ids"]) + list(man["holdout_ids"])
         clips_all = _mk(tuple(man["train_ids"]), tuple(man["holdout_ids"]), t=t, h=h, w=w)
     else:
         raise ValueError(f"unknown domain: {domain}")
@@ -102,7 +109,9 @@ def _load_latents(n_clips: int, t: int, h: int, w: int):
     return _load_domain_latents("fluid", n_clips, t, h, w)
 
 
-def _calibrated_train_steps(train_fn, model, train_lat, budget_s: float, seed: int) -> tuple[int, list[float]]:
+def _calibrated_train_steps(
+    train_fn, model, train_lat, budget_s: float, seed: int
+) -> tuple[int, list[float]]:
     """Measure per-step cost on a probe run, then return the step count that
     consumes ≈ the same wall-clock budget for this architecture (matched
     TRAINING budget = equal seconds, not equal epochs/steps). The probe is
@@ -143,7 +152,9 @@ def _instrument_fwd(model: object, counter: dict[str, int]) -> None:
     inner.forward = counted  # type: ignore[method-assign]
 
 
-def _nearest_holdout_metrics(gen_rgb: np.ndarray, holdout_rgb: list[np.ndarray]) -> dict[str, float]:
+def _nearest_holdout_metrics(
+    gen_rgb: np.ndarray, holdout_rgb: list[np.ndarray]
+) -> dict[str, float]:
     """Visual similarity to the MOST similar held-out real clip (max over holdout)."""
     psnrs = [compute_psnr(gen_rgb, real) for real in holdout_rgb]
     ssims = [compute_ssim(gen_rgb, real) for real in holdout_rgb]
@@ -151,23 +162,31 @@ def _nearest_holdout_metrics(gen_rgb: np.ndarray, holdout_rgb: list[np.ndarray])
     return {"nearest_psnr_db": float(psnrs[best]), "nearest_ssim": float(ssims[best])}
 
 
-def run_matched_benchmark(train_steps: int = 300, n_clips: int = 10, n_gen: int = 8,
-                          threads: int = 4, seed: int = 0, train_budget_s: float | None = None,
-                          out_path: str | None = None, domain: str = "fluid") -> dict:
+def run_matched_benchmark(
+    train_steps: int = 300,
+    n_clips: int = 10,
+    n_gen: int = 8,
+    threads: int = 4,
+    seed: int = 0,
+    train_budget_s: float | None = None,
+    out_path: str | None = None,
+    domain: str = "fluid",
+) -> dict:
     torch.set_num_threads(int(threads))
     torch.manual_seed(seed)
     np.random.seed(seed)
 
     train_lat, man, clips, _vae = _load_domain_latents(domain, n_clips, t=6, h=16, w=16)
     shape = tuple(train_lat.shape[1:])  # (T, C, H', W')
-    bridge = VideoVAEBridge(latent_channels=12, downsample_factor=2,
-                            device=torch.device("cpu"))
+    bridge = VideoVAEBridge(latent_channels=12, downsample_factor=2, device=torch.device("cpu"))
 
     holdout_rgb = [np.asarray(clips[cid], dtype=np.float64) for cid in man["holdout_ids"]]
     train_real = [np.asarray(clips[cid], dtype=np.float64) for cid in man["train_ids"]]
 
     # ---- build: JetFlow teacher config, param-matched baseline ---------------
-    jet = JetFlowVideoModel(JetFlowModelConfig(latent_channels=12, hidden_dim=48, num_layers=2)).double()
+    jet = JetFlowVideoModel(
+        JetFlowModelConfig(latent_channels=12, hidden_dim=48, num_layers=2)
+    ).double()
     n_jet = count_parameters(jet)
     cfg = pick_matched_config(n_jet)
     base = DiffusionVideoUNet(cfg).double()
@@ -177,11 +196,17 @@ def run_matched_benchmark(train_steps: int = 300, n_clips: int = 10, n_gen: int 
     # Matched-budget mode: probe per-arch throughput on a fresh throwaway model,
     # then give each architecture the SAME wall-clock seconds (the step counts
     # legitimately differ; the seconds are the budget axis).
-    probe_jet = JetFlowVideoModel(JetFlowModelConfig(latent_channels=12, hidden_dim=48, num_layers=2)).double()
+    probe_jet = JetFlowVideoModel(
+        JetFlowModelConfig(latent_channels=12, hidden_dim=48, num_layers=2)
+    ).double()
     probe_base = DiffusionVideoUNet(cfg).double()
     if train_budget_s is not None:
-        jet_steps, _ = _calibrated_train_steps(train_flow_model, probe_jet, train_lat, train_budget_s, seed)
-        base_steps, _ = _calibrated_train_steps(train_flow_model_baseline, probe_base, train_lat, train_budget_s, seed)
+        jet_steps, _ = _calibrated_train_steps(
+            train_flow_model, probe_jet, train_lat, train_budget_s, seed
+        )
+        base_steps, _ = _calibrated_train_steps(
+            train_flow_model_baseline, probe_base, train_lat, train_budget_s, seed
+        )
         budget_note = f"wall-clock matched: {train_budget_s:.0f}s per arch (jet steps={jet_steps}, baseline steps={base_steps})"
         train_steps_jet, train_steps_base = jet_steps, base_steps
     else:
@@ -190,13 +215,15 @@ def run_matched_benchmark(train_steps: int = 300, n_clips: int = 10, n_gen: int 
 
     t0 = time.perf_counter()
     jet_deadline = train_budget_s if train_budget_s is not None else None
-    jet_losses = train_flow_model(jet, train_lat, steps=train_steps_jet, lr=1e-3, seed=seed,
-                                  deadline_s=jet_deadline)
+    jet_losses = train_flow_model(
+        jet, train_lat, steps=train_steps_jet, lr=1e-3, seed=seed, deadline_s=jet_deadline
+    )
     jet_train_s = time.perf_counter() - t0
     jet_achieved_steps = len(jet_losses)
     t0 = time.perf_counter()
-    base_losses = train_flow_model_baseline(base, train_lat, steps=train_steps_base, lr=1e-3, seed=seed,
-                                            deadline_s=jet_deadline)
+    base_losses = train_flow_model_baseline(
+        base, train_lat, steps=train_steps_base, lr=1e-3, seed=seed, deadline_s=jet_deadline
+    )
     base_train_s = time.perf_counter() - t0
     jet.train()
     base.train()
@@ -244,30 +271,49 @@ def run_matched_benchmark(train_steps: int = 300, n_clips: int = 10, n_gen: int 
     # ---- JetFlow student distilled to few steps (the stack's shipped claim)
     # The distilled student costs an EXTRA equal wall-clock budget on top of
     # the teacher's; that asymmetry is stated in the JSON rather than hidden.
-    student = JetFlowVideoModel(JetFlowModelConfig(latent_channels=12, hidden_dim=32, num_layers=1)).double()
+    student = JetFlowVideoModel(
+        JetFlowModelConfig(latent_channels=12, hidden_dim=32, num_layers=1)
+    ).double()
     n_student = count_parameters(student)
     t0 = time.perf_counter()
-    _probe_d = distill_solution(jet, student, train_lat, distill_steps=20, teacher_steps=16,
-                                student_steps=2, lr=5e-4, seed=seed + 1)
+    _probe_d = distill_solution(
+        jet,
+        student,
+        train_lat,
+        distill_steps=20,
+        teacher_steps=16,
+        student_steps=2,
+        lr=5e-4,
+        seed=seed + 1,
+    )
     per_d_step = (time.perf_counter() - t0) / 20.0
     if train_budget_s is not None:
         distill_steps = max(50, int(train_budget_s / max(1e-6, per_d_step)))
     else:
         distill_steps = 100
-    d_losses = distill_solution(jet, student, train_lat, distill_steps=distill_steps,
-                                teacher_steps=16, student_steps=2, lr=5e-4,
-                                seed=seed + 1,
-                                deadline_s=train_budget_s if train_budget_s is not None else None)
+    d_losses = distill_solution(
+        jet,
+        student,
+        train_lat,
+        distill_steps=distill_steps,
+        teacher_steps=16,
+        student_steps=2,
+        lr=5e-4,
+        seed=seed + 1,
+        deadline_s=train_budget_s if train_budget_s is not None else None,
+    )
     distill_train_s = time.perf_counter() - t0 + per_d_step * 0  # probe included
     student.eval()
 
     from jetflow_video.tensor_train import compress_video_latent_torch
+
     stud_vids, stud_lat_ms = [], []
     student.generate_video(conds[0], num_steps=2, shape=shape)  # warmup
     for k in range(n_gen):
         t0 = time.perf_counter()
-        z_stud = euler_sample_reverse(student, conds[k], shape, num_steps=2, seed=222 + k,
-                                      guidance_scale=3.0)
+        z_stud = euler_sample_reverse(
+            student, conds[k], shape, num_steps=2, seed=222 + k, guidance_scale=3.0
+        )
         tt_stud = compress_video_latent_torch(z_stud, max_rank=16)
         rgb_stud = bridge.decode_tt_to_video(tt_stud)
         stud_lat_ms.append((time.perf_counter() - t0) * 1e3)
@@ -279,14 +325,17 @@ def run_matched_benchmark(train_steps: int = 300, n_clips: int = 10, n_gen: int 
     for k_steps in step_grid:
         vids, ms = [], []
         if int(k_steps) == int(step_grid[0]):
-            base0 = euler_sample_baseline(base, conds[0], shape, num_steps=k_steps, seed=111, guidance_scale=3.0)
+            base0 = euler_sample_baseline(
+                base, conds[0], shape, num_steps=k_steps, seed=111, guidance_scale=3.0
+            )
             bridge.decode_latent_to_video(base0)
         ccb: dict[str, int] = {"n": 0}
         _instrument_fwd(base, ccb)
         for k in range(n_gen):
             t0 = time.perf_counter()
-            z0 = euler_sample_baseline(base, conds[k], shape, num_steps=k_steps, seed=222 + k,
-                                       guidance_scale=3.0)
+            z0 = euler_sample_baseline(
+                base, conds[k], shape, num_steps=k_steps, seed=222 + k, guidance_scale=3.0
+            )
             ms.append((time.perf_counter() - t0) * 1e3)
             rgb0 = bridge.decode_latent_to_video(z0)
             vids.append(_to_np(rgb0))
@@ -296,7 +345,9 @@ def run_matched_benchmark(train_steps: int = 300, n_clips: int = 10, n_gen: int 
     z_ref = base_rows[step_grid[0]][0][0]  # decoded first baseline clip shape check
     _ = z_ref.shape
     t0 = time.perf_counter()
-    bridge.decode_latent_to_video(euler_sample_baseline(base, conds[0], shape, num_steps=2, seed=5, guidance_scale=1.0))
+    bridge.decode_latent_to_video(
+        euler_sample_baseline(base, conds[0], shape, num_steps=2, seed=5, guidance_scale=1.0)
+    )
     decode_ms = (time.perf_counter() - t0) * 1e3
 
     jet2_med = _median(jet2_ms)
@@ -366,10 +417,22 @@ def run_matched_benchmark(train_steps: int = 300, n_clips: int = 10, n_gen: int 
     }
     # Row order for stable doc table
     frontier_name = f"diffusion_frontier_K{int(frontier_k)}"
-    ordered = ("jet_tt_2step", "jet_tt_2step_distilled", "diffusion_matched", frontier_name, "jet_tt_4step")
-    step_curve = [{"steps": kk, "latency_ms_median": _median(base_rows[int(kk)][1]),
-                   "model_passes_per_clip": base_rows[int(kk)][2],
-                   **_metrics(base_rows[int(kk)][0], decode_ms)} for kk in step_grid]
+    ordered = (
+        "jet_tt_2step",
+        "jet_tt_2step_distilled",
+        "diffusion_matched",
+        frontier_name,
+        "jet_tt_4step",
+    )
+    step_curve = [
+        {
+            "steps": kk,
+            "latency_ms_median": _median(base_rows[int(kk)][1]),
+            "model_passes_per_clip": base_rows[int(kk)][2],
+            **_metrics(base_rows[int(kk)][0], decode_ms),
+        }
+        for kk in step_grid
+    ]
 
     result = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
@@ -381,27 +444,38 @@ def run_matched_benchmark(train_steps: int = 300, n_clips: int = 10, n_gen: int 
             "decode_ms": "shared decoder cost measured once, excluded from sampler budgets",
         },
         "protocol": {
-            "n_clips": int(n_clips), "n_train": len(man["train_ids"]), "n_holdout": len(man["holdout_ids"]),
+            "n_clips": int(n_clips),
+            "n_train": len(man["train_ids"]),
+            "n_holdout": len(man["holdout_ids"]),
             "domain_split": {"train": list(man["train_ids"]), "holdout": list(man["holdout_ids"])},
-            "latent_shape": list(shape), "pixel_shape": [6, 3, 16, 16],
+            "latent_shape": list(shape),
+            "pixel_shape": [6, 3, 16, 16],
             "train_steps": {"jet": int(train_steps_jet), "baseline": int(train_steps_base)},
             "achieved_steps": {"jet": int(jet_achieved_steps), "baseline": len(base_losses)},
             "train_lr": 1e-3,
             "budget_mode": budget_note,
-            "train_time_s_jet": jet_train_s, "train_time_s_baseline": base_train_s,
+            "train_time_s_jet": jet_train_s,
+            "train_time_s_baseline": base_train_s,
             "extra_distill_phase": {
                 "note": "the distilled 2-step student consumes one MORE equal second-budget after the teacher",
-                "budget_s": float(train_budget_s) if train_budget_s is not None else "fixed-steps mode",
+                "budget_s": float(train_budget_s)
+                if train_budget_s is not None
+                else "fixed-steps mode",
                 "achieved_s": float(distill_train_s),
                 "per_d_step_probe_s": float(per_d_step),
                 "achieved_steps": len(d_losses),
             },
-            "final_train_loss_jet": jet_losses[-1], "final_train_loss_baseline": base_losses[-1],
-            "threads": int(threads), "seed": int(seed),
-            "params_jet": n_jet, "params_baseline": n_base,
-            "baseline_width": int(cfg.width), "baseline_blocks": int(cfg.num_res_blocks),
+            "final_train_loss_jet": jet_losses[-1],
+            "final_train_loss_baseline": base_losses[-1],
+            "threads": int(threads),
+            "seed": int(seed),
+            "params_jet": n_jet,
+            "params_baseline": n_base,
+            "baseline_width": int(cfg.width),
+            "baseline_blocks": int(cfg.num_res_blocks),
             "guidance_scales": {"jet": 3.0, "baseline": 3.0},
-            "matched_k": int(matched_k), "matched_gap_pct": matched_gap_pct,
+            "matched_k": int(matched_k),
+            "matched_gap_pct": matched_gap_pct,
         },
         "rows": [{"name": nm, **rows[nm]} for nm in ordered],
         "baseline_step_curve": step_curve,
@@ -421,11 +495,20 @@ def run_matched_benchmark(train_steps: int = 300, n_clips: int = 10, n_gen: int 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--domain", type=str, default="fluid", choices=("fluid", "collision"),
-                    help="problem family: fluid (original) or collision (second family, v0.3 prereg)")
+    ap.add_argument(
+        "--domain",
+        type=str,
+        default="fluid",
+        choices=("fluid", "collision"),
+        help="problem family: fluid (original) or collision (second family, v0.3 prereg)",
+    )
     ap.add_argument("--train-steps", type=int, default=300)
-    ap.add_argument("--train-budget-s", type=float, default=None,
-                    help="equal wall-clock seconds per arch; overrides --train-steps")
+    ap.add_argument(
+        "--train-budget-s",
+        type=float,
+        default=None,
+        help="equal wall-clock seconds per arch; overrides --train-steps",
+    )
     ap.add_argument("--n-clips", type=int, default=10)
     ap.add_argument("--n-gen", type=int, default=8)
     ap.add_argument("--threads", type=int, default=4)
@@ -433,11 +516,28 @@ if __name__ == "__main__":
     ap.add_argument("--out", type=str, default=None)
     args = ap.parse_args()
     res = run_matched_benchmark(
-        train_steps=args.train_steps, n_clips=args.n_clips, n_gen=args.n_gen,
-        threads=args.threads, seed=args.seed, train_budget_s=args.train_budget_s,
-        out_path=args.out, domain=args.domain)
+        train_steps=args.train_steps,
+        n_clips=args.n_clips,
+        n_gen=args.n_gen,
+        threads=args.threads,
+        seed=args.seed,
+        train_budget_s=args.train_budget_s,
+        out_path=args.out,
+        domain=args.domain,
+    )
     print(json.dumps(res["protocol"], indent=2))
     for r in res["rows"]:
-        print({k: r.get(k) for k in ("name", "latency_ms_per_clip_median", "steps",
-                                     "nearest_psnr_db_mean", "nearest_ssim_mean",
-                                     "fvd_proxy_swd_vs_holdout", "temporal_consistency_mean")})
+        print(
+            {
+                k: r.get(k)
+                for k in (
+                    "name",
+                    "latency_ms_per_clip_median",
+                    "steps",
+                    "nearest_psnr_db_mean",
+                    "nearest_ssim_mean",
+                    "fvd_proxy_swd_vs_holdout",
+                    "temporal_consistency_mean",
+                )
+            }
+        )

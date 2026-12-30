@@ -44,8 +44,8 @@ JSON_OUT = ROOT / "benchmarks" / "scope_refusal_mv_validation_results.json"
 SEEDS = (700, 701, 702)
 FEATS = ["x1_l1", "x2_l1", "x3_l1", "x3_l2"]
 NOISE = 0.05
-HOUSE = dict(target_col="target", budget=200, max_depth=2, additive_terms=2,
-             max_seeds=120, lagged_products=True, gamma=1.0)
+HOUSE = {"target_col": "target", "budget": 200, "max_depth": 2, "additive_terms": 2,
+             "max_seeds": 120, "lagged_products": True, "gamma": 1.0}
 G2_CELLS = (("d2_C1000_uniform_1x", 2), ("d3_C100_uniform_1x", 3),
             ("d6_C1e12_log_1x", 6), ("d2_C1000_log_1x", 2))
 

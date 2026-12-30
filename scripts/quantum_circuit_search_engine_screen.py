@@ -12,22 +12,24 @@ configuration than the current baseline sweep.
 from __future__ import annotations
 
 import itertools
+import json
 import time
 from dataclasses import asdict
-from typing import Any
-import json
 
 import numpy as np
 
 from apedp_dyn.quantum_compilation.contracts import load_contract
-from apedp_dyn.quantum_compilation.invsqrt_direct_poly import evaluate_direct_poly_model, PolyPrecision
 from apedp_dyn.quantum_compilation.invsqrt import subset_xs
+from apedp_dyn.quantum_compilation.invsqrt_direct_poly import (
+    PolyPrecision,
+    evaluate_direct_poly_model,
+)
 
 
 def make_candidates(
-    index_bits,          # int or iterable
-    coef_bits,           # int or iterable
-    delta_bits,          # int or iterable
+    index_bits,  # int or iterable
+    coef_bits,  # int or iterable
+    delta_bits,  # int or iterable
 ):
     """Build the cartesian product of PolyPrecision candidates."""
     return [
@@ -45,12 +47,14 @@ def evaluate_candidate(n_p: int, xs_sub: np.ndarray, prec: PolyPrecision):
     if not v_sub:
         return False, None
     row = dict(precision=asdict(prec))
-    row.update({
-        "full": m_full.get("worst_error_over_tolerance"),
-        "sub": m_sub.get("worst_error_over_tolerance"),
-        "worst_x_full": m_full.get("worst_x"),
-        "worst_x_sub": m_sub.get("worst_x"),
-    })
+    row.update(
+        {
+            "full": m_full.get("worst_error_over_tolerance"),
+            "sub": m_sub.get("worst_error_over_tolerance"),
+            "worst_x_full": m_full.get("worst_x"),
+            "worst_x_sub": m_sub.get("worst_x"),
+        }
+    )
     return True, row
 
 
@@ -79,8 +83,7 @@ def exhaustive_search(candidates, n_p, xs_sub):
     return results
 
 
-def ga_search(candidates, n_p, xs_sub, population, generations,
-              mutation_rate, tournament_size):
+def ga_search(candidates, n_p, xs_sub, population, generations, mutation_rate, tournament_size):
     """Very small scratch GA over the discrete precision grid.
 
     State lives in the index space of `candidates` so mutation/crossover stay
@@ -104,11 +107,15 @@ def ga_search(candidates, n_p, xs_sub, population, generations,
             else:
                 fitness.append(-1e18)
                 rows_for_gen.append((idx, None))
-        pop_sorted = [idx for idx, row in sorted(rows_for_gen, key=lambda t: t[1]["full"] if t[1] else 1e18)]
+        pop_sorted = [
+            idx for idx, row in sorted(rows_for_gen, key=lambda t: t[1]["full"] if t[1] else 1e18)
+        ]
         if rows_for_gen:
             feasible_sorted = [r for r in rows_for_gen if r[1]]
             feasible_sorted.sort(key=lambda r: r[1]["full"])
-            if feasible_sorted and (not elite or feasible_sorted[0][1]["full"] < elite[0][1]["full"]):
+            if feasible_sorted and (
+                not elite or feasible_sorted[0][1]["full"] < elite[0][1]["full"]
+            ):
                 elite = feasible_sorted[0:1]
             best_rows.extend(r for r in feasible_sorted)
 
@@ -139,9 +146,19 @@ def main():
 
     engines = [
         ("exhaustive", lambda c: exhaustive_search(c, n_p, xs_sub)),
-        ("random", lambda c: random_search(c, n_p, xs_sub, trials=min(2000, len(c)*3))),
-        ("ga", lambda c: ga_search(c, n_p, xs_sub, population=64, generations=120,
-                                    mutation_rate=0.18, tournament_size=4)),
+        ("random", lambda c: random_search(c, n_p, xs_sub, trials=min(2000, len(c) * 3))),
+        (
+            "ga",
+            lambda c: ga_search(
+                c,
+                n_p,
+                xs_sub,
+                population=64,
+                generations=120,
+                mutation_rate=0.18,
+                tournament_size=4,
+            ),
+        ),
     ]
 
     start = time.time()

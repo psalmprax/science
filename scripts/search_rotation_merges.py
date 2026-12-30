@@ -25,6 +25,7 @@ Two levers, both checked exactly:
 
     /dev/shm/qvcc-venv313/bin/python scripts/search_rotation_merges.py
 """
+
 from __future__ import annotations
 
 import io
@@ -35,14 +36,25 @@ from fractions import Fraction
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix"))
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"))
+sys.path.insert(
+    0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix")
+)
+sys.path.insert(
+    0,
+    str(
+        REPO_ROOT
+        / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"
+    ),
+)
+
+from verify_submission_invsqrt import T_PER_TOFFOLI, rotation_t_count
 
 import kickmix as km
-from verify_submission_invsqrt import rotation_t_count, T_PER_TOFFOLI
 
 CHAMPION = REPO_ROOT / "artifacts/quantum_compilation/invsqrt/invsqrt_89q_shared_pddd.kmb"
-RECEIPT = REPO_ROOT / "artifacts/quantum_compilation/invsqrt/invsqrt_89q_shared_pddd_full_receipt.json"
+RECEIPT = (
+    REPO_ROOT / "artifacts/quantum_compilation/invsqrt/invsqrt_89q_shared_pddd_full_receipt.json"
+)
 
 # Ops that leave a Z rotation on qubit q untouched, whatever their other operands.
 COMMUTES_ALWAYS = {"Z", "CZ", "Z_POW", "PUSH_CONDITION", "POP_CONDITION", "INFO_TAG", "REGISTER"}
@@ -54,7 +66,9 @@ CONTROL_POS_CCX_1 = 1  # for CCX either control works; CSWAP's control is index 
 def load_lines(circuit: km.Circuit) -> list[str]:
     buf = io.StringIO()
     circuit.to_file(buf, format="kmx")
-    return [line.rsplit("  #", 1)[0].strip() for line in buf.getvalue().splitlines() if line.strip()]
+    return [
+        line.rsplit("  #", 1)[0].strip() for line in buf.getvalue().splitlines() if line.strip()
+    ]
 
 
 def parse(line: str) -> tuple[str, list[int], list[int], str | None]:
@@ -91,7 +105,9 @@ def main() -> None:
     print(f"Champion: Q={q}, scored Toffoli={scored_toffoli:.6f}, rotations={n_rot}")
     print(f"  eps                = {eps:.6e}")
     print(f"  r(eps)             = {rotation_t_count(eps):.6f} T per rotation")
-    print(f"  rotation equivalent= {rotation_cost:.6f}  ({100 * rotation_cost / base_equiv:.2f}% of {base_equiv:.6f})")
+    print(
+        f"  rotation equivalent= {rotation_cost:.6f}  ({100 * rotation_cost / base_equiv:.2f}% of {base_equiv:.6f})"
+    )
     print(f"  min_margin         = {min_margin} units = {min_margin / 2**64:.6e} turns (slack)")
 
     # ---- Lever 1: exact merges under Z-commutation -------------------------
@@ -127,7 +143,11 @@ def main() -> None:
                     }
                 )
                 merge_of[index] = previous[0]
-                pending[target] = (previous[0], previous[1] + turns, z_pow_level(previous[1] + turns))
+                pending[target] = (
+                    previous[0],
+                    previous[1] + turns,
+                    z_pow_level(previous[1] + turns),
+                )
             else:
                 pending[target] = (index, turns, level)
             continue
@@ -144,7 +164,7 @@ def main() -> None:
 
     surviving = n_rot - len(merges)
     free_merges = [m for m in merges if m["merged_level"] < 4]
-    print(f"\nLever 1 - exact merges under Z-commutation:")
+    print("\nLever 1 - exact merges under Z-commutation:")
     print(f"  mergeable pairs    = {len(merges)} (of {n_rot} rotations)")
     print(f"  rotations after    = {surviving}")
     print(f"  merges that become Clifford/T (free): {len(free_merges)}")
@@ -159,25 +179,39 @@ def main() -> None:
     # ---- Price whatever survived ------------------------------------------
     def price(n: int, margin: int) -> dict:
         if n == 0:
-            return {"n_rot": 0, "equiv": scored_toffoli + t_base / T_PER_TOFFOLI, "eps": None, "score": q * (scored_toffoli + t_base / T_PER_TOFFOLI)}
+            return {
+                "n_rot": 0,
+                "equiv": scored_toffoli + t_base / T_PER_TOFFOLI,
+                "eps": None,
+                "score": q * (scored_toffoli + t_base / T_PER_TOFFOLI),
+            }
         e = math.pi * margin / 2.0**64 / n
         equiv = scored_toffoli + (t_base + n * rotation_t_count(e)) / T_PER_TOFFOLI
         return {"n_rot": n, "equiv": equiv, "eps": e, "score": q * equiv}
 
     baseline = price(n_rot, min_margin)
     merged = price(surviving, min_margin)
-    print(f"\nPricing at the unchanged margin (exact merge cannot move the margin):")
-    print(f"  baseline      n={n_rot:2d}  equiv={baseline['equiv']:.6f}  score={baseline['score']:,.3f}")
-    print(f"  after merges  n={surviving:2d}  equiv={merged['equiv']:.6f}  score={merged['score']:,.3f}")
+    print("\nPricing at the unchanged margin (exact merge cannot move the margin):")
+    print(
+        f"  baseline      n={n_rot:2d}  equiv={baseline['equiv']:.6f}  score={baseline['score']:,.3f}"
+    )
+    print(
+        f"  after merges  n={surviving:2d}  equiv={merged['equiv']:.6f}  score={merged['score']:,.3f}"
+    )
     delta = baseline["score"] - merged["score"]
     print(f"  saving        {delta:,.3f} units ({100 * delta / baseline['score']:.3f}%)")
 
     # ---- Lever 2: truncation versus the remaining slack --------------------
-    rotations = [(Fraction(line.split()[2]), parse(line)[1][0]) for line in lines
-                 if line.split()[0] == "Z_POW" and z_pow_level(Fraction(line.split()[2])) >= 4]
+    rotations = [
+        (Fraction(line.split()[2]), parse(line)[1][0])
+        for line in lines
+        if line.split()[0] == "Z_POW" and z_pow_level(Fraction(line.split()[2])) >= 4
+    ]
     rotations.sort()
     slack_turns = Fraction(min_margin, 2**64)
-    print(f"\nLever 2 - truncate the lowest-order rotations (slack {float(slack_turns):.6e} turns):")
+    print(
+        f"\nLever 2 - truncate the lowest-order rotations (slack {float(slack_turns):.6e} turns):"
+    )
     cumulative = Fraction(0)
     dropped = 0
     for turns, qubit in rotations:
@@ -185,11 +219,15 @@ def main() -> None:
         if cumulative >= slack_turns:
             break
         dropped += 1
-        print(f"  drop q{qubit} 2^{math.log2(float(turns)):.0f} turns -> cumulative {float(cumulative):.6e}")
+        print(
+            f"  drop q{qubit} 2^{math.log2(float(turns)):.0f} turns -> cumulative {float(cumulative):.6e}"
+        )
     print(f"  affordable drops   = {dropped} (before the accumulated shift exceeds the slack)")
     if dropped:
         truncated = price(n_rot - dropped, min_margin - int(cumulative * 2**64))
-        print(f"  n={truncated['n_rot']}  equiv={truncated['equiv']:.6f}  score={truncated['score']:,.3f}")
+        print(
+            f"  n={truncated['n_rot']}  equiv={truncated['equiv']:.6f}  score={truncated['score']:,.3f}"
+        )
     else:
         print("  every rotation is larger than the entire remaining slack -> no truncation is free")
 
@@ -208,9 +246,10 @@ def main() -> None:
         "saving_units": delta,
         "truncation": {"dropped": dropped, "cumulative_turns": str(cumulative)},
     }
-    (Path(__file__).resolve().parent.parent / "artifacts/quantum_compilation/invsqrt/rotation_merge_scan.json").write_text(
-        json.dumps(payload, indent=2) + "\n"
-    )
+    (
+        Path(__file__).resolve().parent.parent
+        / "artifacts/quantum_compilation/invsqrt/rotation_merge_scan.json"
+    ).write_text(json.dumps(payload, indent=2) + "\n")
 
 
 if __name__ == "__main__":

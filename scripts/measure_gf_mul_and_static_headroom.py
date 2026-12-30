@@ -32,6 +32,7 @@ interpreter `kickmix` was built for (CPython 3.13)::
     /dev/shm/qvcc-venv313/bin/python scripts/measure_gf_mul_and_static_headroom.py \\
         --official --record benchmarks/quantum_compilation/gf_mul_and_static_headroom.json
 """
+
 from __future__ import annotations
 
 import argparse
@@ -58,10 +59,21 @@ TOFFOLI_LIKE = ("ccx", "multi_controlled_x", "cswap", "init_and", "del_and")
 
 LEVER_FLAGS = {
     "reference": {},
-    "five levers": {"gate_forney": True, "clear_eea": True, "gate_sweep": True,
-                    "gate_swap": True, "gate_shift": True},
-    "six levers": {"gate_forney": True, "clear_eea": True, "gate_sweep": True,
-                   "gate_swap": True, "gate_shift": True, "gate_quotient": True},
+    "five levers": {
+        "gate_forney": True,
+        "clear_eea": True,
+        "gate_sweep": True,
+        "gate_swap": True,
+        "gate_shift": True,
+    },
+    "six levers": {
+        "gate_forney": True,
+        "clear_eea": True,
+        "gate_sweep": True,
+        "gate_swap": True,
+        "gate_shift": True,
+        "gate_quotient": True,
+    },
 }
 
 
@@ -75,7 +87,8 @@ def karatsuba(n: int) -> int:
 
 def load_runner():
     spec = importlib.util.spec_from_file_location(
-        "mr_gated_arms_kickmix", ROOT / "scripts" / "run_mr_gated_arms_kickmix.py")
+        "mr_gated_arms_kickmix", ROOT / "scripts" / "run_mr_gated_arms_kickmix.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -83,7 +96,8 @@ def load_runner():
 
 def load_arms(km, runner):
     spec = importlib.util.spec_from_file_location(
-        "mr_gated_arms", ROOT / "scripts" / "run_mr_gated_arms.py")
+        "mr_gated_arms", ROOT / "scripts" / "run_mr_gated_arms.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module._all_qubits = lambda registers: runner.all_qubits(km, registers)
@@ -109,9 +123,21 @@ class Recording:
 
     @staticmethod
     def make(base, km):
-        skip = {"mark", "finish_circuit", "alloc_qubits", "alloc_bits", "free", "free_bits",
-                "create_quantum_register", "create_classical_register", "use_same_registers_as",
-                "push_condition", "pop_condition", "num_free_qubits", "append_circuit"}
+        skip = {
+            "mark",
+            "finish_circuit",
+            "alloc_qubits",
+            "alloc_bits",
+            "free",
+            "free_bits",
+            "create_quantum_register",
+            "create_classical_register",
+            "use_same_registers_as",
+            "push_condition",
+            "pop_condition",
+            "num_free_qubits",
+            "append_circuit",
+        }
 
         class RecordingBuilder(base):
             def __init__(self, *args, **kwargs):
@@ -125,8 +151,9 @@ class Recording:
                 events = object.__getattribute__(self, "events")
 
                 def recorded(*args, **kwargs):
-                    events.append((name, tuple(_ids(a, km) for a in args),
-                                   _ids(kwargs.get("control"), km)))
+                    events.append(
+                        (name, tuple(_ids(a, km) for a in args), _ids(kwargs.get("control"), km))
+                    )
                     return object.__getattribute__(self, name)(*args, **kwargs)
 
                 return recorded
@@ -150,8 +177,7 @@ def measure_multiply(km, degrees):
 
 def split_table(n: int) -> dict[int, int]:
     """ANDs for every split the recursion allows, plus schoolbook."""
-    table = {k: karatsuba(k) + karatsuba(n - k) + karatsuba(k)
-             for k in range((n + 1) // 2, n)}
+    table = {k: karatsuba(k) + karatsuba(n - k) + karatsuba(k) for k in range((n + 1) // 2, n)}
     table["schoolbook"] = n * n
     return table
 
@@ -193,8 +219,8 @@ def build(km, runner, arms, flags, m, n, degree, recording=False):
         syndromes = [builder.create_quantum_register(degree, name=f"S{i}") for i in range(n)]
         error_mbuc = [builder.create_classical_register(degree, name=f"E{j}") for j in range(m)]
         decoder.build_syndrome_decoding_mbuc(
-            builder, syndromes=syndromes, error_mbuc=error_mbuc,
-            n_iters=arms.DR.default_n_iters(n))
+            builder, syndromes=syndromes, error_mbuc=error_mbuc, n_iters=arms.DR.default_n_iters(n)
+        )
         circuit = builder.finish_circuit()
         return circuit, getattr(builder, "events", [])
     finally:
@@ -202,15 +228,15 @@ def build(km, runner, arms, flags, m, n, degree, recording=False):
 
 
 def static_toffoli(circuit) -> tuple[int, dict]:
-    stats = {name: int(count) for name, count in dict(circuit.operation_statistics()).items()
-             if count}
+    stats = {
+        name: int(count) for name, count in dict(circuit.operation_statistics()).items() if count
+    }
     like = sum(stats.get(name, 0) for name in ("CCX", "CSWAP", "AND"))
     return like, stats
 
 
 def load_mul():
-    spec = importlib.util.spec_from_file_location("gf54_mul",
-                                                  ROOT / "scripts" / "gf54_mul.py")
+    spec = importlib.util.spec_from_file_location("gf54_mul", ROOT / "scripts" / "gf54_mul.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -253,25 +279,30 @@ def multiply_share(km, runner, arms, m, n, degree, shots):
             decoder = arms.MRGatedDecoder(n, km.GF2Field(degree), **LEVER_FLAGS["six levers"])
             builder = shim.CircuitBuilder()
             syndromes = [builder.create_quantum_register(degree, name=f"S{i}") for i in range(n)]
-            error_mbuc = [builder.create_classical_register(degree, name=f"E{j}")
-                          for j in range(m)]
+            error_mbuc = [builder.create_classical_register(degree, name=f"E{j}") for j in range(m)]
             decoder.build_syndrome_decoding_mbuc(
-                builder, syndromes=syndromes, error_mbuc=error_mbuc,
-                n_iters=arms.DR.default_n_iters(n))
+                builder,
+                syndromes=syndromes,
+                error_mbuc=error_mbuc,
+                n_iters=arms.DR.default_n_iters(n),
+            )
             circuit = builder.finish_circuit()
         finally:
             arms.DR.km = original
         sim = km.Simulator(batch_size=shots, seed=99, counting_operations=True)
         sim.use_same_registers_as(circuit)
-        sim.write_across_shots(km.array([q for r in syndromes for q in r]),
-                               V.to_bits(syndromes_in, degree))
-        sim.write_across_shots(km.array([b for r in error_mbuc for b in r]),
-                               V.to_bits(mbuc_in, degree))
+        sim.write_across_shots(
+            km.array([q for r in syndromes for q in r]), V.to_bits(syndromes_in, degree)
+        )
+        sim.write_across_shots(
+            km.array([b for r in error_mbuc for b in r]), V.to_bits(mbuc_in, degree)
+        )
         sim.do(circuit)
         rows = [dict(sim.operation_statistics(i)) for i in range(shots)]
         return {
-            "toffoli": float(np.mean([int(sim.operation_statistics(i).num_toffoli_like)
-                                      for i in range(shots)])),
+            "toffoli": float(
+                np.mean([int(sim.operation_statistics(i).num_toffoli_like) for i in range(shots)])
+            ),
             "ccx": float(np.mean([row.get("CCX", 0) for row in rows])),
         }
 
@@ -281,8 +312,9 @@ def multiply_share(km, runner, arms, m, n, degree, shots):
     difference = full["ccx"] - cheap["ccx"]
     per_call = (BUILTIN_ANDS + CONTROLLED_ADD) - (GF54_ANDS + CONTROLLED_ADD)
     if difference % per_call:
-        raise SystemExit(f"the arms' CCX counts differ by {difference}, not a multiple of "
-                         f"{per_call}")
+        raise SystemExit(
+            f"the arms' CCX counts differ by {difference}, not a multiple of {per_call}"
+        )
     calls = int(round(difference / per_call))
     multiply = calls * (BUILTIN_ANDS + CONTROLLED_ADD)
     return {
@@ -299,15 +331,20 @@ def multiply_share(km, runner, arms, m, n, degree, shots):
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--official", action="store_true",
-                        help="official instance (4095/70/GF(2^12)); adds the multiply share")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--official",
+        action="store_true",
+        help="official instance (4095/70/GF(2^12)); adds the multiply share",
+    )
     parser.add_argument("--m", type=int, default=15)
     parser.add_argument("--n", type=int, default=6)
     parser.add_argument("--degree", type=int, default=4)
-    parser.add_argument("--shots", type=int, default=8,
-                        help="only used by the multiply-share ablation (--official)")
+    parser.add_argument(
+        "--shots", type=int, default=8, help="only used by the multiply-share ablation (--official)"
+    )
     parser.add_argument("--kickmix-build", type=Path, default=DEFAULT_BUILD)
     parser.add_argument("--record", type=Path, default=None)
     args = parser.parse_args()
@@ -325,9 +362,14 @@ def main() -> int:
         "kickmix": str(Path(km.__file__).resolve()),
         "kickmix_sha256": hashlib.sha256(Path(km.__file__).read_bytes()).hexdigest(),
         "kickmix_role": "local rebuild with MR (scripts/build_kickmix_mr.py); not the "
-                        "pinned competition binary and not eligible for a receipt",
-        "instance": {"m": args.m, "n": args.n, "degree": args.degree,
-                     "shots": args.shots, "official": args.official},
+        "pinned competition binary and not eligible for a receipt",
+        "instance": {
+            "m": args.m,
+            "n": args.n,
+            "degree": args.degree,
+            "shots": args.shots,
+            "official": args.official,
+        },
         "multiply": {
             "measure": "static Toffoli-like ops in one uncontrolled ixor_gf2_mul",
             "degrees": measure_multiply(km, (2, 3, 4, 6, 8, 12)),
@@ -337,28 +379,32 @@ def main() -> int:
         "peephole": {},
     }
     record["multiply"]["karatsuba_is_exact"] = all(
-        row["measured"] == row["karatsuba"]
-        for row in record["multiply"]["degrees"].values())
+        row["measured"] == row["karatsuba"] for row in record["multiply"]["degrees"].values()
+    )
 
     for label, flags in LEVER_FLAGS.items():
-        circuit, events = build(km, runner, arms, flags, args.m, args.n, args.degree,
-                                recording=True)
+        circuit, events = build(
+            km, runner, arms, flags, args.m, args.n, args.degree, recording=True
+        )
         like, stats = static_toffoli(circuit)
         found = peephole(events)
-        record["static"][label] = {"toffoli_like": like, "qubits": circuit.num_qubits,
-                                   "ops": stats}
-        record["peephole"][label] = {"events": len(events),
-                                     "removable": sum(found.values()),
-                                     "by_kind": dict(found)}
+        record["static"][label] = {"toffoli_like": like, "qubits": circuit.num_qubits, "ops": stats}
+        record["peephole"][label] = {
+            "events": len(events),
+            "removable": sum(found.values()),
+            "by_kind": dict(found),
+        }
 
     static = record["static"]
     reference_static = static["reference"]["toffoli_like"]
     for label, row in static.items():
         row["static_ratio_vs_reference"] = reference_static / row["toffoli_like"]
     for label, row in record["peephole"].items():
-        row["removable_percent"] = (100 * row["removable"]
-                                    / static[label]["toffoli_like"]
-                                    if static[label]["toffoli_like"] else 0.0)
+        row["removable_percent"] = (
+            100 * row["removable"] / static[label]["toffoli_like"]
+            if static[label]["toffoli_like"]
+            else 0.0
+        )
 
     if args.official:
         executed = multiply_share(km, runner, arms, args.m, args.n, args.degree, args.shots)
@@ -368,8 +414,7 @@ def main() -> int:
         # (ands + 12)`. The add is in every row, including the free one.
         for ands in (63, 54, 45, 0):
             executed[f"t_mean_at_{ands}_ands"] = rest + calls * (ands + CONTROLLED_ADD)
-        executed["ratio_with_free_multiply"] = REFERENCE_T_MEAN / (
-            rest + calls * CONTROLLED_ADD)
+        executed["ratio_with_free_multiply"] = REFERENCE_T_MEAN / (rest + calls * CONTROLLED_ADD)
         record["multiply"]["executed"] = executed
         record["multiply"]["derived_if_cheaper"] = {
             f"{ands}_ands": {
@@ -390,21 +435,28 @@ def main() -> int:
     for degree, row in degrees.items():
         print(f"  GF(2^{degree:<2}) Karatsuba {row['karatsuba']:4d}  measured {row['measured']:4d}")
     print(f"  exact match at every degree: {record['multiply']['karatsuba_is_exact']}")
-    print("splits at m=12: " + ", ".join(f"{k}:{v}" for k, v in
-                                         record["splits_at_degree_12"].items()))
+    print(
+        "splits at m=12: " + ", ".join(f"{k}:{v}" for k, v in record["splits_at_degree_12"].items())
+    )
     print(f"{'arm':12s} {'static T':>12s} {'ratio':>7s} {'removable':>10s} {'%':>6s}")
     for label, row in static.items():
         pf = record["peephole"][label]
-        print(f"{label:12s} {row['toffoli_like']:12,d} {row['static_ratio_vs_reference']:7.3f} "
-              f"{pf['removable']:10,d} {pf['removable_percent']:6.3f}")
+        print(
+            f"{label:12s} {row['toffoli_like']:12,d} {row['static_ratio_vs_reference']:7.3f} "
+            f"{pf['removable']:10,d} {pf['removable_percent']:6.3f}"
+        )
     if args.official:
         executed = record["multiply"]["executed"]
-        print(f"executed, six levers: {executed['six_levers_t_mean']:,.1f} T/shot "
-              f"({executed['ratio_vs_reference']:.3f}x)")
-        print(f"  multiply: {executed['multiply_t_mean']:,.1f} "
-              f"({executed['multiply_share_percent']:.2f}%, "
-              f"{executed['executed_multiply_calls']:,} calls); free: "
-              f"{executed['ratio_with_free_multiply']:.3f}x")
+        print(
+            f"executed, six levers: {executed['six_levers_t_mean']:,.1f} T/shot "
+            f"({executed['ratio_vs_reference']:.3f}x)"
+        )
+        print(
+            f"  multiply: {executed['multiply_t_mean']:,.1f} "
+            f"({executed['multiply_share_percent']:.2f}%, "
+            f"{executed['executed_multiply_calls']:,} calls); free: "
+            f"{executed['ratio_with_free_multiply']:.3f}x"
+        )
         for name, row in record["multiply"]["derived_if_cheaper"].items():
             print(f"  {name:8s} -> {row['t_mean']:13,.1f} T/shot  {row['ratio_vs_reference']:.3f}x")
     if args.record is not None:
@@ -425,9 +477,10 @@ def _finding(record: dict) -> str:
         f"`ixor_gf2_mul` is the Karatsuba recursion to the gate: "
         f"{degrees[12]['measured']} static Toffolis at GF(2^12), matching K(12) = "
         f"{degrees[12]['karatsuba']}"
-        + ("" if exact else " -- NOT matching at every degree") +
-        f", and matching at every degree measured ("
-        + ", ".join(f"GF(2^{d})={r['measured']}" for d, r in degrees.items()) + "). "
+        + ("" if exact else " -- NOT matching at every degree")
+        + ", and matching at every degree measured ("
+        + ", ".join(f"GF(2^{d})={r['measured']}" for d, r in degrees.items())
+        + "). "
         f"No split of the recursion beats it at m=12: the best is {best}, schoolbook is 144. "
         f"Gating is invisible in the emitted stream -- six levers emit {six:,} static "
         f"Toffolis against the reference's {reference:,} ({reference / six:.3f}x), and the "

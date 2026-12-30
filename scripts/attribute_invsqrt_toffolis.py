@@ -22,6 +22,7 @@ not to be trusted.
 Usage:
     .venv-kickmix/bin/python scripts/attribute_invsqrt_toffolis.py [--json]
 """
+
 from __future__ import annotations
 
 import json
@@ -37,10 +38,11 @@ sys.path.insert(
 )
 
 import numpy as np  # noqa: E402
-import kickmix as km  # noqa: E402
-import signed_digit_invsqrt_v3 as core  # noqa: E402
-import scheduled_arithmetic90 as H  # noqa: E402
 import test_shared_pddd_circuit as builder  # noqa: E402
+
+import kickmix as km  # noqa: E402
+import scheduled_arithmetic90 as H  # noqa: E402
+import signed_digit_invsqrt_v3 as core  # noqa: E402
 
 # `del_and` is deliberately absent: it is a measurement plus a classically
 # conditioned fixup, and `num_toffoli_like` does not charge it. Counting it here
@@ -64,6 +66,7 @@ def instrument_builder(cls: type) -> None:
             def wrapper(self, *args, **kwargs):
                 _counts[_region()] += 1
                 return orig(self, *args, **kwargs)
+
             return wrapper
 
         setattr(cls, name, make(original))
@@ -110,7 +113,8 @@ def main() -> int:
     cand0 = json.loads((REPO_ROOT / "src/shared_davio_results.json").read_text())["candidates"][0]
     plan = builder.build_shared_plan(
         {"curve4": (gray >> 4) & 1, "curve5": (gray >> 5) & 1, "curve6": (gray >> 6) & 1},
-        order=cand0["order"], polarity=cand0["polarity"],
+        order=cand0["order"],
+        polarity=cand0["polarity"],
     )
     c6 = json.loads((REPO_ROOT / "src/boolean_choices90.json").read_text())["coarse6"]
     circuit, meta = builder.build_candidate(cfg, tables, coarse_choice=c6, shared_curve_plan=plan)
@@ -120,7 +124,7 @@ def main() -> int:
     print(f"raw circuit: Q={circuit.num_qubits}  num_toffoli_like={reported}  attributed={total}")
     print(f"{'region':<34} {'Toffolis':>9} {'share':>8}")
     for label, count in _counts.most_common():
-        print(f"{label:<34} {count:>9} {100*count/total:7.1f}%")
+        print(f"{label:<34} {count:>9} {100 * count / total:7.1f}%")
     if total != reported:
         raise SystemExit(
             f"attributed {total} gates but the circuit reports {reported}: "

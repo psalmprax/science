@@ -28,39 +28,51 @@ What this script reports:
 It is a search, not an exhaustive optimum: the order/polarity space covered is
 printed, and the negative result it reports holds for that space.
 """
+
 from __future__ import annotations
 
-import itertools
 import json
-from pathlib import Path
 import random
 import sys
 import time
+from pathlib import Path
 
 import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix"))
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"))
+sys.path.insert(
+    0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix")
+)
+sys.path.insert(
+    0,
+    str(
+        REPO_ROOT
+        / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"
+    ),
+)
 
-import signed_digit_invsqrt_v3 as core
-import scheduled_arithmetic90 as H
 import test_shared_pddd_circuit as builder
 
-RECEIPT = REPO_ROOT / "artifacts/quantum_compilation/invsqrt/invsqrt_89q_shared_pddd_full_receipt.json"
+import scheduled_arithmetic90 as H
+import signed_digit_invsqrt_v3 as core
+
+RECEIPT = (
+    REPO_ROOT / "artifacts/quantum_compilation/invsqrt/invsqrt_89q_shared_pddd_full_receipt.json"
+)
 SHARED_PDDD = REPO_ROOT / "src/shared_davio_results.json"
 COARSE_CHOICES = REPO_ROOT / "src/boolean_choices90.json"
 
 N_VARS = 8
-ORDER4 = (7, 4, 3, 2, 1, 0, 6, 5)   # joint order of the incumbent plan
-POLARITY4 = 32                     # joint global polarity of the incumbent plan
+ORDER4 = (7, 4, 3, 2, 1, 0, 6, 5)  # joint order of the incumbent plan
+POLARITY4 = 32  # joint global polarity of the incumbent plan
 
 
 # ---------------------------------------------------------------------------
 # Truth tables
 # ---------------------------------------------------------------------------
+
 
 def permuted_table(values: np.ndarray, order: tuple[int, ...], polarity: int) -> int:
     """Packs `values` into the bit order the recursion uses (same as build_shared_plan)."""
@@ -74,8 +86,10 @@ def permuted_table(values: np.ndarray, order: tuple[int, ...], polarity: int) ->
 # Generalised (per-node mixed-polarity) planner
 # ---------------------------------------------------------------------------
 
-def plan_mixed(tables: dict[str, int], order: tuple[int, ...],
-               patterns: dict[str, int], polarity: int = 0) -> dict:
+
+def plan_mixed(
+    tables: dict[str, int], order: tuple[int, ...], patterns: dict[str, int], polarity: int = 0
+) -> dict:
     """Builds a shared AND/XOR plan with per-node literal polarity.
 
     `patterns[name]` is a bitmask: bit (level-1) is the polarity of the node that
@@ -131,6 +145,7 @@ def plan_mixed(tables: dict[str, int], order: tuple[int, ...],
 # Validation: evaluate the plan classically over the whole domain
 # ---------------------------------------------------------------------------
 
+
 def evaluate(plan: dict, wire_assignment: int) -> dict[str, int]:
     """Evaluates every output of `plan` for one assignment of the permuted variables.
 
@@ -172,8 +187,10 @@ def validate(plan: dict, permuted_tables: dict[str, int], name: str) -> None:
 # Joint objective and search
 # ---------------------------------------------------------------------------
 
-def joint_count(tables: dict[str, int], order: tuple[int, ...], polarity: int,
-                patterns: dict[str, int]) -> int:
+
+def joint_count(
+    tables: dict[str, int], order: tuple[int, ...], polarity: int, patterns: dict[str, int]
+) -> int:
     permuted = {k: permuted_table(v, order, polarity) for k, v in tables.items()}
     return len(plan_mixed(permuted, order, patterns)["nodes"])
 
@@ -233,8 +250,14 @@ def candidate_orders(curve_bias: bool, limit: int = 300) -> list[tuple[tuple[int
     return cands
 
 
-def search_best(tables: dict[str, int], order: tuple[int, ...], polarity: int,
-                budget: Budget, label: str, limit: int = 300):
+def search_best(
+    tables: dict[str, int],
+    order: tuple[int, ...],
+    polarity: int,
+    budget: Budget,
+    label: str,
+    limit: int = 300,
+):
     """Coordinate-descent mixed-polarity search for one set of outputs."""
     best = None
     best_key = (order, polarity)
@@ -247,8 +270,10 @@ def search_best(tables: dict[str, int], order: tuple[int, ...], polarity: int,
         seed: dict[str, int] = {}
         for name in tables:
             table = permuted_table(tables[name], o, p)
-            counts = [len(plan_mixed({name: table}, o, {name: q})["nodes"])
-                      for q in range(1 << (N_VARS - 1))]
+            counts = [
+                len(plan_mixed({name: table}, o, {name: q})["nodes"])
+                for q in range(1 << (N_VARS - 1))
+            ]
             seed[name] = counts.index(min(counts))
         count, pats, _ = coordinate_descent(tables, o, p, seed, budget=budget)
         if best is None or count < best:
@@ -309,10 +334,14 @@ def main() -> int:
         single_positive[name] = counts[0]
         single_best[name] = min(counts)
         improved = single_positive[name] - single_best[name]
-        print(f"   {name:<9s} positive={single_positive[name]:3d}  "
-              f"best mixed={single_best[name]:3d}  ({improved:+d} nodes)")
-    print(f"   summed singles: positive={sum(single_positive.values())} "
-          f"mixed={sum(single_best.values())}")
+        print(
+            f"   {name:<9s} positive={single_positive[name]:3d}  "
+            f"best mixed={single_best[name]:3d}  ({improved:+d} nodes)"
+        )
+    print(
+        f"   summed singles: positive={sum(single_positive.values())} "
+        f"mixed={sum(single_best.values())}"
+    )
 
     # 3. Joint four-output search. Reported, but NOT schedulable: one restore of all
     # four outputs forces the monolithic schedule, which test_viable_optimization_path
@@ -350,8 +379,10 @@ def main() -> int:
         seed = {}
         for name in functions:
             table = permuted_table(functions[name], order, polarity)
-            counts = [len(plan_mixed({name: table}, order, {name: p})["nodes"])
-                      for p in range(1 << (N_VARS - 1))]
+            counts = [
+                len(plan_mixed({name: table}, order, {name: p})["nodes"])
+                for p in range(1 << (N_VARS - 1))
+            ]
             seed[name] = counts.index(min(counts))
         count, patterns, _ = coordinate_descent(functions, order, polarity, seed, budget=budget)
         if count < best:
@@ -359,8 +390,10 @@ def main() -> int:
             best_desc = f"{label}: order={order} polarity={polarity} patterns={patterns}"
             print(f"   new best: {best} nodes  [{best_desc}]")
 
-    print(f"\n   orders visited: {visited} of {len(candidates)} offered"
-          f"{' (time budget hit)' if budget.hits else ''}")
+    print(
+        f"\n   orders visited: {visited} of {len(candidates)} offered"
+        f"{' (time budget hit)' if budget.hits else ''}"
+    )
     print(f"   best joint count found: {best} nodes")
     print(f"   {best_desc}")
 
@@ -371,19 +404,25 @@ def main() -> int:
     validate(final, permuted_best, "joint best plan")
     print(f"   joint plan validated: 256/256 wire assignments agree, {len(final['nodes'])} nodes")
     print(f"   joint count {best} vs incumbent joint {incumbent}: not usable, and the")
-    print(f"   monolithic schedule it requires costs +22 qubits (+38,291.57 units).")
+    print("   monolithic schedule it requires costs +22 qubits (+38,291.57 units).")
 
     # 4. Usable two-phase search: coarse6 before `outer`, curve4..6 after it.
     print("\n4. Usable two-phase search (the schedule the circuit can run)")
     phase_budget = Budget(seconds=150.0)
     coarse = json.loads(COARSE_CHOICES.read_text())["coarse6"]
     phase1, key1, pat1 = search_best(
-        {"coarse6": functions["coarse6"]}, tuple(coarse["order"]), int(coarse["polarity"]),
-        Budget(seconds=60.0), label="coarse6",
+        {"coarse6": functions["coarse6"]},
+        tuple(coarse["order"]),
+        int(coarse["polarity"]),
+        Budget(seconds=60.0),
+        label="coarse6",
     )
     phase2, key2, pat2 = search_best(
-        {k: functions[k] for k in ("curve4", "curve5", "curve6")}, order4, polarity4,
-        phase_budget, label="curves",
+        {k: functions[k] for k in ("curve4", "curve5", "curve6")},
+        order4,
+        polarity4,
+        phase_budget,
+        label="curves",
     )
     print(f"   phase 1 (coarse6):   {phase1} nodes  [order={key1[0]} polarity={key1[1]}]")
     print(f"   phase 2 (curve4..6): {phase2} nodes  [order={key2[0]} polarity={key2[1]}]")
@@ -399,8 +438,10 @@ def main() -> int:
     p2_perm = {k: permuted_table(v, key2[0], key2[1]) for k, v in curves.items()}
     p2_plan = plan_mixed(p2_perm, key2[0], pat2)
     validate(p2_plan, p2_perm, "phase 2 plan")
-    print(f"   both plans validated: 256/256 assignments each, "
-          f"{len(p1_plan['nodes'])} + {len(p2_plan['nodes'])} nodes")
+    print(
+        f"   both plans validated: 256/256 assignments each, "
+        f"{len(p1_plan['nodes'])} + {len(p2_plan['nodes'])} nodes"
+    )
 
     receipt = json.loads(RECEIPT.read_text())
     q = int(receipt["num_qubits"])
@@ -408,10 +449,11 @@ def main() -> int:
     delta_nodes = 39 - total
     delta_toffoli = 2 * delta_nodes
     delta_score = q * delta_toffoli
-    print(f"   incumbent 39 nodes -> mixed two-phase {total}: {delta_nodes:+d} nodes"
-          f" = {delta_toffoli:+d} Toffolis")
-    print(f"   score effect at Q={q}: {delta_score:+.1f} units"
-          f" ({100 * delta_score / score:+.4f}%)")
+    print(
+        f"   incumbent 39 nodes -> mixed two-phase {total}: {delta_nodes:+d} nodes"
+        f" = {delta_toffoli:+d} Toffolis"
+    )
+    print(f"   score effect at Q={q}: {delta_score:+.1f} units ({100 * delta_score / score:+.4f}%)")
     if delta_nodes > 0:
         print(f"   A saving of {delta_nodes} node(s) is worth {delta_score:.1f} score units.")
         print("   Not a result yet: per-node polarity needs an X on the control lane around")

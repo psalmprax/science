@@ -8,6 +8,7 @@ MEASUREMENTS count of sharp head-only confirmations at distinct unseen rows.
 No benchmark truth or verdict is consumed here. The caller supplies the
 measurement source and explicit budget; no canonical specs are changed.
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
@@ -16,7 +17,6 @@ from typing import Any
 import numpy as np
 
 from apedp_dyn.discovery_l2 import contrast_beyond as cb
-
 
 # Experimental budget comparison, not a changed governance threshold.
 EXTENDED_BUDGET = cb.HYBRID_MEASUREMENTS + cb.MEASUREMENTS
@@ -41,8 +41,12 @@ def _head_only_row(head: cb._Contender, run: cb._Run) -> tuple[int | None, str]:
     if not checked:
         return cb._furthest_outside(rows, beyond), "check"
     widths = np.array([high - low for low, high in run.ranges], dtype=float)
-    apart = np.min(np.stack([np.linalg.norm((run.pool[rows] - run.pool[r]) / widths, axis=1)
-                             for r in run.rows]), axis=0)
+    apart = np.min(
+        np.stack(
+            [np.linalg.norm((run.pool[rows] - run.pool[r]) / widths, axis=1) for r in run.rows]
+        ),
+        axis=0,
+    )
     return int(rows[int(np.argmax(apart))]), "check"
 
 
@@ -50,11 +54,18 @@ def _sharp_checks(run: cb._Run, head: cb._Contender) -> int:
     return sum(bool(head.sharp[r]) for r in run.checked.get(id(head), []))
 
 
-def hybrid_multi_confirm(candidates: Sequence[Mapping[str, Any]], names: Sequence[str],
-                         X: np.ndarray, y: np.ndarray, ranges: Sequence[tuple[float, float]],
-                         measure: Callable[[np.ndarray], float | None], *,
-                         incumbent: Mapping[str, Any] | None = None,
-                         measurements: int = EXTENDED_BUDGET, seed: int = 0) -> cb.Outcome:
+def hybrid_multi_confirm(
+    candidates: Sequence[Mapping[str, Any]],
+    names: Sequence[str],
+    X: np.ndarray,
+    y: np.ndarray,
+    ranges: Sequence[tuple[float, float]],
+    measure: Callable[[np.ndarray], float | None],
+    *,
+    incumbent: Mapping[str, Any] | None = None,
+    measurements: int = EXTENDED_BUDGET,
+    seed: int = 0,
+) -> cb.Outcome:
     """Learn, select and reserve two independent confirmation rows; fail closed.
 
     The report, once refitted during learning, is never refitted with a
@@ -78,12 +89,18 @@ def hybrid_multi_confirm(candidates: Sequence[Mapping[str, Any]], names: Sequenc
     # Learn only on the originally reported form and reserve all independent checks.
     read: list[np.ndarray] = []
     values: list[float] = []
-    while leader is not None and not leader.pinned and len(read) < cb.LEARN and run.left > cb.MEASUREMENTS:
+    while (
+        leader is not None
+        and not leader.pinned
+        and len(read) < cb.LEARN
+        and run.left > cb.MEASUREMENTS
+    ):
         row = cb._least_sure_row(leader, pool, ranges, run.barred)
         value = None if row is None else run.ask(row, "learn")
         if row is None or value is None:
             break
-        read.append(pool[row]); values.append(value)
+        read.append(pool[row])
+        values.append(value)
         again = cb._refitted(leader, names, X, y, np.array(read), values, pool, size)
         if again is None:
             break
@@ -105,11 +122,20 @@ def hybrid_multi_confirm(candidates: Sequence[Mapping[str, Any]], names: Sequenc
         if row is None:
             break
         run.ask(row, why, head)
-    confirmed = [c for c in run.alive if run.confirmed(c, fresh=True)
-                 and _sharp_checks(run, c) >= cb.MEASUREMENTS]
+    confirmed = [
+        c
+        for c in run.alive
+        if run.confirmed(c, fresh=True) and _sharp_checks(run, c) >= cb.MEASUREMENTS
+    ]
     if not confirmed:
         if not run.alive:
-            return outcome(None, "refuted" if any(a.alive_before > a.alive_after for a in run.asked) else "not pinned", 0)
+            return outcome(
+                None,
+                "refuted"
+                if any(a.alive_before > a.alive_after for a in run.asked)
+                else "not pinned",
+                0,
+            )
         return outcome(None, "not independently confirmed", 0)
     best = min(confirmed, key=lambda c: c.bits)
     if not all(cb._agree(best, other) for other in run.alive if other is not best):

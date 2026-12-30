@@ -57,7 +57,7 @@ def main() -> None:
     bridge = RustKernelBridge()
     bridge.evaluate_expression(EXPR, VARS, xs)  # warmup
 
-    unique_exprs = [
+    [
         f"x0 + {i}*x1 + {i}*x2**2 + {i}.5*x3" for i in range(N_UNIQUE)
     ]
     batch_cands = [f"x0 + {i}*x1 + {i}*x2**2 + {i}.5*x3" for i in range(BATCH_SIZE)]

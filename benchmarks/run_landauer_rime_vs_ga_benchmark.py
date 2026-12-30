@@ -19,10 +19,10 @@ Protocol:
 - Epistemic Referee whiteness screening: |rho1| < 0.50.
 - Emits results to benchmarks/landauer_benchmark_results.json and docs/landauer_conductance_staircase_rime_vs_ga_benchmark.md.
 """
+
 from __future__ import annotations
 
 import json
-import os
 import sys
 import time
 from pathlib import Path
@@ -34,8 +34,6 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from apedp_dyn.proposers.rime_proposer import RimeProposer
-from apedp_dyn.epistemic.shape_inference import infer_shape_prior, fit_step_family, step_family_basis
 from apedp_dyn.epistemic.autonomous_profiler import profile_dataset
 from apedp_dyn.epistemic.coordinate_transmuter import transmute_and_propose
 from apedp_dyn.epistemic.report_fidelity import (
@@ -43,6 +41,12 @@ from apedp_dyn.epistemic.report_fidelity import (
     render_verdict_cell,
     verdict_for_row,
 )
+from apedp_dyn.epistemic.shape_inference import (
+    fit_step_family,
+    infer_shape_prior,
+    step_family_basis,
+)
+from apedp_dyn.proposers.rime_proposer import RimeProposer
 
 
 def lag1_autocorr(residuals: np.ndarray) -> float:
@@ -87,9 +91,16 @@ def rmse_score(y_true: np.ndarray, y_pred: np.ndarray) -> float:
 # Method Implementations
 # ============================================================================
 
+
 def run_ga_polynomial(
-    x_tr: np.ndarray, y_tr: np.ndarray, x_ho: np.ndarray, y_ho: np.ndarray,
-    seed: int = 42, max_degree: int = 5, pop_size: int = 50, gens: int = 30
+    x_tr: np.ndarray,
+    y_tr: np.ndarray,
+    x_ho: np.ndarray,
+    y_ho: np.ndarray,
+    seed: int = 42,
+    max_degree: int = 5,
+    pop_size: int = 50,
+    gens: int = 30,
 ) -> dict[str, Any]:
     """Run genetic algorithm feature selection over polynomial basis {1, x, ..., x^5}."""
     rng = np.random.RandomState(seed)
@@ -249,11 +260,18 @@ def run_shape_inference_step(
     x_tr: np.ndarray, y_tr: np.ndarray, x_ho: np.ndarray, y_ho: np.ndarray
 ) -> dict[str, Any]:
     """Run shape inference DP piecewise-constant basis."""
-    cuts = dict(
-        penalty_per_segment=1.0, min_segment_len=5, max_segments=32,
-        improvement_margin=0.05, min_rows=40, flat_tol=0.05,
-        min_flat_fraction=0.5, min_run_length=5.0, min_pc_r2=0.05, sse_target=0.01
-    )
+    cuts = {
+        "penalty_per_segment": 1.0,
+        "min_segment_len": 5,
+        "max_segments": 32,
+        "improvement_margin": 0.05,
+        "min_rows": 40,
+        "flat_tol": 0.05,
+        "min_flat_fraction": 0.5,
+        "min_run_length": 5.0,
+        "min_pc_r2": 0.05,
+        "sse_target": 0.01,
+    }
     prior = infer_shape_prior(x_tr, y_tr, **cuts)
     fitted = fit_step_family(x_tr, y_tr, prior.change_points)
 
@@ -332,6 +350,7 @@ def run_autonomous_profiler_and_transmuter(
 # Main Benchmark Runner
 # ============================================================================
 
+
 def execute_benchmark() -> dict[str, Any]:
     """Execute the full benchmark suite across all conditions."""
     print("Executing Reproducible Landauer Conductance Staircase Benchmark...")
@@ -376,7 +395,12 @@ def execute_benchmark() -> dict[str, Any]:
 
     conditions = [
         ("clean_ideal", "Clean Ideal Staircase (G = G0 * floor(Vg))", y_tr_ideal, y_ho_ideal),
-        ("thermal_broadening", "Thermally Broadened Staircase (kBT / DeltaE = 0.08)", y_tr_thermal, y_ho_thermal),
+        (
+            "thermal_broadening",
+            "Thermally Broadened Staircase (kBT / DeltaE = 0.08)",
+            y_tr_thermal,
+            y_ho_thermal,
+        ),
         ("noise_2pct", "Staircase with 2% Observation Noise", y_tr_2pct, y_ho_ideal),
         ("noise_5pct", "Staircase with 5% Observation Noise", y_tr_5pct, y_ho_ideal),
     ]
@@ -387,23 +411,33 @@ def execute_benchmark() -> dict[str, Any]:
 
         ga_out = run_ga_polynomial(x_tr, y_tr, x_ho, y_ho, seed=42)
         cond_res["ga_polynomial"] = ga_out
-        print(f"  [GA] R2_tr={ga_out['r2_train']:.4f}, R2_extrap={ga_out['r2_extrapolation']:.4f}, cond={ga_out['cond_number']:.2e}, rho1={ga_out['rho1']:.4f}")
+        print(
+            f"  [GA] R2_tr={ga_out['r2_train']:.4f}, R2_extrap={ga_out['r2_extrapolation']:.4f}, cond={ga_out['cond_number']:.2e}, rho1={ga_out['rho1']:.4f}"
+        )
 
         unassisted_out = run_unassisted_rime(x_tr, y_tr, x_ho, y_ho)
         cond_res["unassisted_rime"] = unassisted_out
-        print(f"  [Unassisted RIME] R2_tr={unassisted_out['r2_train']:.4f}, R2_extrap={unassisted_out['r2_extrapolation']:.4f}, rho1={unassisted_out['rho1']:.4f}")
+        print(
+            f"  [Unassisted RIME] R2_tr={unassisted_out['r2_train']:.4f}, R2_extrap={unassisted_out['r2_extrapolation']:.4f}, rho1={unassisted_out['rho1']:.4f}"
+        )
 
         assisted_out = run_assisted_rime(x_tr, y_tr, x_ho, y_ho)
         cond_res["assisted_rime"] = assisted_out
-        print(f"  [Assisted RIME] R2_tr={assisted_out['r2_train']:.6f}, R2_extrap={assisted_out['r2_extrapolation']:.6f}, rho1={assisted_out['rho1']:.4f}")
+        print(
+            f"  [Assisted RIME] R2_tr={assisted_out['r2_train']:.6f}, R2_extrap={assisted_out['r2_extrapolation']:.6f}, rho1={assisted_out['rho1']:.4f}"
+        )
 
         shape_out = run_shape_inference_step(x_tr, y_tr, x_ho, y_ho)
         cond_res["shape_inference"] = shape_out
-        print(f"  [Shape Inference] family={shape_out['family']}, k={shape_out['n_change_points']}, R2_tr={shape_out['r2_train']:.4f}")
+        print(
+            f"  [Shape Inference] family={shape_out['family']}, k={shape_out['n_change_points']}, R2_tr={shape_out['r2_train']:.4f}"
+        )
 
         trans_out = run_autonomous_profiler_and_transmuter(x_tr, y_tr, x_ho, y_ho)
         cond_res["autonomous_transmuter"] = trans_out
-        print(f"  [Autonomous Transmuter] R2_tr={trans_out['r2_train']:.6f}, R2_extrap={trans_out['r2_extrapolation']:.6f}")
+        print(
+            f"  [Autonomous Transmuter] R2_tr={trans_out['r2_train']:.6f}, R2_extrap={trans_out['r2_extrapolation']:.6f}"
+        )
 
         results["experiments"][cond_key] = cond_res
 

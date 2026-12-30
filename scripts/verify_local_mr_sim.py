@@ -15,6 +15,7 @@ Run it under the interpreter ``kickmix`` was built for (CPython 3.13):
 
     python3.13 scripts/verify_local_mr_sim.py --m 15 --n 6 --degree 4 --shots 32
 """
+
 from __future__ import annotations
 
 import argparse
@@ -34,11 +35,13 @@ sys.path.insert(0, str(ROOT))
 import importlib.util  # noqa: E402
 
 import dqi_reference_circuit as DR  # noqa: E402
-import kickmix as km  # noqa: E402
 import verify_submission_dqi as V  # noqa: E402
 
+import kickmix as km  # noqa: E402
+
 _spec = importlib.util.spec_from_file_location(
-    "local_mr_sim", ROOT / "apedp_dyn" / "quantum_compilation" / "local_mr_sim.py")
+    "local_mr_sim", ROOT / "apedp_dyn" / "quantum_compilation" / "local_mr_sim.py"
+)
 L = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(L)
 
@@ -88,14 +91,13 @@ def run_kickmix(m, n, degree, shots, syndromes, mbuc):
     syn = [builder.create_quantum_register(degree, name=f"S{i}") for i in range(n)]
     err = [builder.create_classical_register(degree, name=f"E{j}") for j in range(m)]
     DR.ProosAndZalkaDecoder(n, km.GF2Field(degree)).build_syndrome_decoding_mbuc(
-        builder, syndromes=syn, error_mbuc=err, n_iters=DR.default_n_iters(n))
+        builder, syndromes=syn, error_mbuc=err, n_iters=DR.default_n_iters(n)
+    )
     circuit = builder.finish_circuit()
     sim = km.Simulator(batch_size=shots, debug_print=False, seed=1234)
     sim.use_same_registers_as(circuit)
-    sim.write_across_shots(km.array([q for reg in syn for q in reg]),
-                           to_bits(syndromes, degree))
-    sim.write_across_shots(km.array([b for reg in err for b in reg]),
-                           to_bits(mbuc, degree))
+    sim.write_across_shots(km.array([q for reg in syn for q in reg]), to_bits(syndromes, degree))
+    sim.write_across_shots(km.array([b for reg in err for b in reg]), to_bits(mbuc, degree))
     sim.do(circuit)
     syndrome_values = sim.read_across_shots(km.array([q for reg in syn for q in reg]))
     junk = [q for q in range(circuit.num_qubits) if q not in {x.id for reg in syn for x in reg}]
@@ -125,8 +127,9 @@ def run_local(m, n, degree, shots, syndromes, mbuc):
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--m", type=int, default=15)
     parser.add_argument("--n", type=int, default=6)
     parser.add_argument("--degree", type=int, default=4)
@@ -134,7 +137,8 @@ def main() -> int:
     args = parser.parse_args()
 
     spec = V.ProblemSpecDQI.benchmark_instance(
-        m=args.m, n=args.n, degree=args.degree, num_shots=args.shots)
+        m=args.m, n=args.n, degree=args.degree, num_shots=args.shots
+    )
     weights = V.optimal_dqi_weights(spec.m, spec.max_errors, spec.degree, spec.r) ** 2
     tables = V.FieldTables(km.GF2Field(spec.degree))
     rng = np.random.default_rng(20261028)
@@ -165,8 +169,10 @@ def main() -> int:
     print(f"  syndromes restored      : {restored}")
     print(f"  all other qubits |0>    : {junk_clean}")
     print(f"  phase matches contract  : {contract}")
-    print(f"  phase errors            : {int((local['phase'] != expected_phase.astype(bool)).sum())}"
-          f"/{args.shots}")
+    print(
+        f"  phase errors            : {int((local['phase'] != expected_phase.astype(bool)).sum())}"
+        f"/{args.shots}"
+    )
 
     if problems or not (restored and junk_clean and contract):
         print("VERDICT: MISMATCH", problems)

@@ -27,13 +27,13 @@ Run it under the interpreter `kickmix` was built for (CPython 3.13)::
     /dev/shm/qvcc-venv313/bin/python scripts/study_circuit_designer_directions.py \\
         --official --record benchmarks/quantum_compilation/designer_directions.json
 """
+
 from __future__ import annotations
 
 import argparse
 import hashlib
 import importlib.util
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -49,20 +49,26 @@ TARGET_T_MEAN = 445_229.0
 
 #: Measured once at the pinned instance and recorded; the ladder in part C is arithmetic
 #: on these numbers, not a second measurement.
-EXECUTED_SIX_LEVERS = 1_325_230.0     # kickmix_mr_arm_costs.json, 64 shots
+EXECUTED_SIX_LEVERS = 1_325_230.0  # kickmix_mr_arm_costs.json, 64 shots
 #: The arm decomposes exactly as `everything else + calls * (ands + 12)`, measured in
 #: gf54_mul_kickmix.json by differencing two arms that differ only in the multiply. The
 #: `+ 12` is the controlled add, which no multiply avoids.
-MULTIPLY_CALLS = 10_510               # gf54_mul_kickmix.json, executed calls per shot
-EVERYTHING_ELSE = 536_980.0           # gf54_mul_kickmix.json, per shot
-MULTIPLY_ADD_TOFFOLI = 12             # controlled add into the target
+MULTIPLY_CALLS = 10_510  # gf54_mul_kickmix.json, executed calls per shot
+EVERYTHING_ELSE = 536_980.0  # gf54_mul_kickmix.json, per shot
+MULTIPLY_ADD_TOFFOLI = 12  # controlled add into the target
 #: Superseded: the earlier 86.33% came from deleting the multiply and differencing the
 #: executed count, which perturbs the state and so the predicates that gate the rest of
 #: the EEA. Kept only so the correction is on the record.
 SUPERSEDED_MULTIPLY_SHARE_PERCENT = 86.33
 
-SIX_LEVERS = {"gate_forney": True, "clear_eea": True, "gate_sweep": True,
-              "gate_swap": True, "gate_shift": True, "gate_quotient": True}
+SIX_LEVERS = {
+    "gate_forney": True,
+    "clear_eea": True,
+    "gate_sweep": True,
+    "gate_swap": True,
+    "gate_shift": True,
+    "gate_quotient": True,
+}
 
 #: Regions of the gated arm that still run unconditionally, and the method to delete.
 REGIONS = (
@@ -76,6 +82,7 @@ REGIONS = (
 
 
 # ---------------------------------------------------------------- bilinear search
+
 
 def anti_diagonals(n: int) -> list[int]:
     """The 2n-1 target matrices of the product tensor, as n*n-bit integers."""
@@ -163,20 +170,36 @@ def bilinear_search(n: int, r_max: int = 8, node_budget: int = 4_000_000) -> dic
         try:
             found = dfs(0)
         except RuntimeError:
-            return {"n": n, "rank": None, "proved": False, "candidates": len(cands),
-                    "nodes": nodes, "note": "node budget exhausted before r was closed"}
+            return {
+                "n": n,
+                "rank": None,
+                "proved": False,
+                "candidates": len(cands),
+                "nodes": nodes,
+                "note": "node budget exhausted before r was closed",
+            }
         if found:
             picked = [cands[i] for i in chosen]
             matrices = [m for m, _u, _v in picked]
             weights = [_solve(matrices, t) for t in targets]
             pairs = [(u, v) for _m, u, v in picked]
             bad = sum(
-                1 for a in range(1 << n) for b in range(1 << n)
+                1
+                for a in range(1 << n)
+                for b in range(1 << n)
                 if _evaluate_bilinear(pairs, weights, a, b) != _poly_product(a, b, n)
             )
-            return {"n": n, "rank": r, "proved": True, "candidates": len(cands),
-                    "nodes": nodes, "pairs": pairs, "weights": weights,
-                    "verified_pairs": 1 << (2 * n), "mismatches": bad}
+            return {
+                "n": n,
+                "rank": r,
+                "proved": True,
+                "candidates": len(cands),
+                "nodes": nodes,
+                "pairs": pairs,
+                "weights": weights,
+                "verified_pairs": 1 << (2 * n),
+                "mismatches": bad,
+            }
     return {"n": n, "rank": None, "proved": True, "candidates": len(cands), "nodes": nodes}
 
 
@@ -206,8 +229,7 @@ def _solve(matrices: list[int], target: int) -> list[int]:
 
 
 def _evaluate_bilinear(pairs, weights, a: int, b: int) -> int:
-    products = [(bin(u & a).count("1") & 1) & (bin(v & b).count("1") & 1)
-                for u, v in pairs]
+    products = [(bin(u & a).count("1") & 1) & (bin(v & b).count("1") & 1) for u, v in pairs]
     out = 0
     for k, row in enumerate(weights):
         bit = 0
@@ -251,9 +273,11 @@ def composed_product(a: int, b: int, n: int, base_algo: dict) -> int:
 
 # ---------------------------------------------------------------- circuit measurement
 
+
 def load_runner():
     spec = importlib.util.spec_from_file_location(
-        "mr_gated_arms_kickmix", ROOT / "scripts" / "run_mr_gated_arms_kickmix.py")
+        "mr_gated_arms_kickmix", ROOT / "scripts" / "run_mr_gated_arms_kickmix.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -261,7 +285,8 @@ def load_runner():
 
 def load_arms(km, runner):
     spec = importlib.util.spec_from_file_location(
-        "mr_gated_arms", ROOT / "scripts" / "run_mr_gated_arms.py")
+        "mr_gated_arms", ROOT / "scripts" / "run_mr_gated_arms.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module._all_qubits = lambda registers: runner.all_qubits(km, registers)
@@ -292,8 +317,8 @@ def static_toffoli(km, runner, arms, deleted: str | None, m, n, degree) -> int:
         syndromes = [builder.create_quantum_register(degree, name=f"S{i}") for i in range(n)]
         error_mbuc = [builder.create_classical_register(degree, name=f"E{j}") for j in range(m)]
         decoder.build_syndrome_decoding_mbuc(
-            builder, syndromes=syndromes, error_mbuc=error_mbuc,
-            n_iters=arms.DR.default_n_iters(n))
+            builder, syndromes=syndromes, error_mbuc=error_mbuc, n_iters=arms.DR.default_n_iters(n)
+        )
         stats = dict(builder.finish_circuit().operation_statistics())
         return int(sum(stats.get(name, 0) for name in ("CCX", "CSWAP", "AND")))
     finally:
@@ -301,10 +326,14 @@ def static_toffoli(km, runner, arms, deleted: str | None, m, n, degree) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--official", action="store_true",
-                        help="run part A at 4095/70/GF(2^12); default is the small instance")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--official",
+        action="store_true",
+        help="run part A at 4095/70/GF(2^12); default is the small instance",
+    )
     parser.add_argument("--m", type=int, default=15)
     parser.add_argument("--n", type=int, default=6)
     parser.add_argument("--degree", type=int, default=4)
@@ -324,10 +353,12 @@ def main() -> int:
     for size in (2, 3):
         result = bilinear_search(size, r_max=size * size)
         bases[size] = result
-    base_cost = {size: result["rank"] for size, result in bases.items()
-                 if result.get("rank")}
-    base_algo = {size: {"pairs": result["pairs"], "weights": result["weights"]}
-                 for size, result in bases.items() if result.get("rank")}
+    base_cost = {size: result["rank"] for size, result in bases.items() if result.get("rank")}
+    base_algo = {
+        size: {"pairs": result["pairs"], "weights": result["weights"]}
+        for size, result in bases.items()
+        if result.get("rank")
+    }
     composed = composed_and_count(12, base_cost)
     if 3 in base_algo:
         field = km.GF2Field(12)
@@ -380,11 +411,16 @@ def main() -> int:
         "kickmix": str(Path(km.__file__).resolve()),
         "kickmix_sha256": hashlib.sha256(Path(km.__file__).read_bytes()).hexdigest(),
         "kickmix_role": "local rebuild with MR; not the pinned competition binary",
-        "instance": {"m": args.m, "n": args.n, "degree": args.degree,
-                     "shots": args.shots, "official": args.official},
+        "instance": {
+            "m": args.m,
+            "n": args.n,
+            "degree": args.degree,
+            "shots": args.shots,
+            "official": args.official,
+        },
         "b_bilinear_search": {
             "method": "exact search over rank-1 matrices u v^T whose span holds all 2n-1 "
-                      "anti-diagonals of the product tensor; exhaustive at n=2,3",
+            "anti-diagonals of the product tensor; exhaustive at n=2,3",
             "n2": bases[2],
             "n3": bases[3],
             "base_and_costs": base_cost,
@@ -394,8 +430,8 @@ def main() -> int:
         },
         "a_predicate_ceiling": {
             "measure": "static Toffoli-like count with one region deleted outright; static "
-                       "counts do not depend on state, so the difference is that region's own "
-                       "gates and an exact ceiling for any predicate on it (executed <= static)",
+            "counts do not depend on state, so the difference is that region's own "
+            "gates and an exact ceiling for any predicate on it (executed <= static)",
             "baseline_static_toffoli": baseline_static,
             "regions": regions,
             "total_ceiling_static_toffoli": discoverer_ceiling,
@@ -409,7 +445,7 @@ def main() -> int:
                 "everything_else_per_shot": EVERYTHING_ELSE,
                 "controlled_add_per_call": MULTIPLY_ADD_TOFFOLI,
                 "model": "t(ands) = everything_else + calls * (ands + 12), so the controlled "
-                         "add is counted in every row -- a multiply costs ands + 12, not ands",
+                "add is counted in every row -- a multiply costs ands + 12, not ands",
                 "measured_in": "benchmarks/quantum_compilation/gf54_mul_kickmix.json",
                 "superseded_share_percent": SUPERSEDED_MULTIPLY_SHARE_PERCENT,
                 "superseded_54_and_projection": superseded if args.official else None,
@@ -424,22 +460,32 @@ def main() -> int:
         args.record.write_text(json.dumps(record, indent=2) + "\n")
 
     search = record["b_bilinear_search"]
-    print(f"B: mu(2)={search['n2'].get('rank')} mu(3)={search['n3'].get('rank')} "
-          f"(exhaustive: {search['n3'].get('proved')}), n=3 verified "
-          f"{search['n3'].get('verified_pairs')} pairs / {search['n3'].get('mismatches')} bad")
-    print(f"   composed to n=12: {search['composed_and_count_12']} ANDs "
-          f"vs built-in 63; field check {composed_check}")
-    print(f"A: baseline {baseline_static:,} static Toffoli; deleting every unconditional "
-          f"region is worth at most {discoverer_ceiling:,} "
-          f"({record['a_predicate_ceiling']['total_ceiling_percent']:.2f}%)")
+    print(
+        f"B: mu(2)={search['n2'].get('rank')} mu(3)={search['n3'].get('rank')} "
+        f"(exhaustive: {search['n3'].get('proved')}), n=3 verified "
+        f"{search['n3'].get('verified_pairs')} pairs / {search['n3'].get('mismatches')} bad"
+    )
+    print(
+        f"   composed to n=12: {search['composed_and_count_12']} ANDs "
+        f"vs built-in 63; field check {composed_check}"
+    )
+    print(
+        f"A: baseline {baseline_static:,} static Toffoli; deleting every unconditional "
+        f"region is worth at most {discoverer_ceiling:,} "
+        f"({record['a_predicate_ceiling']['total_ceiling_percent']:.2f}%)"
+    )
     for name, row in regions.items():
-        print(f"   {name:26s} ceiling {row['ceiling_static_toffoli']:9,d} "
-              f"({row['ceiling_percent_of_static']:5.2f}%)")
+        print(
+            f"   {name:26s} ceiling {row['ceiling_static_toffoli']:9,d} "
+            f"({row['ceiling_percent_of_static']:5.2f}%)"
+        )
     if ladder:
         print("C: multiply-cost ladder (derived from the measured share)")
         for ands, row in ladder.items():
-            print(f"   {ands:>2s} ANDs -> {row['t_mean']:13,.1f} T/shot  "
-                  f"{row['ratio_vs_reference']:6.3f}x  {row['ratio_vs_target']:5.2f}x target")
+            print(
+                f"   {ands:>2s} ANDs -> {row['t_mean']:13,.1f} T/shot  "
+                f"{row['ratio_vs_reference']:6.3f}x  {row['ratio_vs_target']:5.2f}x target"
+            )
     if args.record is not None:
         print(f"record: {args.record}")
     return 0
@@ -475,8 +521,10 @@ def _finding(record: dict) -> str:
     ]
     ladder = c["ladder"]
     if not ladder:
-        lines.append("C: the multiply-cost ladder is derived at the pinned instance only; "
-                     "rerun with --official for it.")
+        lines.append(
+            "C: the multiply-cost ladder is derived at the pinned instance only; "
+            "rerun with --official for it."
+        )
         return " ".join(lines)
     derived = c["derived_from"]
     lines.append(

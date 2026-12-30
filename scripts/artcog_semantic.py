@@ -10,19 +10,28 @@ live study requires independently reviewed reference records and pinned,
 trusted Lean elaboration exports; metadata supplied by a caller does not
 establish that trust. The fixture comparator never grants a proof verdict.
 """
+
 from __future__ import annotations
 
 import argparse
 import copy
 import json
+import platform
 import re
 import sys
-import platform
 
 _NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_'.]*\Z")
 _REV = re.compile(r"[0-9a-f]{40}\Z")
-_KEYS = {"schema", "origin", "role", "claim_id", "source_revision",
-         "binders", "assumptions", "conclusion"}
+_KEYS = {
+    "schema",
+    "origin",
+    "role",
+    "claim_id",
+    "source_revision",
+    "binders",
+    "assumptions",
+    "conclusion",
+}
 
 
 class Unsupported(ValueError):
@@ -42,7 +51,9 @@ def _normalize(record, role):
         raise Unsupported("live Lean export not authenticated")
     if record["role"] != role:
         raise Unsupported("wrong record role")
-    if not isinstance(record["source_revision"], str) or not _REV.fullmatch(record["source_revision"]):
+    if not isinstance(record["source_revision"], str) or not _REV.fullmatch(
+        record["source_revision"]
+    ):
         raise Unsupported("missing pinned source revision")
     if type(record["binders"]) is not list or type(record["assumptions"]) is not list:
         raise Unsupported("invalid sequence")
@@ -90,9 +101,12 @@ def _normalize(record, role):
             return (op, formula(node["left"], depth + 1), formula(node["right"], depth + 1))
         raise Unsupported("unsupported connective")
 
-    return {"claim_id": _name(record["claim_id"]), "binders": tuple(binders),
-            "assumptions": tuple(formula(a) for a in record["assumptions"]),
-            "conclusion": formula(record["conclusion"])}
+    return {
+        "claim_id": _name(record["claim_id"]),
+        "binders": tuple(binders),
+        "assumptions": tuple(formula(a) for a in record["assumptions"]),
+        "conclusion": formula(record["conclusion"]),
+    }
 
 
 def compare_claim(reference, candidate):
@@ -101,45 +115,90 @@ def compare_claim(reference, candidate):
         ref = _normalize(reference, "reference")
         cand = _normalize(candidate, "candidate")
     except (Unsupported, TypeError, RecursionError) as exc:
-        return {"verdict": "review_required", "field": None, "reason": str(exc),
-                "mode": "fixture", "proof_verdict": None}
+        return {
+            "verdict": "review_required",
+            "field": None,
+            "reason": str(exc),
+            "mode": "fixture",
+            "proof_verdict": None,
+        }
     for key in ("claim_id", "binders", "assumptions", "conclusion"):
         if ref[key] != cand[key]:
-            return {"verdict": "changed_statement", "field": key, "reason": None,
-                    "mode": "fixture", "proof_verdict": None}
-    return {"verdict": "matching_structure", "field": None, "reason": None,
-            "mode": "fixture", "proof_verdict": None}
+            return {
+                "verdict": "changed_statement",
+                "field": key,
+                "reason": None,
+                "mode": "fixture",
+                "proof_verdict": None,
+            }
+    return {
+        "verdict": "matching_structure",
+        "field": None,
+        "reason": None,
+        "mode": "fixture",
+        "proof_verdict": None,
+    }
 
 
 def _fixtures():
     def b(name):
         return {"kind": "bound", "name": name}
+
     def n(value):
         return {"kind": "nat", "value": value}
+
     def f(op, left, right):
         return {"op": op, "left": left, "right": right}
+
     def binder(name, q):
         return {"name": name, "type": "Nat", "quantifier": q}
-    r = dict(schema="fixture-claim-v1", origin="fixture", role="reference",
-             claim_id="example", source_revision="a"*40,
-             binders=[binder("x", "forall"), binder("y", "exists")],
-             assumptions=[f("lt", b("x"), b("y"))],
-             conclusion=f("implies", f("le", b("x"), b("y")), f("lt", b("x"), n(7))))
+
+    r = dict(
+        schema="fixture-claim-v1",
+        origin="fixture",
+        role="reference",
+        claim_id="example",
+        source_revision="a" * 40,
+        binders=[binder("x", "forall"), binder("y", "exists")],
+        assumptions=[f("lt", b("x"), b("y"))],
+        conclusion=f("implies", f("le", b("x"), b("y")), f("lt", b("x"), n(7))),
+    )
     # Separately constructed candidate (not a copy of the reference).
-    c = dict(schema="fixture-claim-v1", origin="fixture", role="candidate",
-             claim_id=" example ", source_revision="b"*40,
-             binders=[binder("u", "forall"), binder("v", "exists")],
-             assumptions=[f("lt", b("u"), b("v"))],
-             conclusion=f("implies", f("le", b("u"), b("v")), f("lt", b("u"), n(7))))
+    c = dict(
+        schema="fixture-claim-v1",
+        origin="fixture",
+        role="candidate",
+        claim_id=" example ",
+        source_revision="b" * 40,
+        binders=[binder("u", "forall"), binder("v", "exists")],
+        assumptions=[f("lt", b("u"), b("v"))],
+        conclusion=f("implies", f("le", b("u"), b("v")), f("lt", b("u"), n(7))),
+    )
     yield "alpha_whitespace", r, c, "matching_structure"
     mutations = [
         ("quantifier_order", lambda x: x["binders"].reverse(), "changed_statement"),
-        ("added_premise", lambda x: x["assumptions"].append(f("eq", b("u"), n(0))), "changed_statement"),
+        (
+            "added_premise",
+            lambda x: x["assumptions"].append(f("eq", b("u"), n(0))),
+            "changed_statement",
+        ),
         ("removed_premise", lambda x: x["assumptions"].clear(), "changed_statement"),
-        ("changed_constant", lambda x: x["conclusion"]["right"]["right"].update(value=8), "changed_statement"),
-        ("changed_inequality", lambda x: x["conclusion"]["right"].update(op="le"), "changed_statement"),
+        (
+            "changed_constant",
+            lambda x: x["conclusion"]["right"]["right"].update(value=8),
+            "changed_statement",
+        ),
+        (
+            "changed_inequality",
+            lambda x: x["conclusion"]["right"].update(op="le"),
+            "changed_statement",
+        ),
         ("changed_domain", lambda x: x["binders"][0].update(type="Int"), "review_required"),
-        ("coercion", lambda x: x["conclusion"]["right"]["right"].update(kind="cast"), "review_required"),
+        (
+            "coercion",
+            lambda x: x["conclusion"]["right"]["right"].update(kind="cast"),
+            "review_required",
+        ),
         ("macro", lambda x: x["conclusion"].update(op="opaque"), "review_required"),
         ("no_provenance", lambda x: x.update(source_revision=""), "review_required"),
         ("same_role", lambda x: x.update(role="reference"), "review_required"),
@@ -162,16 +221,26 @@ def main(argv=None):
     mode.add_argument("--study", action="store_true")
     args = parser.parse_args(argv)
     if args.study:
-        print(json.dumps({"mode": "study", "verdict": "blocked",
-                          "reason": "No authenticated pinned Lean export and independently reviewed reference adapter; no live comparison performed",
-                          "python": platform.python_version(), "cases": []}))
+        print(
+            json.dumps(
+                {
+                    "mode": "study",
+                    "verdict": "blocked",
+                    "reason": "No authenticated pinned Lean export and independently reviewed reference adapter; no live comparison performed",
+                    "python": platform.python_version(),
+                    "cases": [],
+                }
+            )
+        )
         return 2
-    cases = [{"id": name, "expected": expected,
-              "actual": compare_claim(r, c)["verdict"]}
-             for name, r, c, expected in _fixtures()]
+    cases = [
+        {"id": name, "expected": expected, "actual": compare_claim(r, c)["verdict"]}
+        for name, r, c, expected in _fixtures()
+    ]
     ok = all(row["expected"] == row["actual"] for row in cases)
-    print(json.dumps({"mode": "fixture", "checks_passed": ok, "cases": cases,
-                      "proof_verdict": None}))
+    print(
+        json.dumps({"mode": "fixture", "checks_passed": ok, "cases": cases, "proof_verdict": None})
+    )
     return 0 if ok else 1
 
 

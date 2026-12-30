@@ -4,34 +4,44 @@
 Traces intermediate register states at every algorithmic boundary for x=32
 (or any arbitrary input x) without full-state-vector explosion.
 """
+
 from __future__ import annotations
 
 import argparse
-from fractions import Fraction
 import math
-from pathlib import Path
 import sys
+from fractions import Fraction
+from pathlib import Path
+
 import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix"))
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"))
+sys.path.insert(
+    0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix")
+)
+sys.path.insert(
+    0,
+    str(
+        REPO_ROOT
+        / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"
+    ),
+)
 
-import kickmix as km
-import signed_digit_invsqrt_v3 as core
-import scheduled_arithmetic90 as H
-from schedule_support90 import optimized_shift, mobius_transform
+import test_shared_pddd_circuit as builder
 from verify_submission_invsqrt import (
     ProblemSpecInvSqrt,
-    reference_values,
-    validate_registers,
-    half_turns_to_units,
-    to_bits,
     from_bits,
+    half_turns_to_units,
+    reference_values,
+    to_bits,
 )
-import test_shared_pddd_circuit as builder
+
+import kickmix as km
+import scheduled_arithmetic90 as H
+import signed_digit_invsqrt_v3 as core
+from schedule_support90 import optimized_shift
 
 
 def instrument_trace(x_val: int = 32, seed: int = 12345, shots: int = 64):
@@ -48,7 +58,9 @@ def instrument_trace(x_val: int = 32, seed: int = 12345, shots: int = 64):
     print(f"  Target Phase:       {target_units} (mod 2^64) [{target_units / 2**64:.12f} turns]")
     print(f"  Allowed Tolerance:  {allowed_units} units [{allowed_units / 2**64:.12e} turns]")
     exact_math_tol = (2**-24 / math.sqrt(x_val)) * (2**64)
-    print(f"  Exact Math Tol:     {exact_math_tol:.2f} units (difference: {exact_math_tol - allowed_units:.4f})")
+    print(
+        f"  Exact Math Tol:     {exact_math_tol:.2f} units (difference: {exact_math_tol - allowed_units:.4f})"
+    )
     print("-" * 80)
 
     cfg, tables, _ = core.load_or_build_tables()
@@ -72,9 +84,7 @@ def instrument_trace(x_val: int = 32, seed: int = 12345, shots: int = 64):
         idx = a + 128 * e
         common = lay["lo"][key] | split["residual"][key] << 21 | k2 << 33
         full_table[idx] = (
-            common
-            | lay["hi"][key] << (33 + cfg.w2)
-            | split["coarse"][key] << (41 + cfg.w2)
+            common | lay["hi"][key] << (33 + cfg.w2) | split["coarse"][key] << (41 + cfg.w2)
         )
 
     address = km.array(list(x[14:21]) + [flags[0]])
@@ -84,6 +94,7 @@ def instrument_trace(x_val: int = 32, seed: int = 12345, shots: int = 64):
     builder.init_anf(b, full_table, address, full_target, borrowed=(x[-1],))
 
     extra_borrow = []
+
     def adder(a, t, cin=None, sub=False):
         H.folded_gadd(b, a, t, cin, sub, borrowed=(x[-1], *extra_borrow))
 
@@ -120,6 +131,7 @@ def instrument_trace(x_val: int = 32, seed: int = 12345, shots: int = 64):
         for i in range(256)
     ]
     measured = []
+
     def erase(reg, table):
         ms = b.alloc_bits(len(reg))
         b.hmr(reg, ms)
@@ -169,7 +181,7 @@ def instrument_trace(x_val: int = 32, seed: int = 12345, shots: int = 64):
     outer(derivative, False)
 
     # 8. Low Phase Application
-    phase(low[cfg.gy:], cfg.gy)
+    phase(low[cfg.gy :], cfg.gy)
 
     # 9. Linear Derivative Uncomputation
     outer(derivative, True)
@@ -183,7 +195,11 @@ def instrument_trace(x_val: int = 32, seed: int = 12345, shots: int = 64):
     cv_curve = np.array([tables[(i // 128, i % 128)][0] for i in range(256)], dtype=np.int64)
     gray_curve = cv_curve ^ (cv_curve >> 1)
     shared_plan = builder.build_shared_plan(
-        {"curve4": (gray_curve >> 4) & 1, "curve5": (gray_curve >> 5) & 1, "curve6": (gray_curve >> 6) & 1},
+        {
+            "curve4": (gray_curve >> 4) & 1,
+            "curve5": (gray_curve >> 5) & 1,
+            "curve6": (gray_curve >> 6) & 1,
+        },
         order=cand0["order"],
         polarity=cand0["polarity"],
     )
@@ -216,7 +232,7 @@ def instrument_trace(x_val: int = 32, seed: int = 12345, shots: int = 64):
         b.cx(m, rest_ms[12 + j])
         if j < 6:
             b.cx(m, rest_ms[12 + j + 1])
-    records = low_ms + rest_ms[:12 + cfg.w2] + high_ms + rest_ms[12 + cfg.w2:]
+    records = low_ms + rest_ms[: 12 + cfg.w2] + high_ms + rest_ms[12 + cfg.w2 :]
     builder.phase_from_records(b, full_table, address, records)
 
     # 14. Normalization Uncomputation
@@ -239,7 +255,9 @@ def instrument_trace(x_val: int = 32, seed: int = 12345, shots: int = 64):
     dirty_qubits = sim.read_across_shots(scratch).any(axis=1)
     assert not dirty_qubits.any(), "Scratch qubits dirty!"
 
-    thetas = np.array([half_turns_to_units(sim.read_shot_phase(i)) for i in range(shots)], dtype=np.uint64)
+    thetas = np.array(
+        [half_turns_to_units(sim.read_shot_phase(i)) for i in range(shots)], dtype=np.uint64
+    )
     errors = (thetas - target_units).view(np.int64)
     used_margins = np.abs(errors).view(np.uint64)
     ratios = used_margins / allowed_units

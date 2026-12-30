@@ -117,7 +117,7 @@ class BenchmarkCorpusGenerator:
         pub_p.mkdir(parents=True, exist_ok=True)
         hid_p.mkdir(parents=True, exist_ok=True)
 
-        header = inputs + [target]
+        header = [*inputs, target]
         save_csv(pub_p / "train.csv", header, train_data.tolist())
         save_csv(pub_p / "validation.csv", header, val_data.tolist())
         save_csv(pub_p / "near_ood.csv", header, near_ood_data.tolist())

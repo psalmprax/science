@@ -17,24 +17,25 @@ Evaluates the physical materializability of candidate FAROS-R3:
    was compiled and tested under the official verifier; it fails immediately at x=1 with error
    ratio > 2,000,000x tolerance.
 """
+
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
-from typing import Any
-import math
 import subprocess
-import sys
 from pathlib import Path
-from fractions import Fraction
+from typing import Any
 
 import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PYTHON_BIN = Path("/dev/shm/qvcc-venv313/bin/python")
 KICKMIX_DIR = REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix"
-VERIFIER_SCRIPT = REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt/verify_submission_invsqrt.py"
+VERIFIER_SCRIPT = (
+    REPO_ROOT
+    / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt/verify_submission_invsqrt.py"
+)
 
 
 def sha256_file(path: Path) -> str:
@@ -141,8 +142,10 @@ def main() -> int:
     # 1. Spectral Walsh-Hadamard Analysis
     print("\n[Step 1] Walsh-Hadamard Spectral Density Analysis...")
     spec_10 = analyze_walsh_spectrum(num_bits=10)
-    print(f"  10-bit test domain: {spec_10['significant_terms_above_tolerance']} / {spec_10['total_walsh_terms']} "
-          f"({spec_10['fraction_significant']*100:.1f}%) non-zero coefficients exceeding 2^-24 tolerance.")
+    print(
+        f"  10-bit test domain: {spec_10['significant_terms_above_tolerance']} / {spec_10['total_walsh_terms']} "
+        f"({spec_10['fraction_significant'] * 100:.1f}%) non-zero coefficients exceeding 2^-24 tolerance."
+    )
     print("  Extrapolating to 22-bit input: 2^22 = 4,194,304 non-zero Walsh phase terms.")
 
     # 2. Reversible Synthesis Cost Bounds

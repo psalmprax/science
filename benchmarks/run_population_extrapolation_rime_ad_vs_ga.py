@@ -22,26 +22,28 @@ Outputs:
   - benchmarks/population_extrapolation_results.json
   - docs/population_extrapolation_rime_ad_vs_ga.md
 """
+
 from __future__ import annotations
 
 import json
 import time
 from pathlib import Path
 from typing import Any
+
 import numpy as np
 import pandas as pd
 
-import apedp_kernel as ak
 from apedp_dyn.proposers.rime_ad_proposer import RimeAdProposer
 from apedp_dyn.proposers.rime_proposer import RimeProposer
-from apedp_dyn.epistemic.report_fidelity import render_float, render_verdict_cell, verdict_for_row
 
 ROOT = Path(__file__).resolve().parent.parent
 JSON_OUT = ROOT / "benchmarks" / "population_extrapolation_results.json"
 MD_OUT = ROOT / "docs" / "population_extrapolation_rime_ad_vs_ga.md"
 
 
-def _make_population(seed: int, c1: float = 2.0, c2: float = 3.0, n: int = 600, laplace: bool = False) -> pd.DataFrame:
+def _make_population(
+    seed: int, c1: float = 2.0, c2: float = 3.0, n: int = 600, laplace: bool = False
+) -> pd.DataFrame:
     r = np.random.RandomState(seed)
     if laplace:
         x1 = r.laplace(0.0, 1.5, n)
@@ -95,7 +97,9 @@ def _calc_r2(y_true: np.ndarray, y_pred: np.ndarray) -> float:
     return 1.0 - (ss_res / ss_tot) if ss_tot > 1e-15 else 0.0
 
 
-def _run_ga(df_tr: pd.DataFrame, y_tr: np.ndarray, level: int, generations: int = 30) -> tuple[dict[str, float], float, np.ndarray, list[str]]:
+def _run_ga(
+    df_tr: pd.DataFrame, y_tr: np.ndarray, level: int, generations: int = 30
+) -> tuple[dict[str, float], float, np.ndarray, list[str]]:
     rng = np.random.RandomState(42)
     d = _ga_basis(df_tr, level)
     names = list(d.keys())
@@ -124,8 +128,12 @@ def _run_ga(df_tr: pd.DataFrame, y_tr: np.ndarray, level: int, generations: int 
         pop = sorted(pop, key=lambda m: fit(m)[1])
         nxt = [m.copy() for m in pop[:6]]
         while len(nxt) < 40:
-            a = sorted([pop[i] for i in rng.choice(len(pop), 3, replace=False)], key=lambda m: fit(m)[1])[0]
-            b = sorted([pop[i] for i in rng.choice(len(pop), 3, replace=False)], key=lambda m: fit(m)[1])[0]
+            a = sorted(
+                [pop[i] for i in rng.choice(len(pop), 3, replace=False)], key=lambda m: fit(m)[1]
+            )[0]
+            b = sorted(
+                [pop[i] for i in rng.choice(len(pop), 3, replace=False)], key=lambda m: fit(m)[1]
+            )[0]
             cut = rng.randint(1, len(names))
             child = np.concatenate([a[:cut], b[cut:]])
             if rng.rand() < 0.15:
@@ -137,14 +145,16 @@ def _run_ga(df_tr: pd.DataFrame, y_tr: np.ndarray, level: int, generations: int 
 
     pop = sorted(pop, key=lambda m: fit(m)[1])
     best_mask = pop[0]
-    weights, best_loss = fit(best_mask)
+    weights, _best_loss = fit(best_mask)
     wall_ms = (time.perf_counter() - t0) * 1000.0
 
     active_names = [names[i] for i in range(len(names)) if best_mask[i]]
     return {"weights": weights, "mask": best_mask}, wall_ms, weights, active_names
 
 
-def eval_ga_on_df(df: pd.DataFrame, level: int, mask: np.ndarray, weights: np.ndarray) -> np.ndarray:
+def eval_ga_on_df(
+    df: pd.DataFrame, level: int, mask: np.ndarray, weights: np.ndarray
+) -> np.ndarray:
     d = _ga_basis(df, level)
     names = list(d.keys())
     Z = np.column_stack([d[k] for k in names])
@@ -159,8 +169,10 @@ def run_benchmark():
     df_A_tr = df_A_full.iloc[:400].reset_index(drop=True)
     df_A_te = df_A_full.iloc[400:].reset_index(drop=True)
     df_B = _make_population(501, c1=2.0, c2=3.0, n=600)
-    df_C = _make_population(502, c1=2.5, c2=2.0, n=600) # Parameter shift
-    df_D = _make_population(503, c1=2.0, c2=3.0, n=600, laplace=True) # Heavy-tailed distribution shift
+    df_C = _make_population(502, c1=2.5, c2=2.0, n=600)  # Parameter shift
+    df_D = _make_population(
+        503, c1=2.0, c2=3.0, n=600, laplace=True
+    )  # Heavy-tailed distribution shift
 
     y_A_tr = df_A_tr["target"].to_numpy()
 
@@ -176,7 +188,7 @@ def run_benchmark():
 
     print("Running GA-Small (Level 0: linear + lags)...")
     _, ga_small_ms, w_small, names_small = _run_ga(df_A_tr, y_A_tr, level=0)
-    ga_small_mask = _ga_basis(df_A_tr, 0)
+    _ga_basis(df_A_tr, 0)
     mask_small = np.ones(len(names_small), dtype=bool)
 
     pred_A_tr = eval_ga_on_df(df_A_tr, 0, mask_small, w_small)
@@ -262,40 +274,69 @@ def run_benchmark():
     ad_ms = (time.perf_counter() - t0) * 1000.0
     if ad_proposals:
         ad_top = ad_proposals[0]
-        ad_pred = {name: ad_top.compute_score(frame) for name, frame in
-                   (("A_tr", df_A_tr), ("A_te", df_A_te), ("B", df_B), ("C", df_C), ("D", df_D))}
+        ad_pred = {
+            name: ad_top.compute_score(frame)
+            for name, frame in (
+                ("A_tr", df_A_tr),
+                ("A_te", df_A_te),
+                ("B", df_B),
+                ("C", df_C),
+                ("D", df_D),
+            )
+        }
         results["methods"]["rime_ad"] = {
             "name": "RIME-AD (RimeAdProposer)",
             "engine_class": "apedp_dyn.proposers.rime_ad_proposer.RimeAdProposer",
             "wall_ms": ad_ms,
             "formula": ad_top.formula,
             "n_proposals": len(ad_proposals),
-            "r2_A_tr": _calc_r2(df_A_tr["target"].to_numpy()[2:], np.asarray(ad_pred["A_tr"], dtype=float)[2:]),
-            "r2_A_te": _calc_r2(df_A_te["target"].to_numpy()[2:], np.asarray(ad_pred["A_te"], dtype=float)[2:]),
-            "r2_B": _calc_r2(df_B["target"].to_numpy()[2:], np.asarray(ad_pred["B"], dtype=float)[2:]),
-            "r2_C_shift": _calc_r2(df_C["target"].to_numpy()[2:], np.asarray(ad_pred["C"], dtype=float)[2:]),
-            "r2_D_heavy": _calc_r2(df_D["target"].to_numpy()[2:], np.asarray(ad_pred["D"], dtype=float)[2:]),
+            "r2_A_tr": _calc_r2(
+                df_A_tr["target"].to_numpy()[2:], np.asarray(ad_pred["A_tr"], dtype=float)[2:]
+            ),
+            "r2_A_te": _calc_r2(
+                df_A_te["target"].to_numpy()[2:], np.asarray(ad_pred["A_te"], dtype=float)[2:]
+            ),
+            "r2_B": _calc_r2(
+                df_B["target"].to_numpy()[2:], np.asarray(ad_pred["B"], dtype=float)[2:]
+            ),
+            "r2_C_shift": _calc_r2(
+                df_C["target"].to_numpy()[2:], np.asarray(ad_pred["C"], dtype=float)[2:]
+            ),
+            "r2_D_heavy": _calc_r2(
+                df_D["target"].to_numpy()[2:], np.asarray(ad_pred["D"], dtype=float)[2:]
+            ),
         }
     else:
-        results["methods"]["rime_ad"] = {"name": "RIME-AD (RimeAdProposer)", "wall_ms": ad_ms,
-                                         "formula": None, "n_proposals": 0}
+        results["methods"]["rime_ad"] = {
+            "name": "RIME-AD (RimeAdProposer)",
+            "wall_ms": ad_ms,
+            "formula": None,
+            "n_proposals": 0,
+        }
 
     # 4. Distractor Noise Robustness Challenge (7 Distractor Features)
     print("Running Distractor Challenge (7 pure noise channels)...")
     rng_dist = np.random.RandomState(42)
     n_dist = 600
-    df_dist = pd.DataFrame({
-        "x1": rng_dist.randn(n_dist),
-        "x2": rng_dist.randn(n_dist),
-        "x3": rng_dist.randn(n_dist),
-    })
+    df_dist = pd.DataFrame(
+        {
+            "x1": rng_dist.randn(n_dist),
+            "x2": rng_dist.randn(n_dist),
+            "x3": rng_dist.randn(n_dist),
+        }
+    )
     for k in range(4, 11):
-        df_dist[f"x{k}"] = rng_dist.randn(n_dist) # Pure noise distractors
+        df_dist[f"x{k}"] = rng_dist.randn(n_dist)  # Pure noise distractors
     x1_arr = df_dist["x1"].to_numpy()
     x2_arr = df_dist["x2"].to_numpy()
     x3_arr = df_dist["x3"].to_numpy()
     y_dist = np.zeros(n_dist)
-    y_dist[2:] = 2.0 * (x1_arr[1:-1] * x2_arr[1:-1]) + 3.0 * x3_arr[:-2] + 10.0 + 0.02 * rng_dist.randn(n_dist - 2)
+    y_dist[2:] = (
+        2.0 * (x1_arr[1:-1] * x2_arr[1:-1])
+        + 3.0 * x3_arr[:-2]
+        + 10.0
+        + 0.02 * rng_dist.randn(n_dist - 2)
+    )
     df_dist["target"] = y_dist
 
     # RIME on distractors
@@ -320,7 +361,10 @@ def run_benchmark():
         "dev_r2": top_dist.parameters["dev_r2"],
         "inputs_used": inputs_used,
         "distractors_admitted": [f"x{k}" for k in range(4, 11) if f"x{k}" in inputs_used],
-        "distractor_resilience_passed": len([f"x{k}" for k in range(4, 11) if f"x{k}" in inputs_used]) == 0,
+        "distractor_resilience_passed": len(
+            [f"x{k}" for k in range(4, 11) if f"x{k}" in inputs_used]
+        )
+        == 0,
     }
 
     # Save JSON
@@ -335,8 +379,10 @@ def run_benchmark():
 def _row(label: str, m: dict) -> str:
     if m.get("r2_A_tr") is None:
         return f"| {label} | no proposal | | | | | `{m['wall_ms']:.1f} ms` |"
-    return (f"| {label} | `{m['r2_A_tr']:.4f}` | `{m['r2_A_te']:.4f}` | `{m['r2_B']:.4f}` | "
-            f"`{m['r2_C_shift']:.4f}` | `{m['r2_D_heavy']:.4f}` | `{m['wall_ms']:.1f} ms` |")
+    return (
+        f"| {label} | `{m['r2_A_tr']:.4f}` | `{m['r2_A_te']:.4f}` | `{m['r2_B']:.4f}` | "
+        f"`{m['r2_C_shift']:.4f}` | `{m['r2_D_heavy']:.4f}` | `{m['wall_ms']:.1f} ms` |"
+    )
 
 
 def generate_markdown_report(results: dict[str, Any]) -> None:
@@ -348,7 +394,7 @@ def generate_markdown_report(results: dict[str, Any]) -> None:
         "",
         "> **Correction, 2026-11-19 (SYSTEM_FLAWS_AUDIT M-05).** Earlier versions of this page reported",
         "> a result as RIME-AD's that the script had produced with `RimeProposer` (RIME); RIME-AD was",
-        "> never run. Each engine now has its own row. The \"GA\" rows are a genetic search over which",
+        '> never run. Each engine now has its own row. The "GA" rows are a genetic search over which',
         "> columns of a fixed, hand-built term library enter a least-squares fit; the large library",
         "> contains the true interaction term, so those rows measure term selection, not discovery.",
         "",

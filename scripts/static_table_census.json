@@ -55,11 +55,17 @@
     "apedp_dyn/epistemic/frozen_spec.py": [
       "FROZEN_SPEC"
     ],
+    "apedp_dyn/equation_compression_loop.py": [
+      "_BINARY"
+    ],
     "apedp_dyn/fitting/parameter_fit.py": [
       "MULTISTART_SCALES"
     ],
     "apedp_dyn/grammar/candidate_ir.py": [
       "parent_candidates"
+    ],
+    "apedp_dyn/independent_equation_audit.py": [
+      "PINS"
     ],
     "apedp_dyn/lab/formula.py": [
       "_BINARY",

@@ -2,19 +2,19 @@
   "schema": "apedp.formal.lean_axiom_audit/v1",
   "scope": "every .lean file in the repository except lean_checked/, which is gated by the stronger kernel-level audit in scripts/check_lean_checked.py (lean_checked/axiom_audit.json); apedp_dyn/lean_formal is the layer that verification claims refer to",
   "totals": {
-    "files": 557,
+    "files": 569,
     "axioms": 12470,
-    "theorems": 1054,
+    "theorems": 2040,
     "sorry": 251,
     "theorems_rewriting_a_local_axiom": 94
   },
   "classification": {
-    "checked": 0,
+    "checked": 12,
     "axiom_injected": 360,
     "incomplete": 196,
     "declaration_only": 1
   },
-  "checked_fraction": 0.0,
+  "checked_fraction": 0.0211,
   "files_under_lean_formal": 366,
   "per_directory": {
     "apedp_dyn": {
@@ -28,6 +28,12 @@
       "axioms": 1,
       "theorems": 324,
       "incomplete": 188
+    },
+    "proofs": {
+      "files": 12,
+      "axioms": 0,
+      "theorems": 986,
+      "incomplete": 0
     },
     "scratch": {
       "files": 2,

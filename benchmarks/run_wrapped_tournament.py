@@ -107,7 +107,7 @@ class WrappedTournamentRunner:
         unwrapped_res_path = self.unwrapped_dir / comp / pid / "result.json"
         if unwrapped_res_path.exists():
             try:
-                with open(unwrapped_res_path, "r", encoding="utf-8") as f:
+                with open(unwrapped_res_path, encoding="utf-8") as f:
                     cached = json.load(f)
                 expr = cached.get("top_expression", "")
                 if expr:

@@ -17,6 +17,7 @@ Requires the kickmix extension built for the running interpreter:
 A mismatched interpreter fails at import with `undefined symbol:
 PyObject_ClearManagedDict`.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -37,8 +38,9 @@ DEG, N_SYNDROMES, N_POSITIONS = 12, 70, 4095
 def _imports():
     sys.path.insert(0, str(BUNDLE / "kickmix"))
     sys.path.insert(0, str(BUNDLE / "verifiers" / "dqi"))
-    import kickmix as km  # noqa: F401
     import dqi_reference_circuit as DR  # noqa: F401
+
+    import kickmix as km  # noqa: F401
 
     return km, DR
 
@@ -172,7 +174,8 @@ def derive(primitives: dict[str, float], slopes: dict[str, float]) -> dict:
         "qubit_floor": {
             "persistent_registers": 2 * (N_SYNDROMES + 3) * DEG,
             "measured": slopes["qubits_at_benchmark_widths"],
-            "transient_headroom": slopes["qubits_at_benchmark_widths"] - 2 * (N_SYNDROMES + 3) * DEG,
+            "transient_headroom": slopes["qubits_at_benchmark_widths"]
+            - 2 * (N_SYNDROMES + 3) * DEG,
             "target_reduction": Q_REF - Q_TGT,
         },
     }
@@ -198,9 +201,11 @@ def main() -> int:
     print(f"primitives (Toffoli/call, GF(2^{DEG})): {primitives}")
     print(f"per iteration={slopes['per_iteration']:.0f}  per position={slopes['per_position']:.0f}")
     d = result["derived"]
-    print(f"Forney inversions: {d['forney_inversion_total']['toffoli']:,.0f} Toffoli "
-          f"({d['forney_inversion_total']['share_of_T_mean_percent']}% of T_mean, "
-          f"{d['forney_inversion_total']['multiple_of_entire_target_T']}x the whole target)")
+    print(
+        f"Forney inversions: {d['forney_inversion_total']['toffoli']:,.0f} Toffoli "
+        f"({d['forney_inversion_total']['share_of_T_mean_percent']}% of T_mean, "
+        f"{d['forney_inversion_total']['multiple_of_entire_target_T']}x the whole target)"
+    )
     print(f"ceilings: {d['ceilings_if_phase_became']}  (need {d['target_factor_required']}x)")
     print(f"batch inversion ever pays: {d['batch_inversion_ever_pays']}")
     print(f"qubit floor: {d['qubit_floor']}")

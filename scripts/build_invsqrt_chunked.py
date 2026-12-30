@@ -19,6 +19,7 @@ than the script silently scoring a different circuit.
 Usage:
     .venv-kickmix/bin/python scripts/build_invsqrt_chunked.py --chunk 7 [--shots 25600] [--json]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -32,7 +33,6 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 import numpy as np  # noqa: E402
-
 from test_shared_pddd_circuit import (  # noqa: E402
     ProblemSpecInvSqrt,
     build_candidate,
@@ -76,10 +76,15 @@ def build(chunk: int) -> tuple[object, dict, dict]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--chunk", type=int, default=7,
-                        help="carry-chain segment width in bits (0 = shipped, unsegmented)")
-    parser.add_argument("--shots", type=int, default=25600,
-                        help="verified shots (the champion rebuild uses 25,600)")
+    parser.add_argument(
+        "--chunk",
+        type=int,
+        default=7,
+        help="carry-chain segment width in bits (0 = shipped, unsegmented)",
+    )
+    parser.add_argument(
+        "--shots", type=int, default=25600, help="verified shots (the champion rebuild uses 25,600)"
+    )
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
@@ -87,14 +92,20 @@ def main() -> int:
     circuit, raw_meta, rots = build(args.chunk or None)
     stats = circuit.operation_statistics()
     print(f"chunk={args.chunk}: raw Q={raw_meta['qubits']} raw T={raw_meta['static_toffoli']}")
-    print(f"              compiled Q={circuit.num_qubits} static T={int(stats.num_toffoli_like)} "
-          f"rotations={int(stats.num_z_pow(min_clifford_hierarchy_level=4))} "
-          f"({rots['rotations']} parsed)")
+    print(
+        f"              compiled Q={circuit.num_qubits} static T={int(stats.num_toffoli_like)} "
+        f"rotations={int(stats.num_z_pow(min_clifford_hierarchy_level=4))} "
+        f"({rots['rotations']} parsed)"
+    )
 
     spec = ProblemSpecInvSqrt.for_n_p(10, shots_per_x=1)
     spec = ProblemSpecInvSqrt(
-        width=spec.width, max_x=args.shots, beta=spec.beta,
-        precision_bits=spec.precision_bits, shots_per_x=1, system_qubits=spec.system_qubits,
+        width=spec.width,
+        max_x=args.shots,
+        beta=spec.beta,
+        precision_bits=spec.precision_bits,
+        shots_per_x=1,
+        system_qubits=spec.system_qubits,
     )
     receipt = verify(circuit, spec)
     receipt["build_seconds"] = round(time.perf_counter() - t0, 3)

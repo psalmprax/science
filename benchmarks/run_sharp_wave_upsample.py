@@ -80,7 +80,7 @@ def to_tw_layout(t_bcth: torch.Tensor) -> np.ndarray:
 def main() -> None:
     torch.manual_seed(3)
     sharp_encoder = base.SharperVideoEncoder(3, 8).to(DEVICE)
-    base_decoder_rng_placeholder = base.SharperVideoDecoder(8, 3).to(DEVICE)  # RNG parity, unused
+    base.SharperVideoDecoder(8, 3).to(DEVICE)  # RNG parity, unused
     model = base.JetFlowVideoModel(base.JetFlowModelConfig(latent_channels=8, hidden_dim=128)).to(DEVICE)
     decoder_up = SharperVideoDecoderUpsampled(8, 3).to(DEVICE)
 

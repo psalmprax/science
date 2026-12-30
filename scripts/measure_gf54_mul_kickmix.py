@@ -32,6 +32,7 @@ Example::
     /dev/shm/qvcc-venv313/bin/python scripts/build_kickmix_mr.py
     /dev/shm/qvcc-venv313/bin/python scripts/measure_gf54_mul_kickmix.py
 """
+
 from __future__ import annotations
 
 import argparse
@@ -46,11 +47,17 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 BUNDLE = ROOT / "apedp_dyn" / "sandbox" / "google-verifiable-quantum-circuit-compilation"
 DEFAULT_BUILD = ROOT / "build" / "kickmix_mr" / "lib"
-DEFAULT_RECORD = (ROOT / "benchmarks" / "quantum_compilation" / "gf54_mul_kickmix.json")
+DEFAULT_RECORD = ROOT / "benchmarks" / "quantum_compilation" / "gf54_mul_kickmix.json"
 
 #: The six levers, i.e. the `all+quotient` arm of `kickmix_mr_arm_costs.json`.
-SIX_LEVERS = {"gate_forney": True, "clear_eea": True, "gate_sweep": True,
-              "gate_swap": True, "gate_shift": True, "gate_quotient": True}
+SIX_LEVERS = {
+    "gate_forney": True,
+    "clear_eea": True,
+    "gate_sweep": True,
+    "gate_swap": True,
+    "gate_shift": True,
+    "gate_quotient": True,
+}
 
 #: Recorded there: the arm's executed count per shot, and the multiply's share of it.
 #: The share is *derived here* rather than assumed: see `decompose`.
@@ -68,7 +75,8 @@ GF54_ADD = 12
 
 def load_runner():
     spec = importlib.util.spec_from_file_location(
-        "mr_gated_arms_kickmix", ROOT / "scripts" / "run_mr_gated_arms_kickmix.py")
+        "mr_gated_arms_kickmix", ROOT / "scripts" / "run_mr_gated_arms_kickmix.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -76,7 +84,8 @@ def load_runner():
 
 def load_arms(km, runner):
     spec = importlib.util.spec_from_file_location(
-        "mr_gated_arms", ROOT / "scripts" / "run_mr_gated_arms.py")
+        "mr_gated_arms", ROOT / "scripts" / "run_mr_gated_arms.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module._all_qubits = lambda registers: runner.all_qubits(km, registers)
@@ -107,8 +116,7 @@ def unit_cost(km, base: type, mul, degree: int) -> dict:
         rhs = builder.create_quantum_register(degree, name="R")
         target = builder.create_quantum_register(degree, name="T")
         control = builder.create_quantum_register(1, name="C")
-        builder.ixor_gf2_mul(lhs, rhs, target=target, field=km.GF2Field(degree),
-                             control=control[0])
+        builder.ixor_gf2_mul(lhs, rhs, target=target, field=km.GF2Field(degree), control=control[0])
         circuit = builder.finish_circuit()
         stats = {k: int(v) for k, v in dict(circuit.operation_statistics()).items() if v}
         registers = 3 * degree + 1
@@ -121,8 +129,9 @@ def unit_cost(km, base: type, mul, degree: int) -> dict:
             "qubits_total": circuit.num_qubits,
             "workspace_qubits": circuit.num_qubits - registers,
         }
-    out["ratio_builtin_over_gf54_toffoli"] = (out["builtin"]["toffoli_like"]
-                                             / out["gf54"]["toffoli_like"])
+    out["ratio_builtin_over_gf54_toffoli"] = (
+        out["builtin"]["toffoli_like"] / out["gf54"]["toffoli_like"]
+    )
     return out
 
 
@@ -157,18 +166,22 @@ def function_check(km, base: type, mul, degree: int, shots: int, seed: int) -> d
 
         sim = km.Simulator(batch_size=shots, seed=seed)
         sim.use_same_registers_as(circuit)
-        operands = np.array([np.concatenate([bits(lhs_in[i]), bits(rhs_in[i])])
-                             for i in range(shots)])
+        operands = np.array(
+            [np.concatenate([bits(lhs_in[i]), bits(rhs_in[i])]) for i in range(shots)]
+        )
         sim.write_across_shots(km.array([q for r in (lhs, rhs) for q in r]), operands.T)
         sim.write_across_shots(km.array([control[0]]), control_in.astype(bool).reshape(1, -1))
         sim.do(circuit)
 
         read = sim.read_across_shots(km.array(list(target)))
         got = (read.T * (1 << np.arange(degree))).sum(axis=1)
-        want = np.array([field.mul(int(lhs_in[i]), int(rhs_in[i])) if control_in[i] else 0
-                         for i in range(shots)])
-        everything = sim.read_across_shots(
-            km.array([km.q(i) for i in range(circuit.num_qubits)])).T
+        want = np.array(
+            [
+                field.mul(int(lhs_in[i]), int(rhs_in[i])) if control_in[i] else 0
+                for i in range(shots)
+            ]
+        )
+        everything = sim.read_across_shots(km.array([km.q(i) for i in range(circuit.num_qubits)])).T
         kept = [q.id for r in (lhs, rhs) for q in r]
         known = set(kept) | {q.id for q in target} | {control[0].id}
         other = [i for i in range(circuit.num_qubits) if i not in known]
@@ -188,8 +201,8 @@ def build_arm(km, arms, shim, flags, n, degree, m):
     syndromes = [builder.create_quantum_register(degree, name=f"S{i}") for i in range(n)]
     error_mbuc = [builder.create_classical_register(degree, name=f"E{j}") for j in range(m)]
     decoder.build_syndrome_decoding_mbuc(
-        builder, syndromes=syndromes, error_mbuc=error_mbuc,
-        n_iters=arms.DR.default_n_iters(n))
+        builder, syndromes=syndromes, error_mbuc=error_mbuc, n_iters=arms.DR.default_n_iters(n)
+    )
     return builder.finish_circuit(), syndromes, error_mbuc
 
 
@@ -208,8 +221,9 @@ def simulate(km, circuit, syndromes, error_mbuc, syndromes_in, mbuc_in, degree, 
         "syndromes": sim.read_across_shots(flat_syndromes),
         "junk": sim.read_across_shots([km.q(i) for i in junk_ids]),
         "phase": sim.read_phase_flipped_across_shots(),
-        "toffoli_per_shot": [int(sim.operation_statistics(i).num_toffoli_like)
-                             for i in range(shots)],
+        "toffoli_per_shot": [
+            int(sim.operation_statistics(i).num_toffoli_like) for i in range(shots)
+        ],
         "ccx_per_shot": [int(row.get("CCX", 0)) for row in per_shot],
         "cswap_per_shot": [int(row.get("CSWAP", 0)) for row in per_shot],
     }
@@ -225,11 +239,13 @@ def decompose(builtin: dict, gf54: dict) -> dict:
     predicates that gate the rest of the EEA, so the deleted circuit executes a
     different amount of *other* work too and its difference is not the multiply.
     """
-    delta = (np.array(builtin["ccx_per_shot"]) - np.array(gf54["ccx_per_shot"]))
+    delta = np.array(builtin["ccx_per_shot"]) - np.array(gf54["ccx_per_shot"])
     per_call = (BUILTIN_ANDS + BUILTIN_ADD) - (GF54_ANDS + GF54_ADD)
     if not np.all(delta == delta[0]) or int(delta[0]) % per_call:
-        raise SystemExit(f"the two arms' CCX counts do not differ by {per_call} per call: "
-                         f"{sorted(set(delta.tolist()))}")
+        raise SystemExit(
+            f"the two arms' CCX counts do not differ by {per_call} per call: "
+            f"{sorted(set(delta.tolist()))}"
+        )
     calls = int(delta[0]) // per_call
     builtin_mean = float(np.mean(builtin["toffoli_per_shot"]))
     gf54_mean = float(np.mean(gf54["toffoli_per_shot"]))
@@ -244,7 +260,8 @@ def decompose(builtin: dict, gf54: dict) -> dict:
         "multiply_share_percent": 100 * multiply / builtin_mean,
         "reconstructed_gf54_mean": remainder + calls * (GF54_ANDS + GF54_ADD),
         "reconstructed_matches_measurement": bool(
-            abs(remainder + calls * (GF54_ANDS + GF54_ADD) - gf54_mean) < 1e-6),
+            abs(remainder + calls * (GF54_ANDS + GF54_ADD) - gf54_mean) < 1e-6
+        ),
     }
 
 
@@ -264,6 +281,7 @@ def ladder(decomposition: dict, and_counts=(63, 54, 45, 23, 0)) -> dict:
 
 def _bits(values, width):
     from verify_submission_dqi import to_bits
+
     return to_bits(values, width)
 
 
@@ -277,14 +295,14 @@ def _is_correct(out, reference, reference_inputs) -> bool:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--m", type=int, default=4095)
     parser.add_argument("--n", type=int, default=70)
     parser.add_argument("--degree", type=int, default=12)
     parser.add_argument("--shots", type=int, default=64)
-    parser.add_argument("--checks", type=int, default=32,
-                        help="basis states in the function check")
+    parser.add_argument("--checks", type=int, default=32, help="basis states in the function check")
     parser.add_argument("--kickmix-build", type=Path, default=DEFAULT_BUILD)
     parser.add_argument("--record", type=Path, default=DEFAULT_RECORD)
     args = parser.parse_args()
@@ -304,14 +322,21 @@ def main() -> int:
     unit = unit_cost(km, base, mul, args.degree)
     if official := args.degree == 12:
         # A controlled call is the ANDs plus the controlled add, in both circuits.
-        for label, ands_count, total in (("builtin", BUILTIN_ANDS, BUILTIN_ANDS + BUILTIN_ADD),
-                                        ("gf54", GF54_ANDS, GF54_ANDS + GF54_ADD)):
+        for label, ands_count, total in (
+            ("builtin", BUILTIN_ANDS, BUILTIN_ANDS + BUILTIN_ADD),
+            ("gf54", GF54_ANDS, GF54_ANDS + GF54_ADD),
+        ):
             if unit[label]["ccx"] != total:
-                raise SystemExit(f"{label} controlled multiply is {unit[label]['ccx']} CCX at "
-                                 f"12 bits, expected {ands_count} + {BUILTIN_ADD}")
+                raise SystemExit(
+                    f"{label} controlled multiply is {unit[label]['ccx']} CCX at "
+                    f"12 bits, expected {ands_count} + {BUILTIN_ADD}"
+                )
     function = function_check(km, base, mul, args.degree, args.checks, 20261029)
-    if function["gf54"]["value_mismatches"] or not function["gf54"]["operands_restored"] \
-            or not function["gf54"]["workspace_back_to_zero"]:
+    if (
+        function["gf54"]["value_mismatches"]
+        or not function["gf54"]["operands_restored"]
+        or not function["gf54"]["workspace_back_to_zero"]
+    ):
         raise SystemExit(f"the 54-AND multiply is wrong, refusing to price it: {function}")
 
     shim = runner.shim_for(km, base)
@@ -319,27 +344,27 @@ def main() -> int:
     original = arms.DR.km
     try:
         spec = V.ProblemSpecDQI.benchmark_instance(
-            m=args.m, n=args.n, degree=args.degree, num_shots=args.shots)
+            m=args.m, n=args.n, degree=args.degree, num_shots=args.shots
+        )
         weights = V.optimal_dqi_weights(spec.m, spec.max_errors, spec.degree, spec.r) ** 2
         tables = V.FieldTables(km.GF2Field(spec.degree))
         rng = np.random.default_rng(20261028)
-        syndromes_in, mbuc_in, _phase = V.sample_shots(
-            spec, tables, rng, args.shots, weights)
+        syndromes_in, mbuc_in, _phase = V.sample_shots(spec, tables, rng, args.shots, weights)
         reference_inputs = V.to_bits(syndromes_in, args.degree)
 
         arms.DR.km = shim
-        ref_circuit, ref_syn, ref_mbuc = build_arm(km, arms, shim, {}, args.n,
-                                                  args.degree, args.m)
-        reference = simulate(km, ref_circuit, ref_syn, ref_mbuc, syndromes_in, mbuc_in,
-                             args.degree, args.shots)
+        ref_circuit, ref_syn, ref_mbuc = build_arm(km, arms, shim, {}, args.n, args.degree, args.m)
+        reference = simulate(
+            km, ref_circuit, ref_syn, ref_mbuc, syndromes_in, mbuc_in, args.degree, args.shots
+        )
 
         rows = {}
         for label, shim_used in (("gated_builtin", shim), ("gated_gf54", shim_gf54)):
             arms.DR.km = shim_used
-            circuit, syn, mbuc = build_arm(km, arms, shim_used, SIX_LEVERS, args.n,
-                                           args.degree, args.m)
-            out = simulate(km, circuit, syn, mbuc, syndromes_in, mbuc_in, args.degree,
-                           args.shots)
+            circuit, syn, mbuc = build_arm(
+                km, arms, shim_used, SIX_LEVERS, args.n, args.degree, args.m
+            )
+            out = simulate(km, circuit, syn, mbuc, syndromes_in, mbuc_in, args.degree, args.shots)
             rows[label] = {
                 "qubits": circuit.num_qubits,
                 "toffoli_per_shot": out["toffoli_per_shot"],
@@ -360,22 +385,29 @@ def main() -> int:
     # arm priced for any multiply cost holding everything else fixed.
     decomposition = decompose(rows["gated_builtin"], rows["gated_gf54"])
     costs = ladder(decomposition) if official else {}
-    measured_saving = 100 * (1 - rows["gated_gf54"]["mean_toffoli_like"]
-                             / rows["gated_builtin"]["mean_toffoli_like"])
+    measured_saving = 100 * (
+        1 - rows["gated_gf54"]["mean_toffoli_like"] / rows["gated_builtin"]["mean_toffoli_like"]
+    )
     recorded_share = EXECUTED_SIX_LEVERS * RECORDED_MULTIPLY_SHARE_PERCENT / 100
-    recorded_projection = EXECUTED_SIX_LEVERS - recorded_share * (
-        1 - GF54_ANDS / BUILTIN_ANDS) if official else None
+    recorded_projection = (
+        EXECUTED_SIX_LEVERS - recorded_share * (1 - GF54_ANDS / BUILTIN_ANDS) if official else None
+    )
 
     record = {
         "engine": "kickmix",
         "kickmix": str(Path(km.__file__).resolve()),
         "kickmix_sha256": hashlib.sha256(Path(km.__file__).read_bytes()).hexdigest(),
         "kickmix_role": "local rebuild with MR (scripts/build_kickmix_mr.py); not the "
-                        "pinned competition binary and not eligible for a receipt",
-        "instance": {"m": args.m, "n": args.n, "degree": args.degree,
-                     "shots": args.shots, "seed": 20261028},
+        "pinned competition binary and not eligible for a receipt",
+        "instance": {
+            "m": args.m,
+            "n": args.n,
+            "degree": args.degree,
+            "shots": args.shots,
+            "seed": 20261028,
+        },
         "subject": "the 54-AND GF(2^12) multiply of scripts/gf54_mul.py, swapped in for "
-                   "ixor_gf2_mul through Gf54MulMixin",
+        "ixor_gf2_mul through Gf54MulMixin",
         "unit_cost": unit,
         "function_check": function,
         "arms": rows,
@@ -387,8 +419,8 @@ def main() -> int:
             "value": recorded_projection,
             "ratio": (REFERENCE_T_MEAN / recorded_projection) if official else None,
             "model": f"the multiply's whole cost scaled by {GF54_ANDS}/{BUILTIN_ANDS}, on a "
-                     f"multiply share of {RECORDED_MULTIPLY_SHARE_PERCENT}% measured by "
-                     f"ablation",
+            f"multiply share of {RECORDED_MULTIPLY_SHARE_PERCENT}% measured by "
+            f"ablation",
             "note": "defined at the official GF(2^12) instance only",
         },
         "measured_saving_percent": measured_saving,
@@ -448,29 +480,41 @@ def main() -> int:
     args.record.write_text(json.dumps(record, indent=2) + "\n")
 
     print(f"m={args.m} n={args.n} GF(2^{args.degree}) shots={args.shots}")
-    print(f"  unit cost (controlled, static)")
+    print("  unit cost (controlled, static)")
     for label in ("builtin", "gf54"):
         row = unit[label]
-        print(f"    {label:8s} {row['toffoli_like']:4d} Toffoli ({row['ccx']:2d} ANDs) "
-              f"{row['cx']:4d} CX  workspace {row['workspace_qubits']:3d} qubits")
-    print(f"  function check ({args.checks} basis states): "
-          f"{function['gf54']['value_mismatches']} value mismatches, "
-          f"phase flips {function['gf54']['phase_flips']}")
+        print(
+            f"    {label:8s} {row['toffoli_like']:4d} Toffoli ({row['ccx']:2d} ANDs) "
+            f"{row['cx']:4d} CX  workspace {row['workspace_qubits']:3d} qubits"
+        )
+    print(
+        f"  function check ({args.checks} basis states): "
+        f"{function['gf54']['value_mismatches']} value mismatches, "
+        f"phase flips {function['gf54']['phase_flips']}"
+    )
     print(f"  reference        {reference_mean:14,.1f}")
     for label, row in rows.items():
-        print(f"  {label:16s} {row['mean_toffoli_like']:14,.1f}  "
-              f"{row['ratio_vs_reference']:.3f}x  Q={row['qubits']}  ok={row['correct']}")
+        print(
+            f"  {label:16s} {row['mean_toffoli_like']:14,.1f}  "
+            f"{row['ratio_vs_reference']:.3f}x  Q={row['qubits']}  ok={row['correct']}"
+        )
     print(f"  measured saving {measured_saving:.2f}% of the arm")
-    print(f"  decomposition: {decomposition['executed_multiply_calls']:,} multiply calls x "
-          f"{decomposition['builtin_toffoli_per_call']} = "
-          f"{decomposition['builtin_multiply_toffoli']:,.1f}, everything else "
-          f"{decomposition['everything_else_toffoli']:,.1f} "
-          f"({decomposition['multiply_share_percent']:.2f}% multiply)")
+    print(
+        f"  decomposition: {decomposition['executed_multiply_calls']:,} multiply calls x "
+        f"{decomposition['builtin_toffoli_per_call']} = "
+        f"{decomposition['builtin_multiply_toffoli']:,.1f}, everything else "
+        f"{decomposition['everything_else_toffoli']:,.1f} "
+        f"({decomposition['multiply_share_percent']:.2f}% multiply)"
+    )
     if costs:
         for ands, row in costs.items():
-            print(f"    {ands:>2s} ANDs -> {row['toffoli_per_shot']:13,.1f} T/shot  "
-                  f"{row['ratio_vs_reference']:6.3f}x  {row['ratio_vs_target']:5.2f}x target")
-    print(f"  both arms correct: {rows['gated_builtin']['correct'] and rows['gated_gf54']['correct']}")
+            print(
+                f"    {ands:>2s} ANDs -> {row['toffoli_per_shot']:13,.1f} T/shot  "
+                f"{row['ratio_vs_reference']:6.3f}x  {row['ratio_vs_target']:5.2f}x target"
+            )
+    print(
+        f"  both arms correct: {rows['gated_builtin']['correct'] and rows['gated_gf54']['correct']}"
+    )
     print(f"  record: {args.record}")
     return 0 if all(row["correct"] for row in rows.values()) else 1
 

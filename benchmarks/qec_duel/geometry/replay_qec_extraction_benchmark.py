@@ -1,4 +1,5 @@
 """Opt-in replay for the frozen QEC extraction reference; no runtime promotion."""
+
 from __future__ import annotations
 
 import hashlib
@@ -60,7 +61,13 @@ def replay() -> dict[str, Any]:
     # The original independent checkers use assert internally; never run with -O.
     require(__debug__, "Python assertions must remain enabled")
     manifest = verify_identity()
-    from elementary_temporal import combine, elementary_locations, encode_round, exact, verify_forward
+    from elementary_temporal import (
+        combine,
+        elementary_locations,
+        encode_round,
+        exact,
+        verify_forward,
+    )
     from grassl_verify import verify_structure
     from signed_schedule import verify
 
@@ -73,7 +80,8 @@ def replay() -> dict[str, Any]:
             redesigned["basis"],
             redesigned["portfolio"],
             next(
-                row for row in redesigned["study"]["exact_finalists"]
+                row
+                for row in redesigned["study"]["exact_finalists"]
                 if row["seeds"] == manifest["arms"]["candidate"]["seeds"]
             ),
         ),
@@ -87,7 +95,10 @@ def replay() -> dict[str, Any]:
         require(rows == arm["basis"], f"basis mismatch: {label}")
         require(receipt == arm["expected"], f"source receipt mismatch: {label}")
         require(receipt["seeds"] == arm["seeds"], f"seed mismatch: {label}")
-        require([lookup[seed] for seed in arm["seeds"]] == arm["schedules"], f"schedule mismatch: {label}")
+        require(
+            [lookup[seed] for seed in arm["seeds"]] == arm["schedules"],
+            f"schedule mismatch: {label}",
+        )
         require(len(rows) == geometry["generator_rank"], f"generator count mismatch: {label}")
         subgroup = verify_structure(rows)
         require(len(subgroup) == geometry["subgroup_order"], f"subgroup order mismatch: {label}")
@@ -97,11 +108,23 @@ def replay() -> dict[str, Any]:
         for r, schedule in enumerate(arm["schedules"]):
             proof = verify(rows, schedule, [])
             require(proof["checked_signed_pauli_generators"] == 54, "incomplete signed tableau")
-            require(proof["exact_ideal_clifford_equivalent_up_to_global_phase"], "signed equivalence failed")
-            require(proof["check_data_interactions"] == geometry["entangling_interactions_per_round"], "interaction count")
+            require(
+                proof["exact_ideal_clifford_equivalent_up_to_global_phase"],
+                "signed equivalence failed",
+            )
+            require(
+                proof["check_data_interactions"] == geometry["entangling_interactions_per_round"],
+                "interaction count",
+            )
             require(proof["interaction_layers"] == geometry["interaction_layers"], "layer count")
-            require(proof["ancilla_correction_cz"] == geometry["ancilla_correction_cz"], "correction count")
-            require(proof["scheduled_elementary_gate_count"] == arm["elementary_gates_per_round"], "elementary count")
+            require(
+                proof["ancilla_correction_cz"] == geometry["ancilla_correction_cz"],
+                "correction count",
+            )
+            require(
+                proof["scheduled_elementary_gate_count"] == arm["elementary_gates_per_round"],
+                "elementary count",
+            )
             forward = verify_forward(rows, schedule)
             require(forward["all_masks_match"], "independent forward fault propagation failed")
             proofs.append({"signed": proof, "forward": forward})
@@ -111,11 +134,21 @@ def replay() -> dict[str, Any]:
         result = exact(events, types)
         result["seeds"] = arm["seeds"]
         assert_arm_receipt(arm, result)
-        require(result["first_order_terminal"]["weighted_failures"] == 0, "nonzero first-order terminal ambiguity")
-        outputs[label] = {"result": result, "proofs": proofs, "elementary_gates_per_round": arm["elementary_gates_per_round"]}
+        require(
+            result["first_order_terminal"]["weighted_failures"] == 0,
+            "nonzero first-order terminal ambiguity",
+        )
+        outputs[label] = {
+            "result": result,
+            "proofs": proofs,
+            "elementary_gates_per_round": arm["elementary_gates_per_round"],
+        }
     require(subgroups["baseline"] == subgroups["candidate"], "stabilizer subgroup changed")
     old, new = outputs["baseline"], outputs["candidate"]
-    require(new["elementary_gates_per_round"] <= old["elementary_gates_per_round"], "elementary gate regression")
+    require(
+        new["elementary_gates_per_round"] <= old["elementary_gates_per_round"],
+        "elementary gate regression",
+    )
     require(new["result"]["locations"] <= old["result"]["locations"], "location regression")
     improvements = compare(old["result"], new["result"])
     return {

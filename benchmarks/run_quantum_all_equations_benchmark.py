@@ -15,16 +15,18 @@ Outputs:
   - Machine JSON: benchmarks/quantum_all_equations_benchmark_results.json
   - Machine Report: docs/quantum_all_equations_benchmark_results.md
 """
+
 from __future__ import annotations
 
 import json
 import time
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
-from apedp_dyn.proposers.rime_ad_proposer import RimeAdProposer
 from apedp_dyn.epistemic.report_fidelity import render_float, render_verdict_cell, verdict_for_row
+from apedp_dyn.proposers.rime_ad_proposer import RimeAdProposer
 
 ROOT = Path(__file__).resolve().parent.parent
 JSON_OUT = ROOT / "benchmarks" / "quantum_all_equations_benchmark_results.json"
@@ -54,7 +56,7 @@ def compute_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> tuple[float, floa
         return float("nan"), float("nan")
     rmse = float(np.sqrt(np.mean((yt - yp) ** 2)))
     var_y = float(np.var(yt))
-    r2 = 1.0 - (rmse ** 2 / var_y) if var_y > 1e-15 else (1.0 if rmse < 1e-12 else 0.0)
+    r2 = 1.0 - (rmse**2 / var_y) if var_y > 1e-15 else (1.0 if rmse < 1e-12 else 0.0)
     return r2, rmse
 
 
@@ -98,9 +100,7 @@ def evaluate_equation(
     diff_hold = y_hold - pred_hold
     rho1 = lag1_autocorr(diff_hold)
 
-    verdict, reason = verdict_for_row(
-        r2_extrap, rho1, rmse_extrap, tau_extrapolation=tau_extrap
-    )
+    verdict, reason = verdict_for_row(r2_extrap, rho1, rmse_extrap, tau_extrapolation=tau_extrap)
 
     return {
         "name": name,
@@ -157,8 +157,8 @@ def run_all_benchmarks() -> dict[str, any]:
     print("Evaluating 2. Schwinger Pair Production...")
     e_dev = np.linspace(0.15, 1.20, 50)
     e_hold = np.linspace(1.21, 2.00, 40)
-    w_dev = 10.0 * (e_dev ** 2) * np.exp(-1.0 / e_dev)
-    w_hold = 10.0 * (e_hold ** 2) * np.exp(-1.0 / e_hold)
+    w_dev = 10.0 * (e_dev**2) * np.exp(-1.0 / e_dev)
+    w_hold = 10.0 * (e_hold**2) * np.exp(-1.0 / e_hold)
     results["equations"]["schwinger_tunneling"] = evaluate_equation(
         "Schwinger Tunneling", "E", e_dev, w_dev, e_hold, w_hold, proposer, tau_extrap=0.98
     )
@@ -167,8 +167,8 @@ def run_all_benchmarks() -> dict[str, any]:
     print("Evaluating 3. Planck Blackbody Radiance...")
     v_dev = np.linspace(0.1, 6.0, 60)
     v_hold = np.linspace(6.1, 10.0, 40)
-    u_dev = (v_dev ** 3) / (np.exp(v_dev) - 1.0)
-    u_hold = (v_hold ** 3) / (np.exp(v_hold) - 1.0)
+    u_dev = (v_dev**3) / (np.exp(v_dev) - 1.0)
+    u_hold = (v_hold**3) / (np.exp(v_hold) - 1.0)
     results["equations"]["planck_radiance"] = evaluate_equation(
         "Planck Radiance", "v", v_dev, u_dev, v_hold, u_hold, proposer
     )
@@ -177,8 +177,8 @@ def run_all_benchmarks() -> dict[str, any]:
     print("Evaluating 4. Brus Quantum Dot Confinement...")
     r_dev = np.linspace(1.5, 8.0, 50)
     r_hold = np.linspace(8.1, 14.0, 40)
-    eg_dev = 1.74 + 2.45 * (r_dev ** -2) - 0.28 * (r_dev ** -1)
-    eg_hold = 1.74 + 2.45 * (r_hold ** -2) - 0.28 * (r_hold ** -1)
+    eg_dev = 1.74 + 2.45 * (r_dev**-2) - 0.28 * (r_dev**-1)
+    eg_hold = 1.74 + 2.45 * (r_hold**-2) - 0.28 * (r_hold**-1)
     results["equations"]["brus_confinement"] = evaluate_equation(
         "Brus Confinement", "R", r_dev, eg_dev, r_hold, eg_hold, proposer
     )
@@ -187,8 +187,8 @@ def run_all_benchmarks() -> dict[str, any]:
     print("Evaluating 5. Detuned Rabi Lorentzian Resonance...")
     delta_dev = np.linspace(-6.0, 6.0, 60)
     delta_hold = np.linspace(6.1, 12.0, 40)
-    pe_dev = 25.0 / (25.0 + delta_dev ** 2)
-    pe_hold = 25.0 / (25.0 + delta_hold ** 2)
+    pe_dev = 25.0 / (25.0 + delta_dev**2)
+    pe_hold = 25.0 / (25.0 + delta_hold**2)
     results["equations"]["detuned_rabi_resonance"] = evaluate_equation(
         "Detuned Rabi Resonance", "delta", delta_dev, pe_dev, delta_hold, pe_hold, proposer
     )
@@ -230,7 +230,13 @@ def run_all_benchmarks() -> dict[str, any]:
     sigma_dev = np.floor(inv_b_dev)
     sigma_hold = np.floor(inv_b_hold)
     results["equations"]["iqhe_staircase"] = evaluate_equation(
-        "Integer Quantum Hall Effect", "inv_B", inv_b_dev, sigma_dev, inv_b_hold, sigma_hold, proposer
+        "Integer Quantum Hall Effect",
+        "inv_B",
+        inv_b_dev,
+        sigma_dev,
+        inv_b_hold,
+        sigma_hold,
+        proposer,
     )
 
     # Save JSON
@@ -267,7 +273,7 @@ def generate_markdown_report(results: dict[str, any]) -> None:
         "| :-: | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |",
     ]
 
-    for i, (key, row) in enumerate(eqs.items(), start=1):
+    for i, (_key, row) in enumerate(eqs.items(), start=1):
         v_cell = render_verdict_cell(row["verdict"], row["reason"])
         r2_tr_str = render_float(row["r2_train"], 6)
         r2_ex_str = render_float(row["r2_extrap"], 6)
@@ -278,40 +284,44 @@ def generate_markdown_report(results: dict[str, any]) -> None:
             f"| **{i}** | **{row['name']}** | `{row['method']}` | `{row['formula']}` | {r2_tr_str} | {r2_ex_str} | {rmse_str} | {rho_str} | {t_str} | {v_cell} |"
         )
 
-    lines.extend([
-        "",
-        "---",
-        "",
-        "### 2. Discontinuous Staircase Robustness to Noise (Landauer)",
-        "",
-        "| Condition | Fit ($R^2_{\\text{train}}$) | Extrapolation ($R^2_{\\text{extrap}}$) | Extrapolation RMSE | Autocorr $\\rho_1$ | Epistemic Referee Verdict |",
-        "| :--- | :---: | :---: | :---: | :---: | :--- |",
-    ])
+    lines.extend(
+        [
+            "",
+            "---",
+            "",
+            "### 2. Discontinuous Staircase Robustness to Noise (Landauer)",
+            "",
+            "| Condition | Fit ($R^2_{\\text{train}}$) | Extrapolation ($R^2_{\\text{extrap}}$) | Extrapolation RMSE | Autocorr $\\rho_1$ | Epistemic Referee Verdict |",
+            "| :--- | :---: | :---: | :---: | :---: | :--- |",
+        ]
+    )
 
-    for cond_name, row in rob.items():
+    for _cond_name, row in rob.items():
         v_cell = render_verdict_cell(row["verdict"], row["reason"])
         lines.append(
             f"| **{row['name']}** | {render_float(row['r2_train'], 6)} | {render_float(row['r2_extrap'], 6)} | `{row['rmse_extrap']:.4f}` | {render_float(row['rho1'], 4)} | {v_cell} |"
         )
 
-    lines.extend([
-        "",
-        "---",
-        "",
-        "### 3. Epistemic Verification Analysis & Method Boundaries",
-        "1. **Exact Recoveries (Zero Extrapolation Error):**",
-        "   - **Landauer Staircase (Clean):** Discovered extrapolatable floor rule $\\lfloor (V_g - 0.0066)/0.9978 \\rfloor$ yields exact holdout $R^2 = 1.000000$ and $\\text{RMSE} = 0.0000$.",
-        "   - **Detuned Rabi Resonance:** SVD null space yields $1 - y - 0.04 \\Delta^2 y = 0 \\iff y = \\frac{25}{25 + \\Delta^2}$ with holdout $\\text{RMSE} = 2.81 \\times 10^{-17}$.",
-        "   - **Resonant Rabi Dynamics:** Discovered $1 - \\cos^2(t) \\equiv \\sin^2(t)$ yields holdout $\\text{RMSE} < 10^{-15}$.",
-        "   - **Brus Confinement:** Multi-rational powers basis discovers $+1.7400 - 0.2800 R^{-1} + 2.4500 R^{-2}$ with holdout $\\text{RMSE} = 1.95 \\times 10^{-16}$.",
-        "   - **Landau-Zener Transition:** Discovered ODE $-v^2 y' + 0.75 y = 0$ integrated via RK4 yields holdout $\\text{RMSE} = 1.22 \\times 10^{-9} \\le 10^{-6}$ (passes exact-recovery bypass).",
-        "2. **Whiteness Gate Refusals on Numerical Drift (Schwinger & BCS):**",
-        "   - Schwinger ($R^2 = 0.99999996$) and BCS ($R^2 = 0.99999993$) are **refused** by the epistemic referee because forward numerical RK4 integration accumulates smooth third-decimal drift ($0.001$), resulting in residual autocorrelation $|\\rho_1| \\approx 0.927 > 0.50$. This is the honest referee behavior guarding against structural autocorrelation.",
-        "3. **Structural Boundary (Planck Radiance):**",
-        "   - Linear differential algebra ($P(x)y' + Q(x)y = 0$) is mathematically unable to represent the Planck blackbody dual-asymptotic crossover because the true governing equation is a non-linear Riccati ODE $\\nu^3 u' - (3\\nu^2 - \\nu^3)u + u^2 = 0$. The proposer and referee honestly report an in-sample fit of $R^2 = 0.941$ (shared DAG) or $0.249$ (linear ODE) with holdout collapse, triggering **REFUSED**.",
-        "4. **Noise Breakdown (Landauer 5% Noise):**",
-        "   - Under 5% observation noise, the estimated step width drifts slightly, causing holdout extrapolation to yield $R^2 = 0.9011 < 0.99$, which is honestly **refused** by the referee.",
-    ])
+    lines.extend(
+        [
+            "",
+            "---",
+            "",
+            "### 3. Epistemic Verification Analysis & Method Boundaries",
+            "1. **Exact Recoveries (Zero Extrapolation Error):**",
+            "   - **Landauer Staircase (Clean):** Discovered extrapolatable floor rule $\\lfloor (V_g - 0.0066)/0.9978 \\rfloor$ yields exact holdout $R^2 = 1.000000$ and $\\text{RMSE} = 0.0000$.",
+            "   - **Detuned Rabi Resonance:** SVD null space yields $1 - y - 0.04 \\Delta^2 y = 0 \\iff y = \\frac{25}{25 + \\Delta^2}$ with holdout $\\text{RMSE} = 2.81 \\times 10^{-17}$.",
+            "   - **Resonant Rabi Dynamics:** Discovered $1 - \\cos^2(t) \\equiv \\sin^2(t)$ yields holdout $\\text{RMSE} < 10^{-15}$.",
+            "   - **Brus Confinement:** Multi-rational powers basis discovers $+1.7400 - 0.2800 R^{-1} + 2.4500 R^{-2}$ with holdout $\\text{RMSE} = 1.95 \\times 10^{-16}$.",
+            "   - **Landau-Zener Transition:** Discovered ODE $-v^2 y' + 0.75 y = 0$ integrated via RK4 yields holdout $\\text{RMSE} = 1.22 \\times 10^{-9} \\le 10^{-6}$ (passes exact-recovery bypass).",
+            "2. **Whiteness Gate Refusals on Numerical Drift (Schwinger & BCS):**",
+            "   - Schwinger ($R^2 = 0.99999996$) and BCS ($R^2 = 0.99999993$) are **refused** by the epistemic referee because forward numerical RK4 integration accumulates smooth third-decimal drift ($0.001$), resulting in residual autocorrelation $|\\rho_1| \\approx 0.927 > 0.50$. This is the honest referee behavior guarding against structural autocorrelation.",
+            "3. **Structural Boundary (Planck Radiance):**",
+            "   - Linear differential algebra ($P(x)y' + Q(x)y = 0$) is mathematically unable to represent the Planck blackbody dual-asymptotic crossover because the true governing equation is a non-linear Riccati ODE $\\nu^3 u' - (3\\nu^2 - \\nu^3)u + u^2 = 0$. The proposer and referee honestly report an in-sample fit of $R^2 = 0.941$ (shared DAG) or $0.249$ (linear ODE) with holdout collapse, triggering **REFUSED**.",
+            "4. **Noise Breakdown (Landauer 5% Noise):**",
+            "   - Under 5% observation noise, the estimated step width drifts slightly, causing holdout extrapolation to yield $R^2 = 0.9011 < 0.99$, which is honestly **refused** by the referee.",
+        ]
+    )
 
     MD_OUT.write_text("\n".join(lines), encoding="utf-8")
     print(f"Report written to {MD_OUT}")

@@ -35,6 +35,7 @@ than the champion's.
 Usage:
     .venv-kickmix/bin/python scripts/measure_invsqrt_coarse_accumulator.py
 """
+
 from __future__ import annotations
 
 import json
@@ -49,15 +50,17 @@ sys.path.insert(
 )
 sys.path.insert(
     0,
-    str(REPO_ROOT
-        / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"),
+    str(
+        REPO_ROOT
+        / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"
+    ),
 )
 
 import numpy as np  # noqa: E402
-
-import signed_digit_invsqrt_v3 as core  # noqa: E402
-import scheduled_arithmetic90 as H  # noqa: E402
 from verify_submission_invsqrt import ProblemSpecInvSqrt, reference_values  # noqa: E402
+
+import scheduled_arithmetic90 as H  # noqa: E402
+import signed_digit_invsqrt_v3 as core  # noqa: E402
 
 #: The champion's own built receipt, and the model value it is compared against.
 BUILT_WORST_RATIO = 0.9996227434818049
@@ -106,8 +109,8 @@ def accumulate(cfg, tables, dom) -> dict:
 
 def ratios(cfg, acc, spec, dom) -> dict:
     """Worst `|error| / tol(x)` for an accumulated phase, exactly as the verifier scores it."""
-    Y = ((acc >> cfg.gy) << cfg.gy)
-    phase = Y << (dom["shifts"] >> 1)          # units of 2^-(fy+10) turns
+    Y = (acc >> cfg.gy) << cfg.gy
+    phase = Y << (dom["shifts"] >> 1)  # units of 2^-(fy+10) turns
     target, tol = reference_values(spec, dom["xs"].astype(np.uint64))
     scale = np.uint64(1 << (64 - cfg.fy - 10))
     with np.errstate(over="ignore"):
@@ -170,16 +173,26 @@ def main() -> int:
 
     got = accumulate(cfg, tables, dom)
     control = ratios(cfg, got["acc"], spec, dom)
-    print(f"configuration           f2={core.F2} f1={core.F1} fyr={core.FYR} gy={core.GY} "
-          f"drop2={core.DROP2}")
-    print(f"rows                    {cfg.rrow_list()} (shifts {[cfg.sh2[i] for i in cfg.rrow_list()]})")
-    print(f"address                 8 bits: 7 mantissa bits x parity, "
-          f"{2 * core.NSEG} entries, correction over {core.DB} bits")
+    print(
+        f"configuration           f2={core.F2} f1={core.F1} fyr={core.FYR} gy={core.GY} "
+        f"drop2={core.DROP2}"
+    )
+    print(
+        f"rows                    {cfg.rrow_list()} (shifts {[cfg.sh2[i] for i in cfg.rrow_list()]})"
+    )
+    print(
+        f"address                 8 bits: 7 mantissa bits x parity, "
+        f"{2 * core.NSEG} entries, correction over {core.DB} bits"
+    )
     print(f"accumulator             {width} bits (LB), quantum 2^-{cfg.fy + 10} turns per unit")
-    print(f"control                 worst error/tol = {control['worst_ratio']:.10f} "
-          f"at x={control['worst_x']}, residual width {got['Rmax'].bit_length()}")
-    print(f"                        published model {MODEL_WORST_RATIO:.10f}, "
-          f"built {BUILT_WORST_RATIO:.10f}, uplift {uplift:.5f}x")
+    print(
+        f"control                 worst error/tol = {control['worst_ratio']:.10f} "
+        f"at x={control['worst_x']}, residual width {got['Rmax'].bit_length()}"
+    )
+    print(
+        f"                        published model {MODEL_WORST_RATIO:.10f}, "
+        f"built {BUILT_WORST_RATIO:.10f}, uplift {uplift:.5f}x"
+    )
     # The published model value comes from the calibration search's own ratio; this
     # harness rebuilds it from the verifier's target and tolerance, which reproduces
     # it only to the last few digits of a 3.1M-input float64 sweep.
@@ -190,9 +203,11 @@ def main() -> int:
         print(f"                        control reproduces it to {delta:.2e}")
 
     print()
-    print(f"{'keep':>5} {'saved':>6} {'quantum (turns)':>17} {'as-shipped':>12} "
-          f"{'built est.':>11} {'over 1.0':>9} {'re-laid-out':>12} {'built est.':>11} "
-          f"{'worst x':>9} {'gate':>6}")
+    print(
+        f"{'keep':>5} {'saved':>6} {'quantum (turns)':>17} {'as-shipped':>12} "
+        f"{'built est.':>11} {'over 1.0':>9} {'re-laid-out':>12} {'built est.':>11} "
+        f"{'worst x':>9} {'gate':>6}"
+    )
     rows = []
     for keep in range(width, 5, -1):
         plain = quantize(got["acc"], keep, width)
@@ -205,10 +220,12 @@ def main() -> int:
         # variant at or below it reproduces the champion's 0.9996227 or better.
         gate = "PASS" if laid_r["worst_ratio"] <= MODEL_WORST_RATIO + 1e-6 else "fail"
         rows.append((keep, plain_r, laid_r, gate))
-        print(f"{keep:>5} {width - keep:>6} {quantum_turns:>17.3e} "
-              f"{plain_r['worst_ratio']:>12.6f} {plain_r['worst_ratio'] * uplift:>11.6f} "
-              f"{plain_r['over_tolerance']:>9} {laid_r['worst_ratio']:>12.6f} "
-              f"{laid_r['worst_ratio'] * uplift:>11.6f} {laid_r['worst_x']:>9} {gate:>6}")
+        print(
+            f"{keep:>5} {width - keep:>6} {quantum_turns:>17.3e} "
+            f"{plain_r['worst_ratio']:>12.6f} {plain_r['worst_ratio'] * uplift:>11.6f} "
+            f"{plain_r['over_tolerance']:>9} {laid_r['worst_ratio']:>12.6f} "
+            f"{laid_r['worst_ratio'] * uplift:>11.6f} {laid_r['worst_x']:>9} {gate:>6}"
+        )
 
     # Rows run widest first, so the narrowest admissible width is the smallest
     # `keep` that still passes -- not the first one the loop printed.
@@ -218,39 +235,65 @@ def main() -> int:
     print()
     if eight is not None:
         plain, laid, gate = eight
-        print(f"8-bit coarse accumulator: as-shipped {plain['worst_ratio']:,.3f}x tolerance "
-              f"(built est. {plain['worst_ratio'] * uplift:,.1f}x), re-laid-out "
-              f"{laid['worst_ratio']:,.3f}x (built est. {laid['worst_ratio'] * uplift:,.1f}x) "
-              f"-> {gate} against the champion's {BUILT_WORST_RATIO:.9f}")
-    print(f"narrowest admissible accumulator: {first_pass} bits "
-          f"({width - (first_pass or width)} saved) "
-          f"-- widths below that are outside the champion's tolerance")
+        print(
+            f"8-bit coarse accumulator: as-shipped {plain['worst_ratio']:,.3f}x tolerance "
+            f"(built est. {plain['worst_ratio'] * uplift:,.1f}x), re-laid-out "
+            f"{laid['worst_ratio']:,.3f}x (built est. {laid['worst_ratio'] * uplift:,.1f}x) "
+            f"-> {gate} against the champion's {BUILT_WORST_RATIO:.9f}"
+        )
+    print(
+        f"narrowest admissible accumulator: {first_pass} bits "
+        f"({width - (first_pass or width)} saved) "
+        f"-- widths below that are outside the champion's tolerance"
+    )
 
     record = {
         "question": "does an 8-bit coarse phase accumulator keep the champion inside its "
-                    "0.9996227434818049 tolerance?",
+        "0.9996227434818049 tolerance?",
         "answer": "no",
         "measured": "every supported x, 1..3133452, against the verifier's own target and "
-                    "tolerance (verify_submission_invsqrt.reference_values)",
-        "configuration": {"f2": core.F2, "f1": core.F1, "fyr": core.FYR, "gy": core.GY,
-                          "drop2": list(core.DROP2), "rows": cfg.rrow_list(),
-                          "address_bits": 8, "correction_bits": core.DB},
+        "tolerance (verify_submission_invsqrt.reference_values)",
+        "configuration": {
+            "f2": core.F2,
+            "f1": core.F1,
+            "fyr": core.FYR,
+            "gy": core.GY,
+            "drop2": list(core.DROP2),
+            "rows": cfg.rrow_list(),
+            "address_bits": 8,
+            "correction_bits": core.DB,
+        },
         "accumulator_bits": width,
-        "gate": {"built_ratio": BUILT_WORST_RATIO, "model_ratio": MODEL_WORST_RATIO,
-                 "uplift": uplift,
-                 "criterion": "model ratio <= the champion's own model ratio, so the built "
-                              "ratio is its 0.9996227 or better"},
-        "control": {"worst_ratio": control["worst_ratio"], "worst_x": control["worst_x"],
-                    "residual_bits": got["Rmax"].bit_length(),
-                    "delta_from_published": delta},
+        "gate": {
+            "built_ratio": BUILT_WORST_RATIO,
+            "model_ratio": MODEL_WORST_RATIO,
+            "uplift": uplift,
+            "criterion": "model ratio <= the champion's own model ratio, so the built "
+            "ratio is its 0.9996227 or better",
+        },
+        "control": {
+            "worst_ratio": control["worst_ratio"],
+            "worst_x": control["worst_x"],
+            "residual_bits": got["Rmax"].bit_length(),
+            "delta_from_published": delta,
+        },
         "sweep": [
-            {"keep_bits": k, "saved_bits": width - k,
-             "quantum_turns": 2.0 ** (width - k - (cfg.fy + 10)),
-             "as_shipped": {"worst_ratio": p["worst_ratio"], "worst_x": p["worst_x"],
-                            "over_tolerance": p["over_tolerance"]},
-             "re_laid_out": {"worst_ratio": l["worst_ratio"], "worst_x": l["worst_x"],
-                             "over_tolerance": l["over_tolerance"]},
-             "verdict": g}
+            {
+                "keep_bits": k,
+                "saved_bits": width - k,
+                "quantum_turns": 2.0 ** (width - k - (cfg.fy + 10)),
+                "as_shipped": {
+                    "worst_ratio": p["worst_ratio"],
+                    "worst_x": p["worst_x"],
+                    "over_tolerance": p["over_tolerance"],
+                },
+                "re_laid_out": {
+                    "worst_ratio": l["worst_ratio"],
+                    "worst_x": l["worst_x"],
+                    "over_tolerance": l["over_tolerance"],
+                },
+                "verdict": g,
+            }
             for k, p, l, g in rows
         ],
         "narrowest_admissible_bits": first_pass,
@@ -263,10 +306,11 @@ def main() -> int:
             f"{next(p['worst_ratio'] for k, p, _l, _g in rows if k == 19):,.6f} with "
             f"{next(p['over_tolerance'] for k, p, _l, _g in rows if k == 19)} inputs outside "
             f"tolerance"
-        ) if eight is not None else "no 8-bit row in the sweep",
+        )
+        if eight is not None
+        else "no 8-bit row in the sweep",
     }
-    out = (REPO_ROOT / "benchmarks" / "quantum_compilation"
-           / "invsqrt_coarse_accumulator.json")
+    out = REPO_ROOT / "benchmarks" / "quantum_compilation" / "invsqrt_coarse_accumulator.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(record, indent=2) + "\n")
     print(f"record                  {out.relative_to(REPO_ROOT)}")

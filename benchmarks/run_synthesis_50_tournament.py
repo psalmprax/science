@@ -40,11 +40,11 @@ RESULTS_50_DIR = Path(__file__).resolve().parent.parent / "tournament_results_sy
 
 def load_public_data(prob_id: str) -> dict[str, Any]:
     pub_dir = CORPUS_50_DIR / "public" / prob_id
-    with open(pub_dir / "problem_spec.json", "r", encoding="utf-8") as f:
+    with open(pub_dir / "problem_spec.json", encoding="utf-8") as f:
         spec = json.load(f)
 
     def read_csv(p: Path) -> tuple[np.ndarray, np.ndarray]:
-        with open(p, "r", encoding="utf-8") as f:
+        with open(p, encoding="utf-8") as f:
             reader = csv.reader(f)
             next(reader)
             rows = [[float(v) for v in r] for r in reader]
@@ -67,11 +67,11 @@ def load_hidden_data(prob_id: str) -> dict[str, Any]:
     hid_dir = CORPUS_50_DIR / "hidden" / prob_id
     pub_dir = CORPUS_50_DIR / "public" / prob_id
 
-    with open(hid_dir / "ground_truth.json", "r", encoding="utf-8") as f:
+    with open(hid_dir / "ground_truth.json", encoding="utf-8") as f:
         gt = json.load(f)
 
     def read_csv(p: Path) -> tuple[np.ndarray, np.ndarray]:
-        with open(p, "r", encoding="utf-8") as f:
+        with open(p, encoding="utf-8") as f:
             reader = csv.reader(f)
             next(reader)
             rows = [[float(v) for v in r] for r in reader]
@@ -143,7 +143,7 @@ class Synthesis50TournamentRunner:
 
             if res_file.exists():
                 try:
-                    with open(res_file, "r", encoding="utf-8") as f:
+                    with open(res_file, encoding="utf-8") as f:
                         cached = json.load(f)
                     if "expression_str" in cached and "epistemic_state" in cached:
                         results[pid] = cached

@@ -5,30 +5,39 @@ Directly instruments the frozen calibrated production candidate
 (invsqrt_89q_shared_pddd.kmb, SHA-256 ce04c9d54...) at genuine simulator
 checkpoints across the algorithmic pipeline.
 """
+
 from __future__ import annotations
 
 import argparse
-from fractions import Fraction
-import json
 import math
-from pathlib import Path
 import sys
+from pathlib import Path
+
 import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix"))
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"))
+sys.path.insert(
+    0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix")
+)
+sys.path.insert(
+    0,
+    str(
+        REPO_ROOT
+        / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"
+    ),
+)
+
+from verify_submission_invsqrt import (
+    ProblemSpecInvSqrt,
+    from_bits,
+    half_turns_to_units,
+    reference_values,
+    to_bits,
+)
 
 import kickmix as km
 import portable_calibration as cal
-from verify_submission_invsqrt import (
-    ProblemSpecInvSqrt,
-    reference_values,
-    half_turns_to_units,
-    to_bits,
-    from_bits,
-)
 
 CIRCUIT_PATH = REPO_ROOT / "artifacts/quantum_compilation/invsqrt/invsqrt_89q_shared_pddd.kmb"
 
@@ -50,7 +59,9 @@ def instrument_calibrated_trace(x_val: int = 32, shots: int = 64, seed: int = 12
     print(f"  Target Phase:       {target_units} (mod 2^64) [{target_units / 2**64:.12f} turns]")
     print(f"  Allowed Tolerance:  {allowed_units} units [{allowed_units / 2**64:.12e} turns]")
     exact_math_tol = (2**-24 / math.sqrt(x_val)) * (2**64)
-    print(f"  Exact Math Tol:     {exact_math_tol:.2f} units (residual vs verifier: {exact_math_tol - allowed_units:.4f})")
+    print(
+        f"  Exact Math Tol:     {exact_math_tol:.2f} units (residual vs verifier: {exact_math_tol - allowed_units:.4f})"
+    )
     print("-" * 90)
 
     # 2. Load and parse the production candidate
@@ -105,10 +116,14 @@ def instrument_calibrated_trace(x_val: int = 32, shots: int = 64, seed: int = 12
 
         print(f"  {name}")
         print(f"      Phase:      {p_u} units")
-        print(f"      Registers:  x={x_read} | flags={fl_read:05b} | c2={c2_read:07b} | res={res_read:012b} | coarse={coarse_read:06b} | hi={high_read:08b}")
+        print(
+            f"      Registers:  x={x_read} | flags={fl_read:05b} | c2={c2_read:07b} | res={res_read:012b} | coarse={coarse_read:06b} | hi={high_read:08b}"
+        )
 
     # Final verification across all shots
-    thetas = np.array([half_turns_to_units(sim.read_shot_phase(i)) for i in range(shots)], dtype=np.uint64)
+    thetas = np.array(
+        [half_turns_to_units(sim.read_shot_phase(i)) for i in range(shots)], dtype=np.uint64
+    )
     errors = (thetas - target_units).view(np.int64)
     used_margins = np.abs(errors).view(np.uint64)
     ratios = used_margins / allowed_units

@@ -38,6 +38,7 @@ Run under the interpreter ``kickmix`` was built for (CPython 3.13), with numpy:
 .venv-kickmix/bin/python numpy``; the project ``.venv`` is 3.12 and cannot load
 ``kickmix.so``.)
 """
+
 from __future__ import annotations
 
 import argparse
@@ -55,11 +56,13 @@ sys.path.insert(0, str(BUNDLE / "kickmix"))
 sys.path.insert(0, str(BUNDLE / "verifiers" / "dqi"))
 
 import dqi_reference_circuit as DR  # noqa: E402
-import kickmix as km  # noqa: E402
 import verify_submission_dqi as V  # noqa: E402
 
+import kickmix as km  # noqa: E402
+
 _spec = importlib.util.spec_from_file_location(
-    "local_mr_sim", ROOT / "apedp_dyn" / "quantum_compilation" / "local_mr_sim.py")
+    "local_mr_sim", ROOT / "apedp_dyn" / "quantum_compilation" / "local_mr_sim.py"
+)
 L = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(L)
 
@@ -100,11 +103,20 @@ class _conditional:
 class MRGatedDecoder(DR.ProosAndZalkaDecoder):
     """Reference decoder with levers gated on a real ``mr`` read."""
 
-    def __init__(self, n_syndromes, field, *, gate_swap: bool = False,
-                 gate_sweep: bool = False, clear_eea: bool = False,
-                 gate_forney: bool = False, gate_shift: bool = False,
-                 gate_quotient: bool = False,
-                 shift_under: bool = False, clear_with: str = "mr"):
+    def __init__(
+        self,
+        n_syndromes,
+        field,
+        *,
+        gate_swap: bool = False,
+        gate_sweep: bool = False,
+        clear_eea: bool = False,
+        gate_forney: bool = False,
+        gate_shift: bool = False,
+        gate_quotient: bool = False,
+        shift_under: bool = False,
+        clear_with: str = "mr",
+    ):
         super().__init__(n_syndromes, field)
         self.gate_swap = gate_swap
         self.gate_sweep = gate_sweep
@@ -161,11 +173,11 @@ class MRGatedDecoder(DR.ProosAndZalkaDecoder):
         sigma_is_zero = builder.alloc_bits(1)[0]
 
         omega_indices = range(m // 2 + 1, m // 2 + t + 1)
-        step_multipliers = (
-            [(k, gf.pow(primitive, k)) for k in range(1, t + 1)]
-            + [(k, gf.pow(primitive, (m - 2 - k) % block_length)) for k in omega_indices
-               if (m - 2 - k) % block_length != 0]
-        )
+        step_multipliers = [(k, gf.pow(primitive, k)) for k in range(1, t + 1)] + [
+            (k, gf.pow(primitive, (m - 2 - k) % block_length))
+            for k in omega_indices
+            if (m - 2 - k) % block_length != 0
+        ]
         sum_pairs = (
             [(reg_b[k], omega) for k in range(m // 2 + 1, m // 2 + t)]
             + [(reg_b[k], sigma_prime) for k in range(3, t + 1, 2)]
@@ -190,19 +202,23 @@ class MRGatedDecoder(DR.ProosAndZalkaDecoder):
                 # computational-basis value, so `mr` is deterministic, `x` undoes it, and
                 # the tracked phase is untouched: the predicate costs no Toffoli.
                 sigma_zero = self._read_all_zero(
-                    builder, sigma, sigma_read, sigma_nonzero, sigma_is_zero)
+                    builder, sigma, sigma_read, sigma_nonzero, sigma_is_zero
+                )
 
                 with _conditional(builder, sigma_zero):
                     # Write the predicate into the qubit the AND needs, use it, uncompute.
                     builder.x(is_sigma_zero)
                     _, inverse_chain = builder.init_gf2_inverse_with_scaffold(
-                        sigma_prime, target=sigma_prime_inv, field=gf)
+                        sigma_prime, target=sigma_prime_inv, field=gf
+                    )
                     builder.init_and(is_sigma_zero, omega, located)
-                    builder.gf2_phase_by_product(located, sigma_prime_inv,
-                                                 mask=error_mbuc[j], field=gf)
+                    builder.gf2_phase_by_product(
+                        located, sigma_prime_inv, mask=error_mbuc[j], field=gf
+                    )
                     builder.del_and(is_sigma_zero, omega, located)
                     builder.del_gf2_inverse_with_scaffold(
-                        sigma_prime, target=sigma_prime_inv, scaffold=inverse_chain, field=gf)
+                        sigma_prime, target=sigma_prime_inv, scaffold=inverse_chain, field=gf
+                    )
                     builder.free(inverse_chain)
                     builder.x(is_sigma_zero)
                 builder.cx(rev_src, rev_dst)
@@ -236,7 +252,8 @@ class MRGatedDecoder(DR.ProosAndZalkaDecoder):
         """
         if not self.clear_eea:
             return super().build_syndrome_decoding_mbuc(
-                builder, syndromes=syndromes, error_mbuc=error_mbuc, n_iters=n_iters)
+                builder, syndromes=syndromes, error_mbuc=error_mbuc, n_iters=n_iters
+            )
         gf = self.field
         n = self.n_syndromes
         degree = gf.degree
@@ -281,8 +298,9 @@ class MRGatedDecoder(DR.ProosAndZalkaDecoder):
         # syndromes back from their saved readout.
         with builder.mark("measured_clear"):
             throwaway = builder.alloc_bits(1)
-            for qubit in _all_qubits([reg_a, reg_b, n_A, n_B, n_a, n_b, n_q,
-                                      halting_counter, flag, counter]):
+            for qubit in _all_qubits(
+                [reg_a, reg_b, n_A, n_B, n_a, n_b, n_q, halting_counter, flag, counter]
+            ):
                 builder.mr(qubit, throwaway[0])
             for register, bits in zip(syndromes, saved, strict=False):
                 for index, qubit in enumerate(register):
@@ -344,11 +362,13 @@ class MRGatedDecoder(DR.ProosAndZalkaDecoder):
                 builder.free(swap_ctrl)
 
     # -- lever: skip the multiply sweep in rounds where c0 = c3 = 0 -----------
-    def _multiply_and_add_or_sub(self, builder, reg_a, reg_b, n_A, n_a, n_q, ctrl, it, *,
-                                 is_adjoint: bool):
+    def _multiply_and_add_or_sub(
+        self, builder, reg_a, reg_b, n_A, n_a, n_q, ctrl, it, *, is_adjoint: bool
+    ):
         if not self.gate_sweep:
             return super()._multiply_and_add_or_sub(
-                builder, reg_a, reg_b, n_A, n_a, n_q, ctrl, it, is_adjoint=is_adjoint)
+                builder, reg_a, reg_b, n_A, n_a, n_q, ctrl, it, is_adjoint=is_adjoint
+            )
         c0_hc, _, _, c3_hc = ctrl
         gf = self.field
         m = len(reg_b)
@@ -365,10 +385,12 @@ class MRGatedDecoder(DR.ProosAndZalkaDecoder):
             gate = _conditional(builder, live_bit) if live_bit is not True else nullcontext()
             with builder.mark("quotient_div"), gate:
                 ratio, scaffold = builder.init_gf2_div_with_scaffold(
-                    reg_b[index], reg_a[index], field=gf)
+                    reg_b[index], reg_a[index], field=gf
+                )
                 builder.gf2_iadd(ratio, target=q_i, field=gf, control=control)
                 builder.del_gf2_div_with_scaffold(
-                    reg_b[index], reg_a[index], target=ratio, scaffold=scaffold, field=gf)
+                    reg_b[index], reg_a[index], target=ratio, scaffold=scaffold, field=gf
+                )
                 builder.free(scaffold + ratio)
 
         def sweep_positions() -> None:
@@ -388,10 +410,12 @@ class MRGatedDecoder(DR.ProosAndZalkaDecoder):
                     mul = builder.alloc_qubits(1)[0]
 
                     def endpoint(index: int) -> None:
-                        DR._xor_threshold(builder, cur_a, lim_a, mul, c3_hc, index + 1,
-                                          at_least=True, lowest=1)
-                        DR._xor_threshold(builder, cur_A, lim_A, mul, c0_hc, m - index,
-                                          at_least=True, lowest=1)
+                        DR._xor_threshold(
+                            builder, cur_a, lim_a, mul, c3_hc, index + 1, at_least=True, lowest=1
+                        )
+                        DR._xor_threshold(
+                            builder, cur_A, lim_A, mul, c0_hc, m - index, at_least=True, lowest=1
+                        )
 
                     prev = None
                     for j in order:
@@ -399,22 +423,27 @@ class MRGatedDecoder(DR.ProosAndZalkaDecoder):
                             endpoint(j)
                         else:
                             builder.cx(
-                                DR.km.array([
-                                    DR._active(cur_a, min(prev, j) + 1, lim_a),
-                                    DR._active(cur_A, m - max(prev, j), lim_A),
-                                ]),
+                                DR.km.array(
+                                    [
+                                        DR._active(cur_a, min(prev, j) + 1, lim_a),
+                                        DR._active(cur_A, m - max(prev, j), lim_A),
+                                    ]
+                                ),
                                 mul,
                             )
                         prev = j
 
-                        swaps = [a for a in (DR._active(eq_i, j, lim_q),
-                                             DR._active(eq_ip1, j + 1, lim_q1))
-                                 if a is not False]
+                        swaps = [
+                            a
+                            for a in (DR._active(eq_i, j, lim_q), DR._active(eq_ip1, j + 1, lim_q1))
+                            if a is not False
+                        ]
                         multiplies = j < lim_a or j >= 2
 
                         if is_adjoint and multiplies:
-                            builder.ixor_gf2_mul(q_i, reg_a[j], target=reg_b[j], field=gf,
-                                                 control=mul)
+                            builder.ixor_gf2_mul(
+                                q_i, reg_a[j], target=reg_b[j], field=gf, control=mul
+                            )
                         if len(swaps) == 1:
                             builder.cswap(swaps[0], q_i, reg_a[j])
                         elif swaps:
@@ -424,8 +453,9 @@ class MRGatedDecoder(DR.ProosAndZalkaDecoder):
                             builder.cx(DR.km.array(swaps), both)
                             builder.free(both)
                         if not is_adjoint and multiplies:
-                            builder.ixor_gf2_mul(q_i, reg_a[j], target=reg_b[j], field=gf,
-                                                 control=mul)
+                            builder.ixor_gf2_mul(
+                                q_i, reg_a[j], target=reg_b[j], field=gf, control=mul
+                            )
 
                     endpoint(prev)
                     builder.free(mul)
@@ -453,10 +483,8 @@ class MRGatedDecoder(DR.ProosAndZalkaDecoder):
                 accumulate_quotient(trailing, c0_hc if is_adjoint else c3_hc, True)
             builder.free(q_i)
 
-
     # -- lever: skip the B-array shift where the post-update state cannot use it --
-    def _shift_b_array_right(self, builder, reg_b, n_B, n_b, flag, ctrl, it, *,
-                             is_adjoint):
+    def _shift_b_array_right(self, builder, reg_b, n_B, n_b, flag, ctrl, it, *, is_adjoint):
         """Reference shift, gated on the predicate that makes its body live.
 
         The probe measured the body live on ``c1 ∨ c2 ∨ (¬flag ∧ (c0 ∨ c3))`` with
@@ -466,7 +494,8 @@ class MRGatedDecoder(DR.ProosAndZalkaDecoder):
         """
         if not self.gate_shift:
             return super()._shift_b_array_right(
-                builder, reg_b, n_B, n_b, flag, ctrl, it, is_adjoint=is_adjoint)
+                builder, reg_b, n_B, n_b, flag, ctrl, it, is_adjoint=is_adjoint
+            )
         with builder.mark("shift_b_array_right"):
             c0_hc, c1_hc, c2_hc, c3_hc = ctrl
             flag_bit = self._read_bit(builder, flag)
@@ -491,8 +520,7 @@ class MRGatedDecoder(DR.ProosAndZalkaDecoder):
                     builder.bit_store(live[0], True, control=c3_bit[0])
 
             with _conditional(builder, live[0]):
-                self._shift_body(builder, reg_b, n_B, n_b, flag, ctrl, it,
-                                 is_adjoint=is_adjoint)
+                self._shift_body(builder, reg_b, n_B, n_b, flag, ctrl, it, is_adjoint=is_adjoint)
 
     @staticmethod
     def _shift_body(builder, reg_b, n_B, n_b, flag, ctrl, it, *, is_adjoint):
@@ -520,12 +548,11 @@ class MRGatedDecoder(DR.ProosAndZalkaDecoder):
             do_shift = builder.alloc_qubits(1)[0]
 
             def endpoint(i: int) -> None:
-                DR._xor_threshold(builder, cur_B_ge, lim_B, do_shift, ctrl_nB, m - i + 1,
-                                  at_least=True)
-                DR._xor_threshold(builder, cur_b_ge, lim_b, do_shift, c2_hc, i,
-                                  at_least=True)
-                DR._xor_threshold(builder, cur_B_lt, lim_B, do_shift, c3_nf, m - i,
-                                  at_least=False)
+                DR._xor_threshold(
+                    builder, cur_B_ge, lim_B, do_shift, ctrl_nB, m - i + 1, at_least=True
+                )
+                DR._xor_threshold(builder, cur_b_ge, lim_b, do_shift, c2_hc, i, at_least=True)
+                DR._xor_threshold(builder, cur_B_lt, lim_B, do_shift, c3_nf, m - i, at_least=False)
 
             prev = None
             for i in order:
@@ -533,11 +560,13 @@ class MRGatedDecoder(DR.ProosAndZalkaDecoder):
                     endpoint(i)
                 else:
                     builder.cx(
-                        DR.km.array([
-                            DR._active(cur_B_ge, m - max(prev, i) + 1, lim_B),
-                            DR._active(cur_b_ge, min(prev, i), lim_b),
-                            DR._active(cur_B_lt, m - max(prev, i), lim_B),
-                        ]),
+                        DR.km.array(
+                            [
+                                DR._active(cur_B_ge, m - max(prev, i) + 1, lim_B),
+                                DR._active(cur_b_ge, min(prev, i), lim_b),
+                                DR._active(cur_B_lt, m - max(prev, i), lim_B),
+                            ]
+                        ),
                         do_shift,
                     )
                 prev = i
@@ -554,14 +583,14 @@ class MRGatedDecoder(DR.ProosAndZalkaDecoder):
         builder.free(nf)
 
 
-def build(arm: str, clear_with: str, n: int, degree: int, m: int,
-          shift_under: bool = False):
+def build(arm: str, clear_with: str, n: int, degree: int, m: int, shift_under: bool = False):
     original_km = DR.km
     DR.km = _LocalKmShim
     try:
         builder = L.Builder()
         decoder = MRGatedDecoder(
-            n, km.GF2Field(degree),
+            n,
+            km.GF2Field(degree),
             gate_swap=arm in ("swap", "all", "full"),
             # The quotient gate refines the sweep gate: the divisions sit inside the
             # gated step, so the arm that reads them implies it.
@@ -576,7 +605,8 @@ def build(arm: str, clear_with: str, n: int, degree: int, m: int,
         syndromes = [builder.create_quantum_register(degree, name=f"S{i}") for i in range(n)]
         error_mbuc = [builder.create_classical_register(degree, name=f"E{j}") for j in range(m)]
         decoder.build_syndrome_decoding_mbuc(
-            builder, syndromes=syndromes, error_mbuc=error_mbuc, n_iters=DR.default_n_iters(n))
+            builder, syndromes=syndromes, error_mbuc=error_mbuc, n_iters=DR.default_n_iters(n)
+        )
         return builder.finish_circuit(), syndromes, error_mbuc
     finally:
         DR.km = original_km
@@ -607,15 +637,20 @@ def simulate(circuit, syndromes, error_mbuc, syndromes_in, mbuc_in, degree, shot
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--arm",
-                        choices=("none", "swap", "sweep", "clear", "forney", "shift",
-                                 "quotient", "all", "full"),
-                        default="swap")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--arm",
+        choices=("none", "swap", "sweep", "clear", "forney", "shift", "quotient", "all", "full"),
+        default="swap",
+    )
     parser.add_argument("--clear-with", choices=("mr", "r"), default="mr")
-    parser.add_argument("--shift-under", action="store_true",
-                        help="falsifier: drop the ¬flag∧(c0∨c3) branch from the gate")
+    parser.add_argument(
+        "--shift-under",
+        action="store_true",
+        help="falsifier: drop the ¬flag∧(c0∨c3) branch from the gate",
+    )
     parser.add_argument("--m", type=int, default=15, help="number of MBUC positions")
     parser.add_argument("--n", type=int, default=6)
     parser.add_argument("--degree", type=int, default=4)
@@ -624,20 +659,22 @@ def main() -> int:
     args = parser.parse_args()
 
     spec = V.ProblemSpecDQI.benchmark_instance(
-        m=args.m, n=args.n, degree=args.degree, num_shots=args.shots)
+        m=args.m, n=args.n, degree=args.degree, num_shots=args.shots
+    )
     weights = V.optimal_dqi_weights(spec.m, spec.max_errors, spec.degree, spec.r) ** 2
     tables = V.FieldTables(km.GF2Field(spec.degree))
     rng = np.random.default_rng(20261028)
     syndromes_in, mbuc_in, _phase = V.sample_shots(spec, tables, rng, args.shots, weights)
 
     ref_circuit, ref_syn, ref_mbuc = build("none", "mr", args.n, args.degree, args.m)
-    arm_circuit, arm_syn, arm_mbuc = build(args.arm, args.clear_with, args.n, args.degree,
-                                          args.m, shift_under=args.shift_under)
+    arm_circuit, arm_syn, arm_mbuc = build(
+        args.arm, args.clear_with, args.n, args.degree, args.m, shift_under=args.shift_under
+    )
 
-    reference = simulate(ref_circuit, ref_syn, ref_mbuc, syndromes_in, mbuc_in,
-                         args.degree, args.shots)
-    arm = simulate(arm_circuit, arm_syn, arm_mbuc, syndromes_in, mbuc_in,
-                   args.degree, args.shots)
+    reference = simulate(
+        ref_circuit, ref_syn, ref_mbuc, syndromes_in, mbuc_in, args.degree, args.shots
+    )
+    arm = simulate(arm_circuit, arm_syn, arm_mbuc, syndromes_in, mbuc_in, args.degree, args.shots)
 
     result = {
         "arm": args.arm,
@@ -645,8 +682,9 @@ def main() -> int:
         "instance": {"m": args.m, "n": args.n, "degree": args.degree, "shots": args.shots},
         "syndromes_match_reference": bool(np.array_equal(reference["syndromes"], arm["syndromes"])),
         "phase_matches_reference": bool(np.array_equal(reference["phase"], arm["phase"])),
-        "syndromes_restored": bool(np.array_equal(
-            arm["syndromes"], V.to_bits(syndromes_in, args.degree))),
+        "syndromes_restored": bool(
+            np.array_equal(arm["syndromes"], V.to_bits(syndromes_in, args.degree))
+        ),
         "junk_clean": bool(not arm["junk"].any()),
         "reference_junk_clean": bool(not reference["junk"].any()),
         "reference_qubits": ref_circuit.num_qubits,
@@ -654,19 +692,27 @@ def main() -> int:
         "reference_phase_ones": int(reference["phase"].sum()),
         "arm_phase_ones": int(arm["phase"].sum()),
     }
-    good = (result["syndromes_match_reference"] and result["phase_matches_reference"]
-            and result["syndromes_restored"] and result["junk_clean"])
+    good = (
+        result["syndromes_match_reference"]
+        and result["phase_matches_reference"]
+        and result["syndromes_restored"]
+        and result["junk_clean"]
+    )
     result["verdict"] = "PASS" if good else "FAIL"
     if args.json:
         print(json.dumps(result, indent=2))
         return 0 if good else 1
 
-    print(f"arm={args.arm} read with {args.clear_with.upper()}  "
-          f"m={args.m} n={args.n} GF(2^{args.degree}) shots={args.shots}")
+    print(
+        f"arm={args.arm} read with {args.clear_with.upper()}  "
+        f"m={args.m} n={args.n} GF(2^{args.degree}) shots={args.shots}"
+    )
     print(f"  qubits   reference={ref_circuit.num_qubits} arm={arm_circuit.num_qubits}")
     print(f"  syndromes match reference : {result['syndromes_match_reference']}")
-    print(f"  phase matches reference   : {result['phase_matches_reference']}"
-          f"  (ones: ref={result['reference_phase_ones']} arm={result['arm_phase_ones']})")
+    print(
+        f"  phase matches reference   : {result['phase_matches_reference']}"
+        f"  (ones: ref={result['reference_phase_ones']} arm={result['arm_phase_ones']})"
+    )
     print(f"  syndromes restored        : {result['syndromes_restored']}")
     print(f"  all other qubits |0>      : {result['junk_clean']}")
     print(f"VERDICT: {result['verdict']}")

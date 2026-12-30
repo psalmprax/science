@@ -18,6 +18,7 @@ measured rather than argued.
 Usage:
     .venv-kickmix/bin/python scripts/try_drop_zero_rotations.py
 """
+
 from __future__ import annotations
 
 import json
@@ -34,17 +35,20 @@ sys.path.insert(
 )
 sys.path.insert(
     0,
-    str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"),
+    str(
+        REPO_ROOT
+        / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"
+    ),
 )
 
-import kickmix as km
-import signed_digit_invsqrt_v3 as core
-import portable_exact_domain as domain_compiler
-import portable_calibration as cal
-import upstream_functions as uf
+import test_shared_pddd_circuit as builder
 from verify_submission_invsqrt import ProblemSpecInvSqrt, verify
 
-import test_shared_pddd_circuit as builder
+import kickmix as km
+import portable_calibration as cal
+import portable_exact_domain as domain_compiler
+import signed_digit_invsqrt_v3 as core
+import upstream_functions as uf
 
 ZERO_ANGLE_INDICES = (15, 16, 17)
 
@@ -124,10 +128,7 @@ def main() -> int:
     base_receipt = verify_at(baseline)
     cand_receipt = verify_at(candidate)
     delta = cand_receipt["score"] - base_receipt["score"]
-    print(
-        f"\nscore change: {delta:+.4f} units "
-        f"({100 * delta / base_receipt['score']:+.3f}%)"
-    )
+    print(f"\nscore change: {delta:+.4f} units ({100 * delta / base_receipt['score']:+.3f}%)")
     print(
         "rotations freed:",
         base_receipt["rotation_count"] - cand_receipt["rotation_count"],

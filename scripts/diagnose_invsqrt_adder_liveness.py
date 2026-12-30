@@ -18,6 +18,7 @@ path and the note's decomposition is wrong.
 Usage:
     .venv-kickmix/bin/python scripts/diagnose_invsqrt_adder_liveness.py [--json]
 """
+
 from __future__ import annotations
 
 import json
@@ -33,10 +34,11 @@ sys.path.insert(
 )
 
 import numpy as np  # noqa: E402
-import kickmix as km  # noqa: E402
-import signed_digit_invsqrt_v3 as core  # noqa: E402
-import scheduled_arithmetic90 as H  # noqa: E402
 import test_shared_pddd_circuit as builder  # noqa: E402
+
+import kickmix as km  # noqa: E402
+import scheduled_arithmetic90 as H  # noqa: E402
+import signed_digit_invsqrt_v3 as core  # noqa: E402
 
 _live = 0
 _peak = 0
@@ -101,31 +103,43 @@ def main() -> int:
         polarity=cand0["polarity"],
     )
     c6_choice = json.loads((REPO_ROOT / "src/boolean_choices90.json").read_text())["coarse6"]
-    circuit, meta = builder.build_candidate(cfg, tables, coarse_choice=c6_choice, shared_curve_plan=plan)
+    circuit, meta = builder.build_candidate(
+        cfg, tables, coarse_choice=c6_choice, shared_curve_plan=plan
+    )
 
     rows = Counter(_adds)
     entry = max(a[1] for a in _adds)
     with_carries = max(a[2] for a in _adds)
 
-    print(f"circuit Q={circuit.num_qubits}  instrumented peak={_peak}  static T={meta['static_toffoli']}")
-    print(f"adder calls={len(_adds)}  max live on entry={entry}  max live with carries={with_carries}")
+    print(
+        f"circuit Q={circuit.num_qubits}  instrumented peak={_peak}  static T={meta['static_toffoli']}"
+    )
+    print(
+        f"adder calls={len(_adds)}  max live on entry={entry}  max live with carries={with_carries}"
+    )
     print(f"{'target width':>12} {'live in':>8} {'with carries':>13} {'calls':>6}")
     for (width, before, inside), count in rows.most_common():
         print(f"{width:>12} {before:>8} {inside:>13} {count:>6}")
 
     ok = with_carries == circuit.num_qubits
-    print(f"\npeak accounted for by an adder: {ok} "
-          f"({with_carries} vs Q={circuit.num_qubits})")
+    print(f"\npeak accounted for by an adder: {ok} ({with_carries} vs Q={circuit.num_qubits})")
     if "--json" in sys.argv:
-        print(json.dumps({
-            "qubits": circuit.num_qubits,
-            "instrumented_peak": _peak,
-            "static_toffoli": meta["static_toffoli"],
-            "max_live_on_entry": entry,
-            "max_live_with_carries": with_carries,
-            "calls": [{"target_width": w, "live_in": b, "live_with_carries": i, "count": c}
-                      for (w, b, i), c in rows.most_common()],
-        }, sort_keys=True))
+        print(
+            json.dumps(
+                {
+                    "qubits": circuit.num_qubits,
+                    "instrumented_peak": _peak,
+                    "static_toffoli": meta["static_toffoli"],
+                    "max_live_on_entry": entry,
+                    "max_live_with_carries": with_carries,
+                    "calls": [
+                        {"target_width": w, "live_in": b, "live_with_carries": i, "count": c}
+                        for (w, b, i), c in rows.most_common()
+                    ],
+                },
+                sort_keys=True,
+            )
+        )
     return 0
 
 

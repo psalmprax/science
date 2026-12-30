@@ -32,6 +32,7 @@ Two acceptance facts, both measured and neither obvious:
   Clopper-Pearson upper bound ``eps_plus``, not the empirical rate, so 0/256 is
   ``eps_plus`` 0.2929 >= 1/16 and 0/1536 is 0.0561 < 1/16. Use at least 1,536 shots.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -64,14 +65,25 @@ def probe(python: Path) -> dict[str, str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--venv", type=Path, default=DEFAULT_VENV,
-                        help=f"environment directory (default: {DEFAULT_VENV.relative_to(ROOT)})")
-    parser.add_argument("--python", default=sys.executable,
-                        help="interpreter that can load kickmix.so (default: this one)")
-    parser.add_argument("--check", action="store_true",
-                        help="report only; exit non-zero if the environment is incomplete")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--venv",
+        type=Path,
+        default=DEFAULT_VENV,
+        help=f"environment directory (default: {DEFAULT_VENV.relative_to(ROOT)})",
+    )
+    parser.add_argument(
+        "--python",
+        default=sys.executable,
+        help="interpreter that can load kickmix.so (default: this one)",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="report only; exit non-zero if the environment is incomplete",
+    )
     args = parser.parse_args()
 
     python = venv_python(args.venv)
@@ -90,7 +102,8 @@ def main() -> int:
     if missing:
         print(f"installing {', '.join(missing)}")
         subprocess.run(  # noqa: S603 - fixed argv, no shell
-            [str(python), "-m", "pip", "install", "--quiet", *missing], check=True)
+            [str(python), "-m", "pip", "install", "--quiet", *missing], check=True
+        )
         have = probe(python)
 
     print()
@@ -99,7 +112,7 @@ def main() -> int:
         print(f"{name:12s} {have.get(name, 'MISSING')}")
     print()
     print("run the verifiers from the bundle's verifiers/ with:")
-    print(f'  export PYTHONPATH="$PWD/../kickmix"')
+    print('  export PYTHONPATH="$PWD/../kickmix"')
     print(f"  {python}")
     return 0
 

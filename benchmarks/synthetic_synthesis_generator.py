@@ -153,7 +153,7 @@ def write_synthesis_corpus(output_dir: Path | None = None) -> Path:
         with open(p, "w", newline="", encoding="utf-8") as f:
             writer = csv.writer(f)
             writer.writerow(["x", "y"])
-            for xi, yi in zip(x_arr, y_arr):
+            for xi, yi in zip(x_arr, y_arr, strict=False):
                 writer.writerow([f"{xi:.8f}", f"{yi:.8f}"])
 
     write_csv(public_dir / "train.csv", *data["train"])

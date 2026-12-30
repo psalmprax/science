@@ -4,7 +4,9 @@
 This validates receipt consistency and the promotion gate; it does not build circuits
 or replace the official verifier.
 """
+
 from __future__ import annotations
+
 import argparse
 import json
 import math
@@ -35,9 +37,15 @@ def normalize_receipt(obj: dict[str, Any], label: str) -> dict[str, Any]:
     qubits = require_number(obj, "num_qubits", label)
     toffoli = require_number(obj, "toffoli_count", label)
     if score <= 0 or lam <= 0 or qubits <= 0 or toffoli <= 0:
-        raise ValueError(f"{label}: score, lambda_eff, num_qubits and toffoli_count must be positive")
+        raise ValueError(
+            f"{label}: score, lambda_eff, num_qubits and toffoli_count must be positive"
+        )
     digest = obj.get("submission_sha256") or obj.get("circuit_sha256")
-    if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdefABCDEF" for c in digest):
+    if (
+        not isinstance(digest, str)
+        or len(digest) != 64
+        or any(c not in "0123456789abcdefABCDEF" for c in digest)
+    ):
         raise ValueError(f"{label} needs a 64-hex-character submission_sha256 or circuit_sha256")
     resources = obj.get("resources", {})
     if not isinstance(resources, dict):
@@ -84,7 +92,9 @@ def audit(baseline: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]
     return {
         "benchmark": "dfthcsos",
         "arm": "selectswap_only",
-        "promotion": "PROMOTE_ELIGIBLE_PENDING_FULL_CONSTRAINT_AUDIT" if (cand_pass and improves and cand["angles_within_cap"] is True) else "DO_NOT_PROMOTE",
+        "promotion": "PROMOTE_ELIGIBLE_PENDING_FULL_CONSTRAINT_AUDIT"
+        if (cand_pass and improves and cand["angles_within_cap"] is True)
+        else "DO_NOT_PROMOTE",
         "baseline": base,
         "candidate": cand,
         "cost_gain_baseline_over_candidate": base["score"] / cand["score"],
@@ -106,9 +116,18 @@ def main() -> int:
     report = audit(load_json(a.baseline), load_json(a.candidate))
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_text(json.dumps(report, indent=2) + "\n")
-    print(json.dumps({"output": str(a.output), "promotion": report["promotion"],
-                      "gain": report["cost_gain_baseline_over_candidate"]}, indent=2))
+    print(
+        json.dumps(
+            {
+                "output": str(a.output),
+                "promotion": report["promotion"],
+                "gain": report["cost_gain_baseline_over_candidate"],
+            },
+            indent=2,
+        )
+    )
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

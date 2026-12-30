@@ -20,11 +20,11 @@ quality / different sigma). Honest scope: one 8-frame synthetic clip; the refine
 can only be probed at degradation strengths near the trained one, and the clip
 content itself is in-distribution. Status: audit-only.
 """
+
 from __future__ import annotations
 
 import io
 import json
-import math
 import sys
 import time
 from pathlib import Path
@@ -35,9 +35,10 @@ import torch.nn.functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from apedp_dyn.video.eval_gate import compute_ssim, compute_psnr
 from jetflow_video.bridge import ContinuousWaveletVAE
 from jetflow_video.perceptual_decoder import PatchDiscriminator, PerceptualRefiner
+
+from apedp_dyn.video.eval_gate import compute_psnr, compute_ssim
 
 OUT_DIR = Path(__file__).resolve().parent
 STEPS = 60
@@ -75,7 +76,9 @@ def jpeg_roundtrip(frame: torch.Tensor, quality: int) -> torch.Tensor:
 
 def haar_decode(vae: ContinuousWaveletVAE, lat: torch.Tensor) -> torch.Tensor:
     with torch.no_grad():
-        return torch.cat([vae.decode_frame(lat[i:i + 1]) for i in range(lat.shape[0])], dim=0).clamp(0, 1)
+        return torch.cat(
+            [vae.decode_frame(lat[i : i + 1]) for i in range(lat.shape[0])], dim=0
+        ).clamp(0, 1)
 
 
 def refiner_decode(refiner: PerceptualRefiner, lat: torch.Tensor) -> torch.Tensor:
@@ -109,7 +112,7 @@ def train_paired(
         with torch.no_grad():
             proj_det = refiner(lat_b)
         score_fake, score_real = disc(proj_det), disc(true_b)
-        d_loss = torch.mean((score_real - 1.0) ** 2) + torch.mean(score_fake ** 2)
+        d_loss = torch.mean((score_real - 1.0) ** 2) + torch.mean(score_fake**2)
         d_loss.backward()
         opt_d.step()
         # generator step
@@ -129,8 +132,10 @@ def train_paired(
 
 
 def score(rgb: torch.Tensor, gt: torch.Tensor) -> dict:
-    return {"ssim": round(float(compute_ssim(gt.numpy(), rgb.numpy())), 6),
-            "psnr_db": round(float(compute_psnr(gt.numpy(), rgb.numpy())), 3)}
+    return {
+        "ssim": round(float(compute_ssim(gt.numpy(), rgb.numpy())), 6),
+        "psnr_db": round(float(compute_psnr(gt.numpy(), rgb.numpy())), 3),
+    }
 
 
 def main() -> None:
@@ -138,7 +143,7 @@ def main() -> None:
     gt = build_vortex_clip()  # clean (8, 3, 64, 64)
     vae = ContinuousWaveletVAE(in_channels=3, latent_channels=12, downsample_factor=2)
     with torch.no_grad():
-        wave = torch.cat([vae.encode_frame(gt[i:i + 1]) for i in range(8)], dim=0)
+        wave = torch.cat([vae.encode_frame(gt[i : i + 1]) for i in range(8)], dim=0)
     lat_std = float(wave.std())
     results: dict = {"seed": SEED, "steps": STEPS, "latent_std": lat_std}
 
@@ -149,22 +154,26 @@ def main() -> None:
     q_train = 15
     jpeg_frames = torch.cat([jpeg_roundtrip(gt[i], q_train).unsqueeze(0) for i in range(8)])
     with torch.no_grad():
-        wave_jpeg = torch.cat([vae.encode_frame(jpeg_frames[i:i + 1]) for i in range(8)])
-    pre_jpeg = score(haar_decode(vae, wave_jpeg), gt)   # == the JPEG frame itself (inverted VAE)
+        wave_jpeg = torch.cat([vae.encode_frame(jpeg_frames[i : i + 1]) for i in range(8)])
+    pre_jpeg = score(haar_decode(vae, wave_jpeg), gt)  # == the JPEG frame itself (inverted VAE)
     ref_j, hist_j = train_paired(wave_jpeg, gt)
     post_jpeg = score(refiner_decode(ref_j, wave_jpeg), gt)
     # heldout: unseen quality
     q_eval = 60
     jpeg_held = torch.cat([jpeg_roundtrip(gt[i], q_eval).unsqueeze(0) for i in range(8)])
     with torch.no_grad():
-        wave_jpeg_held = torch.cat([vae.encode_frame(jpeg_held[i:i + 1]) for i in range(8)])
+        wave_jpeg_held = torch.cat([vae.encode_frame(jpeg_held[i : i + 1]) for i in range(8)])
     pre_held_j = score(haar_decode(vae, wave_jpeg_held), gt)
     post_held_j = score(refiner_decode(ref_j, wave_jpeg_held), gt)
     results["jpeg"] = {
-        "q_train": q_train, "baseline": pre_jpeg, "refined": post_jpeg,
+        "q_train": q_train,
+        "baseline": pre_jpeg,
+        "refined": post_jpeg,
         "ssim_gain": round(post_jpeg["ssim"] - pre_jpeg["ssim"], 6),
         "psnr_gain_db": round(post_jpeg["psnr_db"] - pre_jpeg["psnr_db"], 3),
-        "heldout_q_eval": q_eval, "heldout_baseline": pre_held_j, "heldout_refined": post_held_j,
+        "heldout_q_eval": q_eval,
+        "heldout_baseline": pre_held_j,
+        "heldout_refined": post_held_j,
         "heldout_ssim_gain": round(post_held_j["ssim"] - pre_held_j["ssim"], 6),
         "hist_recon_l1_first_last": [hist_j["recon_l1"][0], hist_j["recon_l1"][-1]],
         "hist_grad_first_last": [hist_j["grad"][0], hist_j["grad"][-1]],
@@ -184,10 +193,14 @@ def main() -> None:
     pre_n_held = score(haar_decode(vae, noisy_held), gt)
     post_n_held = score(refiner_decode(ref_n, noisy_held), gt)
     results["noisy_latent"] = {
-        "sigma_train": sigma_n, "baseline": pre_n, "refined": post_n,
+        "sigma_train": sigma_n,
+        "baseline": pre_n,
+        "refined": post_n,
         "ssim_gain": round(post_n["ssim"] - pre_n["ssim"], 6),
         "psnr_gain_db": round(post_n["psnr_db"] - pre_n["psnr_db"], 3),
-        "heldout_sigma": sigma_held, "heldout_baseline": pre_n_held, "heldout_refined": post_n_held,
+        "heldout_sigma": sigma_held,
+        "heldout_baseline": pre_n_held,
+        "heldout_refined": post_n_held,
         "heldout_ssim_gain": round(post_n_held["ssim"] - pre_n_held["ssim"], 6),
         "hist_recon_l1_first_last": [hist_n["recon_l1"][0], hist_n["recon_l1"][-1]],
         "hist_grad_first_last": [hist_n["grad"][0], hist_n["grad"][-1]],

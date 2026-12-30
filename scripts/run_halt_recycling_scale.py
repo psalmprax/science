@@ -20,6 +20,7 @@ Toffoli count.
 
     /dev/shm/qvcc-venv313/bin/python scripts/run_halt_recycling_scale.py
 """
+
 from __future__ import annotations
 
 import json
@@ -28,14 +29,22 @@ import time
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix"))
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/dqi"))
+sys.path.insert(
+    0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix")
+)
+sys.path.insert(
+    0,
+    str(
+        REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/dqi"
+    ),
+)
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
-import kickmix as km
 import dqi_reference_circuit as DR
 from test_recycled_flags_small import RecycledFlagDecoder
-from verify_submission_dqi import verify, ProblemSpecDQI, default_num_accepted_values
+from verify_submission_dqi import ProblemSpecDQI, default_num_accepted_values, verify
+
+import kickmix as km
 
 N_ITERS = 30
 # (m, n, degree); the decoder requires n <= m <= 2**degree - 1.
@@ -96,22 +105,28 @@ def main() -> None:
         print(f"m={m:5d} n={n:3d} b={degree:2d}  reference {reference:14,.0f} Toffoli")
         for label in ("flag", "counter", "both"):
             entry = row["variants"][label]
-            print(f"    {label:8s} {entry['toffoli']:14,.0f}  delta {entry['delta']:+12,.0f} "
-                  f"({entry['pct']:+.3f}%)  Q={entry['qubits']}  {entry['seconds']:.1f}s")
+            print(
+                f"    {label:8s} {entry['toffoli']:14,.0f}  delta {entry['delta']:+12,.0f} "
+                f"({entry['pct']:+.3f}%)  Q={entry['qubits']}  {entry['seconds']:.1f}s"
+            )
         sys.stdout.flush()
 
     # Correctness at the toy instance, where shots are affordable.
     m, n, degree = LADDER[0]
-    spec = ProblemSpecDQI(m=m, n=n, degree=degree,
-                          r=default_num_accepted_values(degree), num_shots=256)
+    spec = ProblemSpecDQI(
+        m=m, n=n, degree=degree, r=default_num_accepted_values(degree), num_shots=256
+    )
     print("\nToy-instance verification with the benchmark verifier:")
     for label, cls in (("reference", DR.ProosAndZalkaDecoder), ("counter", CounterOnly)):
         circuit = build(cls, m, n, degree)
         result = verify(circuit, spec, max_workers=1, batch_size=256, log2_delta=-10.0)
-        print(f"  {label:9s} status={result['status']} score={result['score']:.3f} "
-              f"toffoli={result['toffoli_count']:.0f} Q={result['num_qubits']}")
+        print(
+            f"  {label:9s} status={result['status']} score={result['score']:.3f} "
+            f"toffoli={result['toffoli_count']:.0f} Q={result['num_qubits']}"
+        )
         rows[0]["variants"][label]["verified"] = {
-            "status": result["status"], "score": result["score"],
+            "status": result["status"],
+            "score": result["score"],
         }
 
     out = REPO_ROOT / "artifacts/quantum_compilation/dqi/halt_recycling_scale.json"

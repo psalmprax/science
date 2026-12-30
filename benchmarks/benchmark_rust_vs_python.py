@@ -7,15 +7,16 @@ Measures realistic Discovery Platform workloads:
 4. Scalar Inner Loop: 100,000 evaluations for optimizer/ODE inner loops.
 5. Numerical Parity: Double precision residual verification.
 """
+
 from __future__ import annotations
 
 import time
 
-import apedp_kernel
 import numpy as np
 import pint
 import sympy as sp
 
+import apedp_kernel
 from apedp.rust_bridge import RustKernelBridge
 
 
@@ -28,10 +29,7 @@ def benchmark_batch_candidate_scoring(n_candidates: int = 250, n_samples: int = 
     target = x0**2 + np.sin(x1) - 1.5 * x0
 
     # Pool of realistic candidate physical laws
-    candidates = [
-        f"x0**2 + sin(x1) + {c:.3f} * x0"
-        for c in np.linspace(-3.0, 3.0, n_candidates)
-    ]
+    candidates = [f"x0**2 + sin(x1) + {c:.3f} * x0" for c in np.linspace(-3.0, 3.0, n_candidates)]
 
     # Warmup
     rust_bridge.score_candidates_batch(candidates[:5], ["x0", "x1"], [x0, x1], target)
@@ -58,7 +56,9 @@ def benchmark_batch_candidate_scoring(n_candidates: int = 250, n_samples: int = 
     throughput_py = total_evals / t_py
 
     # Verify parity
-    max_mse_diff = max(abs(r["mse"] - p["mse"]) for r, p in zip(scores_rust, scores_py))
+    max_mse_diff = max(
+        abs(r["mse"] - p["mse"]) for r, p in zip(scores_rust, scores_py, strict=False)
+    )
 
     return {
         "workload": f"Candidate Batch Scoring ({n_candidates} cand. x {n_samples:,} pts)",
@@ -139,7 +139,7 @@ def benchmark_dimensional_algebra(n_ops: int = 50_000):
     t0 = time.perf_counter()
     for _ in range(n_ops):
         p_v = p_m / p_s
-        p_v2 = p_v ** 2
+        p_v2 = p_v**2
         p_ke = p_kg * p_v2
         _ = p_ke.dimensionality
     t_py = time.perf_counter() - t0
@@ -186,10 +186,7 @@ def benchmark_matrix_conditioning(n_matrices: int = 1_000, n_rows: int = 200, n_
     py_bridge = RustKernelBridge(force_fallback=True)
 
     np.random.seed(42)
-    matrices = [
-        [np.random.randn(n_rows) for _ in range(n_cols)]
-        for _ in range(n_matrices)
-    ]
+    matrices = [[np.random.randn(n_rows) for _ in range(n_cols)] for _ in range(n_matrices)]
 
     # Warmup
     rust_bridge.compute_matrix_conditioning(matrices[0])
@@ -230,7 +227,9 @@ def benchmark_linear_least_squares(n_fits: int = 1_000, n_rows: int = 200, n_col
     for _ in range(n_fits):
         cols = [np.random.randn(n_rows) for _ in range(n_cols)]
         coeffs_true = np.random.randn(n_cols)
-        target = sum(c * w for c, w in zip(coeffs_true, cols)) + 0.05 * np.random.randn(n_rows)
+        target = sum(
+            c * w for c, w in zip(coeffs_true, cols, strict=False)
+        ) + 0.05 * np.random.randn(n_rows)
         workloads.append((cols, target))
 
     # Warmup
@@ -327,12 +326,14 @@ def main():
     print(f"{'Workload':<48} | {'Rust (ms)':<10} | {'Python (ms)':<12} | {'Speedup':<8}")
     print("-" * 90)
     for r in results:
-        print(f"{r['workload']:<48} | {r['t_rust_ms']:>8.2f} ms | {r['t_py_ms']:>10.2f} ms | {r['speedup']:>6.2f}x")
+        print(
+            f"{r['workload']:<48} | {r['t_rust_ms']:>8.2f} ms | {r['t_py_ms']:>10.2f} ms | {r['speedup']:>6.2f}x"
+        )
     print("=" * 90)
 
     print("\nThroughput Details (Candidate Scoring):")
-    print(f"  - Rust Parallel Engine  : {b_batch['throughput_rust']/1e6:.2f} Million evals/sec")
-    print(f"  - Python Reference Engine: {b_batch['throughput_py']/1e6:.2f} Million evals/sec")
+    print(f"  - Rust Parallel Engine  : {b_batch['throughput_rust'] / 1e6:.2f} Million evals/sec")
+    print(f"  - Python Reference Engine: {b_batch['throughput_py'] / 1e6:.2f} Million evals/sec")
     print(f"  - Max Numerical Discrepancy : {b_batch['max_discrepancy']:.2e} (IEEE-754 exact)")
 
 

@@ -21,12 +21,11 @@ zeros), so Gate 0 cannot be cleared.
 
 Adheres strictly to APEDP_QUANTUM_DISCOVERY_V1.md §6, AGENTS.md, and empirical verification guardrails.
 """
+
 from __future__ import annotations
 
 import dataclasses
-import hashlib
 import json
-import math
 import os
 import pathlib
 import sys
@@ -43,7 +42,6 @@ from apedp_dyn.quantum.field_tensor_search import (
     MODULUS_INT,
     MODULUS_POLY,
     AlgebraicFailureDiagnostics,
-    ReversibleCircuitSpec,
     TensorDecomposition,
     build_54_reference,
     build_karatsuba_reference,
@@ -52,7 +50,6 @@ from apedp_dyn.quantum.field_tensor_search import (
     compile_reversible_multiplier,
     diagnose_gf2_bilinear_system,
     evaluate_multiplier,
-    generate_reproducibility_manifest,
     gf2_poly_mod,
     load_published_51_reference,
     solve_gf2_bilinear_weights,
@@ -71,6 +68,7 @@ class BudgetAccountant:
     4. Tensor reconstruction verifier calls count
     5. High-reasoning token / reasoning steps accounting (for LLM / Arm B)
     """
+
     wall_clock_limit_sec: float = 3.0
     cpu_time_limit_sec: float = 6.0
     max_evaluations: int = 200
@@ -198,9 +196,12 @@ def run_arm_a_conventional(
 
         if success:
             best_decomp = TensorDecomposition(
-                rank=target_rank, U=cand_U, V=cand_V, W=W,  # type: ignore
+                rank=target_rank,
+                U=cand_U,
+                V=cand_V,
+                W=W,  # type: ignore
                 name=f"ArmA-Rank{target_rank}-Verified",
-                metadata={"steps": steps, "seed": seed, "arm": "Arm A"}
+                metadata={"steps": steps, "seed": seed, "arm": "Arm A"},
             )
             best_defect = 0
             break
@@ -277,7 +278,7 @@ def run_arm_b_mmlm(
         poly_val = 0
         for i in range(DEGREE):
             if vec[i]:
-                poly_val ^= (1 << i)
+                poly_val ^= 1 << i
         frob_val = gf2_poly_mod(poly_val * poly_val, MODULUS_INT)
         res = np.zeros(DEGREE, dtype=np.uint8)
         for i in range(DEGREE):
@@ -301,9 +302,12 @@ def run_arm_b_mmlm(
 
     if diag.is_consistent:
         best_decomp = TensorDecomposition(
-            rank=target_rank, U=current_U, V=current_V, W=W_init,
+            rank=target_rank,
+            U=current_U,
+            V=current_V,
+            W=W_init,
             name=f"ArmB-MMLM-Rank{target_rank}-Verified",
-            metadata={"steps": steps, "seed": seed, "arm": "Arm B"}
+            metadata={"steps": steps, "seed": seed, "arm": "Arm B"},
         )
 
     while steps < max_steps and not budget.is_exhausted() and best_defect > 0:
@@ -371,18 +375,23 @@ def run_arm_b_mmlm(
 
         if cand_diag.is_consistent:
             best_decomp = TensorDecomposition(
-                rank=target_rank, U=cand_U, V=cand_V, W=W_cand,
+                rank=target_rank,
+                U=cand_U,
+                V=cand_V,
+                W=W_cand,
                 name=f"ArmB-MMLM-Rank{target_rank}-Verified",
                 metadata={
                     "steps": steps,
                     "seed": seed,
                     "arm": "Arm B",
                     "strategy": strategy,
-                }
+                },
             )
             best_defect = 0
             best_diagnostics = cand_diag
-            reasoning_traces.append(f"Step {steps}: SUCCESS [{strategy}] solved rank {target_rank} with 0 defect.")
+            reasoning_traces.append(
+                f"Step {steps}: SUCCESS [{strategy}] solved rank {target_rank} with 0 defect."
+            )
             break
 
         if cand_diag.defect_count < best_defect:
@@ -477,9 +486,12 @@ def run_arm_c_algebraic(
 
         if success:
             best_decomp = TensorDecomposition(
-                rank=target_rank, U=cand_U, V=cand_V, W=W,  # type: ignore
+                rank=target_rank,
+                U=cand_U,
+                V=cand_V,
+                W=W,  # type: ignore
                 name=f"ArmC-Algebraic-Rank{target_rank}-Verified",
-                metadata={"steps": steps, "seed": seed, "arm": "Arm C"}
+                metadata={"steps": steps, "seed": seed, "arm": "Arm C"},
             )
             best_defect = 0
             break
@@ -525,9 +537,12 @@ def audit_epistemic_launch_gates(T: np.ndarray) -> Dict[str, Any]:
     is_54_valid, mis54 = verify_tensor_decomposition(T, decomp54)
 
     gate_1_cleared = bool(
-        is_144_valid and len(mis144) == 0 and
-        is_63_valid and len(mis63) == 0 and
-        is_54_valid and len(mis54) == 0
+        is_144_valid
+        and len(mis144) == 0
+        and is_63_valid
+        and len(mis63) == 0
+        and is_54_valid
+        and len(mis54) == 0
     )
 
     return {
@@ -537,8 +552,8 @@ def audit_epistemic_launch_gates(T: np.ndarray) -> Dict[str, Any]:
             "status": "CLEARED" if gate_0_cleared else "TRIGGERED_HARD_STOP",
             "details": (
                 "51-gate Khattar et al. (2025) incumbent verified to 0 mismatches."
-                if gate_0_cleared else
-                "Khattar et al. (2025) 51-Toffoli incumbent recognized in literature, but exact (U, V, W) "
+                if gate_0_cleared
+                else "Khattar et al. (2025) 51-Toffoli incumbent recognized in literature, but exact (U, V, W) "
                 "decomposition not yet supplied on disk with 0 mismatches against canonical tensor T. "
                 "Incumbent remains 54-term Composed Karatsuba baseline."
             ),
@@ -603,9 +618,13 @@ def run_mmlm_poc_001_matched_benchmark(
         arm_name="Arm C: Mathematical Heuristics",
     )
 
-    res_a = run_arm_a_conventional(T, target_rank, budget_sec_per_arm, max_steps_per_arm, seed, budget_a)
+    res_a = run_arm_a_conventional(
+        T, target_rank, budget_sec_per_arm, max_steps_per_arm, seed, budget_a
+    )
     res_b = run_arm_b_mmlm(T, target_rank, budget_sec_per_arm, max_steps_per_arm, seed, budget_b)
-    res_c = run_arm_c_algebraic(T, target_rank, budget_sec_per_arm, max_steps_per_arm, seed, budget_c)
+    res_c = run_arm_c_algebraic(
+        T, target_rank, budget_sec_per_arm, max_steps_per_arm, seed, budget_c
+    )
 
     b_found = res_b["solved"]
     a_found = res_a["solved"]
@@ -628,9 +647,7 @@ def run_mmlm_poc_001_matched_benchmark(
         )
 
     # Dimension 1: Mathematical Tensor Rank < 51
-    dim1_sub_51_found = any(
-        r["solved"] and r["target_rank"] < 51 for r in (res_a, res_b, res_c)
-    )
+    dim1_sub_51_found = any(r["solved"] and r["target_rank"] < 51 for r in (res_a, res_b, res_c))
 
     # Dimension 2: Valid Circuit Toffolis < 51
     dim2_toffoli_sub_51 = False
@@ -655,8 +672,8 @@ def run_mmlm_poc_001_matched_benchmark(
     dim3_details = (
         f"Arm B achieved defect {arm_b_defect} vs Arm A's {arm_a_defect} on seed {seed}. "
         "Single-run pilot observation: multi-seed replication strictly required to prove reproducibility."
-        if dim3_advantage else
-        f"Arm B defect ({arm_b_defect}) did not outperform Arm A ({arm_a_defect}) on seed {seed}."
+        if dim3_advantage
+        else f"Arm B defect ({arm_b_defect}) did not outperform Arm A ({arm_a_defect}) on seed {seed}."
     )
 
     summary = {
@@ -825,6 +842,7 @@ def run_mmlm_poc_001_multi_seed_benchmark(
 
 if __name__ == "__main__":
     import argparse
+
     parser = argparse.ArgumentParser(description="MMLM-POC-001 Benchmark Harness")
     parser.add_argument("--multi-seed", action="store_true", help="Run 5-seed replication")
     parser.add_argument("--target-rank", type=int, default=50, help="Target tensor rank")

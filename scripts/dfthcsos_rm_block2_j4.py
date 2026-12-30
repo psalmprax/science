@@ -11,6 +11,7 @@ Expected table convention:
   angle_k.kmb's classical lookup at `address`. For batch k>0 this is the XOR
   difference between angle batch k and k-1, exactly as required by the verifier.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -18,9 +19,9 @@ import hashlib
 import importlib
 import json
 import math
-import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, Any
+from typing import Any
 
 import numpy as np
 
@@ -158,17 +159,25 @@ def profile_actual_table(words: np.ndarray, packed: np.ndarray) -> dict[str, Any
     per_batch = []
     for k in range(ANGLE_BATCH_COUNT):
         d = deltas[k]
-        per_batch.append({
-            "batch_index": k,
-            "base_unique_rows": int(np.unique(even[k], axis=0).shape[0]),
-            "delta_unique_rows": int(np.unique(d, axis=0).shape[0]),
-            "zero_delta_word_fraction": float(np.mean(d == 0)),
-            "zero_delta_row_fraction": float(np.mean(np.all(d == 0, axis=1))),
-            "delta_mean_hamming_weight_per_48_bit_row": float(np.sum(_popcount12(d), axis=1).mean()),
-            "delta_max_hamming_weight_per_48_bit_row": int(np.sum(_popcount12(d), axis=1).max()),
-        })
+        per_batch.append(
+            {
+                "batch_index": k,
+                "base_unique_rows": int(np.unique(even[k], axis=0).shape[0]),
+                "delta_unique_rows": int(np.unique(d, axis=0).shape[0]),
+                "zero_delta_word_fraction": float(np.mean(d == 0)),
+                "zero_delta_row_fraction": float(np.mean(np.all(d == 0, axis=1))),
+                "delta_mean_hamming_weight_per_48_bit_row": float(
+                    np.sum(_popcount12(d), axis=1).mean()
+                ),
+                "delta_max_hamming_weight_per_48_bit_row": int(
+                    np.sum(_popcount12(d), axis=1).max()
+                ),
+            }
+        )
     return {
-        "status": "TABLE_TRANSFORMED_CLASSICAL_EQUIVALENCE_PASS" if equivalent else "TABLE_TRANSFORM_FAILED",
+        "status": "TABLE_TRANSFORMED_CLASSICAL_EQUIVALENCE_PASS"
+        if equivalent
+        else "TABLE_TRANSFORM_FAILED",
         "compiled_kmb": False,
         "official_verifier_run": False,
         "lookup_equivalence_all_addresses": equivalent,
@@ -231,7 +240,10 @@ def design_projection() -> dict[str, Any]:
         "projected_Q_saving": BASELINE_Q_TOTAL - q_total,
         "structural_QROM_Toffolis_per_candidate_batch": lookup_t_per_circuit,
         "projected_candidate_QROM_Toffolis_all_19_batches": raw_qrom_t,
-        "phase_fixup_Toffolis_per_batch_design_note_range": [PHASE_FIXUP_TOFFOLI_LOW, PHASE_FIXUP_TOFFOLI_HIGH],
+        "phase_fixup_Toffolis_per_batch_design_note_range": [
+            PHASE_FIXUP_TOFFOLI_LOW,
+            PHASE_FIXUP_TOFFOLI_HIGH,
+        ],
         "projected_phase_fixup_Toffolis_all_19_batches": [fixup_low, fixup_high],
         "baseline_T_ANGLES_forward_reverse": BASELINE_T_ANGLES_FORWARD_REVERSE,
         "projected_T_ANGLES": [angle_low, angle_high],
@@ -239,7 +251,10 @@ def design_projection() -> dict[str, Any]:
         "projected_T_total": [total_low, total_high],
         "baseline_lambda_eff_assumed_unchanged": BASELINE_LAMBDA_EFF,
         "projected_chemistry_cost": [score_low, score_high],
-        "projected_gain_vs_frozen_baseline": [BASELINE_COST / score_high, BASELINE_COST / score_low],
+        "projected_gain_vs_frozen_baseline": [
+            BASELINE_COST / score_high,
+            BASELINE_COST / score_low,
+        ],
         "assumptions": [
             "one high-address QROM loads 48-bit base plus 48-bit XOR delta for each pair",
             "structural QROM Toffoli cost is approximated as high_address_rows - 1 per batch",
@@ -262,21 +277,43 @@ def design_projection() -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--output-dir", type=Path, default=Path("artifacts/quantum_compilation/dfthcsos/arm2/rm_block2_j4"))
-    p.add_argument("--submission-npz", type=Path, help="frozen submission.npz used by the official reference")
-    p.add_argument("--expected-input-sha256", default=EXPECTED_SUBMISSION_SHA256,
-                   help="frozen input SHA-256; override only for a new, explicitly documented baseline")
-    p.add_argument("--tables-npz", type=Path,
-                   help="NPZ containing batch_xor_words with shape (19,3976,4), exported by the official reference table adapter")
-    p.add_argument("--adapter", help="optional local table adapter module:function; returns batch_xor_words ndarray")
+    p.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path("artifacts/quantum_compilation/dfthcsos/arm2/rm_block2_j4"),
+    )
+    p.add_argument(
+        "--submission-npz", type=Path, help="frozen submission.npz used by the official reference"
+    )
+    p.add_argument(
+        "--expected-input-sha256",
+        default=EXPECTED_SUBMISSION_SHA256,
+        help="frozen input SHA-256; override only for a new, explicitly documented baseline",
+    )
+    p.add_argument(
+        "--tables-npz",
+        type=Path,
+        help="NPZ containing batch_xor_words with shape (19,3976,4), exported by the official reference table adapter",
+    )
+    p.add_argument(
+        "--adapter",
+        help="optional local table adapter module:function; returns batch_xor_words ndarray",
+    )
     a = p.parse_args(argv)
     a.output_dir.mkdir(parents=True, exist_ok=True)
 
     projection = design_projection()
     (a.output_dir / "design_projection.json").write_text(json.dumps(projection, indent=2) + "\n")
-    print(json.dumps({"design_projection": str(a.output_dir / "design_projection.json"),
-                      "projection_status": projection["status"],
-                      "table_transform_run": False}, indent=2))
+    print(
+        json.dumps(
+            {
+                "design_projection": str(a.output_dir / "design_projection.json"),
+                "projection_status": projection["status"],
+                "table_transform_run": False,
+            },
+            indent=2,
+        )
+    )
 
     if not a.tables_npz and not a.adapter:
         return 0
@@ -286,7 +323,9 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"submission input not found: {a.submission_npz}")
     actual_sha = sha256_file(a.submission_npz)
     if actual_sha.lower() != a.expected_input_sha256.lower():
-        raise SystemExit(f"frozen submission.npz hash mismatch: expected {a.expected_input_sha256}, got {actual_sha}")
+        raise SystemExit(
+            f"frozen submission.npz hash mismatch: expected {a.expected_input_sha256}, got {actual_sha}"
+        )
 
     if a.tables_npz:
         if not a.tables_npz.is_file():
@@ -309,13 +348,22 @@ def main(argv: list[str] | None = None) -> int:
     report["source_adapter"] = a.adapter or None
     report["table_source_path"] = str(a.tables_npz) if a.tables_npz else None
     report["phase_semantics_pass"] = None
-    report["phase_semantics_note"] = "Not testable in this table-only harness; requires actual Kickmix HMR circuit and verifier trajectory"
+    report["phase_semantics_note"] = (
+        "Not testable in this table-only harness; requires actual Kickmix HMR circuit and verifier trajectory"
+    )
     (a.output_dir / "table_profile.json").write_text(json.dumps(report, indent=2) + "\n")
-    print(json.dumps({"table_profile": str(a.output_dir / "table_profile.json"),
-                      "pair_tables": str(a.output_dir / "rm_block2_j4_pair_tables.npz"),
-                      "lookup_equivalence_all_addresses": report["lookup_equivalence_all_addresses"],
-                      "compiled_kmb": False,
-                      "official_verifier_run": False}, indent=2))
+    print(
+        json.dumps(
+            {
+                "table_profile": str(a.output_dir / "table_profile.json"),
+                "pair_tables": str(a.output_dir / "rm_block2_j4_pair_tables.npz"),
+                "lookup_equivalence_all_addresses": report["lookup_equivalence_all_addresses"],
+                "compiled_kmb": False,
+                "official_verifier_run": False,
+            },
+            indent=2,
+        )
+    )
     return 0
 
 

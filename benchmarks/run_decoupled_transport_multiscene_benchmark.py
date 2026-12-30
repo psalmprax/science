@@ -12,6 +12,7 @@ Demonstrates the asymmetric advantages of DC-STT + Native Rust Kernel + 4D Tenso
 3. Wall-clock latency per clip (sub-5ms CPU execution vs 500ms-2000ms diffusion).
 4. Temporal consistency and zero-flicker acceleration (||D_t^2 u||_2).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -27,7 +28,7 @@ _REPO = Path(__file__).resolve().parents[1]
 if str(_REPO) not in sys.path:
     sys.path.insert(0, str(_REPO))
 
-from apedp.rust_bridge import RustKernelBridge, is_rust_kernel_available
+from apedp.rust_bridge import is_rust_kernel_available
 from apedp_dyn.video.continuous_interpolator import ContinuousTemporalInterpolator
 from apedp_dyn.video.decoupled_transport import (
     DecoupledSpatioTemporalTransport,
@@ -40,7 +41,9 @@ def _build_scene_initial_condition(scene_id: str, h: int, w: int) -> np.ndarray:
     y, x = np.mgrid[0:h, 0:w].astype(np.float64)
     if scene_id == "vehicle_translation":
         # Vehicle / sports car on road pattern
-        car_mask = ((x >= w * 0.3) & (x <= w * 0.7) & (y >= h * 0.4) & (y <= h * 0.7)).astype(np.float64)
+        car_mask = ((x >= w * 0.3) & (x <= w * 0.7) & (y >= h * 0.4) & (y <= h * 0.7)).astype(
+            np.float64
+        )
         road = (y / float(h - 1)) * 0.4
         r = road + car_mask * 0.8
         g = road + car_mask * 0.1
@@ -60,8 +63,8 @@ def _build_scene_initial_condition(scene_id: str, h: int, w: int) -> np.ndarray:
         return np.stack([outer_shell, outer_shell * 0.5, outer_shell * 0.2], axis=0)
     elif scene_id == "camera_zoom":
         # Geometric landscape with perspective grid
-        grid = (((x % 8 == 0) | (y % 8 == 0))).astype(np.float64) * 0.7
-        grad = (y / float(h - 1))
+        grid = ((x % 8 == 0) | (y % 8 == 0)).astype(np.float64) * 0.7
+        grad = y / float(h - 1)
         return np.stack([grad + grid * 0.3, 0.4 * grad + grid * 0.3, 0.8 - 0.4 * grad], axis=0)
     else:
         raise ValueError(f"Unknown scene: {scene_id}")
@@ -187,19 +190,25 @@ def run_multiscene_benchmark(
             "tt_compression_time_sec": float(tt_elapsed),
             "tt_reconstruction_mse": float(recon_mse),
             "upsampled_frames_count": int(upsampled_120fps.shape[0]),
-            "mean_disocclusion_energy": float(np.mean([d["disocclusion_energy"] for d in telemetry])),
+            "mean_disocclusion_energy": float(
+                np.mean([d["disocclusion_energy"] for d in telemetry])
+            ),
         }
 
         print(f"\n--- Scene: {scene_id} ---")
         print(f"  Step Latency: {step_latency_ms:.2f} ms ({fps:.1f} FPS on CPU)")
         print(f"  Temporal Acceleration (Flicker): {flicker_accel:.4e}")
-        print(f"  Tensor-Train Compression: {tt_video.compression_ratio:.1f}x ({tt_video.memory_saving_pct:.1f}% RAM saved)")
+        print(
+            f"  Tensor-Train Compression: {tt_video.compression_ratio:.1f}x ({tt_video.memory_saving_pct:.1f}% RAM saved)"
+        )
         print(f"  Reconstruction MSE: {recon_mse:.2e}")
         print(f"  Infinite-FPS Upsampling: {n_frames} -> {upsampled_120fps.shape[0]} frames")
 
     overall_fps = total_frames_generated / max(1e-6, total_transport_time)
     print("\n" + "=" * 80)
-    print(f"OVERALL SUMMARY: {total_frames_generated} frames in {total_transport_time:.3f}s ({overall_fps:.1f} FPS)")
+    print(
+        f"OVERALL SUMMARY: {total_frames_generated} frames in {total_transport_time:.3f}s ({overall_fps:.1f} FPS)"
+    )
     print("=" * 80)
 
     payload = {

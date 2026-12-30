@@ -7,6 +7,7 @@ prereg). One run; no tuning; classification rules exactly as preregistered.
 
 Run: python3 -u benchmarks/run_rime_oof_multivariate_probe.py
 """
+
 from __future__ import annotations
 
 import json
@@ -24,8 +25,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from apedp_dyn.proposers.rime_proposer import RimeProposer
 from apedp_dyn.proposers.rime_ad_proposer import RimeAdProposer
+from apedp_dyn.proposers.rime_proposer import RimeProposer
 
 JSON_OUT = ROOT / "benchmarks" / "rime_oof_multivariate_results.json"
 
@@ -82,8 +83,13 @@ def make_pop(seed: int, law, scale: float = 1.0, n: int = 600) -> pd.DataFrame:
 
 def run_rime(df):
     p = RimeProposer(
-        target_col="target", budget=200, max_depth=2, additive_terms=2,
-        max_seeds=120, lagged_products=True, gamma=1.0,
+        target_col="target",
+        budget=200,
+        max_depth=2,
+        additive_terms=2,
+        max_seeds=120,
+        lagged_products=True,
+        gamma=1.0,
     )
     t0 = time.perf_counter()
     props = list(p.fit_and_propose(df))
@@ -113,7 +119,10 @@ def classify(n_props: int, test_r2: float, wide_r2: float) -> str:
 def git_head() -> str:
     try:
         return subprocess.run(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True,
+            ["git", "rev-parse", "HEAD"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
             check=True,
         ).stdout.strip()
     except Exception:
@@ -138,21 +147,41 @@ def main() -> None:
                     scored = []
                     for i, cand in enumerate(props):
                         try:
-                            te = _r2(df_te["target"].to_numpy(float), np.asarray(cand.compute_score(df_te), float).ravel())
-                            fr = _r2(df_fr["target"].to_numpy(float), np.asarray(cand.compute_score(df_fr), float).ravel())
-                            wd = _r2(df_wide["target"].to_numpy(float), np.asarray(cand.compute_score(df_wide), float).ravel())
+                            te = _r2(
+                                df_te["target"].to_numpy(float),
+                                np.asarray(cand.compute_score(df_te), float).ravel(),
+                            )
+                            fr = _r2(
+                                df_fr["target"].to_numpy(float),
+                                np.asarray(cand.compute_score(df_fr), float).ravel(),
+                            )
+                            wd = _r2(
+                                df_wide["target"].to_numpy(float),
+                                np.asarray(cand.compute_score(df_wide), float).ravel(),
+                            )
                         except Exception:
                             continue
-                        scored.append({
-                            "list_rank": i, "test_r2": te, "fresh_r2": fr, "wide_r2": wd,
-                            "formula": (cand.formula or "")[:120],
-                            "inputs_used": cand.metadata.get("inputs_used_names"),
-                            "identifiability_status": cand.parameters.get("identifiability_status"),
-                        })
+                        scored.append(
+                            {
+                                "list_rank": i,
+                                "test_r2": te,
+                                "fresh_r2": fr,
+                                "wide_r2": wd,
+                                "formula": (cand.formula or "")[:120],
+                                "inputs_used": cand.metadata.get("inputs_used_names"),
+                                "identifiability_status": cand.parameters.get(
+                                    "identifiability_status"
+                                ),
+                            }
+                        )
                     if scored:
-                        best = max(scored, key=lambda r: (r["test_r2"] if np.isfinite(r["test_r2"]) else -9))
+                        best = max(
+                            scored, key=lambda r: r["test_r2"] if np.isfinite(r["test_r2"]) else -9
+                        )
                         rec["best"] = best
-                        rec["classification"] = classify(len(props), best["test_r2"], best["wide_r2"])
+                        rec["classification"] = classify(
+                            len(props), best["test_r2"], best["wide_r2"]
+                        )
                 if "classification" not in rec:
                     rec["classification"] = classify(rec["n_props"], float("nan"), float("nan"))
             except Exception:
@@ -161,7 +190,8 @@ def main() -> None:
             results.append(rec)
 
     harness_ok = any(
-        r["law"] == "control_in_family" and r["engine"] == "RimeProposer"
+        r["law"] == "control_in_family"
+        and r["engine"] == "RimeProposer"
         and r.get("classification") == "RECOVERED"
         for r in results
     )
@@ -169,15 +199,26 @@ def main() -> None:
     payload = {
         "prereg_id": "PREREG-RIME-OOF-MV-2026-10-17",
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "provenance": {"git_head": git_head(), "python": sys.version.split()[0],
-                       "numpy": np.__version__, "pandas": pd.__version__},
+        "provenance": {
+            "git_head": git_head(),
+            "python": sys.version.split()[0],
+            "numpy": np.__version__,
+            "pandas": pd.__version__,
+        },
         "protocol": {
             "seeds": {"train_test": 600, "fresh": 601, "wide": 603},
-            "train_rows": "0:400", "test_rows": "400:600", "n": 600,
-            "noise": 0.05, "wide_scale": 2.5,
+            "train_rows": "0:400",
+            "test_rows": "400:600",
+            "n": 600,
+            "noise": 0.05,
+            "wide_scale": 2.5,
             "rime_proposer_config": {
-                "budget": 200, "max_depth": 2, "additive_terms": 2,
-                "max_seeds": 120, "lagged_products": True, "gamma": 1.0,
+                "budget": 200,
+                "max_depth": 2,
+                "additive_terms": 2,
+                "max_seeds": 120,
+                "lagged_products": True,
+                "gamma": 1.0,
             },
         },
         "harness_sanity_control_recovered": harness_ok,
@@ -191,11 +232,15 @@ def main() -> None:
     print("=" * 110)
     for r in results:
         b = r.get("best")
-        print(f"\n[{r['law']}] engine={r['engine']}  wall={r.get('wall_ms')}ms  "
-              f"n_props={r.get('n_props')}  class={r['classification']}")
+        print(
+            f"\n[{r['law']}] engine={r['engine']}  wall={r.get('wall_ms')}ms  "
+            f"n_props={r.get('n_props')}  class={r['classification']}"
+        )
         if b:
-            print(f"  test={b['test_r2']:.4f}  fresh={b['fresh_r2']:.4f}  wide={b['wide_r2']:.4f}  "
-                  f"ident={b['identifiability_status']}  inputs={b['inputs_used']}")
+            print(
+                f"  test={b['test_r2']:.4f}  fresh={b['fresh_r2']:.4f}  wide={b['wide_r2']:.4f}  "
+                f"ident={b['identifiability_status']}  inputs={b['inputs_used']}"
+            )
             print(f"  formula: {b['formula']}")
         if r["classification"] == "ERROR":
             print(f"  error: {r.get('error')}")

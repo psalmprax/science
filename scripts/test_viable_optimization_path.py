@@ -14,27 +14,41 @@ Every printed number in Step 4 is derived from a measured value or from the rece
 are no typed-in results. The peak widths are structural counts of the built schedule (the
 circuit is not run through the official verifier here).
 """
+
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
+
 import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix"))
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"))
+sys.path.insert(
+    0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix")
+)
+sys.path.insert(
+    0,
+    str(
+        REPO_ROOT
+        / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"
+    ),
+)
 
-import kickmix as km
-import signed_digit_invsqrt_v3 as core
-import scheduled_arithmetic90 as H
-from schedule_support90 import optimized_shift
 from fractions import Fraction
+
 import test_shared_pddd_circuit as builder
 
-RECEIPT_PATH = REPO_ROOT / "artifacts/quantum_compilation/invsqrt/invsqrt_89q_shared_pddd_full_receipt.json"
+import kickmix as km
+import scheduled_arithmetic90 as H
+import signed_digit_invsqrt_v3 as core
+from schedule_support90 import optimized_shift
+
+RECEIPT_PATH = (
+    REPO_ROOT / "artifacts/quantum_compilation/invsqrt/invsqrt_89q_shared_pddd_full_receipt.json"
+)
 # src/ holds the tracked copy (artifacts/ is gitignored, so a clone only has this one).
 SHARED_PDDD_PATH = next(
     (
@@ -96,9 +110,13 @@ def run_test():
     n_incumbent = n_c6_alone + n_curves_alone
 
     print(f"  Joint 4-output plan (order={order_4}, polarity={polarity_4}): {n_joint} nodes")
-    print(f"  Incumbent disjoint plan: {n_c6_alone} (coarse6) + {n_curves_alone} (curve4..6) = {n_incumbent} nodes")
+    print(
+        f"  Incumbent disjoint plan: {n_c6_alone} (coarse6) + {n_curves_alone} (curve4..6) = {n_incumbent} nodes"
+    )
     print(f"  Measured node difference: {n_incumbent} - {n_joint} = {n_incumbent - n_joint} nodes")
-    print(f"  Toffoli difference at 2 per node: 2 * {n_incumbent - n_joint} = {2 * (n_incumbent - n_joint)}")
+    print(
+        f"  Toffoli difference at 2 per node: 2 * {n_incumbent - n_joint} = {2 * (n_incumbent - n_joint)}"
+    )
 
     print("\nStep 2: Testing Phase 1 and Phase 2 Sub-DAGs Without Live Ancilla Retention...")
     plan_p1 = builder.build_shared_plan({"coarse6": c6_coarse}, order=order_4, polarity=polarity_4)
@@ -107,8 +125,12 @@ def run_test():
     )
     n_p1 = len(plan_p1["nodes"])
     n_p2 = len(plan_p2["nodes"])
-    print(f"  Phase 1 (coarse6 under joint order): {n_p1} nodes (single-output optimum is {n_c6_alone})")
-    print(f"  Phase 2 (curves under joint order):  {n_p2} nodes (single-output optimum is {n_curves_alone})")
+    print(
+        f"  Phase 1 (coarse6 under joint order): {n_p1} nodes (single-output optimum is {n_c6_alone})"
+    )
+    print(
+        f"  Phase 2 (curves under joint order):  {n_p2} nodes (single-output optimum is {n_curves_alone})"
+    )
     print(f"  Sum of nodes without live sharing:   {n_p1 + n_p2} nodes")
     print(
         f"  Measured penalty for splitting the joint order: "
@@ -137,9 +159,7 @@ def run_test():
             idx = a + 128 * e
             common = lay["lo"][key] | split["residual"][key] << 21 | k2 << 33
             full_table[idx] = (
-                common
-                | lay["hi"][key] << (33 + cfg.w2)
-                | split["coarse"][key] << (41 + cfg.w2)
+                common | lay["hi"][key] << (33 + cfg.w2) | split["coarse"][key] << (41 + cfg.w2)
             )
         address = km.array(list(x[14:21]) + [flags[0]])
         delta = x[:14]
@@ -204,9 +224,7 @@ def run_test():
             # joint DAG is live at the same point, including the three curve bits.
             replacement = b.alloc_qubits(3)
             c2 = km.array(list(c2[:checkpoint_start]) + list(replacement))
-            targets_dict.update(
-                {"curve4": c2[4], "curve5": c2[5], "curve6": c2[6]}
-            )
+            targets_dict.update({"curve4": c2[4], "curve5": c2[5], "curve6": c2[6]})
             builder.restore_shared_boolean(b, four_plan, address, targets_dict)
         else:
             builder.restore_boolean(b, plan_c6_alone, address, coarse[6])
@@ -223,7 +241,7 @@ def run_test():
                 b.cx(delta[i], low)
 
         outer(derivative, False)
-        phase(low[cfg.gy:], cfg.gy)
+        phase(low[cfg.gy :], cfg.gy)
         outer(derivative, True)
 
         low_ms = b.alloc_bits(len(low))
@@ -238,11 +256,12 @@ def run_test():
         else:
             replacement = b.alloc_qubits(3)
             c2 = km.array(list(c2[:checkpoint_start]) + list(replacement))
-            targets_dict.update(
-                {"curve4": c2[4], "curve5": c2[5], "curve6": c2[6]}
-            )
+            targets_dict.update({"curve4": c2[4], "curve5": c2[5], "curve6": c2[6]})
             builder.restore_shared_boolean(
-                b, plan_curves_alone, address, {k: v for k, v in targets_dict.items() if k != "coarse6"}
+                b,
+                plan_curves_alone,
+                address,
+                {k: v for k, v in targets_dict.items() if k != "coarse6"},
             )
 
         return b.finish_circuit().num_qubits
@@ -252,8 +271,10 @@ def run_test():
     q_monolithic = build_partial(monolithic=True)
     print(f"  Two-phase schedule (incumbent):   peak width = {q_two_phase} qubits")
     print(f"  Monolithic joint restore schedule: peak width = {q_monolithic} qubits")
-    print(f"  Measured width difference:        {q_monolithic - q_two_phase:+d} qubits "
-          f"({n_joint} joint nodes vs {n_c6_alone} coarse6 nodes live at the same point)")
+    print(
+        f"  Measured width difference:        {q_monolithic - q_two_phase:+d} qubits "
+        f"({n_joint} joint nodes vs {n_c6_alone} coarse6 nodes live at the same point)"
+    )
 
     print("\nStep 4: Computing Score Impact from the Measured Counts...")
     receipt = json.loads(RECEIPT_PATH.read_text())
@@ -263,9 +284,7 @@ def run_test():
     s0 = float(receipt["score"])
     other = e0 - t0  # rotations / measurement / T-gate equivalent overhead
     if abs(q0 * e0 - s0) > 1e-3:
-        raise SystemExit(
-            f"receipt is inconsistent: {q0} * {e0} = {q0 * e0} but score = {s0}"
-        )
+        raise SystemExit(f"receipt is inconsistent: {q0} * {e0} = {q0 * e0} but score = {s0}")
     if q_two_phase != q0:
         raise SystemExit(
             f"rebuilt two-phase width {q_two_phase} does not reproduce the receipt width {q0}"
@@ -291,7 +310,9 @@ def run_test():
     for k in range(1, (n_incumbent - n_joint) + 1):
         cases.append((f"Two-phase + {k} shared node(s) kept live", q_two_phase + k, -2 * k))
 
-    print(f"\n  {'Schedule':<44s} | {'Q':>4s} | {'dT':>7s} | {'T_mean':>11s} | {'Score':>14s} | {'dScore':>10s}")
+    print(
+        f"\n  {'Schedule':<44s} | {'Q':>4s} | {'dT':>7s} | {'T_mean':>11s} | {'Score':>14s} | {'dScore':>10s}"
+    )
     print("  " + "-" * 106)
     best_label, best_score = None, None
     for label, q, dt in cases:
@@ -299,18 +320,26 @@ def run_test():
         marker = ""
         if best_score is None or s < best_score:
             best_label, best_score, marker = label, s, ""
-        print(f"  {label:<44s} | {q:4d} | {dt:+7.1f} | {t0 + dt:11.3f} | {s:14.3f} | {s - s0:+10.3f}{marker}")
+        print(
+            f"  {label:<44s} | {q:4d} | {dt:+7.1f} | {t0 + dt:11.3f} | {s:14.3f} | {s - s0:+10.3f}{marker}"
+        )
 
     print("\n" + "=" * 80)
     print("COMPUTED VERDICT")
     print("=" * 80)
-    print(f"  Lowest computed score: {best_score:.3f} ({best_score - s0:+.3f} vs the {s0:.3f} receipt baseline)")
+    print(
+        f"  Lowest computed score: {best_score:.3f} ({best_score - s0:+.3f} vs the {s0:.3f} receipt baseline)"
+    )
     print(f"  Best modelled schedule: {best_label}")
     if best_score >= s0 - 1e-9:
         print("  The receipt baseline is not improved by any schedule modelled here.")
     else:
-        print(f"  This schedule is {s0 - best_score:.3f} better than the receipt baseline in the Q x C model.")
-        print("  That is a model prediction only: it has not been compiled, verified, or scored by the")
+        print(
+            f"  This schedule is {s0 - best_score:.3f} better than the receipt baseline in the Q x C model."
+        )
+        print(
+            "  That is a model prediction only: it has not been compiled, verified, or scored by the"
+        )
         print("  official verifier, so it is not a result until it produces a passing receipt.")
     print()
     print("  Scope: these cases cover three rearrangements of the same 39/36-node restoration DAG.")

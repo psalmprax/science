@@ -23,6 +23,7 @@ submission. It computes no score of its own and changes no receipt.
 
     python3 scripts/report_photonic_non_submission.py
 """
+
 from __future__ import annotations
 
 import json
@@ -35,6 +36,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from apedp_dyn.quantum.sparrow_photonics import SFFCCLatticeArchitect, SparrowHardwareSpec  # noqa: E402
+
 OUT = REPO_ROOT / "artifacts/quantum_compilation/photonic_non_submission.json"
 
 #: Operating point of the sFFCC blueprint used in its own worked example.
@@ -94,7 +96,9 @@ CHAMPIONS = [
 ]
 
 
-def price(footprint: LogicalFootprint, lattice: dict[str, float], hardware: SparrowHardwareSpec) -> dict:
+def price(
+    footprint: LogicalFootprint, lattice: dict[str, float], hardware: SparrowHardwareSpec
+) -> dict:
     """Resource bill for one shot of ``footprint`` on an sFFCC lattice."""
     cycles = footprint.cycles
     fusion_probability = hardware.eta_end_to_end**2
@@ -119,8 +123,12 @@ def price(footprint: LogicalFootprint, lattice: dict[str, float], hardware: Spar
             "wall_clock_seconds_per_shot": cycles * lattice["logical_clock_cycle_sec"],
             "qd_emitters": int(lattice["num_qd_emitters"] * footprint.qubits),
             "photodetectors": int(lattice["num_photodetectors"] * footprint.qubits),
-            "active_phase_shifters": int(lattice["active_phase_shifters_with_ebf"] * footprint.qubits),
-            "passive_beamsplitters": int(lattice["passive_beamsplitters_with_ebf"] * footprint.qubits),
+            "active_phase_shifters": int(
+                lattice["active_phase_shifters_with_ebf"] * footprint.qubits
+            ),
+            "passive_beamsplitters": int(
+                lattice["passive_beamsplitters_with_ebf"] * footprint.qubits
+            ),
             "encoded_fusions_per_shot": int(fusions_per_shot),
             "fusion_success_probability": fusion_probability,
             "fusion_attempts_per_shot": fusions_per_shot / fusion_probability,
@@ -157,7 +165,9 @@ def main() -> None:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(payload, indent=2) + "\n")
 
-    print(f"sFFCC L={CODE_DISTANCE}: {lattice['logical_clock_cycle_us']:.4f} us per logical cycle\n")
+    print(
+        f"sFFCC L={CODE_DISTANCE}: {lattice['logical_clock_cycle_us']:.4f} us per logical cycle\n"
+    )
     header = f"{'benchmark':18s} {'Q':>6s} {'T':>12s} {'score':>18s} {'wall/shot':>11s} {'emitters':>12s}"
     print(header)
     print("-" * len(header))

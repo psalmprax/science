@@ -24,6 +24,7 @@ reported here rather than assumed.
 Usage:
     .venv-kickmix/bin/python scripts/prototype_digit_shared_pddd.py [--max-k 9] [--json]
 """
+
 from __future__ import annotations
 
 import json
@@ -40,9 +41,10 @@ sys.path.insert(
 )
 
 import numpy as np  # noqa: E402
-import kickmix as km  # noqa: E402
 from prototype_bitserial_sqrt import build_bitserial  # noqa: E402
 from test_shared_pddd_circuit import build_shared_plan, restore_shared_boolean  # noqa: E402
+
+import kickmix as km  # noqa: E402
 
 
 def sqrt_bits(k: int) -> tuple[np.ndarray, np.ndarray]:
@@ -89,8 +91,10 @@ def main() -> int:
         max_k = int(sys.argv[sys.argv.index("--max-k") + 1])
 
     rows = []
-    print(f"{'k':>2} {'w bits':>6} | {'per-digit Q':>11} {'T':>7} {'nodes':>6} "
-          f"| {'shared Q':>8} {'T':>7} {'nodes':>6} {'build s':>7}")
+    print(
+        f"{'k':>2} {'w bits':>6} | {'per-digit Q':>11} {'T':>7} {'nodes':>6} "
+        f"| {'shared Q':>8} {'T':>7} {'nodes':>6} {'build s':>7}"
+    )
     for k in range(3, max_k + 1):
         t0 = time.perf_counter()
         _, per = build_bitserial(k)
@@ -102,9 +106,11 @@ def main() -> int:
                 shared = {"nodes": None, "qubits": None, "toffoli": None, "rotations": None}
         seconds = time.perf_counter() - t0
         rows.append({"k": k, "bits": 2 * k, "per_digit": per, "shared": shared})
-        print(f"{k:2d} {2*k:6d} | {per['qubits']:11d} {per['toffoli']:7d} {'-':>6} "
-              f"| {str(shared['qubits']):>8} {str(shared['toffoli']):>7} "
-              f"{str(shared['nodes']):>6} {seconds:7.1f}")
+        print(
+            f"{k:2d} {2 * k:6d} | {per['qubits']:11d} {per['toffoli']:7d} {'-':>6} "
+            f"| {str(shared['qubits']):>8} {str(shared['toffoli']):>7} "
+            f"{str(shared['nodes']):>6} {seconds:7.1f}"
+        )
 
     print("\nper-digit plans are compiled per digit inside build_bitserial; the shared plan is")
     print("one multi-output PDDD over the same address, so its node count is comparable to the")

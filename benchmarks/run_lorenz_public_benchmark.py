@@ -159,7 +159,7 @@ def path_b(F, dy, idn) -> tuple[str, ...]:
         for tm in LIB:
             if tm in chosen:
                 continue
-            _, r = _fit(F, dy, idn, tuple(sorted(chosen + [tm], key=LIB.index)))
+            _, r = _fit(F, dy, idn, tuple(sorted([*chosen, tm], key=LIB.index)))
             bic = n * float(np.log(np.mean(r ** 2))) + (len(chosen) + 1) * float(np.log(n))
             if bic < best - 1e-9 and (bestc is None or bic < bestc[0]):
                 bestc = (bic, tm)
@@ -189,7 +189,7 @@ def path_r(F, dy, idn, n_boot: int):
         base_bic = idn * float(np.log(np.mean(rd_i ** 2))) + len(incumbent) * float(np.log(idn))
         queue = []
         for tm in remaining:
-            cand_terms = tuple(sorted(incumbent + (tm,), key=LIB.index))
+            cand_terms = tuple(sorted((*incumbent, tm), key=LIB.index))
             _, rd_c = _fit(F, dy, idn, cand_terms)
             bic_c = idn * float(np.log(np.mean(rd_c ** 2))) + len(cand_terms) * float(np.log(idn))
             queue.append((base_bic - bic_c, tm, cand_terms))
@@ -230,7 +230,7 @@ def _instruments(F, dy, idn, terms: tuple[str, ...], n_boot: int) -> dict:
     r_true_hold = _fit(F, dy, idn, ("x", "y", "xz"), hold=True)[1]
     se_scale = float(np.sqrt(np.mean(r_true_dev ** 2)))
     max_err = 0.0
-    for tm, c in zip(("x", "y", "xz"), w_true):
+    for tm, c in zip(("x", "y", "xz"), w_true, strict=False):
         se_j = se_scale / float(np.sqrt(np.mean(F[tm][:idn] ** 2)))
         max_err = max(max_err, abs(float(c) - TRUE_TERMS[tm]) / se_j)
     adj = adjudicate([_scored("winner", terms, r_hold, dy[idn:], r_dev),
@@ -241,8 +241,8 @@ def _instruments(F, dy, idn, terms: tuple[str, ...], n_boot: int) -> dict:
                      data_origin="unknown", benchmark_level="unknown")
     gap = float(abs(float(np.sqrt(np.mean(r_hold ** 2))) - float(np.sqrt(np.mean(r_true_hold ** 2)))))
     clean = not any(tm not in ("x", "y", "xz") and abs(float(c)) > SPURIOUS_TOL
-                    for tm, c in zip(terms, w_win))
-    refs = dict(zip(terms, (float(c) for c in w_win)))
+                    for tm, c in zip(terms, w_win, strict=False))
+    refs = dict(zip(terms, (float(c) for c in w_win), strict=False))
     horizon = divergence_horizon({"x": refs.get("x", 0.0), "y": refs.get("y", 0.0),
                                   "xz": refs.get("xz", 0.0)}) if set(terms) - {"1"} else 0.0
     oracle = divergence_horizon(None)

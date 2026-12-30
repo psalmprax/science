@@ -1049,7 +1049,10 @@ def test_every_census_module_in_apedp_dyn_is_named_in_the_inventory():
     # each verdict, and its development record, recomputed from its committed file by tests/test_ask_mode.py).
     # 26 since 2026-12-14: `lab/formula.py` (the laboratory formula reader's allowlist of operators and functions,
     # `_BINARY` and `_FUNCTIONS`; it arrived on 2026-12-13 without its record, which was added the next day).
-    assert len(recorded) == 26
+    # The equation reader and its independent source digest audit add two modules.
+    assert "apedp_dyn/equation_compression_loop.py" in recorded
+    assert "apedp_dyn/independent_equation_audit.py" in recorded
+    assert len(recorded) == 28
 
     for module_path in recorded:
         # The census table writes paths relative to the package root.

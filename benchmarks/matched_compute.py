@@ -40,6 +40,7 @@ silently truncated.
 Usage:
     python benchmarks/matched_compute.py [--budget 2.0] [--json PATH]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -47,9 +48,10 @@ import json
 import os
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from importlib.util import find_spec
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -91,7 +93,7 @@ class World:
 def _split(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """One contiguous series split end-to-end (row order preserved)."""
     dev = df.iloc[:DEV_ROWS].reset_index(drop=True)
-    hold = df.iloc[DEV_ROWS:DEV_ROWS + HOLDOUT_ROWS].reset_index(drop=True)
+    hold = df.iloc[DEV_ROWS : DEV_ROWS + HOLDOUT_ROWS].reset_index(drop=True)
     return dev, hold
 
 
@@ -117,8 +119,9 @@ def _make_worlds() -> list[World]:
     y = np.full(n + 20, np.nan)
     y[1:] = 4.0 * z[1:] * x[:-1]
     dev, hold = _split(pd.DataFrame({"x": x, "z": z, "target": y}))
-    worlds.append(World("lead_lag_interaction", "sequential_interaction", dev, hold,
-                        "y = 4·z[t]·x[t-1]"))
+    worlds.append(
+        World("lead_lag_interaction", "sequential_interaction", dev, hold, "y = 4·z[t]·x[t-1]")
+    )
 
     p = 1e-4 * np.power(10.0, np.arange(n) / (n - 1.0))
     y = 1000.0 * p * p + _hash_noise(n, 31.0) * 1e-6
@@ -134,6 +137,7 @@ def _make_worlds() -> list[World]:
 
 
 # ── evaluation helpers ───────────────────────────────────────────────────────
+
 
 def _holdout_r2(proposal: Any, holdout: pd.DataFrame) -> float | None:
     y = holdout["target"].to_numpy(dtype=float)
@@ -185,8 +189,9 @@ def _rime_run(**kw: Any) -> Callable[[World, float], MethodResult]:
         r2 = _holdout_r2(best, world.holdout)
         r2_rev = _holdout_r2(best, world.holdout.iloc[::-1])
         evals = int(best.metadata["evaluated"])
-        return MethodResult(wall, r2, r2_rev, len(proposals), evals, abstained=False,
-                            over_budget=wall > allowance)
+        return MethodResult(
+            wall, r2, r2_rev, len(proposals), evals, abstained=False, over_budget=wall > allowance
+        )
 
     return run
 
@@ -200,16 +205,16 @@ def _dli_run() -> Callable[[World, float], MethodResult]:
         feats = [c for c in world.dev.columns if c != "target"]
         proposer = DistributedLagInteractionProposer()
         t0 = time.perf_counter()
-        proposals = list(
-            proposer.fit_and_propose(world.dev, feats, "target"))
+        proposals = list(proposer.fit_and_propose(world.dev, feats, "target"))
         wall = time.perf_counter() - t0
         best = proposals[0] if proposals else None
         if best is None:
             return MethodResult.abstain(wall, None)
         r2 = _holdout_r2(best, world.holdout)
         r2_rev = _holdout_r2(best, world.holdout.iloc[::-1])
-        return MethodResult(wall, r2, r2_rev, len(proposals), None, abstained=False,
-                            over_budget=wall > allowance)
+        return MethodResult(
+            wall, r2, r2_rev, len(proposals), None, abstained=False, over_budget=wall > allowance
+        )
 
     return run
 
@@ -228,7 +233,9 @@ def _ols_basis_run() -> Callable[[World, float], MethodResult]:
         for f in feats:
             x = df[f].to_numpy(dtype=float)
             for nm, v in (
-                (f, x), (f"{f}^2", x * x), (f"{f}^3", x * x * x),
+                (f, x),
+                (f"{f}^2", x * x),
+                (f"{f}^3", x * x * x),
                 (f"ssqrt({f})", np.sign(x) * np.sqrt(np.abs(x))),
                 (f"slog({f})", np.sign(x) * np.log1p(np.abs(x))),
             ):
@@ -273,8 +280,9 @@ def _ols_basis_run() -> Callable[[World, float], MethodResult]:
         sh = hold_X @ coef[1:] + coef[0]
         r2 = _r2_from_hat(yh, sh)
         r2_rev = _r2_from_hat(yh[::-1], sh[::-1])
-        return MethodResult(wall, r2, r2_rev, 1, len(masks), abstained=False,
-                            over_budget=wall > allowance)
+        return MethodResult(
+            wall, r2, r2_rev, 1, len(masks), abstained=False, over_budget=wall > allowance
+        )
 
     return run
 
@@ -332,9 +340,17 @@ def _pysr_warmup() -> None:
 
     t = np.linspace(-5.0, 5.0, 300)
     reg = PySRRegressor(
-        niterations=2, maxsize=12, populations=8, population_size=33,
-        tournament_selection_n=7, timeout_in_seconds=10, deterministic=True,
-        parallelism="serial", random_state=7, verbosity=0, progress=False,
+        niterations=2,
+        maxsize=12,
+        populations=8,
+        population_size=33,
+        tournament_selection_n=7,
+        timeout_in_seconds=10,
+        deterministic=True,
+        parallelism="serial",
+        random_state=7,
+        verbosity=0,
+        progress=False,
     )
     reg.fit(t[:, None], 3.0 * t + 1.0)
     _PYSR_WARMED["done"] = True
@@ -392,8 +408,9 @@ def _pysr_run() -> Callable[[World, float], MethodResult]:
             yh = np.full(len(world.holdout), np.nan)
             yh[ok_hold] = yh_raw
         except Exception:
-            return MethodResult(time.perf_counter() - t0, None, None, 0, None,
-                                abstained=True, over_budget=False)
+            return MethodResult(
+                time.perf_counter() - t0, None, None, 0, None, abstained=True, over_budget=False
+            )
         try:
             eqs = getattr(reg, "equations_", None)
             n_prop = 0 if eqs is None or (hasattr(eqs, "empty") and eqs.empty) else len(eqs)
@@ -401,12 +418,20 @@ def _pysr_run() -> Callable[[World, float], MethodResult]:
             n_prop = 0
         finite = np.isfinite(yh) & np.isfinite(sh)
         if finite.sum() < 30:
-            return MethodResult(wall, None, None, n_prop, None, abstained=(n_prop == 0),
-                                over_budget=wall > allowance)
+            return MethodResult(
+                wall,
+                None,
+                None,
+                n_prop,
+                None,
+                abstained=(n_prop == 0),
+                over_budget=wall > allowance,
+            )
         r2 = _r2_from_hat(yh, sh)
         r2_rev = _r2_from_hat(yh[::-1], sh[::-1])
-        return MethodResult(wall, r2, r2_rev, n_prop, None, abstained=(n_prop == 0),
-                            over_budget=wall > allowance)
+        return MethodResult(
+            wall, r2, r2_rev, n_prop, None, abstained=(n_prop == 0), over_budget=wall > allowance
+        )
 
     return run
 
@@ -422,8 +447,14 @@ def build_methods() -> tuple[list[Method], dict[str, Any]]:
         Method(
             "rime_static",
             ["static_scaling", "static_log"],
-            _rime_run(gamma=1.5, max_depth=2, beam=8, budget=200, static_mode=True,
-                      algebraic_transforms=["sq", "slog"]),
+            _rime_run(
+                gamma=1.5,
+                max_depth=2,
+                beam=8,
+                budget=200,
+                static_mode=True,
+                algebraic_transforms=["sq", "slog"],
+            ),
             "RIME static grammar (no temporal primitives; sq/slog transform columns)",
         ),
         Method(
@@ -449,24 +480,27 @@ def build_methods() -> tuple[list[Method], dict[str, Any]]:
         pysr_ok = False
     env["pysr_available"] = pysr_ok
     if pysr_ok:
-            methods.append(Method(
-            "pysr_serial_deterministic",
-            ["sequential_lag", "sequential_interaction", "static_scaling", "static_log"],
-            _pysr_run(),
-            "PySR 2.7 (SymbolicRegression.jl), matched on the SAME serial-deterministic "
-            "regime as RIME's single-core claims: parallelism='serial', fixed seed, "
-            "wall-clock matched via timeout_in_seconds (iterations unbounded so the "
-            "allowance BINDS). Information parity: lag columns (frozen lag set) are "
-            "engineered as inputs for sequential worlds (PySR has no time-shift operator); "
-            "NaN warmup rows skip-and-count, never imputed. Declared coverage EXCLUDES "
-            "sequential_state: no operator expresses an input-side IIR (memory) — an "
-            "abstention there is scope, not compute. Note: this forfeits PySR's default "
-            "multithreading; it is the deterministic head-to-head.",
-        ))
+        methods.append(
+            Method(
+                "pysr_serial_deterministic",
+                ["sequential_lag", "sequential_interaction", "static_scaling", "static_log"],
+                _pysr_run(),
+                "PySR 2.7 (SymbolicRegression.jl), matched on the SAME serial-deterministic "
+                "regime as RIME's single-core claims: parallelism='serial', fixed seed, "
+                "wall-clock matched via timeout_in_seconds (iterations unbounded so the "
+                "allowance BINDS). Information parity: lag columns (frozen lag set) are "
+                "engineered as inputs for sequential worlds (PySR has no time-shift operator); "
+                "NaN warmup rows skip-and-count, never imputed. Declared coverage EXCLUDES "
+                "sequential_state: no operator expresses an input-side IIR (memory) — an "
+                "abstention there is scope, not compute. Note: this forfeits PySR's default "
+                "multithreading; it is the deterministic head-to-head.",
+            )
+        )
     return methods, env
 
 
 # ── scoring ──────────────────────────────────────────────────────────────────
+
 
 def score(method: Method, world: World, res: MethodResult, allowance: float) -> str:
     in_cov = world.family in method.declared_coverage
@@ -496,8 +530,9 @@ def _environment() -> dict[str, Any]:
     """Run-environment metadata for reproducibility (reviewer criterion)."""
     import platform
 
-    import pandas as pd
     import numpy as np
+    import pandas as pd
+
     env: dict[str, Any] = {
         "python": platform.python_version(),
         "platform": platform.platform(),
@@ -509,6 +544,7 @@ def _environment() -> dict[str, Any]:
         env["pysr_available"] = bool(pysr_ok)
         if pysr_ok:
             import pysr
+
             env["pysr"] = str(getattr(pysr, "__version__", "unknown"))
             env["julia"] = str(getattr(pysr, "julia_version_", "unknown"))
     except Exception:
@@ -519,8 +555,12 @@ def _environment() -> dict[str, Any]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--budget", type=float, default=DEFAULT_BUDGET_S)
-    ap.add_argument("--repeats", type=int, default=1,
-                    help="per-cell repeats for wall-time/verdict stability reporting")
+    ap.add_argument(
+        "--repeats",
+        type=int,
+        default=1,
+        help="per-cell repeats for wall-time/verdict stability reporting",
+    )
     ap.add_argument("--json", default="benchmarks/matched_compute_results.json")
     args = ap.parse_args()
 
@@ -540,10 +580,10 @@ def main() -> None:
             "wall_budget_s": args.budget,
             "repeats": args.repeats,
             "seed_note": "all worlds deterministic (hash-noise generators); methods "
-                         "deterministic or seeded (ElasticNetCV random_state=42, PySR deterministic=True)",
+            "deterministic or seeded (ElasticNetCV random_state=42, PySR deterministic=True)",
             "holdout_use": "consumed at evaluation time only (forward + reversed diagnostic)",
             "budget_note": "equal wall ALLOWANCE per method; utilization is recorded "
-                           "per cell — equal allowance is not equal utilized compute",
+            "per cell — equal allowance is not equal utilized compute",
         },
         "environment": env,
         "families": FAMILIES,
@@ -561,33 +601,40 @@ def main() -> None:
             res = results[0]
             verdict = score(method, world, res, args.budget)
             walls = [r.wall_seconds for r in results]
-            rows.append({
-                "world": world.name,
-                "family": world.family,
-                "law": world.law,
-                "verdict": verdict,
-                "verdicts_all_repeats": [score(method, world, r, args.budget) for r in results],
-                "holdout_r2": None if res.holdout_r2 is None else round(res.holdout_r2, 6),
-                "holdout_r2_reversed": None if res.holdout_r2_reversed is None
-                else round(res.holdout_r2_reversed, 6),
-                "n_proposals": res.n_proposals,
-                "candidate_evals": res.candidate_evals,
-                "wall_seconds_median": round(float(np.median(walls)), 6),
-                "wall_seconds_min": round(float(min(walls)), 6),
-                "wall_seconds_max": round(float(max(walls)), 6),
-                "budget_utilization": round(float(np.median(walls)) / args.budget, 6),
-                "abstained": res.abstained,
-                "wall_seconds": round(res.wall_seconds, 4),
-                "over_budget": res.over_budget or max(walls) > args.budget,
-            })
+            rows.append(
+                {
+                    "world": world.name,
+                    "family": world.family,
+                    "law": world.law,
+                    "verdict": verdict,
+                    "verdicts_all_repeats": [score(method, world, r, args.budget) for r in results],
+                    "holdout_r2": None if res.holdout_r2 is None else round(res.holdout_r2, 6),
+                    "holdout_r2_reversed": None
+                    if res.holdout_r2_reversed is None
+                    else round(res.holdout_r2_reversed, 6),
+                    "n_proposals": res.n_proposals,
+                    "candidate_evals": res.candidate_evals,
+                    "wall_seconds_median": round(float(np.median(walls)), 6),
+                    "wall_seconds_min": round(float(min(walls)), 6),
+                    "wall_seconds_max": round(float(max(walls)), 6),
+                    "budget_utilization": round(float(np.median(walls)) / args.budget, 6),
+                    "abstained": res.abstained,
+                    "wall_seconds": round(res.wall_seconds, 4),
+                    "over_budget": res.over_budget or max(walls) > args.budget,
+                }
+            )
         tally: dict[str, int] = {}
         for r in rows:
             tally[r["verdict"]] = tally.get(r["verdict"], 0) + 1
-        artifact["cells"].append({"method": method.method_id,
-                                  "abstraction": method.abstraction,
-                                  "declared_coverage": method.declared_coverage,
-                                  "runs": rows,
-                                  "tally": tally})
+        artifact["cells"].append(
+            {
+                "method": method.method_id,
+                "abstraction": method.abstraction,
+                "declared_coverage": method.declared_coverage,
+                "runs": rows,
+                "tally": tally,
+            }
+        )
         artifact["scores"][method.method_id] = {
             "points": sum(VICTORY.get(r["verdict"], 0) for r in rows),
             "of": len(rows),
@@ -598,8 +645,10 @@ def main() -> None:
         json.dump(artifact, fh, indent=2)
 
     # Console table (same data as the JSON).
-    print(f"Matched-compute comparison | budget={args.budget}s | recovery R²>={RECOVERY_R2} "
-          f"| dev={DEV_ROWS} holdout={HOLDOUT_ROWS}")
+    print(
+        f"Matched-compute comparison | budget={args.budget}s | recovery R²>={RECOVERY_R2} "
+        f"| dev={DEV_ROWS} holdout={HOLDOUT_ROWS}"
+    )
     pysr = env["pysr_available"]
     print(f"PySR importable: {pysr}" + ("" if pysr else "  (recorded as unavailable, not skipped)"))
     for entry in artifact["cells"]:
@@ -607,8 +656,10 @@ def main() -> None:
         for r in entry["runs"]:
             mark = r["verdict"]
             r2 = "-" if r["holdout_r2"] is None else f"{r['holdout_r2']:.4f}"
-            print(f"  {r['world']:<24} {r['family']:<22} {mark:<19} r2={r2:<8} "
-                  f"wall={r['wall_seconds']:.3f}s")
+            print(
+                f"  {r['world']:<24} {r['family']:<22} {mark:<19} r2={r2:<8} "
+                f"wall={r['wall_seconds']:.3f}s"
+            )
         print(f"  tally: {entry['tally']}")
     print(f"\nArtifact written: {args.json}")
 

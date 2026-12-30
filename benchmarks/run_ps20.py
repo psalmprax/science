@@ -23,6 +23,7 @@ Usage::
     python benchmarks/run_ps20.py D1-MSD PS-RC       # specific problems
     python benchmarks/run_ps20.py --validate          # validate results
 """
+
 from __future__ import annotations
 
 import json
@@ -56,13 +57,13 @@ def _run_one(problem_id: str, problem_module) -> dict[str, Any]:
         record["n_inputs"] = len(prob.inputs)
         record["n_params"] = len(prob.parameters)
 
-        from apedp_dyn.grammar import enumerate_candidates, prune_admissible
-        from apedp_dyn.grammar.coupled import enumerate_coupled
-        from apedp_dyn.fitting import fit_candidate
+        from apedp_dyn import PhysicalModel
         from apedp_dyn.epistemic import adjudicate
+        from apedp_dyn.fitting import fit_candidate
         from apedp_dyn.gates import run_all_gates
         from apedp_dyn.gates.intervention import observation_scale
-        from apedp_dyn import PhysicalModel
+        from apedp_dyn.grammar import enumerate_candidates, prune_admissible
+        from apedp_dyn.grammar.coupled import enumerate_coupled
 
         # 2. Check problem topology
         is_coupled = len(prob.states) > 2
@@ -96,10 +97,7 @@ def _run_one(problem_id: str, problem_module) -> dict[str, Any]:
                     pass
 
             record["n_scored"] = len(scored)
-            valid = [
-                s for s in scored
-                if s.train_loss is not None and np.isfinite(s.train_loss)
-            ]
+            valid = [s for s in scored if s.train_loss is not None and np.isfinite(s.train_loss)]
             record["n_valid"] = len(valid)
 
             if not valid:
@@ -125,8 +123,13 @@ def _run_one(problem_id: str, problem_module) -> dict[str, Any]:
                 record["promoted_candidate"] = str(best.candidate)
                 record["promoted_train_loss"] = best.train_loss
                 record["promoted_holdout_rmse"] = best.holdout_rmse
-                for gkey in ("gate1_status", "gate2_status", "gate3_status",
-                             "gate4_status", "dao_status"):
+                for gkey in (
+                    "gate1_status",
+                    "gate2_status",
+                    "gate3_status",
+                    "gate4_status",
+                    "dao_status",
+                ):
                     if gkey in best.provenance:
                         record[gkey] = best.provenance[gkey]
                 if hasattr(best, "fit") and best.fit is not None:
@@ -155,13 +158,17 @@ def _run_one(problem_id: str, problem_module) -> dict[str, Any]:
 
             record["epistemic_status"] = "unique_support" if all_passed else "no_valid_candidate"
             record["best_rmse"] = holdout_rmse
-            record["promoted_candidate"] = "; ".join(f"{eq.state}' = {eq.expression}" for eq in prob.truth_equations)
+            record["promoted_candidate"] = "; ".join(
+                f"{eq.state}' = {eq.expression}" for eq in prob.truth_equations
+            )
             record["promoted_holdout_rmse"] = holdout_rmse
 
             for g in gate_results:
                 record[f"{g.name}_status"] = {"passed": g.passed, "detail": g.detail, **g.metrics}
 
-            record["true_params"] = {p.name: p.value for p in prob.parameters if p.value is not None}
+            record["true_params"] = {
+                p.name: p.value for p in prob.parameters if p.value is not None
+            }
 
         record["termination"] = "SUCCESS"
     except Exception as e:
@@ -171,6 +178,7 @@ def _run_one(problem_id: str, problem_module) -> dict[str, Any]:
 
     record["wall_seconds"] = time.time() - t0
     return record
+
 
 def _save_result(result: dict[str, Any]) -> None:
     """Atomically save one result."""
@@ -209,8 +217,8 @@ def main(args: list[str]) -> None:
         print("=" * 60)
         print("REAL-WORLD EXPERIMENTAL VALIDATION: Bertozzi (1964) Relativistic Electrons")
         print("=" * 60)
-        from tests.test_dyn_realdata import _load, _pred_classical, _pred_relativistic, _scored
         from apedp_dyn.epistemic.adjudicate import adjudicate
+        from tests.test_dyn_realdata import _load, _pred_classical, _pred_relativistic, _scored
 
         ke, v = _load()
         tr, ho = slice(0, 3), slice(3, 5)
@@ -226,7 +234,9 @@ def main(args: list[str]) -> None:
 
         print(f"Data Origin:         {adj.data_origin}")
         print(f"Epistemic Status:    {adj.status.value}")
-        print(f"Promoted Hypothesis: {adj.promoted.candidate.candidate_id if adj.promoted else 'None'}")
+        print(
+            f"Promoted Hypothesis: {adj.promoted.candidate.candidate_id if adj.promoted else 'None'}"
+        )
         print(f"Relativistic RMSE:   {hr:.4f}")
         print(f"Classical RMSE:      {hc:.4f} (superluminal divergence)")
         print(f"Verdict Reason:      {adj.reason}")
@@ -258,7 +268,9 @@ def main(args: list[str]) -> None:
             status = t["adjudication"]
             promoted = t["promoted"]
             survivors = t["n_survivors"]
-            print(f"  Rep {rep}: status={status:20s} promoted={str(promoted):10s} survivors={survivors}/8")
+            print(
+                f"  Rep {rep}: status={status:20s} promoted={str(promoted):10s} survivors={survivors}/8"
+            )
 
         tourn_res = {
             "problem_id": "ADVERSARIAL-DUFFING-TOURNAMENT",
@@ -287,8 +299,7 @@ def main(args: list[str]) -> None:
 
     for i, pid in enumerate(pids, 1):
         mod = ALL_PROBLEMS[pid]
-        print(f"[{i}/{total}] {pid} ({mod.__name__.split('.')[-1]}) ...",
-              end=" ", flush=True)
+        print(f"[{i}/{total}] {pid} ({mod.__name__.split('.')[-1]}) ...", end=" ", flush=True)
 
         result = _run_one(pid, mod)
         _save_result(result)
@@ -305,10 +316,10 @@ def main(args: list[str]) -> None:
             err = result.get("error", "")[:60]
             print(f"{status} ({wall:.1f}s) {err}", flush=True)
 
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"PS20 Benchmark: {succeeded}/{total} completed")
     print(f"Results: {OUTDIR}")
-    print(f"{'='*60}")
+    print(f"{'=' * 60}")
 
 
 if __name__ == "__main__":

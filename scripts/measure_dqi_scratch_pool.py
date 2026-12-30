@@ -43,6 +43,7 @@ sys.path.insert(0, str(BUNDLE / "kickmix"))
 sys.path.insert(0, str(BUNDLE / "verifiers" / "dqi"))
 
 import dqi_reference_circuit as DR  # noqa: E402
+
 import kickmix as km  # noqa: E402
 
 #: Methods that allocate scratch, in the order the decoder calls them.
@@ -136,18 +137,22 @@ class TrackingBuilder:
         return getattr(self._inner, name)
 
     def enter(self, name):
-        self.frames.append({"name": name, "entry_live": self.live,
-                            "peak_live": self.live})
+        self.frames.append({"name": name, "entry_live": self.live, "peak_live": self.live})
 
     def exit(self, name):
         frame = self.frames.pop()
-        self.completed.append({"name": frame["name"],
-                               "entry_live": frame["entry_live"],
-                               "own_peak": frame["peak_live"] - frame["entry_live"]})
+        self.completed.append(
+            {
+                "name": frame["name"],
+                "entry_live": frame["entry_live"],
+                "own_peak": frame["peak_live"] - frame["entry_live"],
+            }
+        )
 
 
 def _wrap(fn, name, is_static):
     if is_static:
+
         @functools.wraps(fn)
         def wrapper(builder, *args, **kwargs):
             builder.enter(name)
@@ -156,6 +161,7 @@ def _wrap(fn, name, is_static):
             finally:
                 builder.exit(name)
     else:
+
         @functools.wraps(fn)
         def wrapper(self, builder, *args, **kwargs):
             builder.enter(name)
@@ -163,6 +169,7 @@ def _wrap(fn, name, is_static):
                 return fn(self, builder, *args, **kwargs)
             finally:
                 builder.exit(name)
+
     return wrapper
 
 
@@ -203,8 +210,11 @@ def summarise(builder, total_qubits):
         "peak_live": builder.peak_live,
         "peak_at_frame": stack[-1]["name"] if stack else None,
         "live_frames_at_peak": [
-            {"frame": f["name"], "entry_live": f["entry_live"],
-             "own_peak": max(0, f["peak_live"] - f["entry_live"])}
+            {
+                "frame": f["name"],
+                "entry_live": f["entry_live"],
+                "own_peak": max(0, f["peak_live"] - f["entry_live"]),
+            }
             for f in stack
         ],
         "frame_scratch": sorted(builder.completed, key=lambda r: -r["own_peak"])[:8],
@@ -253,8 +263,8 @@ def run(n_syndromes: int, degree: int, codeword: int) -> dict:
     error_mbuc = [builder.create_classical_register(degree, name=f"E{j}") for j in range(codeword)]
     decoder = MeasuredDecoder(n_syndromes, gf)
     decoder.build_syndrome_decoding_mbuc(
-        builder, syndromes=syndromes, error_mbuc=error_mbuc,
-        n_iters=DR.default_n_iters(n_syndromes))
+        builder, syndromes=syndromes, error_mbuc=error_mbuc, n_iters=DR.default_n_iters(n_syndromes)
+    )
     builder.exit("build")
     circuit = inner.finish_circuit()
 
@@ -280,8 +290,9 @@ def run(n_syndromes: int, degree: int, codeword: int) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--n", type=int, default=70)
     parser.add_argument("--degree", type=int, default=12)
     parser.add_argument("--m", type=int, default=4095)
@@ -297,20 +308,30 @@ def main() -> None:
 
     print("slot recycling")
     print(f"  alloc 4 ids            : {recycling['first_alloc']}")
-    print(f"  free, alloc 4 ids      : {recycling['after_free_realloc']}  "
-          f"(recycles={recycling['recycles']})")
-    print(f"  alloc 2 more, held     : {recycling['while_held']}  "
-          f"(no double booking={recycling['no_double_booking']})")
+    print(
+        f"  free, alloc 4 ids      : {recycling['after_free_realloc']}  "
+        f"(recycles={recycling['recycles']})"
+    )
+    print(
+        f"  alloc 2 more, held     : {recycling['while_held']}  "
+        f"(no double booking={recycling['no_double_booking']})"
+    )
     print()
-    print(f"instance            : n={result['instance']['n_syndromes']} "
-          f"b={result['instance']['degree']} m={args.m}")
+    print(
+        f"instance            : n={result['instance']['n_syndromes']} "
+        f"b={result['instance']['degree']} m={args.m}"
+    )
     print(f"total qubits (ids)  : {result['total_qubits']:,}")
     print(f"peak concurrently live: {result['peak_concurrent']:,} at {result['peak_at_frame']}")
-    print(f"stranded ids        : {result['stranded_ids']:,}  (ids used but never live at the peak)")
+    print(
+        f"stranded ids        : {result['stranded_ids']:,}  (ids used but never live at the peak)"
+    )
     print(f"live after build    : {result['live_at_end']:,}")
     print()
-    print(f"ids visible to proxy   : {result['trace_max_id']:,} "
-          f"(of {result['total_qubits']:,}; the rest are allocated inside the extension)")
+    print(
+        f"ids visible to proxy   : {result['trace_max_id']:,} "
+        f"(of {result['total_qubits']:,}; the rest are allocated inside the extension)"
+    )
     print("replaying the same alloc/free trace through each allocator")
     print(f"  shipped LIFO stack    : {result['replay']['lifo']:,} ids")
     print(f"  lowest-hole free list : {result['replay']['lowest']:,} ids")
@@ -320,8 +341,7 @@ def main() -> None:
     print()
     print("live frames at the peak")
     for frame in result["live_frames_at_peak"]:
-        print(f"  {frame['frame']:<32} entry={frame['entry_live']:,} "
-              f"own_peak={frame['own_peak']}")
+        print(f"  {frame['frame']:<32} entry={frame['entry_live']:,} own_peak={frame['own_peak']}")
     print()
     print("largest frame-local scratch")
     for row in result["frame_scratch"]:
@@ -343,8 +363,12 @@ def main() -> None:
     if not result["replay_covers_shipped_ids"]:
         print()
         print("         The allocator question is left OPEN, not answered: the replay returns")
-        print(f"         {result['replay']['lifo']:,} ids against {result['total_qubits']:,} shipped, and the proxy sees")
-        print(f"         only {result['trace_max_id']:,} ids, so allocations made inside the extension are missing")
+        print(
+            f"         {result['replay']['lifo']:,} ids against {result['total_qubits']:,} shipped, and the proxy sees"
+        )
+        print(
+            f"         only {result['trace_max_id']:,} ids, so allocations made inside the extension are missing"
+        )
         print("         from the trace. Both policies also agree exactly, which is what a trace")
         print("         with no reusable hole above the peak looks like — the same shape a")
         print("         trace that simply cannot see the allocator produces. No free-list claim")
@@ -353,8 +377,12 @@ def main() -> None:
         print()
         print("         The allocator does strand ids: replaying the same trace with a")
         print(f"         lowest-hole free list returns {result['replay']['lowest']:,} against")
-        print(f"         {result['replay']['lifo']:,} for the shipped LIFO stack, so a free list would reclaim")
-        print(f"         {result['replay']['lifo'] - result['replay']['lowest']:,} ids that a pool cannot.")
+        print(
+            f"         {result['replay']['lifo']:,} for the shipped LIFO stack, so a free list would reclaim"
+        )
+        print(
+            f"         {result['replay']['lifo'] - result['replay']['lowest']:,} ids that a pool cannot."
+        )
 
 
 if __name__ == "__main__":

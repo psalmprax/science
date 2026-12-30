@@ -33,7 +33,7 @@ EPISTEMIC_CLASS_NAMES = {
 
 
 def load_csv(path: Path) -> tuple[list[str], np.ndarray]:
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         reader = csv.reader(f)
         header = next(reader)
         rows = [[float(val) for val in row] for row in reader]
@@ -52,14 +52,14 @@ class IndependentEvaluator:
 
         manifest_path = self.corpus_dir / "manifest.json"
         if manifest_path.exists():
-            with open(manifest_path, "r", encoding="utf-8") as f:
+            with open(manifest_path, encoding="utf-8") as f:
                 self.manifest = json.load(f)
         else:
             self.manifest = {}
 
     def load_ground_truth(self, prob_id: str) -> dict[str, Any]:
         gt_path = self.hidden_dir / prob_id / "ground_truth.json"
-        with open(gt_path, "r", encoding="utf-8") as f:
+        with open(gt_path, encoding="utf-8") as f:
             return json.load(f)
 
     def evaluate_competitor(
@@ -72,7 +72,7 @@ class IndependentEvaluator:
         prob_ids = sorted([p.name for p in self.hidden_dir.iterdir() if p.is_dir()])
 
         per_problem: dict[str, Any] = {}
-        confusion_matrix = {c_true: {c_pred: 0 for c_pred in EPISTEMIC_CLASSES} for c_true in EPISTEMIC_CLASSES}
+        confusion_matrix = {c_true: dict.fromkeys(EPISTEMIC_CLASSES, 0) for c_true in EPISTEMIC_CLASSES}
 
         rec_count = 0
         exact_count = 0
@@ -114,7 +114,7 @@ class IndependentEvaluator:
                 per_problem[pid] = {"status": "MISSING_RESULT", "problem_id": pid}
                 continue
 
-            with open(prob_res_path, "r", encoding="utf-8") as f:
+            with open(prob_res_path, encoding="utf-8") as f:
                 res = json.load(f)
 
             # 1. Epistemic state evaluation

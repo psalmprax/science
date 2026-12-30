@@ -61,7 +61,7 @@ def run(budget_s: float = 90.0, horizon: int = 14, out_path: Path | None = None,
     clips = make_domain_set(tuple(man["train_ids"]), tuple(man["holdout_ids"]), t=16, h=64, w=64)
     train_clips = np.concatenate([clips[c] for c in man["train_ids"]], axis=0)[:, 1:3]  # head planes
     holdout = np.asarray(clips[man["holdout_ids"][0]], dtype=np.float64)
-    rng = np.random.RandomState(seed)
+    np.random.RandomState(seed)
     trip_rng = np.random.RandomState(seed + 1)
 
     spec = RustFlowHeadSpec(hidden_dim=24, n_layers=3, flow_scale=4.0,

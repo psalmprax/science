@@ -11,6 +11,7 @@ engines and records a consistency verdict for each probe. Hard rules:
 
 Outputs: catalog/PROBE_WAVE1.md + catalog/probe_wave1.json
 """
+
 from __future__ import annotations
 
 import json
@@ -46,7 +47,9 @@ def probe_family_3(max_t: float = 300.0) -> dict:
             [str(RIEMANN_BIN), str(t), "6000"], capture_output=True, text=True, timeout=600
         ).stdout
         roots = re.search(r"Dynamically isolated (\d+) roots", out)
-        gate = re.search(r"Numerical Accuracy Gate: (PASS|FAIL).*max discrepancy: ([0-9.eE+-]+)", out)
+        gate = re.search(
+            r"Numerical Accuracy Gate: (PASS|FAIL).*max discrepancy: ([0-9.eE+-]+)", out
+        )
         scan = re.search(
             r"Off-line grid scan status: (\w+) \(t in \[([\d.]+), ([\d.]+)\], step ([\d.]+)", out
         )
@@ -65,10 +68,8 @@ def probe_family_3(max_t: float = 300.0) -> dict:
         }
 
     primary = run(60.0)
-    coverage = [
-        run(t) for t in (100.0, 150.0, 200.0, 250.0, 300.0)
-    ] if max_t >= 100 else []
-    for c in [primary] + coverage:
+    coverage = [run(t) for t in (100.0, 150.0, 200.0, 250.0, 300.0)] if max_t >= 100 else []
+    for c in [primary, *coverage]:
         if c["approximate_tally"]:
             c["coverage_pct"] = round(100.0 * c["roots_isolated"] / c["approximate_tally"], 1)
     return {
@@ -101,14 +102,15 @@ def probe_family_5() -> dict:
             "verdict": "not_probeable",
             "reason": "rime_number_theory_integer_relation_json binding not present in this build",
         }
-    from mpmath import mp, catalan, pi as mpi, log, zeta, sqrt, e
+    from mpmath import catalan, e, log, mp, sqrt, zeta
+    from mpmath import pi as mpi
 
     mp.dps = 40
     basis = {
         "1": 1.0,
         "G": float(catalan),
         "pi": float(mpi),
-        "pi^2": float(mpi ** 2),
+        "pi^2": float(mpi**2),
         "log2": float(log(2)),
         "zeta3": float(zeta(3)),
         "sqrt2": float(sqrt(2)),
@@ -134,7 +136,8 @@ def probe_family_5() -> dict:
 
 
 def probe_family_17(n_terms: int = 2000) -> dict:
-    from mpmath import mp, pi as mpi
+    from mpmath import mp
+    from mpmath import pi as mpi
 
     mp.dps = n_terms + 50
     x = mpi
@@ -183,7 +186,12 @@ def probe_family_13() -> dict:
 
 def main() -> int:
     results = {}
-    for fam, fn in [(3, probe_family_3), (5, probe_family_5), (13, probe_family_13), (17, probe_family_17)]:
+    for fam, fn in [
+        (3, probe_family_3),
+        (5, probe_family_5),
+        (13, probe_family_13),
+        (17, probe_family_17),
+    ]:
         try:
             results[str(fam)] = {"family_title": PROBE_FAMILIES[fam], **fn()}
         except Exception as exc:
@@ -202,7 +210,9 @@ def main() -> int:
         },
         "results": results,
     }
-    (HERE / "catalog" / "probe_wave1.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    (HERE / "catalog" / "probe_wave1.json").write_text(
+        json.dumps(report, indent=2), encoding="utf-8"
+    )
     lines = [
         "# Probe wave 1 — openai/math families through the system",
         "",

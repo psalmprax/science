@@ -21,25 +21,41 @@ not apply is worse than the combined patch it came from.
 
     python3.13 scripts/split_kickmix_patch.py
 """
+
 from __future__ import annotations
 
 import argparse
 import re
 import subprocess
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PATCH = ROOT / "scripts" / "kickmix_mr_opcode.patch"
-VENDOR = (ROOT / "apedp_dyn" / "sandbox" / "google-verifiable-quantum-circuit-compilation"
-          / "kickmix" / "_qualtran_src" / "kickmix")
+VENDOR = (
+    ROOT
+    / "apedp_dyn"
+    / "sandbox"
+    / "google-verifiable-quantum-circuit-compilation"
+    / "kickmix"
+    / "_qualtran_src"
+    / "kickmix"
+)
 OUT = ROOT / "build" / "kickmix_split"
 
-MULTIPLY_TOKENS = ("gf_product", "GFProduct", "and54", "gf_mul54", "gen_gf54",
-                   "clean_workspace_for_product")
-MULTIPLY_FILES = ("gen/gf_arithmetic/gen_gf_mul54.cc", "gen/gf_arithmetic/gen_gf_mul54.h",
-                  "gen/gf_arithmetic/gen_gf_mul.cc",
-                  "py/circuit/subs/gf_arithmetic.pybind.cc")
+MULTIPLY_TOKENS = (
+    "gf_product",
+    "GFProduct",
+    "and54",
+    "gf_mul54",
+    "gen_gf54",
+    "clean_workspace_for_product",
+)
+MULTIPLY_FILES = (
+    "gen/gf_arithmetic/gen_gf_mul54.cc",
+    "gen/gf_arithmetic/gen_gf_mul54.h",
+    "gen/gf_arithmetic/gen_gf_mul.cc",
+    "py/circuit/subs/gf_arithmetic.pybind.cc",
+)
 
 
 def split_files(text: str) -> list[tuple[str, list[str]]]:
@@ -78,13 +94,13 @@ def split_hunks(header: list[str], body: list[str]) -> list[list[str]]:
 
 def classify(hunk: list[str]) -> bool:
     """True if the hunk belongs to the multiply patch."""
-    return any(tok in line for line in hunk if line[:1] in "+-"
-               for tok in MULTIPLY_TOKENS)
+    return any(tok in line for line in hunk if line[:1] in "+-" for tok in MULTIPLY_TOKENS)
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--patch", type=Path, default=PATCH)
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
@@ -92,8 +108,11 @@ def main() -> int:
     blocks = split_files(args.patch.read_text(encoding="utf-8"))
     mr_blocks, mul_blocks = [], []
     for path, lines in blocks:
-        header = [ln for ln in lines if not ln.startswith(("@@", "+", "-", " ", "\\"))
-                  or ln.startswith(("+++", "---"))]
+        header = [
+            ln
+            for ln in lines
+            if not ln.startswith(("@@", "+", "-", " ", "\\")) or ln.startswith(("+++", "---"))
+        ]
         body_start = len(header)
         preamble, hunks = lines[:body_start], split_hunks(header, lines[body_start:])
         if path in MULTIPLY_FILES:
@@ -112,10 +131,12 @@ def main() -> int:
     mul_path.write_text("".join("".join(b) for b in mul_blocks), encoding="utf-8")
 
     def stats(blocks: list[list[str]]) -> tuple[int, int, int]:
-        added = sum(1 for b in blocks for ln in b
-                    if ln.startswith("+") and not ln.startswith("+++"))
-        removed = sum(1 for b in blocks for ln in b
-                      if ln.startswith("-") and not ln.startswith("---"))
+        added = sum(
+            1 for b in blocks for ln in b if ln.startswith("+") and not ln.startswith("+++")
+        )
+        removed = sum(
+            1 for b in blocks for ln in b if ln.startswith("-") and not ln.startswith("---")
+        )
         return len({b[0].split(" b/", 1)[1].strip() for b in blocks}), added, removed
 
     print(f"{'patch':12s} {'files':>5} {'added':>6} {'removed':>8}")
@@ -129,14 +150,19 @@ def main() -> int:
         subprocess.run(["rm", "-rf", str(scratch)], check=True)  # noqa: S603,S607
     scratch.mkdir(parents=True)
     archive = subprocess.run(  # noqa: S603 - fixed argv, no shell
-        ["git", "-C", str(VENDOR), "archive", "HEAD"], check=True, stdout=subprocess.PIPE)
+        ["git", "-C", str(VENDOR), "archive", "HEAD"], check=True, stdout=subprocess.PIPE
+    )
     subprocess.run(["tar", "-x", "-C", str(scratch)], input=archive.stdout, check=True)  # noqa: S603,S607
 
     for label, patch in (("mr", mr_path), ("gf54 on top of mr", mul_path)):
         with patch.open("rb") as handle:
             applied = subprocess.run(  # noqa: S603 - fixed argv, no shell
-                ["patch", "-p1", "--forward", "--batch"], cwd=scratch,
-                stdin=handle, capture_output=True, text=True)
+                ["patch", "-p1", "--forward", "--batch"],
+                cwd=scratch,
+                stdin=handle,
+                capture_output=True,
+                text=True,
+            )
         rejects = [ln for ln in applied.stdout.splitlines() if "FAILED" in ln or "fuzz" in ln]
         if applied.returncode != 0 or rejects:
             print(f"{label}: DOES NOT APPLY\n{applied.stdout[-1500:]}{applied.stderr[-800:]}")

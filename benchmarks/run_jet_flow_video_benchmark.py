@@ -6,36 +6,33 @@ Benchmarks:
 3. Continuous Temporal Interpolation: 24 FPS -> 60 FPS / 120 FPS Rendering Speed & Smoothness.
 4. Native Rust vs Python Kernel Acceleration.
 """
+
 from __future__ import annotations
 
 import json
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any
+
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from apedp_dyn.video.tensor_train_video import (
-    compress_video_latent,
-    decompress_video_latent,
+from apedp_dyn.video.continuous_interpolator import (
+    ContinuousTemporalInterpolator,
 )
 from apedp_dyn.video.jet_flow_stepper import (
     JetFlowConfig,
     JetFlowStepper,
 )
-from apedp_dyn.video.continuous_interpolator import (
-    ContinuousTemporalInterpolator,
+from apedp_dyn.video.tensor_train_video import (
+    compress_video_latent,
+    decompress_video_latent,
 )
-from apedp_dyn.video.semantic_bridge import (
-    SemanticConditioningConfig,
-    SemanticVideoConditioner,
-)
-import apedp_kernel as ak
 
 
-def run_memory_benchmark() -> List[Dict[str, Any]]:
+def run_memory_benchmark() -> list[dict[str, Any]]:
     """Benchmark memory footprint and reconstruction fidelity across video resolutions."""
     configs = [
         {"name": "Clip-Small (16f, 32x32)", "t": 16, "c": 16, "h": 32, "w": 32, "rank": 8},
@@ -78,31 +75,37 @@ def run_memory_benchmark() -> List[Dict[str, Any]]:
         max_val = float(np.max(np.abs(dense)))
         psnr = float(20.0 * np.log10(max_val / np.sqrt(max(1e-12, mse))))
 
-        results.append({
-            "name": cfg["name"],
-            "shape": [t, c, h, w],
-            "bond_ranks": list(tt.bond_ranks),
-            "dense_mb": round(dense_bytes / (1024 * 1024), 2),
-            "tt_mb": round(tt_bytes / (1024 * 1024), 3),
-            "compression_ratio": round(ratio, 2),
-            "memory_saving_pct": round(saving_pct, 1),
-            "r2_fidelity": round(r2, 4),
-            "psnr_db": round(psnr, 2),
-            "compress_time_ms": round(t_compress_ms, 2),
-            "decompress_time_ms": round(t_decompress_ms, 2),
-        })
+        results.append(
+            {
+                "name": cfg["name"],
+                "shape": [t, c, h, w],
+                "bond_ranks": list(tt.bond_ranks),
+                "dense_mb": round(dense_bytes / (1024 * 1024), 2),
+                "tt_mb": round(tt_bytes / (1024 * 1024), 3),
+                "compression_ratio": round(ratio, 2),
+                "memory_saving_pct": round(saving_pct, 1),
+                "r2_fidelity": round(r2, 4),
+                "psnr_db": round(psnr, 2),
+                "compress_time_ms": round(t_compress_ms, 2),
+                "decompress_time_ms": round(t_decompress_ms, 2),
+            }
+        )
 
     return results
 
 
-def run_step_efficiency_benchmark() -> List[Dict[str, Any]]:
+def run_step_efficiency_benchmark() -> list[dict[str, Any]]:
     """Benchmark generation speed and trajectory fidelity: 50-step Euler vs 2/4-step Jet2."""
     dim = 256
     rng = np.random.default_rng(999)
     z_init = rng.normal(0, 1.0, size=dim)
 
     def velocity_fn(z: np.ndarray, t: float) -> np.ndarray:
-        return -0.5 * z + 0.3 * np.sin(np.pi * t) * (z ** 2) / (1.0 + np.abs(z)) + 0.2 * np.cos(2 * np.pi * t)
+        return (
+            -0.5 * z
+            + 0.3 * np.sin(np.pi * t) * (z**2) / (1.0 + np.abs(z))
+            + 0.2 * np.cos(2 * np.pi * t)
+        )
 
     # 1. High-resolution reference trajectory (100 steps)
     stepper_ground_truth = JetFlowStepper(JetFlowConfig(num_steps=100, order=2))
@@ -139,20 +142,22 @@ def run_step_efficiency_benchmark() -> List[Dict[str, Any]]:
 
         speedup = baseline_time / max(1e-6, elapsed_ms)
 
-        results.append({
-            "name": r["name"],
-            "steps": r["steps"],
-            "order": r["order"],
-            "latency_ms": round(elapsed_ms, 3),
-            "speedup_vs_50_euler": round(speedup, 2),
-            "trajectory_rmse": round(rmse, 5),
-            "trajectory_r2": round(r2, 4),
-        })
+        results.append(
+            {
+                "name": r["name"],
+                "steps": r["steps"],
+                "order": r["order"],
+                "latency_ms": round(elapsed_ms, 3),
+                "speedup_vs_50_euler": round(speedup, 2),
+                "trajectory_rmse": round(rmse, 5),
+                "trajectory_r2": round(r2, 4),
+            }
+        )
 
     return results
 
 
-def run_temporal_interpolation_benchmark() -> Dict[str, Any]:
+def run_temporal_interpolation_benchmark() -> dict[str, Any]:
     """Benchmark continuous temporal upsampling from 24 FPS to 60 FPS and 120 FPS."""
     t_dim, c_dim, h_dim, w_dim = 16, 4, 32, 32
     rng = np.random.default_rng(42)
@@ -168,11 +173,11 @@ def run_temporal_interpolation_benchmark() -> Dict[str, Any]:
     interpolator = ContinuousTemporalInterpolator(tt)
 
     t0 = time.perf_counter()
-    v60, taus60 = interpolator.resample_to_fps(target_fps=60.0, source_fps=24.0)
+    v60, _taus60 = interpolator.resample_to_fps(target_fps=60.0, source_fps=24.0)
     t_60_ms = (time.perf_counter() - t0) * 1000.0
 
     t0 = time.perf_counter()
-    v120, taus120 = interpolator.resample_to_fps(target_fps=120.0, source_fps=24.0)
+    v120, _taus120 = interpolator.resample_to_fps(target_fps=120.0, source_fps=24.0)
     t_120_ms = (time.perf_counter() - t0) * 1000.0
 
     smooth_orig = ContinuousTemporalInterpolator.measure_temporal_smoothness(dense)
@@ -201,21 +206,29 @@ def main() -> None:
     print("\n[1/3] Benchmarking 4D Tensor-Train Memory & VRAM Compression...")
     memory_results = run_memory_benchmark()
     for m in memory_results:
-        print(f"  • {m['name']}: {m['dense_mb']} MB -> {m['tt_mb']} MB ({m['compression_ratio']}x smaller, "
-              f"{m['memory_saving_pct']}% saved, R2={m['r2_fidelity']}, PSNR={m['psnr_db']} dB)")
+        print(
+            f"  • {m['name']}: {m['dense_mb']} MB -> {m['tt_mb']} MB ({m['compression_ratio']}x smaller, "
+            f"{m['memory_saving_pct']}% saved, R2={m['r2_fidelity']}, PSNR={m['psnr_db']} dB)"
+        )
 
     print("\n[2/3] Benchmarking Step Efficiency: 50-Step Euler vs 2/4-Step Jet2...")
     step_results = run_step_efficiency_benchmark()
     for s in step_results:
-        print(f"  • {s['name']}: {s['latency_ms']} ms ({s['speedup_vs_50_euler']}x faster, "
-              f"RMSE={s['trajectory_rmse']}, R2={s['trajectory_r2']})")
+        print(
+            f"  • {s['name']}: {s['latency_ms']} ms ({s['speedup_vs_50_euler']}x faster, "
+            f"RMSE={s['trajectory_rmse']}, R2={s['trajectory_r2']})"
+        )
 
     print("\n[3/3] Benchmarking Continuous Temporal Interpolator (Infinite FPS)...")
     interp_results = run_temporal_interpolation_benchmark()
-    print(f"  • 24 -> 60 FPS:  Rendered {interp_results['frames_60fps']} frames in {interp_results['time_60fps_ms']} ms "
-          f"({interp_results['ms_per_frame_60fps']} ms/frame, Smoothness: {interp_results['temporal_smoothness_60fps']})")
-    print(f"  • 24 -> 120 FPS: Rendered {interp_results['frames_120fps']} frames in {interp_results['time_120fps_ms']} ms "
-          f"({interp_results['ms_per_frame_120fps']} ms/frame, Smoothness: {interp_results['temporal_smoothness_120fps']})")
+    print(
+        f"  • 24 -> 60 FPS:  Rendered {interp_results['frames_60fps']} frames in {interp_results['time_60fps_ms']} ms "
+        f"({interp_results['ms_per_frame_60fps']} ms/frame, Smoothness: {interp_results['temporal_smoothness_60fps']})"
+    )
+    print(
+        f"  • 24 -> 120 FPS: Rendered {interp_results['frames_120fps']} frames in {interp_results['time_120fps_ms']} ms "
+        f"({interp_results['ms_per_frame_120fps']} ms/frame, Smoothness: {interp_results['temporal_smoothness_120fps']})"
+    )
 
     payload = {
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -232,7 +245,7 @@ def main() -> None:
     report_md = Path("docs/jet_flow_video_benchmark.md")
     md_content = f"""# JetFlow-Video: Continuous Spatio-Temporal PDE Video Generation Benchmark
 
-**Date:** {payload['timestamp']}  
+**Date:** {payload["timestamp"]}  
 **Status:** Certified Benchmark Report  
 
 ---
@@ -250,9 +263,9 @@ JetFlow-Video resolves the two fundamental bottlenecks of modern generative vide
 
 | Video Resolution | Dense Latent | TT Compressed | Compression Ratio | Memory Saved | Reconstruction $R^2$ | PSNR (dB) |
 |---|---|---|---|---|---|---|
-| **16 frames, $32 \\times 32$** | {memory_results[0]['dense_mb']} MB | {memory_results[0]['tt_mb']} MB | **{memory_results[0]['compression_ratio']}x** | **{memory_results[0]['memory_saving_pct']}%** | {memory_results[0]['r2_fidelity']} | {memory_results[0]['psnr_db']} dB |
-| **32 frames, $64 \\times 64$** | {memory_results[1]['dense_mb']} MB | {memory_results[1]['tt_mb']} MB | **{memory_results[1]['compression_ratio']}x** | **{memory_results[1]['memory_saving_pct']}%** | {memory_results[1]['r2_fidelity']} | {memory_results[1]['psnr_db']} dB |
-| **64 frames, $64 \\times 64$** | {memory_results[2]['dense_mb']} MB | {memory_results[2]['tt_mb']} MB | **{memory_results[2]['compression_ratio']}x** | **{memory_results[2]['memory_saving_pct']}%** | {memory_results[2]['r2_fidelity']} | {memory_results[2]['psnr_db']} dB |
+| **16 frames, $32 \\times 32$** | {memory_results[0]["dense_mb"]} MB | {memory_results[0]["tt_mb"]} MB | **{memory_results[0]["compression_ratio"]}x** | **{memory_results[0]["memory_saving_pct"]}%** | {memory_results[0]["r2_fidelity"]} | {memory_results[0]["psnr_db"]} dB |
+| **32 frames, $64 \\times 64$** | {memory_results[1]["dense_mb"]} MB | {memory_results[1]["tt_mb"]} MB | **{memory_results[1]["compression_ratio"]}x** | **{memory_results[1]["memory_saving_pct"]}%** | {memory_results[1]["r2_fidelity"]} | {memory_results[1]["psnr_db"]} dB |
+| **64 frames, $64 \\times 64$** | {memory_results[2]["dense_mb"]} MB | {memory_results[2]["tt_mb"]} MB | **{memory_results[2]["compression_ratio"]}x** | **{memory_results[2]["memory_saving_pct"]}%** | {memory_results[2]["r2_fidelity"]} | {memory_results[2]["psnr_db"]} dB |
 
 ---
 
@@ -260,10 +273,10 @@ JetFlow-Video resolves the two fundamental bottlenecks of modern generative vide
 
 | Stepper Method | Steps | Order | Latency (ms) | Speedup vs 50-Step | Trajectory RMSE | Trajectory $R^2$ |
 |---|---|---|---|---|---|---|
-| **50-Step Euler Diffusion (Baseline)** | 50 | 1st | {step_results[0]['latency_ms']} ms | 1.00x | {step_results[0]['trajectory_rmse']} | {step_results[0]['trajectory_r2']} |
-| **10-Step Euler Diffusion** | 10 | 1st | {step_results[1]['latency_ms']} ms | {step_results[1]['speedup_vs_50_euler']}x | {step_results[1]['trajectory_rmse']} | {step_results[1]['trajectory_r2']} |
-| **4-Step Jet2 Curvature Flow** | 4 | 2nd | **{step_results[2]['latency_ms']} ms** | **{step_results[2]['speedup_vs_50_euler']}x** | **{step_results[2]['trajectory_rmse']}** | **{step_results[2]['trajectory_r2']}** |
-| **2-Step Jet2 Curvature Flow** | 2 | 2nd | **{step_results[3]['latency_ms']} ms** | **{step_results[3]['speedup_vs_50_euler']}x** | **{step_results[3]['trajectory_rmse']}** | **{step_results[3]['trajectory_r2']}** |
+| **50-Step Euler Diffusion (Baseline)** | 50 | 1st | {step_results[0]["latency_ms"]} ms | 1.00x | {step_results[0]["trajectory_rmse"]} | {step_results[0]["trajectory_r2"]} |
+| **10-Step Euler Diffusion** | 10 | 1st | {step_results[1]["latency_ms"]} ms | {step_results[1]["speedup_vs_50_euler"]}x | {step_results[1]["trajectory_rmse"]} | {step_results[1]["trajectory_r2"]} |
+| **4-Step Jet2 Curvature Flow** | 4 | 2nd | **{step_results[2]["latency_ms"]} ms** | **{step_results[2]["speedup_vs_50_euler"]}x** | **{step_results[2]["trajectory_rmse"]}** | **{step_results[2]["trajectory_r2"]}** |
+| **2-Step Jet2 Curvature Flow** | 2 | 2nd | **{step_results[3]["latency_ms"]} ms** | **{step_results[3]["speedup_vs_50_euler"]}x** | **{step_results[3]["trajectory_rmse"]}** | **{step_results[3]["trajectory_r2"]}** |
 
 ---
 
@@ -271,9 +284,9 @@ JetFlow-Video resolves the two fundamental bottlenecks of modern generative vide
 
 | Upsampling Target | Output Frames | Total Time (ms) | Time Per Frame (ms) | Temporal Smoothness $\\|D_t^2 u\\|$ |
 |---|---|---|---|---|
-| **Original 24 FPS** | {interp_results['source_frames']} | - | - | {interp_results['temporal_smoothness_orig']} |
-| **Upsampled 60 FPS** | {interp_results['frames_60fps']} | {interp_results['time_60fps_ms']} ms | **{interp_results['ms_per_frame_60fps']} ms** | **{interp_results['temporal_smoothness_60fps']}** |
-| **Upsampled 120 FPS Slow-Mo** | {interp_results['frames_120fps']} | {interp_results['time_120fps_ms']} ms | **{interp_results['ms_per_frame_120fps']} ms** | **{interp_results['temporal_smoothness_120fps']}** |
+| **Original 24 FPS** | {interp_results["source_frames"]} | - | - | {interp_results["temporal_smoothness_orig"]} |
+| **Upsampled 60 FPS** | {interp_results["frames_60fps"]} | {interp_results["time_60fps_ms"]} ms | **{interp_results["ms_per_frame_60fps"]} ms** | **{interp_results["temporal_smoothness_60fps"]}** |
+| **Upsampled 120 FPS Slow-Mo** | {interp_results["frames_120fps"]} | {interp_results["time_120fps_ms"]} ms | **{interp_results["ms_per_frame_120fps"]} ms** | **{interp_results["temporal_smoothness_120fps"]}** |
 
 ---
 

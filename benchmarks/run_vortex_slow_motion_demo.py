@@ -14,11 +14,12 @@ Outputs under `benchmarks/vortex_slow_motion/`:
 
 Status: audit-only (verification harness; the underlying interpolator stack is `experimental`)
 """
+
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -28,8 +29,9 @@ for p in (str(_REPO), str(_REPO / "packages" / "jetflow-video")):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from apedp_dyn.video.continuous_interpolator import ContinuousTemporalInterpolator
 from jetflow_video.bridge import VideoVAEBridge
+
+from apedp_dyn.video.continuous_interpolator import ContinuousTemporalInterpolator
 
 OUT_DIR = Path(__file__).resolve().parent / "vortex_slow_motion"
 N_SOURCE_FRAMES = 8
@@ -63,8 +65,11 @@ def main() -> None:
 
     # 2) Encode into the Tensor-Train latent (rank 16, the artifact-standard rank).
     bridge = VideoVAEBridge(
-        use_diffusers=False, use_causal_3d_vae=True,
-        latent_channels=12, downsample_factor=2, temporal_downsample=1,
+        use_diffusers=False,
+        use_causal_3d_vae=True,
+        latent_channels=12,
+        downsample_factor=2,
+        temporal_downsample=1,
     )
     with torch.no_grad():
         tt = bridge.encode_video_to_tt(video, max_rank=16)
@@ -98,7 +103,9 @@ def main() -> None:
     thumbs = [np.asarray(Image.open(p)) for p in paths]
     top = np.concatenate(thumbs[:12], axis=1)
     bottom = np.concatenate(thumbs[12:], axis=1)
-    Image.fromarray(np.concatenate([top, bottom], axis=0)).save(OUT_DIR / "slow_motion_contact_sheet.png")
+    Image.fromarray(np.concatenate([top, bottom], axis=0)).save(
+        OUT_DIR / "slow_motion_contact_sheet.png"
+    )
 
     rgb_gif = [
         Image.fromarray((r.numpy().transpose(1, 2, 0) * 255.0).round().astype(np.uint8))
@@ -136,8 +143,12 @@ def main() -> None:
     }
     (OUT_DIR / "slow_motion_results.json").write_text(json.dumps(results, indent=2))
 
-    print(f"repo-rendered {N_RENDERED_FRAMES} continuous frames from {N_SOURCE_FRAMES} source frames")
-    print(f"  TT rank: {tt.bond_ranks} | compression: {tt.compression_ratio:.1f}x | mem saved: {tt.memory_saving_pct:.1f}%")
+    print(
+        f"repo-rendered {N_RENDERED_FRAMES} continuous frames from {N_SOURCE_FRAMES} source frames"
+    )
+    print(
+        f"  TT rank: {tt.bond_ranks} | compression: {tt.compression_ratio:.1f}x | mem saved: {tt.memory_saving_pct:.1f}%"
+    )
     print(f"  render: {render_ms:.1f} ms total ({render_ms / N_RENDERED_FRAMES:.2f} ms/frame)")
     print(f"  temporal smoothness ||D_t^2 u||: {smoothness:.3e}")
     print(f"[Saved] 24 PNGs + contact sheet + 12 FPS GIF + results -> {OUT_DIR}")

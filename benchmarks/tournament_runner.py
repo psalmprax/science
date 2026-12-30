@@ -29,11 +29,11 @@ RESULTS_DIR = Path(__file__).parent.parent / "tournament_results"
 
 def load_problem_public_data(prob_id: str) -> dict[str, Any]:
     pub_dir = CORPUS_DIR / "public" / prob_id
-    with open(pub_dir / "problem_spec.json", "r", encoding="utf-8") as f:
+    with open(pub_dir / "problem_spec.json", encoding="utf-8") as f:
         spec = json.load(f)
 
     def read_csv(p: Path) -> tuple[list[str], np.ndarray]:
-        with open(p, "r", encoding="utf-8") as f:
+        with open(p, encoding="utf-8") as f:
             reader = csv.reader(f)
             h = next(reader)
             rows = [[float(v) for v in r] for r in reader]
@@ -110,7 +110,7 @@ class TournamentRunner:
             result_file = prob_res_dir / "result.json"
             if result_file.exists():
                 try:
-                    with open(result_file, "r", encoding="utf-8") as f:
+                    with open(result_file, encoding="utf-8") as f:
                         cached = json.load(f)
                     if "epistemic_state" in cached and "top_expression" in cached:
                         continue

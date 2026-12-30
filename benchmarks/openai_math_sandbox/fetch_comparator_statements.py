@@ -38,7 +38,7 @@ def load_yaml():
 
 
 def main_results_entries(doc: dict) -> list[dict]:
-    for key, value in doc.items():
+    for _key, value in doc.items():
         if isinstance(value, dict) and "main_results" in value:
             return value["main_results"]
     raise SystemExit("main_results not found in yaml")

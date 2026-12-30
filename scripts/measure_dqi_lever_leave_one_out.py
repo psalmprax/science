@@ -30,6 +30,7 @@ Example::
 
     /dev/shm/qvcc-venv313/bin/python scripts/measure_dqi_lever_leave_one_out.py
 """
+
 from __future__ import annotations
 
 import argparse
@@ -44,13 +45,11 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 BUNDLE = ROOT / "apedp_dyn" / "sandbox" / "google-verifiable-quantum-circuit-compilation"
 DEFAULT_BUILD = ROOT / "build" / "kickmix_mr" / "lib"
-DEFAULT_RECORD = (ROOT / "benchmarks" / "quantum_compilation"
-                  / "dqi_lever_leave_one_out.json")
-COST_RECORD = (ROOT / "benchmarks" / "quantum_compilation" / "kickmix_mr_arm_costs.json")
+DEFAULT_RECORD = ROOT / "benchmarks" / "quantum_compilation" / "dqi_lever_leave_one_out.json"
+COST_RECORD = ROOT / "benchmarks" / "quantum_compilation" / "kickmix_mr_arm_costs.json"
 
 #: The six levers, i.e. the `all+quotient` arm.
-SIX_LEVERS = ("gate_forney", "clear_eea", "gate_sweep", "gate_swap", "gate_shift",
-              "gate_quotient")
+SIX_LEVERS = ("gate_forney", "clear_eea", "gate_sweep", "gate_swap", "gate_shift", "gate_quotient")
 
 #: Dropping `gate_sweep` also drops the quotient gate: the quotient divisions live
 #: inside the gated step, and without the sweep gate the decoder falls back to the
@@ -60,7 +59,8 @@ COUPLED = {"gate_sweep": ("gate_quotient",)}
 
 def load_runner():
     spec = importlib.util.spec_from_file_location(
-        "mr_gated_arms_kickmix", ROOT / "scripts" / "run_mr_gated_arms_kickmix.py")
+        "mr_gated_arms_kickmix", ROOT / "scripts" / "run_mr_gated_arms_kickmix.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -68,7 +68,8 @@ def load_runner():
 
 def load_arms(km, runner):
     spec = importlib.util.spec_from_file_location(
-        "mr_gated_arms", ROOT / "scripts" / "run_mr_gated_arms.py")
+        "mr_gated_arms", ROOT / "scripts" / "run_mr_gated_arms.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module._all_qubits = lambda registers: runner.all_qubits(km, registers)
@@ -81,8 +82,8 @@ def build_arm(km, arms, shim, flags, n, degree, m):
     syndromes = [builder.create_quantum_register(degree, name=f"S{i}") for i in range(n)]
     error_mbuc = [builder.create_classical_register(degree, name=f"E{j}") for j in range(m)]
     decoder.build_syndrome_decoding_mbuc(
-        builder, syndromes=syndromes, error_mbuc=error_mbuc,
-        n_iters=arms.DR.default_n_iters(n))
+        builder, syndromes=syndromes, error_mbuc=error_mbuc, n_iters=arms.DR.default_n_iters(n)
+    )
     return builder.finish_circuit(), syndromes, error_mbuc
 
 
@@ -100,13 +101,15 @@ def simulate(km, circuit, syndromes, error_mbuc, syndromes_in, mbuc_in, degree, 
         "syndromes": sim.read_across_shots(flat_syndromes),
         "junk": sim.read_across_shots([km.q(i) for i in junk_ids]),
         "phase": sim.read_phase_flipped_across_shots(),
-        "toffoli_per_shot": [int(sim.operation_statistics(i).num_toffoli_like)
-                             for i in range(shots)],
+        "toffoli_per_shot": [
+            int(sim.operation_statistics(i).num_toffoli_like) for i in range(shots)
+        ],
     }
 
 
 def _bits(values, width):
     from verify_submission_dqi import to_bits
+
     return to_bits(values, width)
 
 
@@ -120,8 +123,9 @@ def _is_correct(out, reference, reference_inputs) -> bool:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--m", type=int, default=4095)
     parser.add_argument("--n", type=int, default=70)
     parser.add_argument("--degree", type=int, default=12)
@@ -140,25 +144,23 @@ def main() -> int:
     original = arms.DR.km
     try:
         spec = V.ProblemSpecDQI.benchmark_instance(
-            m=args.m, n=args.n, degree=args.degree, num_shots=args.shots)
+            m=args.m, n=args.n, degree=args.degree, num_shots=args.shots
+        )
         weights = V.optimal_dqi_weights(spec.m, spec.max_errors, spec.degree, spec.r) ** 2
         tables = V.FieldTables(km.GF2Field(spec.degree))
         rng = np.random.default_rng(20261028)
-        syndromes_in, mbuc_in, _phase = V.sample_shots(
-            spec, tables, rng, args.shots, weights)
+        syndromes_in, mbuc_in, _phase = V.sample_shots(spec, tables, rng, args.shots, weights)
         reference_inputs = V.to_bits(syndromes_in, args.degree)
 
         arms.DR.km = shim
-        ref_circuit, ref_syn, ref_mbuc = build_arm(km, arms, shim, {}, args.n,
-                                                  args.degree, args.m)
-        reference = simulate(km, ref_circuit, ref_syn, ref_mbuc, syndromes_in, mbuc_in,
-                             args.degree, args.shots)
+        ref_circuit, ref_syn, ref_mbuc = build_arm(km, arms, shim, {}, args.n, args.degree, args.m)
+        reference = simulate(
+            km, ref_circuit, ref_syn, ref_mbuc, syndromes_in, mbuc_in, args.degree, args.shots
+        )
 
         def run(flags):
-            circuit, syn, mbuc = build_arm(km, arms, shim, flags, args.n, args.degree,
-                                           args.m)
-            out = simulate(km, circuit, syn, mbuc, syndromes_in, mbuc_in, args.degree,
-                           args.shots)
+            circuit, syn, mbuc = build_arm(km, arms, shim, flags, args.n, args.degree, args.m)
+            out = simulate(km, circuit, syn, mbuc, syndromes_in, mbuc_in, args.degree, args.shots)
             return {
                 "levers": dict(sorted(flags.items())),
                 "qubits": circuit.num_qubits,
@@ -182,11 +184,11 @@ def main() -> int:
             if not row["correct"]:
                 raise SystemExit(
                     f"leaving out {lever} breaks the circuit, so its share cannot be "
-                    f"measured by differencing: {row}")
+                    f"measured by differencing: {row}"
+                )
             row["also_dropped"] = sorted(COUPLED.get(lever, ()))
             row["marginal_toffoli"] = row["mean_toffoli_like"] - full["mean_toffoli_like"]
-            row["share_of_arm_percent"] = (
-                100 * row["marginal_toffoli"] / row["mean_toffoli_like"])
+            row["share_of_arm_percent"] = 100 * row["marginal_toffoli"] / row["mean_toffoli_like"]
             rows[lever] = row
     finally:
         arms.DR.km = original
@@ -197,13 +199,18 @@ def main() -> int:
         "kickmix": str(Path(km.__file__).resolve()),
         "kickmix_sha256": hashlib.sha256(Path(km.__file__).read_bytes()).hexdigest(),
         "kickmix_role": "local rebuild with MR (scripts/build_kickmix_mr.py); not the "
-                        "pinned competition binary and not eligible for a receipt",
-        "instance": {"m": args.m, "n": args.n, "degree": args.degree,
-                     "shots": args.shots, "seed": 20261028},
+        "pinned competition binary and not eligible for a receipt",
+        "instance": {
+            "m": args.m,
+            "n": args.n,
+            "degree": args.degree,
+            "shots": args.shots,
+            "seed": 20261028,
+        },
         "method": "leave-one-out on correct circuits: each row is the same decoder with one "
-                  "lever switched off, which is the reference code path for that lever, so "
-                  "the circuit is still the same unitary. The executed difference is the "
-                  "lever's own cost. No block is deleted, so no state is perturbed.",
+        "lever switched off, which is the reference code path for that lever, so "
+        "the circuit is still the same unitary. The executed difference is the "
+        "lever's own cost. No block is deleted, so no state is perturbed.",
         "reference_t_mean": reference_mean,
         "full": full,
         "levers": rows,
@@ -218,8 +225,9 @@ def main() -> int:
             deltas[name] = prev["mean_toffoli_like"] - row["mean_toffoli_like"]
         record["comparison"] = {
             "cumulative_deltas": deltas,
-            "arm_alone_ratios": {name: row["ratio_vs_reference"]
-                                 for name, row in costs["arms"].items()},
+            "arm_alone_ratios": {
+                name: row["ratio_vs_reference"] for name, row in costs["arms"].items()
+            },
             "source": "benchmarks/quantum_compilation/kickmix_mr_arm_costs.json",
         }
 
@@ -228,16 +236,19 @@ def main() -> int:
     record["sum_vs_stack_saving"] = {
         "stack_saving": reference_mean - full["mean_toffoli_like"],
         "sum_of_marginals": total,
-        "residual_percent": 100 * (total - (reference_mean - full["mean_toffoli_like"]))
-                            / (reference_mean - full["mean_toffoli_like"]),
+        "residual_percent": 100
+        * (total - (reference_mean - full["mean_toffoli_like"]))
+        / (reference_mean - full["mean_toffoli_like"]),
     }
     order = sorted(rows, key=lambda name: -rows[name]["marginal_toffoli"])
     record["finding"] = (
-        f"Leaving each lever out of the six-lever arm and differencing the executed count "
-        f"— the way the multiply's share had to be re-measured — gives "
-        + ", ".join(f"{name} {rows[name]['marginal_toffoli']:,.1f}"
-                    f" ({rows[name]['share_of_arm_percent']:.2f}% of the arm)"
-                    for name in order)
+        "Leaving each lever out of the six-lever arm and differencing the executed count "
+        "— the way the multiply's share had to be re-measured — gives "
+        + ", ".join(
+            f"{name} {rows[name]['marginal_toffoli']:,.1f}"
+            f" ({rows[name]['share_of_arm_percent']:.2f}% of the arm)"
+            for name in order
+        )
         + f". The marginals sum to {total:,.1f} against the stack's own "
         f"{reference_mean - full['mean_toffoli_like']:,.1f} over the reference, a residual of "
         f"{record['sum_vs_stack_saving']['residual_percent']:+.2f}% that is the interaction "
@@ -252,22 +263,30 @@ def main() -> int:
 
     print(f"m={args.m} n={args.n} GF(2^{args.degree}) shots={args.shots}")
     print(f"  reference {reference_mean:14,.1f}")
-    print(f"  full      {full['mean_toffoli_like']:14,.1f}  "
-          f"{reference_mean / full['mean_toffoli_like']:.3f}x  Q={full['qubits']}")
+    print(
+        f"  full      {full['mean_toffoli_like']:14,.1f}  "
+        f"{reference_mean / full['mean_toffoli_like']:.3f}x  Q={full['qubits']}"
+    )
     print(f"  {'lever':22s} {'without it':>14s} {'marginal':>12s} {'% of arm':>9s}  ok")
     for lever in order:
         row = rows[lever]
-        extra = (f"  (+{', '.join(row['also_dropped'])})" if row["also_dropped"] else "")
-        print(f"  {lever + extra:22s} {row['mean_toffoli_like']:14,.1f} "
-              f"{row['marginal_toffoli']:12,.1f} {row['share_of_arm_percent']:9.2f}  "
-              f"{row['correct']}")
-    print(f"  sum of marginals {total:,.1f} vs stack saving "
-          f"{reference_mean - full['mean_toffoli_like']:,.1f} "
-          f"({record['sum_vs_stack_saving']['residual_percent']:+.2f}%)")
+        extra = f"  (+{', '.join(row['also_dropped'])})" if row["also_dropped"] else ""
+        print(
+            f"  {lever + extra:22s} {row['mean_toffoli_like']:14,.1f} "
+            f"{row['marginal_toffoli']:12,.1f} {row['share_of_arm_percent']:9.2f}  "
+            f"{row['correct']}"
+        )
+    print(
+        f"  sum of marginals {total:,.1f} vs stack saving "
+        f"{reference_mean - full['mean_toffoli_like']:,.1f} "
+        f"({record['sum_vs_stack_saving']['residual_percent']:+.2f}%)"
+    )
     if "comparison" in record:
         chain = record["comparison"]["cumulative_deltas"]
-        print("  cumulative-chain deltas: "
-              + ", ".join(f"{name} {value:,.1f}" for name, value in chain.items()))
+        print(
+            "  cumulative-chain deltas: "
+            + ", ".join(f"{name} {value:,.1f}" for name, value in chain.items())
+        )
     print(f"  record: {args.record}")
     return 0
 

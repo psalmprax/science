@@ -18,44 +18,54 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
-import io
 import json
 import math
 import multiprocessing as mp
 import os
-from pathlib import Path
 import sys
 import time
 from fractions import Fraction
+from pathlib import Path
 
 import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix"))
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"))
+sys.path.insert(
+    0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix")
+)
+sys.path.insert(
+    0,
+    str(
+        REPO_ROOT
+        / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"
+    ),
+)
 
-import kickmix as km
 from verify_submission_invsqrt import (
+    DEFAULT_BATCH_SIZE,
+    T_PER_TOFFOLI,
     ProblemSpecInvSqrt,
     _circuit_sha256,
     _initial_seed,
-    validate_registers,
-    reference_values,
+    from_bits,
     half_turns_to_units,
+    reference_values,
     rotation_t_count,
     to_bits,
-    from_bits,
-    T_PER_TOFFOLI,
-    DEFAULT_BATCH_SIZE,
+    validate_registers,
 )
 
+import kickmix as km
+
 DEFAULT_CIRCUIT_PATH = REPO_ROOT / "artifacts/quantum_compilation/invsqrt/invsqrt_62q_archived.kmb"
-DEFAULT_CHECKPOINT_PATH = REPO_ROOT / "artifacts/quantum_compilation/invsqrt/invsqrt_62q_domain_checkpoint.json"
+DEFAULT_CHECKPOINT_PATH = (
+    REPO_ROOT / "artifacts/quantum_compilation/invsqrt/invsqrt_62q_domain_checkpoint.json"
+)
 
 
 def run_chunk_worker(
-    task: tuple[int, int, int, str, int, int, Fraction, int]
+    task: tuple[int, int, int, str, int, int, Fraction, int],
 ) -> tuple[int, int, float, int, int, int, int]:
     """Worker task executed in parallel process.
 
@@ -104,7 +114,9 @@ def run_chunk_worker(
         # 1. Check register x restoration
         read_x = from_bits(sim.read_across_shots(x_reg))
         if not np.array_equal(read_x[:bs], xs):
-            raise AssertionError(f"Register 'x' was not restored for inputs {xs[read_x[:bs] != xs]}.")
+            raise AssertionError(
+                f"Register 'x' was not restored for inputs {xs[read_x[:bs] != xs]}."
+            )
 
         # 2. Check scratch qubits return to |0>
         if len(scratch):
@@ -114,7 +126,9 @@ def run_chunk_worker(
                 raise AssertionError(f"Scratch qubit {scratch[idx]} did not return to |0>.")
 
         # 3. Tracked phase validation
-        theta = np.array([half_turns_to_units(sim.read_shot_phase(i)) for i in range(bs)], dtype=np.uint64)
+        theta = np.array(
+            [half_turns_to_units(sim.read_shot_phase(i)) for i in range(bs)], dtype=np.uint64
+        )
         allowed = tol
         error = (theta - target).view(np.int64)  # in [-1/2, 1/2) turns
         used = np.abs(error).view(np.uint64)
@@ -189,15 +203,34 @@ def save_checkpoint(path: Path, data: dict) -> None:
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--circuit", type=str, default=str(DEFAULT_CIRCUIT_PATH), help="Path to .kmb circuit file")
-    parser.add_argument("--start-x", type=int, default=1, help="Starting x index (inclusive, 1-indexed)")
-    parser.add_argument("--max-x", type=int, default=3133452, help="Ending x index (inclusive, default 3,133,452)")
-    parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE, help="Batch size for km.Simulator")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--circuit", type=str, default=str(DEFAULT_CIRCUIT_PATH), help="Path to .kmb circuit file"
+    )
+    parser.add_argument(
+        "--start-x", type=int, default=1, help="Starting x index (inclusive, 1-indexed)"
+    )
+    parser.add_argument(
+        "--max-x", type=int, default=3133452, help="Ending x index (inclusive, default 3,133,452)"
+    )
+    parser.add_argument(
+        "--batch-size", type=int, default=DEFAULT_BATCH_SIZE, help="Batch size for km.Simulator"
+    )
     parser.add_argument("--chunk-batches", type=int, default=32, help="Batches per worker chunk")
-    parser.add_argument("--workers", type=int, default=None, help="Number of worker processes (default: CPU count)")
-    parser.add_argument("--checkpoint-file", type=str, default=str(DEFAULT_CHECKPOINT_PATH), help="Path for checkpoint JSON")
-    parser.add_argument("--resume", action="store_true", help="Resume from existing checkpoint file")
+    parser.add_argument(
+        "--workers", type=int, default=None, help="Number of worker processes (default: CPU count)"
+    )
+    parser.add_argument(
+        "--checkpoint-file",
+        type=str,
+        default=str(DEFAULT_CHECKPOINT_PATH),
+        help="Path for checkpoint JSON",
+    )
+    parser.add_argument(
+        "--resume", action="store_true", help="Resume from existing checkpoint file"
+    )
     parser.add_argument("--test-batch", action="store_true", help="Quick run on x in [1, 2048]")
     parser.add_argument("--salt", type=str, default="", help="Salt for simulation RNG seeding")
     args = parser.parse_args()
@@ -248,7 +281,9 @@ def main():
             saved = json.load(f)
         if saved.get("circuit_sha256") == circuit_hash and saved.get("max_x") == max_x:
             state = saved
-            print(f"Resuming from checkpoint at input x={start_x + state['completed_inputs']} ({state['completed_inputs']}/{total_inputs} completed).")
+            print(
+                f"Resuming from checkpoint at input x={start_x + state['completed_inputs']} ({state['completed_inputs']}/{total_inputs} completed)."
+            )
         else:
             print("Checkpoint metadata does not match current run. Starting fresh.")
 
@@ -270,7 +305,11 @@ def main():
     # Build chunk tasks
     base_seed = _initial_seed(circuit_hash, args.salt)
     chunk_starts = list(range(remaining_start_idx, max_x, chunk_size))
-    seeds = np.random.SeedSequence(base_seed, pool_size=8).generate_state(4 * len(chunk_starts), dtype=np.uint64).reshape(-1, 4)
+    seeds = (
+        np.random.SeedSequence(base_seed, pool_size=8)
+        .generate_state(4 * len(chunk_starts), dtype=np.uint64)
+        .reshape(-1, 4)
+    )
 
     tasks = [
         (
@@ -288,13 +327,17 @@ def main():
 
     cpus = getattr(os, "process_cpu_count", os.cpu_count)() or 1
     workers = min(len(tasks), cpus if args.workers is None else args.workers)
-    print(f"Starting verification across x in [{remaining_start_idx + 1}, {max_x}] ({remaining_total:,} inputs)")
+    print(
+        f"Starting verification across x in [{remaining_start_idx + 1}, {max_x}] ({remaining_total:,} inputs)"
+    )
     print(f"  Workers: {workers}, Batch size: {batch_size}, Chunk size: {chunk_size}")
 
     t0 = time.perf_counter()
     pool_context = mp.get_context("fork") if "fork" in mp.get_all_start_methods() else None
 
-    with concurrent.futures.ProcessPoolExecutor(max_workers=workers, mp_context=pool_context) as executor:
+    with concurrent.futures.ProcessPoolExecutor(
+        max_workers=workers, mp_context=pool_context
+    ) as executor:
         futures = {executor.submit(run_chunk_worker, t): t for t in tasks}
 
         for future in concurrent.futures.as_completed(futures):

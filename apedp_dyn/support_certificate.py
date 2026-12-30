@@ -10,28 +10,40 @@ combinatorial identity and elementary binary matrix elimination certificates.
 The general Vandermonde lemma is documented mathematically, not asserted
 as a machine-proved theorem over all fields.
 """
+
 from math import comb
 
-def support_coefficients(m,t):
-    if not 1<=t<=m:raise ValueError('bad support contract')
-    c=[0]*(t+1)
-    for w in range(t,0,-1):
-        c[w]=1 ^ (sum(c[k]*comb(m-w,k-w) for k in range(w+1,t+1))&1)
+
+def support_coefficients(m, t):
+    if not 1 <= t <= m:
+        raise ValueError("bad support contract")
+    c = [0] * (t + 1)
+    for w in range(t, 0, -1):
+        c[w] = 1 ^ (sum(c[k] * comb(m - w, k - w) for k in range(w + 1, t + 1)) & 1)
     return c
 
-def verify_multiplicity(m,t,c):
-    if len(c)!=t+1 or c[0]!=0 or any(v not in (0,1) for v in c):raise ValueError('bad coefficient certificate')
-    rows=[sum(c[k]*comb(m-w,k-w) for k in range(w,t+1)) for w in range(1,t+1)]
-    if not all(v&1 for v in rows):raise ValueError('invalid phase multiplicity')
+
+def verify_multiplicity(m, t, c):
+    if len(c) != t + 1 or c[0] != 0 or any(v not in (0, 1) for v in c):
+        raise ValueError("bad coefficient certificate")
+    rows = [sum(c[k] * comb(m - w, k - w) for k in range(w, t + 1)) for w in range(1, t + 1)]
+    if not all(v & 1 for v in rows):
+        raise ValueError("invalid phase multiplicity")
     return rows
 
-def verify_elimination(columns,width,ops):
+
+def verify_elimination(columns, width, ops):
     """Checker applies emitted row operations to supplied columns (bit vectors)."""
-    vals=list(columns)
-    for op,a,b in ops:
-        if not (0<=a<width and 0<=b<width and a!=b):raise ValueError('invalid row operation')
-        if op=='CX':vals=[v^(((v>>a)&1)<<b) for v in vals]
-        elif op=='SWAP':vals=[v^(((v>>a^v>>b)&1)*((1<<a)|(1<<b))) for v in vals]
-        else:raise ValueError('invalid operation')
-    if vals!=[1<<i for i in range(len(vals))]:raise ValueError('matrix certificate failure')
+    vals = list(columns)
+    for op, a, b in ops:
+        if not (0 <= a < width and 0 <= b < width and a != b):
+            raise ValueError("invalid row operation")
+        if op == "CX":
+            vals = [v ^ (((v >> a) & 1) << b) for v in vals]
+        elif op == "SWAP":
+            vals = [v ^ (((v >> a ^ v >> b) & 1) * ((1 << a) | (1 << b))) for v in vals]
+        else:
+            raise ValueError("invalid operation")
+    if vals != [1 << i for i in range(len(vals))]:
+        raise ValueError("matrix certificate failure")
     return True

@@ -36,6 +36,7 @@ Example::
     /dev/shm/qvcc-venv313/bin/python scripts/build_kickmix_mr.py
     /dev/shm/qvcc-venv313/bin/python scripts/measure_dqi_combined_arm.py
 """
+
 from __future__ import annotations
 
 import argparse
@@ -75,26 +76,29 @@ def load_module(name: str, path: Path):
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--m", type=int, default=PINNED_INSTANCE[0])
     parser.add_argument("--n", type=int, default=PINNED_INSTANCE[1])
     parser.add_argument("--degree", type=int, default=PINNED_INSTANCE[2])
     parser.add_argument("--shots", type=int, default=64)
     parser.add_argument("--kickmix-build", type=Path, default=DEFAULT_BUILD)
     parser.add_argument("--record", type=Path, default=DEFAULT_RECORD)
-    parser.add_argument("--halt-record", type=Path,
-                        default=ROOT / "benchmarks" / "quantum_compilation"
-                        / "dqi_eea_oracle_ledger.json")
+    parser.add_argument(
+        "--halt-record",
+        type=Path,
+        default=ROOT / "benchmarks" / "quantum_compilation" / "dqi_eea_oracle_ledger.json",
+    )
     args = parser.parse_args()
 
     pinned = (args.m, args.n, args.degree) == PINNED_INSTANCE
 
     ledger = load_module("region_ledger", ROOT / "scripts" / "measure_dqi_region_ledger.py")
-    reuse = load_module("flag_predicate_reuse",
-                        ROOT / "scripts" / "measure_flag_predicate_reuse.py")
-    halt = load_module("eea_oracle_ledger",
-                       ROOT / "scripts" / "measure_eea_oracle_ledger.py")
+    reuse = load_module(
+        "flag_predicate_reuse", ROOT / "scripts" / "measure_flag_predicate_reuse.py"
+    )
+    halt = load_module("eea_oracle_ledger", ROOT / "scripts" / "measure_eea_oracle_ledger.py")
 
     runner = ledger.load_runner()
     km = runner.load_kickmix(args.kickmix_build)
@@ -109,40 +113,53 @@ def main() -> int:
 
     # ---- unit prices, before any arm is built --------------------------------
     units = reuse.unit_costs(km, base, logm)
-    per_iteration = (2 * units["equality_flip_controlled"]
-                     - (units["equality_flip_uncontrolled"] + 2 * units["ccx"]))
+    per_iteration = 2 * units["equality_flip_controlled"] - (
+        units["equality_flip_uncontrolled"] + 2 * units["ccx"]
+    )
 
     spec = V.ProblemSpecDQI.benchmark_instance(
-        m=args.m, n=args.n, degree=args.degree, num_shots=args.shots)
+        m=args.m, n=args.n, degree=args.degree, num_shots=args.shots
+    )
     weights = V.optimal_dqi_weights(spec.m, spec.max_errors, spec.degree, spec.r) ** 2
     tables = V.FieldTables(km.GF2Field(spec.degree))
     rng = np.random.default_rng(20261028)
     syndromes_in, mbuc_in, _ = V.sample_shots(spec, tables, rng, args.shots, weights)
     reference_inputs = V.to_bits(syndromes_in, args.degree)
 
-    levers = dict(gate_forney=True, clear_eea=True, gate_sweep=True, gate_swap=True,
-                  gate_shift=True, gate_quotient=True)
+    levers = dict(
+        gate_forney=True,
+        clear_eea=True,
+        gate_sweep=True,
+        gate_swap=True,
+        gate_shift=True,
+        gate_quotient=True,
+    )
 
     def build(decoder_type):
         builder = shim.CircuitBuilder()
-        syndromes = [builder.create_quantum_register(args.degree, name=f"S{i}")
-                     for i in range(args.n)]
-        error_mbuc = [builder.create_classical_register(args.degree, name=f"E{j}")
-                      for j in range(args.m)]
+        syndromes = [
+            builder.create_quantum_register(args.degree, name=f"S{i}") for i in range(args.n)
+        ]
+        error_mbuc = [
+            builder.create_classical_register(args.degree, name=f"E{j}") for j in range(args.m)
+        ]
         decoder_type(args.n, km.GF2Field(args.degree), **levers).build_syndrome_decoding_mbuc(
-            builder, syndromes=syndromes, error_mbuc=error_mbuc, n_iters=n_iters)
+            builder, syndromes=syndromes, error_mbuc=error_mbuc, n_iters=n_iters
+        )
         return builder.finish_circuit(), syndromes, error_mbuc
 
-    combined_type = type("CombinedControlDecoder",
-                         (reuse.ReusedFlagPredicateDecoder,
-                          halt.HaltGatedDecoder,
-                          arms.MRGatedDecoder), {})
+    combined_type = type(
+        "CombinedControlDecoder",
+        (reuse.ReusedFlagPredicateDecoder, halt.HaltGatedDecoder, arms.MRGatedDecoder),
+        {},
+    )
     halt_type = type("HaltGatedDecoder", (halt.HaltGatedDecoder, arms.MRGatedDecoder), {})
 
     def measure(decoder_type, reference) -> dict:
         circuit, syn, mbuc = build(decoder_type)
-        out = ledger.simulate(km, circuit, syn, mbuc, syndromes_in, mbuc_in,
-                              args.degree, args.shots)
+        out = ledger.simulate(
+            km, circuit, syn, mbuc, syndromes_in, mbuc_in, args.degree, args.shots
+        )
         row = {
             "qubits": circuit.num_qubits,
             "mean": out["mean_toffoli_like"],
@@ -150,8 +167,9 @@ def main() -> int:
             "syndromes": bool(np.array_equal(out["syndromes"], reference_inputs)),
             "junk": bool(not out["junk"].any()),
             "phase": bool(np.array_equal(out["phase"], reference["phase"])),
-            "eea_steps": sum(1 for _index, text in circuit.info_tags()
-                             if text == "@enter:eea_step"),
+            "eea_steps": sum(
+                1 for _index, text in circuit.info_tags() if text == "@enter:eea_step"
+            ),
         }
         del circuit, out
         gc.collect()
@@ -166,10 +184,12 @@ def main() -> int:
     original = arms.DR.km
     arms.DR.km = shim
     try:
-        ref_circuit, ref_syn, ref_mbuc = ledger.build_reference(km, arms, shim, args.n,
-                                                               args.degree, args.m)
-        reference = ledger.simulate(km, ref_circuit, ref_syn, ref_mbuc, syndromes_in,
-                                    mbuc_in, args.degree, args.shots)
+        ref_circuit, ref_syn, ref_mbuc = ledger.build_reference(
+            km, arms, shim, args.n, args.degree, args.m
+        )
+        reference = ledger.simulate(
+            km, ref_circuit, ref_syn, ref_mbuc, syndromes_in, mbuc_in, args.degree, args.shots
+        )
         del ref_circuit
         gc.collect()
 
@@ -178,16 +198,16 @@ def main() -> int:
 
         # ---- prediction, before the combined arm is built --------------------
         flag_cost_per_round = region_row(control, "update_flag") / n_iters
-        dead_rounds_measured = ((region_row(control, "update_flag")
-                                - region_row(halted_arm, "update_flag"))
-                                / flag_cost_per_round)
+        dead_rounds_measured = (
+            region_row(control, "update_flag") - region_row(halted_arm, "update_flag")
+        ) / flag_cost_per_round
         halt_delta = control["mean"] - halted_arm["mean"]
         naive_additive = per_iteration * n_iters + halt_delta
         predicted = per_iteration * (n_iters - dead_rounds_measured) + halt_delta
         prediction = {
             "written_before_combined_arm": True,
             "hypothesis": "the predicate-reuse arm and the halting-round-gate arm compose: "
-                          "one circuit, both gates, correct, no qubit or iteration change",
+            "one circuit, both gates, correct, no qubit or iteration change",
             "unit_costs": units,
             "register_width": logm,
             "iterations": n_iters,
@@ -203,7 +223,7 @@ def main() -> int:
             "interaction_prediction_per_shot": predicted,
             "interaction_penalty_per_shot": naive_additive - predicted,
             "why": "the halt gate removes _update_flag from dead rounds, so the reuse "
-                   "cannot save 8 Toffolis there; only the naive sum assumes it does",
+            "cannot save 8 Toffolis there; only the naive sum assumes it does",
             "published_single_gate_figures": {
                 "predicate_reuse_per_shot": PUBLISHED_PREDICATE_REUSE,
                 "halt_gate_per_shot": PUBLISHED_HALT_GATE,
@@ -213,10 +233,12 @@ def main() -> int:
                 "comparable": pinned,
             },
         }
-        print(f"prediction (before the combined arm): reuse {per_iteration} x "
-              f"{n_iters - dead_rounds_measured:.0f} live rounds + halt gate "
-              f"{halt_delta:.1f} = {predicted:+.1f}/shot; naive additive "
-              f"{naive_additive:+.1f}")
+        print(
+            f"prediction (before the combined arm): reuse {per_iteration} x "
+            f"{n_iters - dead_rounds_measured:.0f} live rounds + halt gate "
+            f"{halt_delta:.1f} = {predicted:+.1f}/shot; naive additive "
+            f"{naive_additive:+.1f}"
+        )
 
         combined = measure(combined_type, reference)
     finally:
@@ -225,8 +247,13 @@ def main() -> int:
     combined_delta = control["mean"] - combined["mean"]
     distance_interaction = abs(combined_delta - predicted)
     distance_additive = abs(combined_delta - naive_additive)
-    model = ("interaction" if distance_interaction < 0.5
-             else "additive" if distance_additive < 0.5 else "neither")
+    model = (
+        "interaction"
+        if distance_interaction < 0.5
+        else "additive"
+        if distance_additive < 0.5
+        else "neither"
+    )
     correct = combined["syndromes"] and combined["junk"] and combined["phase"]
 
     def q2t(arm) -> float:
@@ -236,9 +263,11 @@ def main() -> int:
         {
             "check": "the gates compose: combined arm is correct and clean",
             "requirement": "syndromes restored, phase matched, no junk",
-            "measured": {"syndromes_restored": combined["syndromes"],
-                         "phase_matches_reference": combined["phase"],
-                         "junk_clean": combined["junk"]},
+            "measured": {
+                "syndromes_restored": combined["syndromes"],
+                "phase_matches_reference": combined["phase"],
+                "junk_clean": combined["junk"],
+            },
             "passed": correct,
         },
         {
@@ -249,40 +278,53 @@ def main() -> int:
         },
         {
             "check": "the naive additive model is the one that fails",
-            "requirement": (f"observed within 0.5 of the interaction model and more than "
-                            f"0.5 from the sum of the two single-gate figures"),
-            "measured": {"interaction_distance": distance_interaction,
-                         "additive_distance": distance_additive},
+            "requirement": (
+                "observed within 0.5 of the interaction model and more than "
+                "0.5 from the sum of the two single-gate figures"
+            ),
+            "measured": {
+                "interaction_distance": distance_interaction,
+                "additive_distance": distance_additive,
+            },
             "passed": distance_interaction < 0.5 and distance_additive > 0.5,
         },
         {
             "check": "peak qubits unchanged by either gate",
             "requirement": "Q identical in all three arms"
-                           + (f" and equal to {LEDGER_QUBITS}" if pinned else ""),
-            "measured": {"control": control["qubits"], "halt_gated": halted_arm["qubits"],
-                         "combined": combined["qubits"]},
-            "passed": (control["qubits"] == halted_arm["qubits"]
-                       == combined["qubits"])
-                      and (not pinned or combined["qubits"] == LEDGER_QUBITS),
+            + (f" and equal to {LEDGER_QUBITS}" if pinned else ""),
+            "measured": {
+                "control": control["qubits"],
+                "halt_gated": halted_arm["qubits"],
+                "combined": combined["qubits"],
+            },
+            "passed": (control["qubits"] == halted_arm["qubits"] == combined["qubits"])
+            and (not pinned or combined["qubits"] == LEDGER_QUBITS),
         },
         {
             "check": "the iteration control is unchanged",
             "requirement": f"{n_iters} forward EEA rounds in all three arms",
-            "measured": {"control": control["eea_steps"],
-                         "halt_gated": halted_arm["eea_steps"],
-                         "combined": combined["eea_steps"]},
-            "passed": all(arm["eea_steps"] == n_iters
-                          for arm in (control, halted_arm, combined)),
+            "measured": {
+                "control": control["eea_steps"],
+                "halt_gated": halted_arm["eea_steps"],
+                "combined": combined["eea_steps"],
+            },
+            "passed": all(arm["eea_steps"] == n_iters for arm in (control, halted_arm, combined)),
         },
         {
             "check": "every arm's region rows partition its measured total",
             "requirement": "reconciles",
-            "measured": {name: arm["regions"]["reconciles_with_measured_total"]
-                         for name, arm in (("control", control),
-                                           ("halt_gated", halted_arm),
-                                           ("combined", combined))},
-            "passed": all(arm["regions"]["reconciles_with_measured_total"]
-                          for arm in (control, halted_arm, combined)),
+            "measured": {
+                name: arm["regions"]["reconciles_with_measured_total"]
+                for name, arm in (
+                    ("control", control),
+                    ("halt_gated", halted_arm),
+                    ("combined", combined),
+                )
+            },
+            "passed": all(
+                arm["regions"]["reconciles_with_measured_total"]
+                for arm in (control, halted_arm, combined)
+            ),
         },
         {
             "check": "pinned instance: control reproduces the reconciled six-lever total",
@@ -292,17 +334,27 @@ def main() -> int:
         },
         {
             "check": "pinned instance: each gate reproduces its published single-arm figure",
-            "requirement": (f"halt {PUBLISHED_HALT_GATE:.0f}, reuse "
-                            f"{PUBLISHED_PREDICATE_REUSE:.0f}, {PUBLISHED_DEAD_ROUNDS} dead "
-                            f"rounds") if pinned else "not the pinned instance",
-            "measured": {"halt_gate_delta": halt_delta,
-                         "dead_rounds": dead_rounds_measured,
-                         "reuse_per_live_round": per_iteration} if pinned else None,
-            "passed": (abs(halt_delta - PUBLISHED_HALT_GATE) < 0.5
-                       and abs(dead_rounds_measured - PUBLISHED_DEAD_ROUNDS) < 1e-9
-                       and abs(per_iteration
-                               - PUBLISHED_PREDICATE_REUSE / n_iters) < 1e-9
-                       ) if pinned else True,
+            "requirement": (
+                f"halt {PUBLISHED_HALT_GATE:.0f}, reuse "
+                f"{PUBLISHED_PREDICATE_REUSE:.0f}, {PUBLISHED_DEAD_ROUNDS} dead "
+                f"rounds"
+            )
+            if pinned
+            else "not the pinned instance",
+            "measured": {
+                "halt_gate_delta": halt_delta,
+                "dead_rounds": dead_rounds_measured,
+                "reuse_per_live_round": per_iteration,
+            }
+            if pinned
+            else None,
+            "passed": (
+                abs(halt_delta - PUBLISHED_HALT_GATE) < 0.5
+                and abs(dead_rounds_measured - PUBLISHED_DEAD_ROUNDS) < 1e-9
+                and abs(per_iteration - PUBLISHED_PREDICATE_REUSE / n_iters) < 1e-9
+            )
+            if pinned
+            else True,
         },
         {
             "check": "reproducibility: frozen hashes and record path",
@@ -313,8 +365,11 @@ def main() -> int:
                 "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                 "record": str(args.record),
                 "git_rev": subprocess.run(
-                    ["git", "-C", str(ROOT), "rev-parse", "HEAD"], check=False,
-                    capture_output=True, text=True).stdout.strip(),
+                    ["git", "-C", str(ROOT), "rev-parse", "HEAD"],
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                ).stdout.strip(),
             },
             "passed": True,
         },
@@ -326,10 +381,16 @@ def main() -> int:
         "engine": "kickmix",
         "kickmix": str(Path(km.__file__).resolve()),
         "kickmix_role": "local rebuild with MR and per-instruction execution counts "
-                        "(scripts/build_kickmix_mr.py); not the pinned competition binary",
-        "instance": {"m": args.m, "n": args.n, "degree": args.degree,
-                     "shots": args.shots, "seed": 20261028, "sim_seed": 99,
-                     "pinned": pinned},
+        "(scripts/build_kickmix_mr.py); not the pinned competition binary",
+        "instance": {
+            "m": args.m,
+            "n": args.n,
+            "degree": args.degree,
+            "shots": args.shots,
+            "seed": 20261028,
+            "sim_seed": 99,
+            "pinned": pinned,
+        },
         "policy": "and54",
         "levers": levers,
         "prediction": prediction,
@@ -343,8 +404,11 @@ def main() -> int:
                 "regions": arm["regions"]["rows"],
                 "correct": bool(arm["syndromes"] and arm["junk"] and arm["phase"]),
             }
-            for name, arm in (("control", control), ("halt_gated", halted_arm),
-                              ("combined", combined))
+            for name, arm in (
+                ("control", control),
+                ("halt_gated", halted_arm),
+                ("combined", combined),
+            )
         },
         "observation": {
             "halt_gate_delta_per_shot": halt_delta,
@@ -374,7 +438,7 @@ def main() -> int:
         "scope": {
             "is_official_result": False,
             "reason": "MR-gated arms cannot be compiled by the pinned competition binary; "
-                      "this is a measured local figure, not a receipt",
+            "this is a measured local figure, not a receipt",
         },
     }
 
@@ -382,12 +446,17 @@ def main() -> int:
     args.record.write_text(json.dumps(record, indent=2) + "\n")
 
     print(f"control:    Q={control['qubits']} T={control['mean']:.1f}/shot")
-    print(f"halt gate:  Q={halted_arm['qubits']} T={halted_arm['mean']:.1f}/shot "
-          f"({halt_delta:+.1f})")
-    print(f"combined:   Q={combined['qubits']} T={combined['mean']:.1f}/shot "
-          f"({combined_delta:+.1f}), correct={correct}")
-    print(f"  predicted {predicted:+.1f} (interaction) vs {naive_additive:+.1f} (additive); "
-          f"model matched: {model}")
+    print(
+        f"halt gate:  Q={halted_arm['qubits']} T={halted_arm['mean']:.1f}/shot ({halt_delta:+.1f})"
+    )
+    print(
+        f"combined:   Q={combined['qubits']} T={combined['mean']:.1f}/shot "
+        f"({combined_delta:+.1f}), correct={correct}"
+    )
+    print(
+        f"  predicted {predicted:+.1f} (interaction) vs {naive_additive:+.1f} (additive); "
+        f"model matched: {model}"
+    )
     for check in checks:
         print(f"  {'PASS' if check['passed'] else 'FAIL'}  {check['check']}")
     print(f"VERDICT: {record['verdict']}")

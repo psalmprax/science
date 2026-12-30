@@ -14,32 +14,34 @@ This script implements:
 4. Full-instance DQI cost-gate evaluation:
    (R_new * T_new) / (R_base * T_base) < (1893 / 1881)^2 ≈ 1.012788 (+1.28%)
 """
+
 from __future__ import annotations
 
-import math
-from pathlib import Path
 import sys
 import time
-from typing import Any, Sequence
-
-import numpy as np
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
 
 # Set up paths to kickmix, verifiers, and scripts
 REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix"))
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/dqi"))
+sys.path.insert(
+    0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix")
+)
+sys.path.insert(
+    0,
+    str(
+        REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/dqi"
+    ),
+)
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 sys.path.insert(0, str(REPO_ROOT))
 
-import kickmix as km
 import dqi_reference_circuit as DR
-from verify_submission_dqi import verify, ProblemSpecDQI, repetition_overhead
-from test_itoh_tsujii_scaffold import (
-    AlternativeChainBuilder as BaseChainBuilder,
-    GF12Model,
-    PRIM_POLY_12,
-    DEGREE,
-)
+from test_itoh_tsujii_scaffold import AlternativeChainBuilder as BaseChainBuilder
+from verify_submission_dqi import ProblemSpecDQI, repetition_overhead, verify
+
+import kickmix as km
 
 
 class DualScaffoldChainBuilder(BaseChainBuilder):
@@ -301,10 +303,12 @@ class DualScaffoldDecoder(DR.ProosAndZalkaDecoder):
                             endpoint(i)
                         else:
                             builder.cx(
-                                km.array([
-                                    DR._active(cur_a, min(prev, i) + 1, lim_a),
-                                    DR._active(cur_A, m - max(prev, i), lim_A),
-                                ]),
+                                km.array(
+                                    [
+                                        DR._active(cur_a, min(prev, i) + 1, lim_a),
+                                        DR._active(cur_A, m - max(prev, i), lim_A),
+                                    ]
+                                ),
                                 mul,
                             )
                         prev = i
@@ -378,9 +382,7 @@ class DualScaffoldDecoder(DR.ProosAndZalkaDecoder):
         is_error = builder.alloc_bits(1)
 
         omega_indices = range(m // 2 + 1, m // 2 + t + 1)
-        step_multipliers = [
-            (k, gf.pow(primitive, k)) for k in range(1, t + 1)
-        ] + [
+        step_multipliers = [(k, gf.pow(primitive, k)) for k in range(1, t + 1)] + [
             (k, gf.pow(primitive, (m - 2 - k) % block_length))
             for k in omega_indices
             if (m - 2 - k) % block_length != 0
@@ -413,9 +415,7 @@ class DualScaffoldDecoder(DR.ProosAndZalkaDecoder):
                 )
 
                 builder.init_and(is_sigma_zero, omega, located)
-                builder.gf2_phase_by_product(
-                    located, sigma_prime_inv, mask=error_mbuc[j], field=gf
-                )
+                builder.gf2_phase_by_product(located, sigma_prime_inv, mask=error_mbuc[j], field=gf)
                 builder.del_and(is_sigma_zero, omega, located)
 
                 self.chain_builder.del_chain_1g_inverse_with_scaffold(
@@ -439,9 +439,7 @@ class DualScaffoldDecoder(DR.ProosAndZalkaDecoder):
 
         if num_positions > 1:
             for k, step in step_multipliers:
-                builder.gf2_idiv(
-                    gf.pow(step, num_positions - 1), target=reg_b[k], field=gf
-                )
+                builder.gf2_idiv(gf.pow(step, num_positions - 1), target=reg_b[k], field=gf)
 
         builder.free(is_error)
         builder.free(located + sigma_prime_inv + km.array([is_sigma_zero]))
@@ -453,6 +451,7 @@ class DualScaffoldDecoder(DR.ProosAndZalkaDecoder):
 # ============================================================================
 # Verification and Benchmarking Battery
 # ============================================================================
+
 
 def run_primitive_isolation_benchmark():
     """Measures primitive width and Toffolis in isolation."""
@@ -490,7 +489,9 @@ def run_primitive_isolation_benchmark():
     lhs = b_c1g_div_full.create_quantum_register(12, name="lhs")
     rhs = b_c1g_div_full.create_quantum_register(12, name="rhs")
     ratio, scaf = alt.init_chain_1g_div_with_scaffold(b_c1g_div_full, lhs, rhs, field=gf)
-    alt.del_chain_1g_div_with_scaffold(b_c1g_div_full, lhs, rhs, target=ratio, scaffold=scaf, field=gf)
+    alt.del_chain_1g_div_with_scaffold(
+        b_c1g_div_full, lhs, rhs, target=ratio, scaffold=scaf, field=gf
+    )
     b_c1g_div_full.free(scaf + ratio)
     c_c1g_div_full = b_c1g_div_full.finish_circuit()
 
@@ -518,7 +519,9 @@ def run_primitive_isolation_benchmark():
     b_c1g_inv_full = km.CircuitBuilder()
     inp = b_c1g_inv_full.create_quantum_register(12, name="inp")
     inv, scaf_inv = alt.init_chain_1g_inverse_with_scaffold(b_c1g_inv_full, inp, field=gf)
-    alt.del_chain_1g_inverse_with_scaffold(b_c1g_inv_full, inp, target=inv, scaffold=scaf_inv, field=gf)
+    alt.del_chain_1g_inverse_with_scaffold(
+        b_c1g_inv_full, inp, target=inv, scaffold=scaf_inv, field=gf
+    )
     b_c1g_inv_full.free(scaf_inv + inv)
     c_c1g_inv_full = b_c1g_inv_full.finish_circuit()
 
@@ -549,18 +552,32 @@ def run_primitive_isolation_benchmark():
         },
     }
 
-    print(f"Native Division:   Scaffold = {metrics['native_div']['scaffold_q']}q, Peak = {metrics['native_div']['peak_q']}q, "
-          f"Fwd Toffoli = {metrics['native_div']['fwd_toffoli']}, Total Toffoli = {metrics['native_div']['total_toffoli']}")
-    print(f"Chain 1G Division: Scaffold = {metrics['chain1g_div']['scaffold_q']}q, Peak = {metrics['chain1g_div']['peak_q']}q, "
-          f"Fwd Toffoli = {metrics['chain1g_div']['fwd_toffoli']}, Total Toffoli = {metrics['chain1g_div']['total_toffoli']}")
-    print(f"  --> Delta Division Toffoli per call: +{metrics['chain1g_div']['total_toffoli'] - metrics['native_div']['total_toffoli']} Toffolis")
-    print(f"  --> Delta Division scaffold width:  -{metrics['native_div']['scaffold_q'] - metrics['chain1g_div']['scaffold_q']} qubits")
+    print(
+        f"Native Division:   Scaffold = {metrics['native_div']['scaffold_q']}q, Peak = {metrics['native_div']['peak_q']}q, "
+        f"Fwd Toffoli = {metrics['native_div']['fwd_toffoli']}, Total Toffoli = {metrics['native_div']['total_toffoli']}"
+    )
+    print(
+        f"Chain 1G Division: Scaffold = {metrics['chain1g_div']['scaffold_q']}q, Peak = {metrics['chain1g_div']['peak_q']}q, "
+        f"Fwd Toffoli = {metrics['chain1g_div']['fwd_toffoli']}, Total Toffoli = {metrics['chain1g_div']['total_toffoli']}"
+    )
+    print(
+        f"  --> Delta Division Toffoli per call: +{metrics['chain1g_div']['total_toffoli'] - metrics['native_div']['total_toffoli']} Toffolis"
+    )
+    print(
+        f"  --> Delta Division scaffold width:  -{metrics['native_div']['scaffold_q'] - metrics['chain1g_div']['scaffold_q']} qubits"
+    )
 
-    print(f"\nNative Inversion:   Scaffold = {metrics['native_inv']['scaffold_q']}q, Peak = {metrics['native_inv']['peak_q']}q, "
-          f"Fwd Toffoli = {metrics['native_inv']['fwd_toffoli']}, Total Toffoli = {metrics['native_inv']['total_toffoli']}")
-    print(f"Chain 1G Inversion: Scaffold = {metrics['chain1g_inv']['scaffold_q']}q, Peak = {metrics['chain1g_inv']['peak_q']}q, "
-          f"Fwd Toffoli = {metrics['chain1g_inv']['fwd_toffoli']}, Total Toffoli = {metrics['chain1g_inv']['total_toffoli']}")
-    print(f"  --> Delta Inversion Toffoli per call: +{metrics['chain1g_inv']['total_toffoli'] - metrics['native_inv']['total_toffoli']} Toffolis")
+    print(
+        f"\nNative Inversion:   Scaffold = {metrics['native_inv']['scaffold_q']}q, Peak = {metrics['native_inv']['peak_q']}q, "
+        f"Fwd Toffoli = {metrics['native_inv']['fwd_toffoli']}, Total Toffoli = {metrics['native_inv']['total_toffoli']}"
+    )
+    print(
+        f"Chain 1G Inversion: Scaffold = {metrics['chain1g_inv']['scaffold_q']}q, Peak = {metrics['chain1g_inv']['peak_q']}q, "
+        f"Fwd Toffoli = {metrics['chain1g_inv']['fwd_toffoli']}, Total Toffoli = {metrics['chain1g_inv']['total_toffoli']}"
+    )
+    print(
+        f"  --> Delta Inversion Toffoli per call: +{metrics['chain1g_inv']['total_toffoli'] - metrics['native_inv']['total_toffoli']} Toffolis"
+    )
 
     return metrics
 
@@ -575,8 +592,10 @@ def run_small_instance_verification(num_shots: int = 256, log2_delta: float = -1
     """
     print("\n" + "=" * 80)
     print("2. SMALL-INSTANCE CIRCUIT SIMULATION & REVERSIBILITY VERIFICATION")
-    print(f"   Parameters: m=15, n=6, degree=12, r=2016")
-    print(f"   Verification settings shared by both decoders: num_shots={num_shots}, log2_delta={log2_delta}")
+    print("   Parameters: m=15, n=6, degree=12, r=2016")
+    print(
+        f"   Verification settings shared by both decoders: num_shots={num_shots}, log2_delta={log2_delta}"
+    )
     print("=" * 80)
 
     gf = km.GF2Field(12)
@@ -606,7 +625,9 @@ def run_small_instance_verification(num_shots: int = 256, log2_delta: float = -1
     syn_cand = [b_cand.create_quantum_register(12, name=f"S{i}") for i in range(6)]
     err_cand = [b_cand.create_classical_register(12, name=f"E{j}") for j in range(15)]
     dec_cand = DualScaffoldDecoder(6, gf)
-    dec_cand.build_syndrome_decoding_mbuc(b_cand, syndromes=syn_cand, error_mbuc=err_cand, n_iters=30)
+    dec_cand.build_syndrome_decoding_mbuc(
+        b_cand, syndromes=syn_cand, error_mbuc=err_cand, n_iters=30
+    )
     c_cand = b_cand.finish_circuit()
 
     print(f"Simulating DualScaffold circuit ({num_shots} shots)...")
@@ -644,7 +665,7 @@ def evaluate_full_cost_gate(delta_div: int = 126, delta_inv: int = 126, delta_sc
     T_base = 5725108.382109375
     eps_plus = 0.0008660587301657926
     R_base = repetition_overhead(eps_plus)  # ~1.19126046
-    C_base = R_base * (Q_base ** 2) * T_base  # ~24.43946 trillion
+    C_base = R_base * (Q_base**2) * T_base  # ~24.43946 trillion
 
     # Subroutine call frequencies in the 222-iteration full decoder
     # EEA division calls: 2 calls per step * 222 steps * 2 (fwd + rev) = 888 calls/shot
@@ -668,28 +689,42 @@ def evaluate_full_cost_gate(delta_div: int = 126, delta_inv: int = 126, delta_sc
     measured_increase_pct = (measured_ratio - 1.0) * 100.0
 
     R_new = R_base  # Equivalent decoder retains eps_plus
-    C_new = R_new * (Q_new ** 2) * T_new
+    C_new = R_new * (Q_new**2) * T_new
     cost_change_pct = ((C_new / C_base) - 1.0) * 100.0
 
-    print(f"Reference Baseline Metrics:")
+    print("Reference Baseline Metrics:")
     print(f"  Q_base:               {Q_base} qubits")
     print(f"  T_base:               {T_base:.2f} Toffolis/shot")
     print(f"  Score C_base:         {C_base:.2f} ({C_base / 1e12:.3f} Trillion)")
     print()
-    print(f"Candidate Dual-Scaffold Metrics:")
-    print(f"  Scaffold saving:      {delta_scaffold} qubits (measured in stage 1: 60q native vs 48q chain 1G)")
-    print(f"  Q_new:                {Q_new} qubits ({Q_new - Q_base:+d} qubits, {((Q_new / Q_base) - 1) * 100:+.3f}%)")
-    print(f"  EEA Division Calls:   {n_div_calls} calls x (+{delta_div} Toffolis) = +{delta_T_div:,} Toffolis")
-    print(f"  Chien Inversion Calls:{n_inv_calls:.1f} calls x (+{delta_inv} Toffolis) = +{delta_T_inv:,.1f} Toffolis")
+    print("Candidate Dual-Scaffold Metrics:")
+    print(
+        f"  Scaffold saving:      {delta_scaffold} qubits (measured in stage 1: 60q native vs 48q chain 1G)"
+    )
+    print(
+        f"  Q_new:                {Q_new} qubits ({Q_new - Q_base:+d} qubits, {((Q_new / Q_base) - 1) * 100:+.3f}%)"
+    )
+    print(
+        f"  EEA Division Calls:   {n_div_calls} calls x (+{delta_div} Toffolis) = +{delta_T_div:,} Toffolis"
+    )
+    print(
+        f"  Chien Inversion Calls:{n_inv_calls:.1f} calls x (+{delta_inv} Toffolis) = +{delta_T_inv:,.1f} Toffolis"
+    )
     print(f"  Total Delta T_mean:   +{delta_T_total:,.1f} Toffolis/shot")
     print(f"  T_new:                {T_new:.2f} Toffolis/shot (+{measured_increase_pct:.4f}%)")
-    print(f"  Score C_new:          {C_new:.2f} ({C_new / 1e12:.3f} Trillion, {cost_change_pct:+.3f}%)")
+    print(
+        f"  Score C_new:          {C_new:.2f} ({C_new / 1e12:.3f} Trillion, {cost_change_pct:+.3f}%)"
+    )
     print()
-    print(f"Feasibility Cost Gate Analysis:")
+    print("Feasibility Cost Gate Analysis:")
     print(f"  Width Ratio Squared:  (1893 / 1881)^2 = {width_ratio_sq:.6f}")
-    print(f"  Feasibility Ceiling:  +{feasibility_ceiling_pct:.4f}% (+{max_allowable_delta_T:,.1f} Toffolis max)")
+    print(
+        f"  Feasibility Ceiling:  +{feasibility_ceiling_pct:.4f}% (+{max_allowable_delta_T:,.1f} Toffolis max)"
+    )
     print(f"  Actual Gate Increase: +{measured_increase_pct:.4f}% (+{delta_T_total:,.1f} Toffolis)")
-    print(f"  Gate Equation Check:  {measured_ratio:.6f} < {width_ratio_sq:.6f} --> {measured_ratio < width_ratio_sq}")
+    print(
+        f"  Gate Equation Check:  {measured_ratio:.6f} < {width_ratio_sq:.6f} --> {measured_ratio < width_ratio_sq}"
+    )
 
     gate_passed = measured_ratio < width_ratio_sq
     decision = "PROCEED" if gate_passed else "HALT"
@@ -697,9 +732,15 @@ def evaluate_full_cost_gate(delta_div: int = 126, delta_inv: int = 126, delta_sc
     print()
     print(f"GATE DECISION: [{decision}]")
     if not gate_passed:
-        print(f"  The measured Toffoli overhead (+{measured_increase_pct:.3f}%) exceeds the width ceiling")
-        print(f"  (+{feasibility_ceiling_pct:.3f}%) by {measured_increase_pct / feasibility_ceiling_pct:.2f}x.")
-        print(f"  Integrating Dual-Scaffold Co-Optimization worsens complete DQI cost by {cost_change_pct:+.3f}%.")
+        print(
+            f"  The measured Toffoli overhead (+{measured_increase_pct:.3f}%) exceeds the width ceiling"
+        )
+        print(
+            f"  (+{feasibility_ceiling_pct:.3f}%) by {measured_increase_pct / feasibility_ceiling_pct:.2f}x."
+        )
+        print(
+            f"  Integrating Dual-Scaffold Co-Optimization worsens complete DQI cost by {cost_change_pct:+.3f}%."
+        )
         print("  Recommendation: HALT candidate integration into the full decoder.")
 
     return {

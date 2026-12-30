@@ -30,6 +30,7 @@ simulator, so a pass is a statement about the circuit and not about this model.
 Usage:
     APEDP_Q_KICKMIX_PYTHON=... .venv-kickmix/bin/python scripts/prototype_bitserial_sqrt.py
 """
+
 from __future__ import annotations
 
 import json
@@ -46,14 +47,17 @@ sys.path.insert(
 )
 sys.path.insert(
     0,
-    str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"),
+    str(
+        REPO_ROOT
+        / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"
+    ),
 )
 
 import numpy as np  # noqa: E402
-
-import kickmix as km  # noqa: E402
 from test_shared_pddd_circuit import boolean_plan, restore_boolean  # noqa: E402
 from verify_submission_invsqrt import half_turns_to_units  # noqa: E402
+
+import kickmix as km  # noqa: E402
 
 BATCH = 64
 
@@ -112,9 +116,11 @@ def build_bitserial(k: int) -> tuple[km.Circuit, dict]:
         b.z_pow(q, Fraction(2) ** (i - k + 1))  # exponent in half turns
         restore_boolean(b, plan, addr, q)  # self-inverse: q returns to |0>
     circuit = b.finish_circuit()
-    return circuit, {"qubits": circuit.num_qubits,
-                     "toffoli": int(circuit.operation_statistics().num_toffoli_like),
-                     "rotations": int(circuit.operation_statistics().num_z_pow(min_clifford_hierarchy_level=4))}
+    return circuit, {
+        "qubits": circuit.num_qubits,
+        "toffoli": int(circuit.operation_statistics().num_toffoli_like),
+        "rotations": int(circuit.operation_statistics().num_z_pow(min_clifford_hierarchy_level=4)),
+    }
 
 
 def build_materialised(k: int) -> tuple[km.Circuit, dict]:
@@ -134,9 +140,11 @@ def build_materialised(k: int) -> tuple[km.Circuit, dict]:
         plan = boolean_plan(list(table), order=tuple(range(m)), polarity=0)
         restore_boolean(b, plan, list(x[n - m :]), y[i])
     circuit = b.finish_circuit()
-    return circuit, {"qubits": circuit.num_qubits,
-                     "toffoli": int(circuit.operation_statistics().num_toffoli_like),
-                     "rotations": int(circuit.operation_statistics().num_z_pow(min_clifford_hierarchy_level=4))}
+    return circuit, {
+        "qubits": circuit.num_qubits,
+        "toffoli": int(circuit.operation_statistics().num_toffoli_like),
+        "rotations": int(circuit.operation_statistics().num_z_pow(min_clifford_hierarchy_level=4)),
+    }
 
 
 def verify(circuit: km.Circuit, k: int) -> dict:
@@ -145,8 +153,7 @@ def verify(circuit: km.Circuit, k: int) -> dict:
     x_reg = km.array(circuit.register_data["x"])
     scratch = km.array([km.q(j) for j in range(circuit.num_qubits) if km.q(j) not in set(x_reg)])
     total = 1 << n
-    sim = km.Simulator(batch_size=BATCH, debug_print=False,
-                       counting_operations=True, seed=20261103)
+    sim = km.Simulator(batch_size=BATCH, debug_print=False, counting_operations=True, seed=20261103)
     worst = 0.0
     for start in range(0, total, BATCH):
         xs = np.arange(start, start + BATCH, dtype=np.uint64)
@@ -172,8 +179,10 @@ def verify(circuit: km.Circuit, k: int) -> dict:
 
 
 def main() -> int:
-    print(f"{'k':>2} {'w bits':>7} {'digits ask for':>16} "
-          f"{'Q ser':>6} {'Q word':>7} {'T ser':>7} {'T word':>7}  {'phase check':>18}")
+    print(
+        f"{'k':>2} {'w bits':>7} {'digits ask for':>16} "
+        f"{'Q ser':>6} {'Q word':>7} {'T ser':>7} {'T word':>7}  {'phase check':>18}"
+    )
     rows = []
     # k <= 6 is checked against the exact phase (feasible shot budget); k >= 7 measures
     # the width and gate cost only, which is what decides whether the schedule scales.
@@ -185,21 +194,39 @@ def main() -> int:
         mat, m_meta = build_materialised(k)
         check = verify(ser, k) if k <= 5 else None
         control = verify(mat, k) if k <= 5 else None
-        rows.append({"k": k, "prefix_bits": need,
-                     "bitserial": s_meta, "materialised": m_meta,
-                     "verification": check, "control": control})
-        verdict = ("exact" if check and check["worst_phase_error_turns"] == 0.0
-                   else f"{check['worst_phase_error_turns']:.3e}" if check else "not simulated")
-        print(f"{k:2d} {2*k:7d} {str(need):>16} "
-              f"{s_meta['qubits']:6d} {m_meta['qubits']:7d} "
-              f"{s_meta['toffoli']:7d} {m_meta['toffoli']:7d}  {verdict:>18}")
+        rows.append(
+            {
+                "k": k,
+                "prefix_bits": need,
+                "bitserial": s_meta,
+                "materialised": m_meta,
+                "verification": check,
+                "control": control,
+            }
+        )
+        verdict = (
+            "exact"
+            if check and check["worst_phase_error_turns"] == 0.0
+            else f"{check['worst_phase_error_turns']:.3e}"
+            if check
+            else "not simulated"
+        )
+        print(
+            f"{k:2d} {2 * k:7d} {str(need):>16} "
+            f"{s_meta['qubits']:6d} {m_meta['qubits']:7d} "
+            f"{s_meta['toffoli']:7d} {m_meta['toffoli']:7d}  {verdict:>18}"
+        )
     print()
     for row in rows:
         if row["verification"]:
-            print(f"k={row['k']}: streaming  {row['verification']['inputs_checked']:5d} inputs, "
-                  f"worst |phase error| = {row['verification']['worst_phase_error_turns']:.3e} turns")
-            print(f"      materialised {row['control']['inputs_checked']:5d} inputs, "
-                  f"worst |phase error| = {row['control']['worst_phase_error_turns']:.3e} turns")
+            print(
+                f"k={row['k']}: streaming  {row['verification']['inputs_checked']:5d} inputs, "
+                f"worst |phase error| = {row['verification']['worst_phase_error_turns']:.3e} turns"
+            )
+            print(
+                f"      materialised {row['control']['inputs_checked']:5d} inputs, "
+                f"worst |phase error| = {row['control']['worst_phase_error_turns']:.3e} turns"
+            )
 
     if "--json" in sys.argv:
         # Consumed by tests/test_dyn_bitserial_prototype.py, which pins the widths

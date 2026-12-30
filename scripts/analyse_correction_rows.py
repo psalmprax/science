@@ -23,6 +23,7 @@ some of it, which `--recalibrate` does for the single most promising drop.
 Usage:
     .venv-kickmix/bin/python scripts/analyse_correction_rows.py [--recalibrate]
 """
+
 from __future__ import annotations
 
 import sys
@@ -35,14 +36,17 @@ sys.path.insert(
     0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix")
 )
 sys.path.insert(
-    0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt")
+    0,
+    str(
+        REPO_ROOT
+        / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"
+    ),
 )
 
 import numpy as np  # noqa: E402
+from verify_submission_invsqrt import ProblemSpecInvSqrt, reference_values  # noqa: E402
 
 import signed_digit_invsqrt_v3 as core  # noqa: E402
-import scheduled_arithmetic90 as H  # noqa: E402
-from verify_submission_invsqrt import ProblemSpecInvSqrt, reference_values  # noqa: E402
 
 
 def rd_vec(v: np.ndarray, s: int) -> np.ndarray:
@@ -79,7 +83,7 @@ def evaluate(cfg, tables, dom, rows) -> dict:
         sig = 2 * ((d >> i) & 1) - 1
         Q = Q + sig * rd_vec(R, cfg.sh1[i])
     Y = ((K0 - Q) >> cfg.gy) << cfg.gy
-    phase = Y << (dom["shifts"] >> 1)          # units of 2^-(fy+10) turns
+    phase = Y << (dom["shifts"] >> 1)  # units of 2^-(fy+10) turns
     return {"R": R, "Rmax": int(R.max()), "Rmin": int(R.min()), "phase": phase}
 
 
@@ -108,22 +112,30 @@ def main() -> int:
     spec = ProblemSpecInvSqrt.for_n_p(10, shots_per_x=1)
     dom = domain(cfg)
 
-    print(f"rows = {rows}   (shifts {[cfg.sh2[i] for i in rows]})   tolerance bits = {spec.precision_bits}")
+    print(
+        f"rows = {rows}   (shifts {[cfg.sh2[i] for i in rows]})   tolerance bits = {spec.precision_bits}"
+    )
     base = evaluate(cfg, tables, dom, rows)
     base_r = ratios(cfg, base["phase"], spec, dom)
-    print(f"\ncontrol (all {len(rows)} rows): worst error/tol = {base_r['worst_ratio']:.6f} "
-          f"at x={base_r['worst_x']}, Rmax={base['Rmax']} (residual width {base['Rmax'].bit_length()})")
+    print(
+        f"\ncontrol (all {len(rows)} rows): worst error/tol = {base_r['worst_ratio']:.6f} "
+        f"at x={base_r['worst_x']}, Rmax={base['Rmax']} (residual width {base['Rmax'].bit_length()})"
+    )
 
-    print(f"\n{'dropped row':>12} {'shift':>6} {'worst err/tol':>14} {'worst x':>10} "
-          f"{'x over tol':>11} {'Rmax':>6} {'width':>6}")
+    print(
+        f"\n{'dropped row':>12} {'shift':>6} {'worst err/tol':>14} {'worst x':>10} "
+        f"{'x over tol':>11} {'Rmax':>6} {'width':>6}"
+    )
     results = []
     for i in rows:
         kept = [j for j in rows if j != i]
         got = evaluate(cfg, tables, dom, kept)
         r = ratios(cfg, got["phase"], spec, dom)
         results.append((i, r, got["Rmax"]))
-        print(f"{i:>12} {cfg.sh2[i]:>6} {r['worst_ratio']:>14.3f} {r['worst_x']:>10} "
-              f"{r['over_tolerance']:>11} {got['Rmax']:>6} {got['Rmax'].bit_length():>6}")
+        print(
+            f"{i:>12} {cfg.sh2[i]:>6} {r['worst_ratio']:>14.3f} {r['worst_x']:>10} "
+            f"{r['over_tolerance']:>11} {got['Rmax']:>6} {got['Rmax'].bit_length():>6}"
+        )
 
     print("\nA 12-bit inner add costs 9-11 Toffolis (`folded_gadd` with one borrowed carry),")
     print("so a dropped row is worth about 18-22 Toffolis across its compute and uncompute passes.")
@@ -135,9 +147,11 @@ def main() -> int:
         tabs, worst = core.build_tables(reduced, search=2)
         got = evaluate(reduced, tabs, dom, reduced.rrow_list())
         r = ratios(reduced, got["phase"], spec, dom)
-        print(f"re-calibrated without row {best}: worst error/tol = {r['worst_ratio']:.6f} "
-              f"at x={r['worst_x']}, Rmax={got['Rmax']} "
-              f"(calibration's own worst ratio {worst:.6f})")
+        print(
+            f"re-calibrated without row {best}: worst error/tol = {r['worst_ratio']:.6f} "
+            f"at x={r['worst_x']}, Rmax={got['Rmax']} "
+            f"(calibration's own worst ratio {worst:.6f})"
+        )
     return 0
 
 

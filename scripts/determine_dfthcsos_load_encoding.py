@@ -15,6 +15,7 @@ confirms the per-node cost by building a run-sized table with the same builder.
 
     python3 scripts/determine_dfthcsos_load_encoding.py --json out.json
 """
+
 from __future__ import annotations
 
 import argparse
@@ -58,8 +59,7 @@ def runs(packed: np.ndarray) -> int:
 
 def _solve_gf2(design: np.ndarray, target: np.ndarray) -> np.ndarray | None:
     """Least-squares solve of ``design @ x = target`` over GF(2); None if inconsistent."""
-    aug = np.concatenate([design.astype(np.uint8), target.astype(np.uint8)[:, None]],
-                         axis=1).copy()
+    aug = np.concatenate([design.astype(np.uint8), target.astype(np.uint8)[:, None]], axis=1).copy()
     num_rows, num_cols = aug.shape
     num_unknowns = num_cols - 1
     pivots: list[int] = []
@@ -86,8 +86,9 @@ def _solve_gf2(design: np.ndarray, target: np.ndarray) -> np.ndarray | None:
     return solution
 
 
-def gf2_affine_residual(packed: np.ndarray, num_bits: int,
-                        payload_width: int | None = None) -> dict:
+def gf2_affine_residual(
+    packed: np.ndarray, num_bits: int, payload_width: int | None = None
+) -> dict:
     """Rows where the payload is *not* a GF(2)-affine function of the address.
 
     An affine table loads with CX only (zero Toffolis on the payload), so an exact fit
@@ -113,9 +114,13 @@ def gf2_affine_residual(packed: np.ndarray, num_bits: int,
             continue
         predicted[:, b] = (design.astype(np.int64) @ solution.astype(np.int64)) % 2
     wrong = int(np.count_nonzero((predicted[:, used] != payload_bits[:, used]).any(axis=1)))
-    return {"rows": int(len(packed)), "payload_bits": len(used),
-            "unsolvable_bits": inconsistent, "rows_off_affine": wrong,
-            "fraction_off_affine": wrong / len(packed)}
+    return {
+        "rows": int(len(packed)),
+        "payload_bits": len(used),
+        "unsolvable_bits": inconsistent,
+        "rows_off_affine": wrong,
+        "fraction_off_affine": wrong / len(packed),
+    }
 
 
 def structure_check(words: np.ndarray, brot: int, batch: int) -> dict:
@@ -135,7 +140,7 @@ def structure_check(words: np.ndarray, brot: int, batch: int) -> dict:
     slots = 0
     bit_matches: dict[str, int] = {}
     for k in range(num_circuits):
-        block = np.asarray(words[:, k * batch:(k + 1) * batch], dtype=np.int64) % modulus
+        block = np.asarray(words[:, k * batch : (k + 1) * batch], dtype=np.int64) % modulus
         for j in range(block.shape[1]):
             slots += 1
             diffs = np.diff(block[:, j]) % modulus
@@ -143,15 +148,20 @@ def structure_check(words: np.ndarray, brot: int, batch: int) -> dict:
                 ramps += 1
             for b in range(brot):
                 payload = (block[:, j] >> b) & 1
-                for name, bits in (("plain", address_bits),
-                                   ("inverted", [1 - x for x in address_bits])):
+                for name, bits in (
+                    ("plain", address_bits),
+                    ("inverted", [1 - x for x in address_bits]),
+                ):
                     for index, address in enumerate(bits):
                         key = f"bit{b}={name}{index}"
                         if np.array_equal(payload, address):
                             bit_matches[key] = bit_matches.get(key, 0) + 1
-    return {"slots": slots, "uniform_ramp_slots": ramps,
-            "ramp_fraction": ramps / max(1, slots),
-            "payload_bit_address_matches": len(bit_matches)}
+    return {
+        "slots": slots,
+        "uniform_ramp_slots": ramps,
+        "ramp_fraction": ramps / max(1, slots),
+        "payload_bit_address_matches": len(bit_matches),
+    }
 
 
 def measure(words12: np.ndarray, brot: int, batch: int) -> dict:
@@ -163,24 +173,26 @@ def measure(words12: np.ndarray, brot: int, batch: int) -> dict:
 
     per_circuit = []
     for k in range(num_circuits):
-        absolute = words[:, k * batch:(k + 1) * batch]
+        absolute = words[:, k * batch : (k + 1) * batch]
         delta = deltas[k]
         abs_packed = pack_rows(absolute, brot)
         delta_packed = pack_rows(delta, brot)
-        per_circuit.append({
-            "circuit": k,
-            "rows": int(num_rows),
-            "selection_bits": num_bits,
-            "words_per_row": int(batch),
-            "bits_per_address": int(batch * brot),
-            "absolute_runs": runs(abs_packed),
-            "absolute_runs_cost": max(0, runs(abs_packed) - 2),
-            "distinct_rows": int(len(set(abs_packed.tolist()))),
-            "delta_runs": runs(delta_packed),
-            "delta_zero_rows": int(np.count_nonzero(delta_packed == 0)),
-            "tree_breaks": count_breaks(delta),
-            "tree_cost": num_rows - 2,
-        })
+        per_circuit.append(
+            {
+                "circuit": k,
+                "rows": int(num_rows),
+                "selection_bits": num_bits,
+                "words_per_row": int(batch),
+                "bits_per_address": int(batch * brot),
+                "absolute_runs": runs(abs_packed),
+                "absolute_runs_cost": max(0, runs(abs_packed) - 2),
+                "distinct_rows": int(len(set(abs_packed.tolist()))),
+                "delta_runs": runs(delta_packed),
+                "delta_zero_rows": int(np.count_nonzero(delta_packed == 0)),
+                "tree_breaks": count_breaks(delta),
+                "tree_cost": num_rows - 2,
+            }
+        )
 
     totals = {
         "tree": sum(c["tree_cost"] for c in per_circuit),
@@ -188,17 +200,29 @@ def measure(words12: np.ndarray, brot: int, batch: int) -> dict:
         "distinct_rows": sum(max(0, c["distinct_rows"] - 2) for c in per_circuit),
     }
     # Affine test on the payload a circuit actually loads: `batch` words per address.
-    affine = [gf2_affine_residual(pack_rows(words[:, k * batch:(k + 1) * batch], brot),
-                                 num_bits, payload_width=brot * batch)
-              for k in range(num_circuits)]
+    affine = [
+        gf2_affine_residual(
+            pack_rows(words[:, k * batch : (k + 1) * batch], brot),
+            num_bits,
+            payload_width=brot * batch,
+        )
+        for k in range(num_circuits)
+    ]
     return {
-        "instance": {"rows": int(num_rows), "angles": int(num_angles), "brot": brot,
-                     "batch": batch, "circuits": num_circuits,
-                     "bits_per_address": batch * brot},
+        "instance": {
+            "rows": int(num_rows),
+            "angles": int(num_angles),
+            "brot": brot,
+            "batch": batch,
+            "circuits": num_circuits,
+            "bits_per_address": batch * brot,
+        },
         "per_circuit": per_circuit,
         "totals": totals,
-        "archive": {"angle_toffolis": ARCHIVE_ANGLE_TOFFOLIS,
-                    "per_circuit": ARCHIVE_ANGLE_TOFFOLIS / num_circuits},
+        "archive": {
+            "angle_toffolis": ARCHIVE_ANGLE_TOFFOLIS,
+            "per_circuit": ARCHIVE_ANGLE_TOFFOLIS / num_circuits,
+        },
         "affine_check": {
             "payload_bits": affine[0]["payload_bits"],
             "unsolvable_bits_per_circuit": [a["unsolvable_bits"] for a in affine],
@@ -211,25 +235,31 @@ def measure(words12: np.ndarray, brot: int, batch: int) -> dict:
 
 def confirm(sizes: list[int], brot: int = BROT, batch: int = BATCH) -> dict:
     """Build distinct-row tables with the real builder to pin one Toffoli per row."""
-    from build_dfthcsos_sub128 import build_delta_circuit, _scoreinfra
+    from build_dfthcsos_sub128 import _scoreinfra, build_delta_circuit
 
     C = _scoreinfra()
     out = []
     for rows in sizes:
-        table = (np.arange(rows, dtype=np.int64)[:, None] * np.arange(1, batch + 1)[None, :]
-                 ) % (1 << brot)
+        table = (np.arange(rows, dtype=np.int64)[:, None] * np.arange(1, batch + 1)[None, :]) % (
+            1 << brot
+        )
         circuit = build_delta_circuit(table, brot, compressed=False)
         cost = C.circuit_costs([circuit])[0]
-        out.append({"distinct_rows": rows,
-                    "measured_toffolis": cost["max_magic"],
-                    "rows_minus_two": rows - 2,
-                    "peak_qubits": cost["num_qubits"]})
+        out.append(
+            {
+                "distinct_rows": rows,
+                "measured_toffolis": cost["max_magic"],
+                "rows_minus_two": rows - 2,
+                "peak_qubits": cost["num_qubits"],
+            }
+        )
     return {"builds": out}
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--npz", type=Path, default=DEFAULT_NPZ)
     parser.add_argument("--brot", type=int, default=BROT)
     parser.add_argument("--batch", type=int, default=BATCH)
@@ -242,10 +272,12 @@ def main() -> int:
     receipt = measure(words12, args.brot, args.batch)
     print(f"{receipt['instance']}")
     for c in receipt["per_circuit"]:
-        print(f"  circuit {c['circuit']:2d}: runs {c['absolute_runs']:5d} "
-              f"(cost {c['absolute_runs_cost']:5d}), distinct {c['distinct_rows']:5d}, "
-              f"delta runs {c['delta_runs']:5d}, delta zeros {c['delta_zero_rows']:5d}, "
-              f"tree breaks {c['tree_breaks']}, tree cost {c['tree_cost']}")
+        print(
+            f"  circuit {c['circuit']:2d}: runs {c['absolute_runs']:5d} "
+            f"(cost {c['absolute_runs_cost']:5d}), distinct {c['distinct_rows']:5d}, "
+            f"delta runs {c['delta_runs']:5d}, delta zeros {c['delta_zero_rows']:5d}, "
+            f"tree breaks {c['tree_breaks']}, tree cost {c['tree_cost']}"
+        )
     print(f"totals: {receipt['totals']}")
     print(f"archive: {receipt['archive']}")
     print(f"affine: {receipt['affine_check']}")
@@ -257,9 +289,13 @@ def main() -> int:
     totals, arch = receipt["totals"], receipt["archive"]["angle_toffolis"]
     receipt["conclusion"] = {
         "encoding_that_matches": min(
-            (("tree", totals["tree"]), ("run-length", totals["absolute_runs"]),
-             ("distinct-rows", totals["distinct_rows"])),
-            key=lambda pair: abs(pair[1] - arch)),
+            (
+                ("tree", totals["tree"]),
+                ("run-length", totals["absolute_runs"]),
+                ("distinct-rows", totals["distinct_rows"]),
+            ),
+            key=lambda pair: abs(pair[1] - arch),
+        ),
         "run_length_vs_archive": totals["absolute_runs"] / arch,
         "tree_vs_archive": totals["tree"] / arch,
         "summary": (

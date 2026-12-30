@@ -19,6 +19,7 @@ pinned one (89 qubits, hash ``ce04c9d5...``).
 Usage:
     APEDP_Q_KICKMIX_PYTHON=... .venv-kickmix/bin/python scripts/diagnose_invsqrt_qubit_peak.py
 """
+
 from __future__ import annotations
 
 import inspect
@@ -34,15 +35,17 @@ sys.path.insert(
 )
 sys.path.insert(
     0,
-    str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"),
+    str(
+        REPO_ROOT
+        / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"
+    ),
 )
 
 import numpy as np  # noqa: E402
+import test_shared_pddd_circuit as builder  # noqa: E402
 
 import kickmix as km  # noqa: E402
 import signed_digit_invsqrt_v3 as core  # noqa: E402
-import scheduled_arithmetic90 as H  # noqa: E402
-import test_shared_pddd_circuit as builder  # noqa: E402
 
 #: Files whose call sites name a build region. The first frame outside the
 #: shims below that matches one of these is reported as the allocation's cause.
@@ -145,13 +148,17 @@ def main() -> int:
     print(f"circuit qubits      : {circuit.num_qubits}")
     print(f"instrumented peak   : {_peak}")
     print(f"static Toffolis     : {meta['static_toffoli']}")
-    print(f"restoration nodes   : coarse6={len(builder.boolean_plan(cv_curve, order=c6_choice['order'], polarity=c6_choice['polarity'])['nodes'])} "
-          f"curves={len(plan['nodes'])}")
+    print(
+        f"restoration nodes   : coarse6={len(builder.boolean_plan(cv_curve, order=c6_choice['order'], polarity=c6_choice['polarity'])['nodes'])} "
+        f"curves={len(plan['nodes'])}"
+    )
     print("\nevery rise in the live count (the peak is the last row):")
     for event in _events:
         print(f"  {event['live']:3d}  after {event['label']:<24s} at {event['site']}")
-    print(f"\npeak is {_peak} live qubits; the pin is 89, so one allocation is unaccounted"
-          f" (a reused id or a register the wrappers do not see).")
+    print(
+        f"\npeak is {_peak} live qubits; the pin is 89, so one allocation is unaccounted"
+        f" (a reused id or a register the wrappers do not see)."
+    )
     return 0
 
 

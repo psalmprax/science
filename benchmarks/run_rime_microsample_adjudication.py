@@ -29,19 +29,22 @@ scope on the double-check host (scalar-dot 153x, full 8-scale fold 1.5x), so
 no head-to-head ratio is recorded; measured raw per-scope costs for the
 archive host live in the results JSON under ``timing_scopes``.
 """
+
 from __future__ import annotations
 
+import itertools
 import json
 import re
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
 import pandas as pd
+import sympy as sp
 from scipy.optimize import curve_fit
 from scipy.stats import wilcoxon
-import sympy as sp
 
 _REPO = Path(__file__).resolve().parents[1]
 
@@ -102,13 +105,19 @@ def sound_monotonicity_v2(expr: sp.Expr, x: sp.Symbol) -> tuple[str, str]:
                 "expression singular inside (0, oo)"
             )
         if float(sp.N(den_poly.eval(1), 40)) <= 0:
-            return "VIOLATED", "denominator constant-sign but negative on (0, oo) (D(1) <= 0, no positive zeros)"
+            return (
+                "VIOLATED",
+                "denominator constant-sign but negative on (0, oo) (D(1) <= 0, no positive zeros)",
+            )
 
     # ── Numerator sign by exact root partition ──
     if num.is_number:
         c = float(sp.N(num, 40))
         if c > 0:
-            return "CERTIFIED_MONOTONIC", f"constant numerator {c:.6g} > 0 with certified D>0 on (0, oo)"
+            return (
+                "CERTIFIED_MONOTONIC",
+                f"constant numerator {c:.6g} > 0 with certified D>0 on (0, oo)",
+            )
         if c < 0:
             return "VIOLATED", f"constant numerator {c:.6g} < 0 with certified D>0 on (0, oo)"
         return "CERTIFIED_MONOTONIC", "derivative identically zero (constant law)"
@@ -125,8 +134,8 @@ def sound_monotonicity_v2(expr: sp.Expr, x: sp.Symbol) -> tuple[str, str]:
         if sp.N(r, 40).is_real and float(sp.N(r, 40)) > 0.0
     )
 
-    boundaries = [0.0] + num_pos_roots + [float("inf")]
-    for lo, hi in zip(boundaries[:-1], boundaries[1:]):
+    boundaries = [0.0, *num_pos_roots, float("inf")]
+    for lo, hi in itertools.pairwise(boundaries):
         mid = (lo + hi) / 2.0 if np.isfinite(hi) else max(lo, 0.0) + 1.0
         v = float(sp.N(num.subs(x, mid), 40))
         if v < 0:
@@ -186,8 +195,10 @@ def classify_referee_decision(
                 failing.append((repr(p)[:80], gate_name, why))
         invariant_reports.append(report)
     if failing:
-        return "REJECTED", invariant_reports, "; ".join(
-            f"{pl}: {gn} — {why}" for pl, gn, why in failing[:3]
+        return (
+            "REJECTED",
+            invariant_reports,
+            "; ".join(f"{pl}: {gn} — {why}" for pl, gn, why in failing[:3]),
         )
     return "PROMOTED", invariant_reports, "all declared gates passed on every proposal"
 
@@ -198,7 +209,9 @@ def classify_referee_decision(
 _SAT_CERT_TAGS = {"sat", "sat_norm"}
 
 
-def adjudicate_structure_aware(entries: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]], str]:
+def adjudicate_structure_aware(
+    entries: list[dict[str, Any]],
+) -> tuple[str, list[dict[str, Any]], str]:
     """Structure-aware referee: validates DECLARED structure, not intercept proxies.
 
     Fixes the external referee's dual defect (it PROMOTEd unstructured
@@ -234,13 +247,18 @@ def adjudicate_structure_aware(entries: list[dict[str, Any]]) -> tuple[str, list
         b = float(prop.parameters["intercept"])
         fam = _family_of(prop.formula)
         rep: dict[str, Any] = {
-            "idx": idx, "formula": prop.formula, "family": fam,
-            "w": w, "b": b,
+            "idx": idx,
+            "formula": prop.formula,
+            "family": fam,
+            "w": w,
+            "b": b,
             "structure_checked_from": "declared_formula_family + declared_scale (not intercept)",
         }
         if fam not in _SAT_CERT_TAGS:
-            reason = (f"non-saturating structure '{fam}': no finite positive saturation "
-                      "limit; capacity/monotonicity gates not applicable to this structure")
+            reason = (
+                f"non-saturating structure '{fam}': no finite positive saturation "
+                "limit; capacity/monotonicity gates not applicable to this structure"
+            )
             rep["rejected"] = reason
             failures.append((prop.formula[:60], "structure", reason))
             reports.append(rep)
@@ -258,15 +276,17 @@ def adjudicate_structure_aware(entries: list[dict[str, Any]]) -> tuple[str, list
             "saturation_finite_positive": bool(np.isfinite(q_inf) and q_inf > 0),
             "exact_monotonicity": bool(mono_v == "CERTIFIED_MONOTONIC"),
         }
-        rep.update({
-            "s": float(s_decl),
-            "q0": b,
-            "q_inf": q_inf,
-            "monotonicity": mono_v,
-            "mono_rationale": mono_why,
-            "origin_strict_satisfied": bool(b == 0),
-            "gates": gates,
-        })
+        rep.update(
+            {
+                "s": float(s_decl),
+                "q0": b,
+                "q_inf": q_inf,
+                "monotonicity": mono_v,
+                "mono_rationale": mono_why,
+                "origin_strict_satisfied": bool(b == 0),
+                "gates": gates,
+            }
+        )
         if all(gates.values()):
             admissible.append(idx)
             rep["promoted"] = True
@@ -276,17 +296,17 @@ def adjudicate_structure_aware(entries: list[dict[str, Any]]) -> tuple[str, list
             failures.append((prop.formula[:60], "gates", reason))
         reports.append(rep)
     if not admissible:
-        inversion = any(
-            float(e["proposal"].parameters["scale"]) <= 0 for e in entries
-        )
-        verdict = ("REJECTED_QUALITATIVE_DYNAMICS_INVERSION" if inversion else "REJECTED")
-        return verdict, reports, "; ".join(
-            f"{pl}: {gn} — {r}" for pl, gn, r in failures[:3]
-        )
-    return "PROMOTED", reports, (
-        f"{len(admissible)}/{len(entries)} entries passed the structure-aware gates; "
-        "origin invariant q(0) reported with origin_strict_satisfied flag "
-        "(strict-law promotion is governed by that flag, not by a |b| tolerance)"
+        inversion = any(float(e["proposal"].parameters["scale"]) <= 0 for e in entries)
+        verdict = "REJECTED_QUALITATIVE_DYNAMICS_INVERSION" if inversion else "REJECTED"
+        return verdict, reports, "; ".join(f"{pl}: {gn} — {r}" for pl, gn, r in failures[:3])
+    return (
+        "PROMOTED",
+        reports,
+        (
+            f"{len(admissible)}/{len(entries)} entries passed the structure-aware gates; "
+            "origin invariant q(0) reported with origin_strict_satisfied flag "
+            "(strict-law promotion is governed by that flag, not by a |b| tolerance)"
+        ),
     )
 
 
@@ -321,7 +341,8 @@ def run_structure_aware_referee(seed: int = 42) -> dict[str, Any]:
 
     discovery = _NamespaceProposal(
         "+37.7146770 * (sat_norm(p)) +3.9700646",
-        37.71467702437663, 3.970064638094019,
+        37.71467702437663,
+        3.970064638094019,
     )
     counterfeit = _NamespaceProposal("+5.0 * (sq(p)) +0.5", 5.0, 0.5)
     inversion_cand = _NamespaceProposal("-64.15 * (sat_norm(t)) +47.44", -64.15, 47.44)
@@ -329,10 +350,10 @@ def run_structure_aware_referee(seed: int = 42) -> dict[str, Any]:
 
     cases: dict[str, Any] = {}
     for name, entries in (
-        ("discovery_sat_norm_winner", [dict(proposal=discovery, s=s_dev)]),
-        ("counterfeit_quadratic", [dict(proposal=counterfeit, s=None)]),
-        ("negative_scale_saturation", [dict(proposal=inversion_cand, s=s_dev)]),
-        ("zero_intercept_baseline", [dict(proposal=baseline, s=6.52)]),
+        ("discovery_sat_norm_winner", [{"proposal": discovery, "s": s_dev}]),
+        ("counterfeit_quadratic", [{"proposal": counterfeit, "s": None}]),
+        ("negative_scale_saturation", [{"proposal": inversion_cand, "s": s_dev}]),
+        ("zero_intercept_baseline", [{"proposal": baseline, "s": 6.52}]),
     ):
         verdict, reports, why = adjudicate_structure_aware(entries)
         cases[name] = {
@@ -348,15 +369,22 @@ def run_structure_aware_referee(seed: int = 42) -> dict[str, Any]:
         if row["abstained"]:
             continue
         m_sel = row["selected_scale_m"]
-        fold_s = m_sel * float(np.std(np.array(
-            [_LANGMUIR_P[j] for j in range(len(_LANGMUIR_P))
-             if j != row["fold"]], dtype=float)))
-        fold_entries.append(dict(
-            proposal=_NamespaceProposal(row["formula"],
-                                        row["readout_scale"],
-                                        row["readout_intercept"]),
-            s=fold_s,
-        ))
+        fold_s = m_sel * float(
+            np.std(
+                np.array(
+                    [_LANGMUIR_P[j] for j in range(len(_LANGMUIR_P)) if j != row["fold"]],
+                    dtype=float,
+                )
+            )
+        )
+        fold_entries.append(
+            {
+                "proposal": _NamespaceProposal(
+                    row["formula"], row["readout_scale"], row["readout_intercept"]
+                ),
+                "s": fold_s,
+            }
+        )
     verdict_folds, reports_folds, why_folds = adjudicate_structure_aware(fold_entries)
     n_promoted = sum(1 for r in reports_folds if r.get("promoted"))
     return {
@@ -366,7 +394,8 @@ def run_structure_aware_referee(seed: int = 42) -> dict[str, Any]:
             "promoted": n_promoted,
             "total": len(fold_entries),
             "origin_strict_satisfied_count": sum(
-                1 for r in reports_folds if r.get("origin_strict_satisfied")),
+                1 for r in reports_folds if r.get("origin_strict_satisfied")
+            ),
             "rationale": why_folds,
             "reports": reports_folds,
         },
@@ -406,7 +435,7 @@ def validate_kernel_graph_structure(
     w = float(prop.parameters["scale"])
     b = float(prop.parameters["intercept"])
     tok_match = re.search(r"\(([^()]+)\)", prop.formula or "")
-    feature_tok = tok_match.group(1) if tok_match else None
+    tok_match.group(1) if tok_match else None
 
     checks["graph_id_present"] = bool(meta.get("graph_id"))
     checks["equation_present"] = bool(meta.get("equation"))
@@ -426,12 +455,14 @@ def validate_kernel_graph_structure(
         elif "(" in equation:
             head = equation.split("(")[0].strip()
             base = equation.split("(")[-1].rstrip(")")
-            if (len(inputs_idx) == 1
-                    and declared_transforms
-                    and head in declared_transforms
-                    and base in base_deps
-                    and 1 <= inputs_idx[0] <= len(declared_transforms)
-                    and declared_transforms[inputs_idx[0] - 1] == head):
+            if (
+                len(inputs_idx) == 1
+                and declared_transforms
+                and head in declared_transforms
+                and base in base_deps
+                and 1 <= inputs_idx[0] <= len(declared_transforms)
+                and declared_transforms[inputs_idx[0] - 1] == head
+            ):
                 structure_source = "kernel_transform"
             else:
                 spec_err = (
@@ -447,12 +478,19 @@ def validate_kernel_graph_structure(
     checks["structure_resolution_error"] = spec_err
 
     feature_vals: np.ndarray | None = None
-    if structure_source == "declared_column" and df_train is not None \
-            and equation in df_train.columns:
+    if (
+        structure_source == "declared_column"
+        and df_train is not None
+        and equation in df_train.columns
+    ):
         feature_vals = df_train[equation].to_numpy(dtype=float)
         checks["feature_reconstructable"] = True
-    elif structure_source == "kernel_transform" and df_train is not None \
-            and transform is not None and transform[0] in declared_transforms:
+    elif (
+        structure_source == "kernel_transform"
+        and df_train is not None
+        and transform is not None
+        and transform[0] in declared_transforms
+    ):
         base_vals = df_train[base].to_numpy(dtype=float)
         s_est = float(transform[1])
         feature_vals = _rpm._apply_transform(transform[0], base_vals, scale=s_est)
@@ -471,20 +509,24 @@ def validate_kernel_graph_structure(
         checks["affine_readout_verified"] = False
 
     required = (
-        checks["graph_id_present"], checks["equation_present"],
-        checks["single_declared_input"], checks["input_matches_formula_feature"],
-        checks["feature_reconstructable"], checks["affine_readout_verified"],
+        checks["graph_id_present"],
+        checks["equation_present"],
+        checks["single_declared_input"],
+        checks["input_matches_formula_feature"],
+        checks["feature_reconstructable"],
+        checks["affine_readout_verified"],
     )
     checks["validated"] = bool(all(required))
     if not checks["validated"]:
         _ordered = (
-            "graph_id_present", "equation_present", "single_declared_input",
-            "input_matches_formula_feature", "feature_reconstructable",
+            "graph_id_present",
+            "equation_present",
+            "single_declared_input",
+            "input_matches_formula_feature",
+            "feature_reconstructable",
             "affine_readout_verified",
         )
-        checks["failed_check"] = next(
-            (k for k in _ordered if checks.get(k) is not True), "unknown"
-        )
+        checks["failed_check"] = next((k for k in _ordered if checks.get(k) is not True), "unknown")
     return checks
 
 
@@ -515,11 +557,15 @@ def run_graph_validated_fold_referee(seed: int = 42) -> dict[str, Any]:
             feat_cols.append(col)
             bank_s[col] = s_m
         props = RimeProposer(
-            feature_cols=feat_cols, target_col="q", static_mode=True,
-            min_rows=5, max_proposals=1, seed=seed,
+            feature_cols=feat_cols,
+            target_col="q",
+            static_mode=True,
+            min_rows=5,
+            max_proposals=1,
+            seed=seed,
         ).fit_and_propose(df_train)
         if not props:
-            rows.append(dict(fold=i, abstained=True))
+            rows.append({"fold": i, "abstained": True})
             continue
         prop = props[0]
         feature_tok = prop.metadata.get("equation")
@@ -527,37 +573,43 @@ def run_graph_validated_fold_referee(seed: int = 42) -> dict[str, Any]:
         graph_checks = validate_kernel_graph_structure(prop, df_train=df_train)
         w = float(prop.parameters["scale"])
         b = float(prop.parameters["intercept"])
-        mono_v, mono_why = certify_origin_constrained_rime(w, s_m) if s_m else ("UNRESOLVED", "no declared scale")
+        mono_v, mono_why = (
+            certify_origin_constrained_rime(w, s_m) if s_m else ("UNRESOLVED", "no declared scale")
+        )
         q_inf = w + b
         gates = {
             "capacity_positive": bool(w > 0),
             "saturation_finite_positive": bool(np.isfinite(q_inf) and q_inf > 0),
             "exact_monotonicity": bool(mono_v == "CERTIFIED_MONOTONIC"),
         }
-        verdict = (
-            "PROMOTED"
-            if graph_checks["validated"] and all(gates.values())
-            else "REJECTED"
+        verdict = "PROMOTED" if graph_checks["validated"] and all(gates.values()) else "REJECTED"
+        rows.append(
+            {
+                "fold": i,
+                "abstained": False,
+                "formula": prop.formula,
+                "graph_id": prop.metadata.get("graph_id"),
+                "kernel_equation": prop.metadata.get("equation"),
+                "inputs_used_names": prop.metadata.get("inputs_used_names"),
+                "feature_tok": feature_tok,
+                "declared_s_m": s_m,
+                "w": w,
+                "b": b,
+                "q0": b,
+                "q_inf": q_inf,
+                "dev_r2": float(prop.parameters["dev_r2"]),
+                "integral_check_error": float(
+                    prop.compute_score(df_test)[0] - float(df_test["q"].values[0])
+                ),
+                "graph_checks": graph_checks,
+                "gates": gates,
+                "origin_strict_satisfied": bool(b == 0),
+                "monotonicity": mono_v,
+                "mono_rationale": mono_why,
+                "verdict": verdict,
+                "structure_validated": bool(graph_checks["validated"]),
+            }
         )
-        rows.append(dict(
-            fold=i, abstained=False, formula=prop.formula,
-            graph_id=prop.metadata.get("graph_id"),
-            kernel_equation=prop.metadata.get("equation"),
-            inputs_used_names=prop.metadata.get("inputs_used_names"),
-            feature_tok=feature_tok, declared_s_m=s_m,
-            w=w, b=b, q0=b, q_inf=q_inf,
-            dev_r2=float(prop.parameters["dev_r2"]),
-            integral_check_error=float(
-                prop.compute_score(df_test)[0] - float(df_test["q"].values[0])
-            ),
-            graph_checks=graph_checks,
-            gates=gates,
-            origin_strict_satisfied=bool(b == 0),
-            monotonicity=mono_v,
-            mono_rationale=mono_why,
-            verdict=verdict,
-            structure_validated=bool(graph_checks["validated"]),
-        ))
     n_promoted = sum(1 for r in rows if r.get("verdict") == "PROMOTED")
     n_validated = sum(1 for r in rows if r.get("structure_validated"))
     return {
@@ -567,8 +619,11 @@ def run_graph_validated_fold_referee(seed: int = 42) -> dict[str, Any]:
         "structure_validated_folds": n_validated,
         "abstentions": int(sum(1 for r in rows if r["abstained"])),
         "max_affine_readout_dev": max(
-            (r["graph_checks"]["affine_readout_max_abs_dev"]
-             for r in rows if r.get("graph_checks") is not None),
+            (
+                r["graph_checks"]["affine_readout_max_abs_dev"]
+                for r in rows
+                if r.get("graph_checks") is not None
+            ),
             default=None,
         ),
         "folds": rows,
@@ -615,11 +670,15 @@ def run_michaelis_menten_graph_validated(seed: int = 42) -> dict[str, Any]:
             feat_cols.append(col)
             bank_s[col] = s_m
         props = RimeProposer(
-            feature_cols=feat_cols, target_col="v", static_mode=True,
-            min_rows=5, max_proposals=1, seed=seed,
+            feature_cols=feat_cols,
+            target_col="v",
+            static_mode=True,
+            min_rows=5,
+            max_proposals=1,
+            seed=seed,
         ).fit_and_propose(df_train)
         if not props:
-            folds.append(dict(fold=i, abstained=True))
+            folds.append({"fold": i, "abstained": True})
             continue
         prop = props[0]
         feature_tok = prop.metadata.get("equation")
@@ -627,7 +686,9 @@ def run_michaelis_menten_graph_validated(seed: int = 42) -> dict[str, Any]:
         graph_checks = validate_kernel_graph_structure(prop, df_train=df_train)
         w = float(prop.parameters["scale"])
         b = float(prop.parameters["intercept"])
-        mono_v, mono_why = certify_origin_constrained_rime(w, s_m) if s_m else ("UNRESOLVED", "no declared scale")
+        mono_v, mono_why = (
+            certify_origin_constrained_rime(w, s_m) if s_m else ("UNRESOLVED", "no declared scale")
+        )
         q_inf = w + b
         gates = {
             "capacity_positive": bool(w > 0),
@@ -636,30 +697,41 @@ def run_michaelis_menten_graph_validated(seed: int = 42) -> dict[str, Any]:
         }
         verdict = "PROMOTED" if graph_checks["validated"] and all(gates.values()) else "REJECTED"
         pred = float(prop.compute_score(df_test)[0])
-        folds.append(dict(
-            fold=i, abstained=False, formula=prop.formula,
-            graph_id=prop.metadata.get("graph_id"),
-            kernel_equation=feature_tok,
-            inputs_used_names=list(prop.metadata.get("inputs_used_names") or []),
-            declared_s_m=s_m,
-            w=w, b=b, q_inf=q_inf,
-            dev_r2=float(prop.parameters["dev_r2"]),
-            held_out_S=float(df_test["S"].values[0]),
-            held_out_v=float(df_test["v"].values[0]),
-            predicted=pred,
-            integral_check_error=pred - float(df_test["v"].values[0]),
-            graph_checks=graph_checks,
-            gates=gates,
-            monotonicity=mono_v, mono_rationale=mono_why,
-            origin_strict_satisfied=bool(b == 0),
-            verdict=verdict,
-            structure_validated=bool(graph_checks["validated"]),
-        ))
-    err_arr = np.array([
-        f["integral_check_error"] if "integral_check_error" in f else np.nan
-        for f in folds if not f["abstained"]
-    ], dtype=float)
-    rmse_fold = float(np.sqrt(np.nanmean(err_arr ** 2)))
+        folds.append(
+            {
+                "fold": i,
+                "abstained": False,
+                "formula": prop.formula,
+                "graph_id": prop.metadata.get("graph_id"),
+                "kernel_equation": feature_tok,
+                "inputs_used_names": list(prop.metadata.get("inputs_used_names") or []),
+                "declared_s_m": s_m,
+                "w": w,
+                "b": b,
+                "q_inf": q_inf,
+                "dev_r2": float(prop.parameters["dev_r2"]),
+                "held_out_S": float(df_test["S"].values[0]),
+                "held_out_v": float(df_test["v"].values[0]),
+                "predicted": pred,
+                "integral_check_error": pred - float(df_test["v"].values[0]),
+                "graph_checks": graph_checks,
+                "gates": gates,
+                "monotonicity": mono_v,
+                "mono_rationale": mono_why,
+                "origin_strict_satisfied": bool(b == 0),
+                "verdict": verdict,
+                "structure_validated": bool(graph_checks["validated"]),
+            }
+        )
+    err_arr = np.array(
+        [
+            f["integral_check_error"] if "integral_check_error" in f else np.nan
+            for f in folds
+            if not f["abstained"]
+        ],
+        dtype=float,
+    )
+    rmse_fold = float(np.sqrt(np.nanmean(err_arr**2)))
 
     # ── full-data tournament over the same bank, adjudicated structure-aware ──
     df_full = df.copy()
@@ -671,16 +743,24 @@ def run_michaelis_menten_graph_validated(seed: int = 42) -> dict[str, Any]:
         df_full[col] = (df_full["S"] / s_m) / (1.0 + df_full["S"] / s_m)
         feat_cols_full.append(col)
     t_props = RimeProposer(
-        feature_cols=feat_cols_full, target_col="v", static_mode=True,
-        min_rows=5, max_proposals=6, seed=seed,
+        feature_cols=feat_cols_full,
+        target_col="v",
+        static_mode=True,
+        min_rows=5,
+        max_proposals=6,
+        seed=seed,
     ).fit_and_propose(df_full)
     t_entries = []
     for p in t_props:
         tok = p.metadata.get("equation")
-        t_entries.append(dict(
-            proposal=p, s=bank_s.get(tok.replace("m=" , "") if tok and tok.startswith("m=") else tok)
-            if tok else None,
-        ))
+        t_entries.append(
+            {
+                "proposal": p,
+                "s": bank_s.get(tok.replace("m=", "") if tok and tok.startswith("m=") else tok)
+                if tok
+                else None,
+            }
+        )
     verdict_t, reports_t, why_t = adjudicate_structure_aware(t_entries)
     top_family = _family_of(t_props[0].formula) if t_props else "ABSTAIN"
     return {
@@ -694,9 +774,9 @@ def run_michaelis_menten_graph_validated(seed: int = 42) -> dict[str, Any]:
         "structure_validated_folds": int(sum(1 for f in folds if f.get("structure_validated"))),
         "loocv_rmse_actual_rime": rmse_fold,
         "graph_checks_max_affine_dev": max(
-            (f["graph_checks"]["affine_readout_max_abs_dev"]
-             for f in folds if not f["abstained"]),
-            default=None),
+            (f["graph_checks"]["affine_readout_max_abs_dev"] for f in folds if not f["abstained"]),
+            default=None,
+        ),
         "tournament": {
             "n_proposals": len(t_props),
             "top_rank_family": top_family,
@@ -816,8 +896,8 @@ def run_langmuir_1918() -> dict[str, Any]:
         "loocv_rmse_continuous": rmsec,
         "wilcoxon": {"W": float(w_stat), "p": float(p_val)},
         "interpretation_disclosed": (
-            "p = {:.4f} does NOT establish statistical equivalence on N = 11; "
-            "it is absence-of-detection, with a slight observed RMSE edge".format(p_val)
+            f"p = {p_val:.4f} does NOT establish statistical equivalence on N = 11; "
+            "it is absence-of-detection, with a slight observed RMSE edge"
         ),
         "unanimity_certified_by_exact_family_proof": bool(
             all(f["gate_monotonicity"] for f in folds)
@@ -853,7 +933,7 @@ def run_negative_controls(seed: int = 42) -> dict[str, Any]:
     verdict_noise, _, why_noise = classify_referee_decision(
         props_noise, {"capacity_positive": capacity_positive_gate}
     )
-    verdict_decay, inv_decay, why_decay = classify_referee_decision(
+    verdict_decay, _inv_decay, why_decay = classify_referee_decision(
         props_decay, {"capacity_positive": capacity_positive_gate}
     )
     verdict_empty, _, _ = classify_referee_decision(
@@ -871,9 +951,7 @@ def run_negative_controls(seed: int = 42) -> dict[str, Any]:
             "decision": verdict_decay,
             "rationale": why_decay,
             "proposal_formulas": [p.formula for p in props_decay],
-            "all_scales_negative": all(
-                float(p.parameters["scale"]) < 0 for p in props_decay
-            ),
+            "all_scales_negative": all(float(p.parameters["scale"]) < 0 for p in props_decay),
         },
         "empty_packet_decision": verdict_empty,
     }
@@ -973,71 +1051,104 @@ def run_fold_level_rime_recovery(seed: int = 42) -> dict[str, Any]:
             feat_cols.append(col)
             bank_s[col] = s_m
         props_bank = RimeProposer(
-            feature_cols=feat_cols, target_col="q", static_mode=True,
-            min_rows=5, max_proposals=1, seed=seed,
+            feature_cols=feat_cols,
+            target_col="q",
+            static_mode=True,
+            min_rows=5,
+            max_proposals=1,
+            seed=seed,
         ).fit_and_propose(df_train)
         if props_bank:
             p0 = props_bank[0]
             pred = float(p0.compute_score(df_test)[0])
             err = pred - float(df_test["q"].values[0])
             verdict, _, why = classify_referee_decision(
-                [p0], {"capacity_positive": capacity_positive_gate})
+                [p0], {"capacity_positive": capacity_positive_gate}
+            )
             sel_m = None
             mm_ = re.search(r"sat_(0\.[0-9]+|1\.0|2\.0)", p0.formula)
             if mm_:
                 sel_m = float(mm_.group(1))
-            bank_rows.append(dict(
-                fold=i, abstained=False, formula=p0.formula,
-                selected_scale_m=sel_m, family=_family_of(p0.formula),
-                dev_r2=float(p0.parameters["dev_r2"]),
-                readout_scale=float(p0.parameters["scale"]),
-                readout_intercept=float(p0.parameters["intercept"]),
-                held_out_p=float(df_test["p"].values[0]),
-                held_out_q=float(df_test["q"].values[0]),
-                predicted=pred, error=err,
-                partial_gate_decision=verdict, partial_gate_reason=why,
-            ))
+            bank_rows.append(
+                {
+                    "fold": i,
+                    "abstained": False,
+                    "formula": p0.formula,
+                    "selected_scale_m": sel_m,
+                    "family": _family_of(p0.formula),
+                    "dev_r2": float(p0.parameters["dev_r2"]),
+                    "readout_scale": float(p0.parameters["scale"]),
+                    "readout_intercept": float(p0.parameters["intercept"]),
+                    "held_out_p": float(df_test["p"].values[0]),
+                    "held_out_q": float(df_test["q"].values[0]),
+                    "predicted": pred,
+                    "error": err,
+                    "partial_gate_decision": verdict,
+                    "partial_gate_reason": why,
+                }
+            )
             errs_bank.append(err)
         else:
-            bank_rows.append(dict(
-                fold=i, abstained=True, formula=None, family="ABSTAIN",
-                held_out_p=float(df_test["p"].values[0]),
-                held_out_q=float(df_test["q"].values[0]),
-                partial_gate_decision=_ABSTAIN,
-            ))
+            bank_rows.append(
+                {
+                    "fold": i,
+                    "abstained": True,
+                    "formula": None,
+                    "family": "ABSTAIN",
+                    "held_out_p": float(df_test["p"].values[0]),
+                    "held_out_q": float(df_test["q"].values[0]),
+                    "partial_gate_decision": _ABSTAIN,
+                }
+            )
             errs_bank.append(float("nan"))
 
         # ── Mode B: unrestricted declared grammar (kernel-chosen scales) ──
         props_gram = RimeProposer(
-            feature_cols=["p"], target_col="q", static_mode=True,
+            feature_cols=["p"],
+            target_col="q",
+            static_mode=True,
             algebraic_transforms=["sq", "cub", "ssqrt", "slog", "sat", "sat_sq", "sat_norm"],
-            min_rows=5, max_proposals=1, seed=seed,
+            min_rows=5,
+            max_proposals=1,
+            seed=seed,
         ).fit_and_propose(df_train)
         if props_gram:
             p0 = props_gram[0]
             pred = float(p0.compute_score(df_test)[0])
             err = pred - float(df_test["q"].values[0])
             verdict, _, why = classify_referee_decision(
-                [p0], {"capacity_positive": capacity_positive_gate})
-            gram_rows.append(dict(
-                fold=i, abstained=False, formula=p0.formula,
-                family=_family_of(p0.formula),
-                dev_r2=float(p0.parameters["dev_r2"]),
-                readout_scale=float(p0.parameters["scale"]),
-                readout_intercept=float(p0.parameters["intercept"]),
-                held_out_p=float(df_test["p"].values[0]),
-                held_out_q=float(df_test["q"].values[0]),
-                predicted=pred, error=err,
-                partial_gate_decision=verdict, partial_gate_reason=why,
-            ))
+                [p0], {"capacity_positive": capacity_positive_gate}
+            )
+            gram_rows.append(
+                {
+                    "fold": i,
+                    "abstained": False,
+                    "formula": p0.formula,
+                    "family": _family_of(p0.formula),
+                    "dev_r2": float(p0.parameters["dev_r2"]),
+                    "readout_scale": float(p0.parameters["scale"]),
+                    "readout_intercept": float(p0.parameters["intercept"]),
+                    "held_out_p": float(df_test["p"].values[0]),
+                    "held_out_q": float(df_test["q"].values[0]),
+                    "predicted": pred,
+                    "error": err,
+                    "partial_gate_decision": verdict,
+                    "partial_gate_reason": why,
+                }
+            )
             errs_gram.append(err)
         else:
-            gram_rows.append(dict(
-                fold=i, abstained=True, formula=None, family="ABSTAIN",
-                held_out_p=float(df_test["p"].values[0]),
-                held_out_q=float(df_test["q"].values[0]),
-                partial_gate_decision=_ABSTAIN,
-            ))
+            gram_rows.append(
+                {
+                    "fold": i,
+                    "abstained": True,
+                    "formula": None,
+                    "family": "ABSTAIN",
+                    "held_out_p": float(df_test["p"].values[0]),
+                    "held_out_q": float(df_test["q"].values[0]),
+                    "partial_gate_decision": _ABSTAIN,
+                }
+            )
             errs_gram.append(float("nan"))
 
     rmse_bank = float(np.sqrt(np.nanmean(np.array(errs_bank) ** 2)))
@@ -1098,27 +1209,39 @@ def main() -> int:
     nc = results["negative_controls"]
     fl = results["fold_level_rime"]
     sa = results["structure_aware_referee"]
-    print(f"Langmuir 8-scale RMSE {l8['loocv_rmse_8scale']:.6f} | continuous {l8['loocv_rmse_continuous']:.6f}")
-    print(f"Fold-level RIME: bank-restricted RMSE {fl['bank_restricted']['loocv_rmse']:.6f} "
-          f"(sat {fl['bank_restricted']['recovery']['sat_family_top_rank_folds']}/11) | "
-          f"unrestricted RMSE {fl['unrestricted_grammar']['loocv_rmse']:.6f} "
-          f"(sat {fl['unrestricted_grammar']['recovery']['sat_family_top_rank_folds']}/11) | "
-          f"abstentions {fl['bank_restricted']['abstentions']}+{fl['unrestricted_grammar']['abstentions']}")
+    print(
+        f"Langmuir 8-scale RMSE {l8['loocv_rmse_8scale']:.6f} | continuous {l8['loocv_rmse_continuous']:.6f}"
+    )
+    print(
+        f"Fold-level RIME: bank-restricted RMSE {fl['bank_restricted']['loocv_rmse']:.6f} "
+        f"(sat {fl['bank_restricted']['recovery']['sat_family_top_rank_folds']}/11) | "
+        f"unrestricted RMSE {fl['unrestricted_grammar']['loocv_rmse']:.6f} "
+        f"(sat {fl['unrestricted_grammar']['recovery']['sat_family_top_rank_folds']}/11) | "
+        f"abstentions {fl['bank_restricted']['abstentions']}+{fl['unrestricted_grammar']['abstentions']}"
+    )
     for cname, c in sa["cases"].items():
         print(f"structure-aware {cname}: {c['verdict']}")
     ef = sa["elevenfold"]
-    print(f"structure-aware 11-fold: {ef['verdict']} ({ef['promoted']}/{ef['total']} promoted, "
-          f"origin_strict {ef['origin_strict_satisfied_count']}/11)")
+    print(
+        f"structure-aware 11-fold: {ef['verdict']} ({ef['promoted']}/{ef['total']} promoted, "
+        f"origin_strict {ef['origin_strict_satisfied_count']}/11)"
+    )
     gv = results["graph_validated_fold_referee"]
-    print(f"graph-validated folds: {gv['promoted']}/{gv['n_folds']} promoted | "
-          f"structure-validated {gv['structure_validated_folds']}/{gv['n_folds']} | "
-          f"max affine-readout dev {gv['max_affine_readout_dev']:.2e}")
+    print(
+        f"graph-validated folds: {gv['promoted']}/{gv['n_folds']} promoted | "
+        f"structure-validated {gv['structure_validated_folds']}/{gv['n_folds']} | "
+        f"max affine-readout dev {gv['max_affine_readout_dev']:.2e}"
+    )
     mg = results["michaelis_menten_graph_validated"]
-    print(f"MM graph-validated: {mg['promoted']}/{mg['n_folds']} promoted | "
-          f"structure-validated {mg['structure_validated_folds']}/{mg['n_folds']} | "
-          f"RMSE {mg['loocv_rmse_actual_rime']:.4f} | tournament {mg['tournament']['referee_verdict']} "
-          f"({mg['tournament']['n_proposals']} proposals, top {mg['tournament']['top_rank_family']})")
-    print(f"MM {mm['n']}-fold RMSE {mm['loocv_rmse']:.4f} | admissible {sum(f['admissible'] for f in mm['folds'])}/{mm['n']}")
+    print(
+        f"MM graph-validated: {mg['promoted']}/{mg['n_folds']} promoted | "
+        f"structure-validated {mg['structure_validated_folds']}/{mg['n_folds']} | "
+        f"RMSE {mg['loocv_rmse_actual_rime']:.4f} | tournament {mg['tournament']['referee_verdict']} "
+        f"({mg['tournament']['n_proposals']} proposals, top {mg['tournament']['top_rank_family']})"
+    )
+    print(
+        f"MM {mm['n']}-fold RMSE {mm['loocv_rmse']:.4f} | admissible {sum(f['admissible'] for f in mm['folds'])}/{mm['n']}"
+    )
     for k, v in nc.items():
         if isinstance(v, dict):
             print(f"{k}: {v['decision']} ({v.get('n_proposals', 0)} proposals)")

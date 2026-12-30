@@ -31,22 +31,28 @@ This script executes the complete 4-stage validation plan for Strategy B:
     * Determine whether the <=36-qubit scaffold hypothesis improves full DQI cost
     * Formal promotion decision and hypothesis verdict.
 """
+
 from __future__ import annotations
 
-import dataclasses
-import json
 import math
-from pathlib import Path
 import sys
 import time
-from typing import Any, Sequence
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 
 # Set up paths to kickmix and verifiers
 REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix"))
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/dqi"))
+sys.path.insert(
+    0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix")
+)
+sys.path.insert(
+    0,
+    str(
+        REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/dqi"
+    ),
+)
 sys.path.insert(0, str(REPO_ROOT))
 
 try:
@@ -170,7 +176,9 @@ def synthesize_cnot_linear_map(mat: np.ndarray) -> list[tuple[int, int]]:
     return cnot_gates
 
 
-def apply_cnot_schedule(builder: Any, reg: Any, schedule: list[tuple[int, int]], *, adjoint: bool = False):
+def apply_cnot_schedule(
+    builder: Any, reg: Any, schedule: list[tuple[int, int]], *, adjoint: bool = False
+):
     """Applies a sequence of CNOT gates to a register."""
     gates = reversed(schedule) if adjoint else schedule
     for ctrl, target in gates:
@@ -180,6 +188,7 @@ def apply_cnot_schedule(builder: Any, reg: Any, schedule: list[tuple[int, int]],
 # ============================================================================
 # Stage 1: Reference Baseline Measurement
 # ============================================================================
+
 
 def stage1_measure_reference_baselines():
     """Measures reference kickmix division and inversion primitives."""
@@ -240,7 +249,9 @@ def stage1_measure_reference_baselines():
     lhs1_r = b1_rev.create_quantum_register(12, name="lhs")
     rhs1_r = b1_rev.create_quantum_register(12, name="rhs")
     ratio1_r, scaffold1_r = b1_rev.init_gf2_div_with_scaffold(lhs1_r, rhs1_r, field=gf)
-    b1_rev.del_gf2_div_with_scaffold(lhs1_r, rhs1_r, target=ratio1_r, scaffold=scaffold1_r, field=gf)
+    b1_rev.del_gf2_div_with_scaffold(
+        lhs1_r, rhs1_r, target=ratio1_r, scaffold=scaffold1_r, field=gf
+    )
     b1_rev.free(scaffold1_r + ratio1_r)
     c1_rev = b1_rev.finish_circuit()
     stats1_rev = c1_rev.operation_statistics()
@@ -339,6 +350,7 @@ def stage1_measure_reference_baselines():
 # ============================================================================
 # Stage 2: Alternative Schedules Implementation & Benchmarking
 # ============================================================================
+
 
 class AlternativeChainBuilder:
     """Implements and benchmarks alternative addition-chain schedules."""
@@ -526,7 +538,11 @@ class AlternativeChainBuilder:
         builder.x(ctrl_1)
         builder.free(ctrl_1)
 
-        scaffold = km.array(list(inv_scaffold) + list(rhs_inv)) if km is not None else (inv_scaffold, rhs_inv)
+        scaffold = (
+            km.array(list(inv_scaffold) + list(rhs_inv))
+            if km is not None
+            else (inv_scaffold, rhs_inv)
+        )
         return ratio, scaffold
 
     def del_chain_1g_div_with_scaffold(
@@ -549,7 +565,9 @@ class AlternativeChainBuilder:
         builder.x(ctrl_1)
         builder.free(ctrl_1)
 
-        self.del_chain_1g_inverse_with_scaffold(builder, rhs, target=rhs_inv, scaffold=inv_scaffold, field=field)
+        self.del_chain_1g_inverse_with_scaffold(
+            builder, rhs, target=rhs_inv, scaffold=inv_scaffold, field=field
+        )
 
     def build_chain_1g_comparison(self):
         """Compares addition chains analytically and via circuit synthesis."""
@@ -622,8 +640,8 @@ class AlternativeChainBuilder:
                 "toffoli_div_fwd": 441,  # 7 * 63
                 "reaction_depth_inv": 6,
                 "reaction_depth_div": 7,
-                "peak_live_inv": 60,   # 12 inp + 12 target + 36 scaffold
-                "peak_live_div": 84,   # 12 lhs + 12 rhs + 12 ratio + 48 scaffold
+                "peak_live_inv": 60,  # 12 inp + 12 target + 36 scaffold
+                "peak_live_div": 84,  # 12 lhs + 12 rhs + 12 ratio + 48 scaffold
             },
             "Chain 1G Variant C (Full compute-uncompute: 0 scaffold qubits)": {
                 "chain": [1, 2, 4, 8, 10, 11],
@@ -663,7 +681,7 @@ class AlternativeChainBuilder:
             target, scaffold = self.init_chain_1g_inverse_with_scaffold(b, inp, self.km_field)
             c = b.finish_circuit()
             stats = c.operation_statistics()
-            print(f"  Chain 1G Inverse Forward Circuit:")
+            print("  Chain 1G Inverse Forward Circuit:")
             print(f"    Live Qubits:      {c.num_qubits} (12 inp + 12 target + 36 scaffold)")
             print(f"    Scaffold Qubits:  {len(scaffold)}")
             print(f"    Toffoli Count:    {stats.num_toffoli_like}")
@@ -673,12 +691,16 @@ class AlternativeChainBuilder:
             # Uncomputation circuit
             b_rev = km.CircuitBuilder()
             inp_r = b_rev.create_quantum_register(12, name="inp")
-            target_r, scaffold_r = self.init_chain_1g_inverse_with_scaffold(b_rev, inp_r, self.km_field)
-            self.del_chain_1g_inverse_with_scaffold(b_rev, inp_r, target_r, scaffold_r, self.km_field)
+            target_r, scaffold_r = self.init_chain_1g_inverse_with_scaffold(
+                b_rev, inp_r, self.km_field
+            )
+            self.del_chain_1g_inverse_with_scaffold(
+                b_rev, inp_r, target_r, scaffold_r, self.km_field
+            )
             b_rev.free(scaffold_r + target_r)
             c_rev = b_rev.finish_circuit()
             stats_rev = c_rev.operation_statistics()
-            print(f"  Chain 1G Inverse + Uncompute Circuit:")
+            print("  Chain 1G Inverse + Uncompute Circuit:")
             print(f"    Toffoli Count:    {stats_rev.num_toffoli_like} (378 fwd + 378 rev = 756)")
             print(f"    Total Ops:        {len(c_rev)}")
 
@@ -688,6 +710,7 @@ class AlternativeChainBuilder:
 # ============================================================================
 # Stage 3: Reversible Correctness Proof Across All 4,096 Elements
 # ============================================================================
+
 
 def simulate_chain_1g_bit_level(a: int, gf: GF12Model) -> tuple[int, int, bool]:
     """Pure bit-level emulation of the exact quantum circuit operations for Chain 1G."""
@@ -784,7 +807,7 @@ def simulate_chain_1g_bit_level(a: int, gf: GF12Model) -> tuple[int, int, bool]:
     r2 ^= a
     assert r2 == 0
 
-    all_clean = (r1 == 0 and r2 == 0 and r3 == 0 and target == 0)
+    all_clean = r1 == 0 and r2 == 0 and r3 == 0 and target == 0
     return inv_val, a, all_clean
 
 
@@ -798,7 +821,9 @@ def stage3_prove_reversible_correctness():
     alt_builder = AlternativeChainBuilder()
 
     # Part A: Exhaustive Bit-Level Proof across all 4,096 elements
-    print("\nPart A: Exhaustive Algebraic Proof of Chain 1G (36-Qubit Scaffold) Across All 4,096 Elements:")
+    print(
+        "\nPart A: Exhaustive Algebraic Proof of Chain 1G (36-Qubit Scaffold) Across All 4,096 Elements:"
+    )
     mismatches = 0
     clean_ancillae_count = 0
     restored_count = 0
@@ -814,12 +839,20 @@ def stage3_prove_reversible_correctness():
             restored_count += 1
 
     assert mismatches == 0, f"{mismatches} mathematical inverse mismatches in Chain 1G!"
-    assert clean_ancillae_count == 4096, f"{4096 - clean_ancillae_count} dirty ancilla states in Chain 1G!"
-    assert restored_count == 4096, f"{4096 - restored_count} input restoration failures in Chain 1G!"
+    assert clean_ancillae_count == 4096, (
+        f"{4096 - clean_ancillae_count} dirty ancilla states in Chain 1G!"
+    )
+    assert restored_count == 4096, (
+        f"{4096 - restored_count} input restoration failures in Chain 1G!"
+    )
     print("  [PASS] Zero-input behavior: 0 -> 0 verified")
-    print("  [PASS] Exact mathematical inverse: 4,095 / 4,095 nonzero field elements satisfy a * a^-1 = 1")
+    print(
+        "  [PASS] Exact mathematical inverse: 4,095 / 4,095 nonzero field elements satisfy a * a^-1 = 1"
+    )
     print("  [PASS] Input restoration: 4,096 / 4,096 inputs fully restored (reversibility proof)")
-    print("  [PASS] Clean ancillae: 4,096 / 4,096 runs returned all 36 scaffold qubits cleanly to |0>")
+    print(
+        "  [PASS] Clean ancillae: 4,096 / 4,096 runs returned all 36 scaffold qubits cleanly to |0>"
+    )
 
     # Part B: Live Quantum Circuit Simulation with Kickmix (if available)
     if km is not None:
@@ -838,15 +871,19 @@ def stage3_prove_reversible_correctness():
         b_cand.free(scaffold_c + target_c)
         c_cand = b_cand.finish_circuit()
 
-        print(f"  Candidate Chain 1G Verification Circuit Compiled:")
-        print(f"    Circuit Live Qubits: {c_cand.num_qubits} (12 inp + 12 out + 36 scaffold + 12 target)")
-        print(f"    Persistent Scaffold: 36 qubits (r1: 12, r2: 12, r3: 12)")
+        print("  Candidate Chain 1G Verification Circuit Compiled:")
+        print(
+            f"    Circuit Live Qubits: {c_cand.num_qubits} (12 inp + 12 out + 36 scaffold + 12 target)"
+        )
+        print("    Persistent Scaffold: 36 qubits (r1: 12, r2: 12, r3: 12)")
         print(f"    Toffoli count:       {c_cand.operation_statistics().num_toffoli_like}")
         print(f"    Reaction depth:      {c_cand.reaction_depth()}")
         print(f"    Total operations:    {len(c_cand)}")
 
         batch_size = 4096
-        sim = km.Simulator(batch_size=batch_size, debug_print=False, counting_operations=True, seed=42)
+        sim = km.Simulator(
+            batch_size=batch_size, debug_print=False, counting_operations=True, seed=42
+        )
         sim.use_same_registers_as(c_cand)
 
         def to_bits(values: np.ndarray, deg: int = 12) -> np.ndarray:
@@ -859,7 +896,9 @@ def stage3_prove_reversible_correctness():
         inp_qubits = km.array(list(c_cand.register_data["inp"]))
         out_qubits = km.array(list(c_cand.register_data["out"]))
         known_qubits = set(c_cand.register_data["inp"]) | set(c_cand.register_data["out"])
-        ancilla_qubits = km.array([km.q(k) for k in range(c_cand.num_qubits) if km.q(k) not in known_qubits])
+        ancilla_qubits = km.array(
+            [km.q(k) for k in range(c_cand.num_qubits) if km.q(k) not in known_qubits]
+        )
 
         sim.write_across_shots(inp_qubits, bits_in)
         sim.do(c_cand)
@@ -867,27 +906,39 @@ def stage3_prove_reversible_correctness():
         bits_out = sim.read_across_shots(out_qubits)
         computed_inverses = np.zeros(4096, dtype=np.int64)
         for i in range(12):
-            computed_inverses |= (bits_out[i].astype(np.int64) << i)
+            computed_inverses |= bits_out[i].astype(np.int64) << i
 
         bits_inp_restored = sim.read_across_shots(inp_qubits)
         restored_inps = np.zeros(4096, dtype=np.int64)
         for i in range(12):
-            restored_inps |= (bits_inp_restored[i].astype(np.int64) << i)
+            restored_inps |= bits_inp_restored[i].astype(np.int64) << i
 
         phase_flipped = sim.read_phase_flipped_across_shots()
-        junk = sim.read_across_shots(ancilla_qubits) if len(ancilla_qubits) else np.zeros((0, batch_size), dtype=bool)
+        junk = (
+            sim.read_across_shots(ancilla_qubits)
+            if len(ancilla_qubits)
+            else np.zeros((0, batch_size), dtype=bool)
+        )
 
         assert computed_inverses[0] == 0, f"Zero-input failure: 0 -> {computed_inverses[0]}"
         inv_mismatches = 0
         for a in range(1, 4096):
             if computed_inverses[a] != gf_model.inv(a):
                 inv_mismatches += 1
-        assert inv_mismatches == 0, f"{inv_mismatches} mathematical inverse failures in live kickmix circuit!"
-        assert np.array_equal(restored_inps, all_elements), "Input restoration mismatch in live kickmix circuit!"
-        assert int(junk.any(axis=0).sum()) == 0, "Non-zero junk detected in ancillae of live circuit!"
+        assert inv_mismatches == 0, (
+            f"{inv_mismatches} mathematical inverse failures in live kickmix circuit!"
+        )
+        assert np.array_equal(restored_inps, all_elements), (
+            "Input restoration mismatch in live kickmix circuit!"
+        )
+        assert int(junk.any(axis=0).sum()) == 0, (
+            "Non-zero junk detected in ancillae of live circuit!"
+        )
         assert int(phase_flipped.sum()) == 0, "Unintended phase flips detected in live circuit!"
         print("  [PASS] Live Kickmix Candidate Circuit verified across all 4,096 elements!")
-        print("  [PASS] Zero-input 0 -> 0, mathematical inverse exact, inputs restored, 0 junk, 0 phase flips")
+        print(
+            "  [PASS] Zero-input 0 -> 0, mathematical inverse exact, inputs restored, 0 junk, 0 phase flips"
+        )
 
         # 2. Candidate Chain 1G Division Circuit
         b_div = km.CircuitBuilder()
@@ -898,29 +949,44 @@ def stage3_prove_reversible_correctness():
         rat, scaf = alt_builder.init_chain_1g_div_with_scaffold(b_div, lhs_reg, rhs_reg, field=gf)
         for i in range(12):
             b_div.cx(rat[i], out_div[i])
-        alt_builder.del_chain_1g_div_with_scaffold(b_div, lhs_reg, rhs_reg, target=rat, scaffold=scaf, field=gf)
+        alt_builder.del_chain_1g_div_with_scaffold(
+            b_div, lhs_reg, rhs_reg, target=rat, scaffold=scaf, field=gf
+        )
         b_div.free(scaf + rat)
         c_div = b_div.finish_circuit()
 
-        print(f"  Candidate Chain 1G Division Circuit Compiled:")
-        print(f"    Division Scaffold: 48 qubits (36q chain + 12q divisor inverse)")
-        print(f"    Peak Live Qubits:  {c_div.num_qubits} (12 lhs + 12 rhs + 12 out + 48 scaffold + 12 ratio)")
-        print(f"    Toffoli Count:     {c_div.operation_statistics().num_toffoli_like} (441 fwd + 441 rev = 882)")
+        print("  Candidate Chain 1G Division Circuit Compiled:")
+        print("    Division Scaffold: 48 qubits (36q chain + 12q divisor inverse)")
+        print(
+            f"    Peak Live Qubits:  {c_div.num_qubits} (12 lhs + 12 rhs + 12 out + 48 scaffold + 12 ratio)"
+        )
+        print(
+            f"    Toffoli Count:     {c_div.operation_statistics().num_toffoli_like} (441 fwd + 441 rev = 882)"
+        )
 
         sim_div = km.Simulator(batch_size=256, seed=123)
         sim_div.use_same_registers_as(c_div)
         rng = np.random.default_rng(123)
         test_lhs = rng.integers(0, 4096, size=256)
         test_rhs = rng.integers(0, 4096, size=256)
-        test_lhs[0] = 0; test_rhs[0] = 5
-        test_lhs[1] = 7; test_rhs[1] = 0
-        test_lhs[2] = 0; test_rhs[2] = 0
+        test_lhs[0] = 0
+        test_rhs[0] = 5
+        test_lhs[1] = 7
+        test_rhs[1] = 0
+        test_lhs[2] = 0
+        test_rhs[2] = 0
 
         lhs_qubits = km.array(list(c_div.register_data["lhs"]))
         rhs_qubits = km.array(list(c_div.register_data["rhs"]))
         out_div_qubits = km.array(list(c_div.register_data["out_div"]))
-        known_div = set(c_div.register_data["lhs"]) | set(c_div.register_data["rhs"]) | set(c_div.register_data["out_div"])
-        ancilla_div_qubits = km.array([km.q(k) for k in range(c_div.num_qubits) if km.q(k) not in known_div])
+        known_div = (
+            set(c_div.register_data["lhs"])
+            | set(c_div.register_data["rhs"])
+            | set(c_div.register_data["out_div"])
+        )
+        ancilla_div_qubits = km.array(
+            [km.q(k) for k in range(c_div.num_qubits) if km.q(k) not in known_div]
+        )
 
         sim_div.write_across_shots(lhs_qubits, to_bits(test_lhs[:, None], 12))
         sim_div.write_across_shots(rhs_qubits, to_bits(test_rhs[:, None], 12))
@@ -929,15 +995,23 @@ def stage3_prove_reversible_correctness():
         bits_div_out = sim_div.read_across_shots(out_div_qubits)
         res_div = np.zeros(256, dtype=np.int64)
         for i in range(12):
-            res_div |= (bits_div_out[i].astype(np.int64) << i)
+            res_div |= bits_div_out[i].astype(np.int64) << i
 
         for i in range(256):
             exp_div = gf_model.div(int(test_lhs[i]), int(test_rhs[i]))
-            assert res_div[i] == exp_div, f"Div error at i={i}: {test_lhs[i]} / {test_rhs[i]} = {res_div[i]}, expected {exp_div}"
+            assert res_div[i] == exp_div, (
+                f"Div error at i={i}: {test_lhs[i]} / {test_rhs[i]} = {res_div[i]}, expected {exp_div}"
+            )
 
-        div_junk = sim_div.read_across_shots(ancilla_div_qubits) if len(ancilla_div_qubits) else np.zeros((0, 256), dtype=bool)
+        div_junk = (
+            sim_div.read_across_shots(ancilla_div_qubits)
+            if len(ancilla_div_qubits)
+            else np.zeros((0, 256), dtype=bool)
+        )
         assert not div_junk.any(), "Division ancillae not returned to |0>!"
-        print("  [PASS] Candidate Chain 1G Division exactness & reversibility: verified across 256 shots (including 0/x, x/0, 0/0; 0 junk)")
+        print(
+            "  [PASS] Candidate Chain 1G Division exactness & reversibility: verified across 256 shots (including 0/x, x/0, 0/0; 0 junk)"
+        )
 
     return True
 
@@ -945,6 +1019,7 @@ def stage3_prove_reversible_correctness():
 # ============================================================================
 # Stage 4: Space-Time Trade-Off and Complete DQI Evaluation Cost
 # ============================================================================
+
 
 def repetition_overhead(eps: float) -> float:
     """Repetition factor R(eps) = ln(2) / -ln(1/2 + 2 * sqrt(eps))."""
@@ -968,7 +1043,7 @@ def stage4_evaluate_spacetime_tradeoff():
     # 1. Reference Architecture (Proos-Zalka unoptimized baseline)
     Q_ref = 1893
     T_ref = 5725108.382109375
-    cost_ref = R_EPS * (Q_ref ** 2) * T_ref  # ~24.439 trillion
+    cost_ref = R_EPS * (Q_ref**2) * T_ref  # ~24.439 trillion
 
     scenarios = [
         {
@@ -1021,7 +1096,9 @@ def stage4_evaluate_spacetime_tradeoff():
         },
     ]
 
-    print(f"\n{'Architecture Scenario':<55s} | {'Q':>5s} | {'Q^2':>10s} | {'T_mean':>11s} | {'Cost (Trillion)':>15s} | {'Gain vs Ref':>11s}")
+    print(
+        f"\n{'Architecture Scenario':<55s} | {'Q':>5s} | {'Q^2':>10s} | {'T_mean':>11s} | {'Cost (Trillion)':>15s} | {'Gain vs Ref':>11s}"
+    )
     print("-" * 118)
 
     for sc in scenarios:
@@ -1030,7 +1107,9 @@ def stage4_evaluate_spacetime_tradeoff():
         gain = cost_ref / cost
         sc["cost"] = cost
         sc["gain"] = gain
-        print(f"{sc['name']:<55s} | {sc['Q']:5d} | {sc['Q']**2:10d} | {sc['T_mean']:11.1f} | {cost_trillion:14.4f}T | {gain:10.3f}x")
+        print(
+            f"{sc['name']:<55s} | {sc['Q']:5d} | {sc['Q'] ** 2:10d} | {sc['T_mean']:11.1f} | {cost_trillion:14.4f}T | {gain:10.3f}x"
+        )
 
     print("\n" + "=" * 80)
     print("CRITICAL FINDINGS & PROMOTION DECISION")
@@ -1101,13 +1180,16 @@ def stage4_evaluate_spacetime_tradeoff():
 # Main Execution Entrypoint
 # ============================================================================
 
+
 def main():
     start_time = time.time()
     print("=" * 80)
     print("CONTROLLED SMALL-INSTANCE EXPERIMENT: ITOH-TSUJII SCAFFOLD (GF(2^12))")
     print(f"Timestamp: {time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())}")
     print(f"Python:    {sys.executable}")
-    print(f"Kickmix:   {km.__file__ if km is not None and hasattr(km, '__file__') else 'compiled C++ extension or fallback'}")
+    print(
+        f"Kickmix:   {km.__file__ if km is not None and hasattr(km, '__file__') else 'compiled C++ extension or fallback'}"
+    )
     print("=" * 80)
 
     # Stage 1: Establish reference baseline

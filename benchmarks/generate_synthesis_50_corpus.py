@@ -374,7 +374,7 @@ def build_and_save_corpus_50(output_dir: Path | None = None) -> Path:
             with open(fpath, "w", newline="", encoding="utf-8") as f:
                 w = csv.writer(f)
                 w.writerow(["x", "y"])
-                for xi, yi in zip(x_arr, y_arr):
+                for xi, yi in zip(x_arr, y_arr, strict=False):
                     w.writerow([f"{xi:.8f}", f"{yi:.8f}"])
 
         write_csv(pub_p / "train.csv", *p["train"])

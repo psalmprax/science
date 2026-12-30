@@ -1,24 +1,44 @@
 #!/usr/bin/env python3
 """Prototype Recycled-Degree DQI Decoder on small instance (m=15, n=6, degree=4)."""
+
 from __future__ import annotations
 
 import sys
 from pathlib import Path
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix"))
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/dqi"))
+sys.path.insert(
+    0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix")
+)
+sys.path.insert(
+    0,
+    str(
+        REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/dqi"
+    ),
+)
+
+import dqi_reference_circuit as DR
+from verify_submission_dqi import ProblemSpecDQI, verify
 
 import kickmix as km
-from verify_submission_dqi import verify, ProblemSpecDQI
-import dqi_reference_circuit as DR
+
 
 # We test replacing _update_flag and _update_halting_counter first
 class RecycledFlagDecoder(DR.ProosAndZalkaDecoder):
-    def _update_flag(self, builder: km.CircuitBuilder, reg_b,
-                     n_A: km.array, n_B: km.array, n_a: km.array, n_b: km.array,
-                     n_q: km.array, flag, ctrl) -> None:
+    def _update_flag(
+        self,
+        builder: km.CircuitBuilder,
+        reg_b,
+        n_A: km.array,
+        n_B: km.array,
+        n_a: km.array,
+        n_b: km.array,
+        n_q: km.array,
+        flag,
+        ctrl,
+    ) -> None:
         """Toggles `flag` using derived degree invariants without reading n_a or n_b."""
-        with builder.mark('update_flag_recycled'):
+        with builder.mark("update_flag_recycled"):
             c0, c1, c2, c3 = ctrl
             m = len(reg_b)
             n = self.n_syndromes
@@ -61,12 +81,20 @@ class RecycledFlagDecoder(DR.ProosAndZalkaDecoder):
 
             builder.free(aux)
 
-    def _update_halting_counter(self, builder: km.CircuitBuilder, n_A: km.array,
-                                n_B: km.array, n_b: km.array,
-                                halting_counter: km.array, flag, is_c3, *,
-                                is_adjoint: bool) -> None:
+    def _update_halting_counter(
+        self,
+        builder: km.CircuitBuilder,
+        n_A: km.array,
+        n_B: km.array,
+        n_b: km.array,
+        halting_counter: km.array,
+        flag,
+        is_c3,
+        *,
+        is_adjoint: bool,
+    ) -> None:
         """Increments halting_counter using derived condition 2*n_B > n + 1 without reading n_b."""
-        with builder.mark('update_halting_counter_recycled'):
+        with builder.mark("update_halting_counter_recycled"):
             work = builder.alloc_qubits(3)
             ctrl, busy, running = work
             n = self.n_syndromes
@@ -94,8 +122,8 @@ class RecycledFlagDecoder(DR.ProosAndZalkaDecoder):
 def run_test():
     gf = km.GF2Field(4)
     b = km.CircuitBuilder()
-    syn = [b.create_quantum_register(4, name=f'S{i}') for i in range(6)]
-    err = [b.create_classical_register(4, name=f'E{j}') for j in range(15)]
+    syn = [b.create_quantum_register(4, name=f"S{i}") for i in range(6)]
+    err = [b.create_classical_register(4, name=f"E{j}") for j in range(15)]
     dec = RecycledFlagDecoder(6, gf)
     dec.build_syndrome_decoding_mbuc(b, syndromes=syn, error_mbuc=err, n_iters=30)
     c = b.finish_circuit()
@@ -107,6 +135,7 @@ def run_test():
     print(f"  Toffoli mean: {res['toffoli_count']}")
     print(f"  Score:        {res['score']}")
     return res
+
 
 if __name__ == "__main__":
     run_test()

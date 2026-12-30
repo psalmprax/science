@@ -21,30 +21,38 @@ The incumbent build (`scripts/test_shared_pddd_circuit.py`) is untouched: this s
 swaps the restore helper on its module object for the duration of each build, so the
 shipped champion's code path and hash stay reproducible.
 """
+
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix"))
-sys.path.insert(0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"))
-
-import kickmix as km
-import signed_digit_invsqrt_v3 as core
-import scheduled_arithmetic90 as H
-import portable_exact_domain as domain_compiler
-import portable_calibration as cal
-import upstream_functions as uf
-from verify_submission_invsqrt import verify, ProblemSpecInvSqrt
+sys.path.insert(
+    0, str(REPO_ROOT / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/kickmix")
+)
+sys.path.insert(
+    0,
+    str(
+        REPO_ROOT
+        / "apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers/invsqrt"
+    ),
+)
 
 import test_shared_pddd_circuit as B
-from search_mixed_polarity_pddd import plan_mixed, permuted_table
+from search_mixed_polarity_pddd import permuted_table, plan_mixed
+from verify_submission_invsqrt import ProblemSpecInvSqrt, verify
+
+import kickmix as km
+import portable_calibration as cal
+import portable_exact_domain as domain_compiler
+import signed_digit_invsqrt_v3 as core
+import upstream_functions as uf
 
 # Found by scripts/search_mixed_polarity_pddd.py (section 4): 26 nodes vs 28.
 CURVE_ORDER = (4, 7, 2, 1, 0, 3, 6, 5)
@@ -112,10 +120,14 @@ def build(mixed_plan, label: str):
     cfg, tables, _ = core.load_or_build_tables()
     c6_choice = json.loads((REPO_ROOT / "src/boolean_choices90.json").read_text())["coarse6"]
 
-    B.restore_shared_boolean = restore_shared_polarity if mixed_plan is not None else ORIGINAL_RESTORE
+    B.restore_shared_boolean = (
+        restore_shared_polarity if mixed_plan is not None else ORIGINAL_RESTORE
+    )
     if mixed_plan is None:
         # Rebuild the incumbent exactly as scripts/test_shared_pddd_circuit.py does.
-        choice = json.loads((REPO_ROOT / "src/shared_davio_results.json").read_text())["candidates"][0]
+        choice = json.loads((REPO_ROOT / "src/shared_davio_results.json").read_text())[
+            "candidates"
+        ][0]
         c4, c5, c6 = _curve_functions(tables)
         raw, meta = B.build_candidate(
             cfg,
@@ -209,8 +221,10 @@ def main() -> int:
             f"T_mean={b['toffoli_count']:.6f}  static={b['max_toffoli_count']}  "
             f"err/tol={b['worst_error_over_tolerance']:.13f}"
         )
-        print(f"  candidate - incumbent: {b['score'] - a['score']:+.5f} score units, "
-              f"T_mean {b['toffoli_count'] - a['toffoli_count']:+.6f}")
+        print(
+            f"  candidate - incumbent: {b['score'] - a['score']:+.5f} score units, "
+            f"T_mean {b['toffoli_count'] - a['toffoli_count']:+.6f}"
+        )
 
     a1, b1 = results[1]
     a8, b8 = results[8]

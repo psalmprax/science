@@ -30,6 +30,7 @@ Usage:
     python scripts/probe_dqi_predicate_gating.py --m 4095 --n 70 --degree 12 --shots 128 \
         --record benchmarks/quantum_compilation/dqi_predicate_gating.json
 """
+
 from __future__ import annotations
 
 import argparse
@@ -46,8 +47,6 @@ for _p in (str(_KICKMIX), str(_DQI)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import kickmix as km  # noqa: E402
-
 import dqi_reference_circuit as DR  # noqa: E402
 from verify_submission_dqi import (  # noqa: E402
     FieldTables,
@@ -56,6 +55,8 @@ from verify_submission_dqi import (  # noqa: E402
     optimal_dqi_weights,
     to_bits,
 )
+
+import kickmix as km  # noqa: E402
 
 
 def sample_shots_with_roots(spec, tables, rng, num_shots, weight_probs):
@@ -86,10 +87,12 @@ def sample_shots_with_roots(spec, tables, rng, num_shots, weight_probs):
 def registers_for(circuit, spec):
     """Same as `verify_submission_dqi.validate_registers`, but tolerating the extra oracle register."""
     registers = circuit.register_data
-    syndrome_qubits = [q for i in range(spec.n) for q in registers[f'S{i}']]
-    mbuc_bits = [b for j in range(spec.m) for b in registers[f'E{j}']]
+    syndrome_qubits = [q for i in range(spec.n) for q in registers[f"S{i}"]]
+    mbuc_bits = [b for j in range(spec.m) for b in registers[f"E{j}"]]
     syndrome_set = set(syndrome_qubits)
-    ancilla_qubits = km.array([km.q(k) for k in range(circuit.num_qubits) if km.q(k) not in syndrome_set])
+    ancilla_qubits = km.array(
+        [km.q(k) for k in range(circuit.num_qubits) if km.q(k) not in syndrome_set]
+    )
     return syndrome_qubits, mbuc_bits, ancilla_qubits
 
 
@@ -105,9 +108,20 @@ class InstrumentedDecoder(DR.ProosAndZalkaDecoder):
         compute-copy-uncompute.
     """
 
-    def __init__(self, *args, root_bits=None, syndrome_bits=None, phase_bit=None,
-                 clear_bits=None, scratch_sink=None, round_probe=None,
-                 sweep_bits=None, shift_bits=None, swap_bits=None, **kwargs):
+    def __init__(
+        self,
+        *args,
+        root_bits=None,
+        syndrome_bits=None,
+        phase_bit=None,
+        clear_bits=None,
+        scratch_sink=None,
+        round_probe=None,
+        sweep_bits=None,
+        shift_bits=None,
+        swap_bits=None,
+        **kwargs,
+    ):
         super().__init__(*args, **kwargs)
         self.root_bits = root_bits
         self.syndrome_bits = syndrome_bits
@@ -119,8 +133,23 @@ class InstrumentedDecoder(DR.ProosAndZalkaDecoder):
         self.shift_bits = shift_bits
         self.swap_bits = swap_bits
 
-    def _synchronized_eea(self, builder, reg_a, reg_b, n_A, n_B, n_a, n_b, n_q, flag,
-                          counter, halting_counter, *, n_iters, is_adjoint):
+    def _synchronized_eea(
+        self,
+        builder,
+        reg_a,
+        reg_b,
+        n_A,
+        n_B,
+        n_a,
+        n_b,
+        n_q,
+        flag,
+        counter,
+        halting_counter,
+        *,
+        n_iters,
+        is_adjoint,
+    ):
         """The reference EEA loop, with two hooks: a per-round `(c0, c3)` readout and a
         per-round gate on the multiply-accumulate sweep.
 
@@ -129,8 +158,8 @@ class InstrumentedDecoder(DR.ProosAndZalkaDecoder):
         position, the single most expensive step in the decoder -- is emitted and does
         nothing. Hook 1 records `(c0_hc, c3_hc)` per round so hook 2 can skip it.
         """
-        eea_step = builder.mark('eea_step')
-        for it in (range(n_iters - 1, -1, -1) if is_adjoint else range(n_iters)):
+        eea_step = builder.mark("eea_step")
+        for it in range(n_iters - 1, -1, -1) if is_adjoint else range(n_iters):
             with eea_step:
                 if is_adjoint:
                     self._update_counter(builder, counter, flag, is_adjoint=True)
@@ -138,8 +167,9 @@ class InstrumentedDecoder(DR.ProosAndZalkaDecoder):
                 is_c3 = builder.alloc_qubits(1)[0]
                 builder.init_and(counter[0], counter[1], is_c3)
                 if is_adjoint:
-                    self._update_halting_counter(builder, n_A, n_B, n_b, halting_counter,
-                                                 flag, is_c3, is_adjoint=True)
+                    self._update_halting_counter(
+                        builder, n_A, n_B, n_b, halting_counter, flag, is_c3, is_adjoint=True
+                    )
 
                 is_hc_zero = builder.alloc_qubits(1)[0]
                 builder.flip_if_equal(halting_counter, 0, target=is_hc_zero)
@@ -148,7 +178,8 @@ class InstrumentedDecoder(DR.ProosAndZalkaDecoder):
                 if probing:
                     builder.cx(
                         km.array([ctrl[0], ctrl[1], ctrl[2], ctrl[3], flag]),
-                        km.array(self.round_probe[6 * it:6 * it + 5]))
+                        km.array(self.round_probe[6 * it : 6 * it + 5]),
+                    )
 
                 def probe_flag() -> None:
                     # `_update_flag` toggles `flag`, and the shift step reads the *new*
@@ -165,19 +196,31 @@ class InstrumentedDecoder(DR.ProosAndZalkaDecoder):
                         builder.pop_condition()
 
                 steps = [
-                    lambda: self._update_flag(builder, reg_b, n_A, n_B, n_a, n_b, n_q,
-                                              flag, ctrl),
+                    lambda: self._update_flag(builder, reg_b, n_A, n_B, n_a, n_b, n_q, flag, ctrl),
                     probe_flag,
-                    lambda: gated(self.sweep_bits, lambda: self._multiply_and_add_or_sub(
-                        builder, reg_a, reg_b, n_A, n_a, n_q, ctrl, it, is_adjoint=is_adjoint)),
-                    lambda: gated(self.shift_bits, lambda: self._shift_b_array_right(
-                        builder, reg_b, n_B, n_b, flag, ctrl, it, is_adjoint=is_adjoint)),
-                    lambda: self._update_metadata(builder, n_B, n_b, n_q, flag, ctrl,
-                                                  is_adjoint=is_adjoint),
-                    lambda: gated(self.swap_bits, lambda: self._swap_a_and_b(
-                        builder, reg_a, reg_b, n_A, n_B, n_a, n_b, flag, ctrl)),
+                    lambda: gated(
+                        self.sweep_bits,
+                        lambda: self._multiply_and_add_or_sub(
+                            builder, reg_a, reg_b, n_A, n_a, n_q, ctrl, it, is_adjoint=is_adjoint
+                        ),
+                    ),
+                    lambda: gated(
+                        self.shift_bits,
+                        lambda: self._shift_b_array_right(
+                            builder, reg_b, n_B, n_b, flag, ctrl, it, is_adjoint=is_adjoint
+                        ),
+                    ),
+                    lambda: self._update_metadata(
+                        builder, n_B, n_b, n_q, flag, ctrl, is_adjoint=is_adjoint
+                    ),
+                    lambda: gated(
+                        self.swap_bits,
+                        lambda: self._swap_a_and_b(
+                            builder, reg_a, reg_b, n_A, n_B, n_a, n_b, flag, ctrl
+                        ),
+                    ),
                 ]
-                for step in (reversed(steps) if is_adjoint else steps):
+                for step in reversed(steps) if is_adjoint else steps:
                     step()
 
                 self._del_counter_controls(builder, counter, is_c3, is_hc_zero, ctrl)
@@ -185,8 +228,9 @@ class InstrumentedDecoder(DR.ProosAndZalkaDecoder):
                 builder.free(is_hc_zero)
 
                 if not is_adjoint:
-                    self._update_halting_counter(builder, n_A, n_B, n_b, halting_counter,
-                                                 flag, is_c3, is_adjoint=False)
+                    self._update_halting_counter(
+                        builder, n_A, n_B, n_b, halting_counter, flag, is_c3, is_adjoint=False
+                    )
                 builder.del_and(counter[0], counter[1], is_c3)
                 builder.free(is_c3)
                 if not is_adjoint:
@@ -200,7 +244,8 @@ class InstrumentedDecoder(DR.ProosAndZalkaDecoder):
     def build_syndrome_decoding_mbuc(self, builder, *, syndromes, error_mbuc, n_iters):
         if self.syndrome_bits is None:
             return super().build_syndrome_decoding_mbuc(
-                builder, syndromes=syndromes, error_mbuc=error_mbuc, n_iters=n_iters)
+                builder, syndromes=syndromes, error_mbuc=error_mbuc, n_iters=n_iters
+            )
 
         gf = self.field
         n, degree = self.n_syndromes, gf.degree
@@ -222,22 +267,51 @@ class InstrumentedDecoder(DR.ProosAndZalkaDecoder):
         builder.gf2_iadd(n, target=n_A)
         builder.gf2_iadd(n + 1, target=n_B)
 
-        with builder.mark('initial_shift'):
+        with builder.mark("initial_shift"):
             self._initial_shift_loop(builder, reg_a, n_A, is_adjoint=False)
-        with builder.mark('forward_eea'):
-            self._synchronized_eea(builder, reg_a, reg_b, n_A, n_B, n_a, n_b, n_q, flag,
-                                   counter, halting_counter, n_iters=n_iters, is_adjoint=False)
-        with builder.mark('chien_forney_mbuc'):
+        with builder.mark("forward_eea"):
+            self._synchronized_eea(
+                builder,
+                reg_a,
+                reg_b,
+                n_A,
+                n_B,
+                n_a,
+                n_b,
+                n_q,
+                flag,
+                counter,
+                halting_counter,
+                n_iters=n_iters,
+                is_adjoint=False,
+            )
+        with builder.mark("chien_forney_mbuc"):
             self._chien_search_and_forney_mbuc(builder, reg_b, error_mbuc, n_b, n_B)
 
-        scratch = [q for reg in (reg_a[0], reg_a[1], reg_a[2], *reg_b, n_A, n_B, n_a, n_b,
-                                 n_q, flag, counter, halting_counter) for q in (reg if isinstance(reg, km.array) else [reg])]
+        scratch = [
+            q
+            for reg in (
+                reg_a[0],
+                reg_a[1],
+                reg_a[2],
+                *reg_b,
+                n_A,
+                n_B,
+                n_a,
+                n_b,
+                n_q,
+                flag,
+                counter,
+                halting_counter,
+            )
+            for q in (reg if isinstance(reg, km.array) else [reg])
+        ]
         syndrome_qubits = [q for s in syndromes for q in s]
         if self.scratch_sink is not None:
             # Pass 1: stop here and hand the live state out for a value readout.
             self.scratch_sink.extend(scratch + syndrome_qubits)
             return
-        with builder.mark('clear_scratch'):
+        with builder.mark("clear_scratch"):
             if self.clear_bits is not None:
                 # MR: measure each qubit in Z, then clear it with a classically
                 # controlled X (zero Toffoli, phase-safe) -- unlike `R`, which
@@ -246,12 +320,12 @@ class InstrumentedDecoder(DR.ProosAndZalkaDecoder):
             else:
                 builder.reset(km.array(scratch))
                 builder.reset(km.array(syndrome_qubits))
-        with builder.mark('restore_syndromes'):
+        with builder.mark("restore_syndromes"):
             for s, bits in zip(syndromes, self.syndrome_bits):
                 builder.cx(km.array(bits), s)
         if self.phase_bit is not None:
             # The phase must be the last thing applied: `R` clears it (measured below).
-            with builder.mark('classical_phase'):
+            with builder.mark("classical_phase"):
                 builder.neg_if(self.phase_bit)
 
         for reg in (halting_counter, counter, flag, n_q, n_b, n_a, n_B, n_A, *reg_a[:3], *reg_b):
@@ -265,7 +339,7 @@ class InstrumentedDecoder(DR.ProosAndZalkaDecoder):
         block_length = (1 << degree) - 1
         primitive = gf.primitive_element
 
-        with builder.mark('pre_align_reg_b'):
+        with builder.mark("pre_align_reg_b"):
             self._pre_align_reg_b(builder, reg_b, n_b, n_B, is_adjoint=False)
 
         sigma = reg_b[0]
@@ -295,7 +369,7 @@ class InstrumentedDecoder(DR.ProosAndZalkaDecoder):
         rev_dst = km.array([q for _, dst in reversed(sum_pairs) for q in dst])
 
         num_positions = min(block_length, len(error_mbuc))
-        forney_step = builder.mark('forney_step')
+        forney_step = builder.mark("forney_step")
         for j in range(num_positions):
             with forney_step:
                 builder.bit_store(is_error[0], True, control=error_mbuc[j])
@@ -307,16 +381,19 @@ class InstrumentedDecoder(DR.ProosAndZalkaDecoder):
                 builder.flip_if_equal(sigma, 0, target=is_sigma_zero)
 
                 _, inverse_chain = builder.init_gf2_inverse_with_scaffold(
-                    sigma_prime, target=sigma_prime_inv, field=gf)
+                    sigma_prime, target=sigma_prime_inv, field=gf
+                )
 
                 builder.init_and(is_sigma_zero, omega, located)
                 if not self.skip_phase:
-                    builder.gf2_phase_by_product(located, sigma_prime_inv,
-                                                 mask=error_mbuc[j], field=gf)
+                    builder.gf2_phase_by_product(
+                        located, sigma_prime_inv, mask=error_mbuc[j], field=gf
+                    )
                 builder.del_and(is_sigma_zero, omega, located)
 
                 builder.del_gf2_inverse_with_scaffold(
-                    sigma_prime, target=sigma_prime_inv, scaffold=inverse_chain, field=gf)
+                    sigma_prime, target=sigma_prime_inv, scaffold=inverse_chain, field=gf
+                )
                 builder.free(inverse_chain)
 
                 builder.flip_if_equal(sigma, 0, target=is_sigma_zero)
@@ -338,42 +415,57 @@ class InstrumentedDecoder(DR.ProosAndZalkaDecoder):
         builder.free(is_error)
         builder.free(located + sigma_prime_inv + km.array([is_sigma_zero]))
 
-        with builder.mark('unalign_reg_b'):
+        with builder.mark("unalign_reg_b"):
             self._pre_align_reg_b(builder, reg_b, n_b, n_B, is_adjoint=True)
 
 
-def build(spec: ProblemSpecDQI, *, gated: bool = False, restore: bool = False,
-          classical_phase: bool = False):
+def build(
+    spec: ProblemSpecDQI,
+    *,
+    gated: bool = False,
+    restore: bool = False,
+    classical_phase: bool = False,
+):
     """Builds the reference circuit, optionally with the root-gate and measure-restore arms."""
     builder = km.CircuitBuilder()
-    syndromes = [builder.create_quantum_register(spec.degree, name=f'S{i}') for i in range(spec.n)]
-    error_mbuc = [builder.create_classical_register(spec.degree, name=f'E{j}') for j in range(spec.m)]
+    syndromes = [builder.create_quantum_register(spec.degree, name=f"S{i}") for i in range(spec.n)]
+    error_mbuc = [
+        builder.create_classical_register(spec.degree, name=f"E{j}") for j in range(spec.m)
+    ]
     root_bits = (
-        [builder.create_classical_register(1, name=f'R{j}')[0]
-         for j in range(min((1 << spec.degree) - 1, spec.m))]
-        if gated else None
+        [
+            builder.create_classical_register(1, name=f"R{j}")[0]
+            for j in range(min((1 << spec.degree) - 1, spec.m))
+        ]
+        if gated
+        else None
     )
     syndrome_bits = (
-        [builder.create_classical_register(spec.degree, name=f'C{i}') for i in range(spec.n)]
-        if restore else None
+        [builder.create_classical_register(spec.degree, name=f"C{i}") for i in range(spec.n)]
+        if restore
+        else None
     )
-    phase_bit = (builder.create_classical_register(1, name='P')[0]
-                 if classical_phase else None)
-    decoder = InstrumentedDecoder(spec.n, km.GF2Field(spec.degree),
-                                  root_bits=root_bits, syndrome_bits=syndrome_bits,
-                                  phase_bit=phase_bit)
+    phase_bit = builder.create_classical_register(1, name="P")[0] if classical_phase else None
+    decoder = InstrumentedDecoder(
+        spec.n,
+        km.GF2Field(spec.degree),
+        root_bits=root_bits,
+        syndrome_bits=syndrome_bits,
+        phase_bit=phase_bit,
+    )
     decoder.build_syndrome_decoding_mbuc(
-        builder, syndromes=syndromes, error_mbuc=error_mbuc, n_iters=DR.default_n_iters(spec.n))
+        builder, syndromes=syndromes, error_mbuc=error_mbuc, n_iters=DR.default_n_iters(spec.n)
+    )
     return builder.finish_circuit(), root_bits, syndrome_bits, phase_bit
 
 
 ALL_ARMS = (
-    ('baseline', False, False, False),
-    ('gated', True, False, False),
-    ('restore', False, True, False),
-    ('restore_gated', True, True, False),
-    ('classical_phase', False, True, True),
-    ('classical_phase_gated', True, True, True),
+    ("baseline", False, False, False),
+    ("gated", True, False, False),
+    ("restore", False, True, False),
+    ("restore_gated", True, True, False),
+    ("classical_phase", False, True, True),
+    ("classical_phase_gated", True, True, True),
 )
 
 
@@ -382,105 +474,154 @@ def measure(spec: ProblemSpecDQI, seed: int = 20261028, arms=ALL_ARMS) -> dict:
     tables = FieldTables(km.GF2Field(spec.degree))
     weight_probs = optimal_dqi_weights(spec.m, spec.max_errors, spec.degree, spec.r) ** 2
     syndromes, mbuc, phases, roots = sample_shots_with_roots(
-        spec, tables, np.random.default_rng(seed), spec.num_shots, weight_probs)
+        spec, tables, np.random.default_rng(seed), spec.num_shots, weight_probs
+    )
 
     record = {
-        'm': spec.m, 'n': spec.n, 'degree': spec.degree, 'r': spec.r,
-        'num_shots': spec.num_shots,
-        'arms': [a[0] for a in arms],
-        'mean_roots_per_shot': float(roots[:, :min((1 << spec.degree) - 1, spec.m)].sum(axis=1).mean()),
+        "m": spec.m,
+        "n": spec.n,
+        "degree": spec.degree,
+        "r": spec.r,
+        "num_shots": spec.num_shots,
+        "arms": [a[0] for a in arms],
+        "mean_roots_per_shot": float(
+            roots[:, : min((1 << spec.degree) - 1, spec.m)].sum(axis=1).mean()
+        ),
     }
-    record['root_density'] = record['mean_roots_per_shot'] / spec.m
+    record["root_density"] = record["mean_roots_per_shot"] / spec.m
 
     for name, gated, restore, classical_phase in arms:
         circuit, root_bits, syndrome_bits, phase_bit = build(
-            spec, gated=gated, restore=restore, classical_phase=classical_phase)
+            spec, gated=gated, restore=restore, classical_phase=classical_phase
+        )
         syndrome_qubits, mbuc_bits, ancilla_qubits = registers_for(circuit, spec)
-        sim = km.Simulator(batch_size=spec.num_shots, debug_print=False,
-                           counting_operations=True, seed=12345)
+        sim = km.Simulator(
+            batch_size=spec.num_shots, debug_print=False, counting_operations=True, seed=12345
+        )
         sim.use_same_registers_as(circuit)
         input_syndromes = to_bits(syndromes, spec.degree)
         sim.write_across_shots(km.array(syndrome_qubits), input_syndromes)
         sim.write_across_shots(km.array(mbuc_bits), to_bits(mbuc, spec.degree))
         if gated:
-            sim.write_across_shots(km.array(root_bits), roots[:, :len(root_bits)].T)
+            sim.write_across_shots(km.array(root_bits), roots[:, : len(root_bits)].T)
         if restore:
-            sim.write_across_shots(km.array([q for reg in syndrome_bits for q in reg]),
-                                   input_syndromes)
+            sim.write_across_shots(
+                km.array([q for reg in syndrome_bits for q in reg]), input_syndromes
+            )
         if classical_phase:
             sim.write_across_shots(km.array([phase_bit]), phases.astype(bool)[None, :])
         sim.do(circuit)
 
         phase_flipped = sim.read_phase_flipped_across_shots()
         reg_diff = sim.read_across_shots(km.array(syndrome_qubits)) ^ input_syndromes
-        junk = (sim.read_across_shots(ancilla_qubits) if len(ancilla_qubits)
-                else np.zeros((0, spec.num_shots), dtype=bool))
+        junk = (
+            sim.read_across_shots(ancilla_qubits)
+            if len(ancilla_qubits)
+            else np.zeros((0, spec.num_shots), dtype=bool)
+        )
         val_err = reg_diff.any(axis=0) | junk.any(axis=0)
         phase_err = (phase_flipped ^ phases) & ~val_err
         record[name] = {
-            'toffoli_per_shot': int(sim.operation_statistics().num_toffoli_like) / spec.num_shots,
-            'static_toffoli': circuit.operation_statistics().num_toffoli_like,
-            'num_qubits': circuit.num_qubits,
-            'value_errors': int(val_err.sum()),
-            'phase_errors': int(phase_err.sum()),
+            "toffoli_per_shot": int(sim.operation_statistics().num_toffoli_like) / spec.num_shots,
+            "static_toffoli": circuit.operation_statistics().num_toffoli_like,
+            "num_qubits": circuit.num_qubits,
+            "value_errors": int(val_err.sum()),
+            "phase_errors": int(phase_err.sum()),
         }
 
-    base = record['baseline']
-    for name in (a[0] for a in arms if a[0] != 'baseline'):
+    base = record["baseline"]
+    for name in (a[0] for a in arms if a[0] != "baseline"):
         arm = record[name]
-        record[f'toffoli_ratio_{name}'] = base['toffoli_per_shot'] / arm['toffoli_per_shot']
-        record[f'semantics_preserved_{name}'] = arm['value_errors'] == 0 and arm['phase_errors'] == 0
-    record['toffoli_ratio'] = record['toffoli_ratio_gated']
-    record['forney_body_share'] = ((base['toffoli_per_shot'] - record['gated']['toffoli_per_shot'])
-                                   / base['toffoli_per_shot'])
-    record['semantics_preserved'] = record['semantics_preserved_gated']
+        record[f"toffoli_ratio_{name}"] = base["toffoli_per_shot"] / arm["toffoli_per_shot"]
+        record[f"semantics_preserved_{name}"] = (
+            arm["value_errors"] == 0 and arm["phase_errors"] == 0
+        )
+    record["toffoli_ratio"] = record["toffoli_ratio_gated"]
+    record["forney_body_share"] = (
+        base["toffoli_per_shot"] - record["gated"]["toffoli_per_shot"]
+    ) / base["toffoli_per_shot"]
+    record["semantics_preserved"] = record["semantics_preserved_gated"]
     return record
 
 
-def measure_mr_clear(spec: ProblemSpecDQI, seed: int = 20261028,
-                     gate_sweep: bool = False, gate_shift: bool = False,
-                     gate_swap: bool = False) -> dict:
+def measure_mr_clear(
+    spec: ProblemSpecDQI,
+    seed: int = 20261028,
+    gate_sweep: bool = False,
+    gate_shift: bool = False,
+    gate_swap: bool = False,
+) -> dict:
     """Two-pass oracle for an MR-based clear: pass 1 reads the live scratch, pass 2 clears it with X."""
     tables = FieldTables(km.GF2Field(spec.degree))
     weight_probs = optimal_dqi_weights(spec.m, spec.max_errors, spec.degree, spec.r) ** 2
     syndromes, mbuc, phases, roots = sample_shots_with_roots(
-        spec, tables, np.random.default_rng(seed), spec.num_shots, weight_probs)
+        spec, tables, np.random.default_rng(seed), spec.num_shots, weight_probs
+    )
     input_syndromes = to_bits(syndromes, spec.degree)
 
     n_iters = DR.default_n_iters(spec.n)
 
-    def make(*, scratch_sink=None, clear_bits=False, scratch_count=0,
-             probe_rounds=None, sweep_bits=None, shift_bits=None, swap_bits=None):
+    def make(
+        *,
+        scratch_sink=None,
+        clear_bits=False,
+        scratch_count=0,
+        probe_rounds=None,
+        sweep_bits=None,
+        shift_bits=None,
+        swap_bits=None,
+    ):
         builder = km.CircuitBuilder()
-        syn = [builder.create_quantum_register(spec.degree, name=f'S{i}') for i in range(spec.n)]
-        err = [builder.create_classical_register(spec.degree, name=f'E{j}') for j in range(spec.m)]
-        root_bits = [builder.create_classical_register(1, name=f'R{j}')[0]
-                     for j in range(min((1 << spec.degree) - 1, spec.m))]
-        syn_bits = [builder.create_classical_register(spec.degree, name=f'C{i}')
-                    for i in range(spec.n)]
-        clear = ([builder.create_classical_register(1, name=f'K{k}')[0]
-                  for k in range(scratch_count)] if clear_bits else None)
+        syn = [builder.create_quantum_register(spec.degree, name=f"S{i}") for i in range(spec.n)]
+        err = [builder.create_classical_register(spec.degree, name=f"E{j}") for j in range(spec.m)]
+        root_bits = [
+            builder.create_classical_register(1, name=f"R{j}")[0]
+            for j in range(min((1 << spec.degree) - 1, spec.m))
+        ]
+        syn_bits = [
+            builder.create_classical_register(spec.degree, name=f"C{i}") for i in range(spec.n)
+        ]
+        clear = (
+            [builder.create_classical_register(1, name=f"K{k}")[0] for k in range(scratch_count)]
+            if clear_bits
+            else None
+        )
         round_probe = list(builder.alloc_qubits(6 * n_iters)) if probe_rounds else None
 
         def bits(prefix, wanted):
-            return ([builder.create_classical_register(1, name=f'{prefix}{k}')[0]
-                     for k in range(n_iters)] if wanted else None)
+            return (
+                [
+                    builder.create_classical_register(1, name=f"{prefix}{k}")[0]
+                    for k in range(n_iters)
+                ]
+                if wanted
+                else None
+            )
 
-        sweep, shift, swap = bits('W', sweep_bits), bits('H', shift_bits), bits('V', swap_bits)
-        decoder = InstrumentedDecoder(spec.n, km.GF2Field(spec.degree), root_bits=root_bits,
-                                      syndrome_bits=syn_bits, clear_bits=clear,
-                                      scratch_sink=scratch_sink, round_probe=round_probe,
-                                      sweep_bits=sweep, shift_bits=shift, swap_bits=swap)
+        sweep, shift, swap = bits("W", sweep_bits), bits("H", shift_bits), bits("V", swap_bits)
+        decoder = InstrumentedDecoder(
+            spec.n,
+            km.GF2Field(spec.degree),
+            root_bits=root_bits,
+            syndrome_bits=syn_bits,
+            clear_bits=clear,
+            scratch_sink=scratch_sink,
+            round_probe=round_probe,
+            sweep_bits=sweep,
+            shift_bits=shift,
+            swap_bits=swap,
+        )
         decoder.build_syndrome_decoding_mbuc(
-            builder, syndromes=syn, error_mbuc=err, n_iters=DR.default_n_iters(spec.n))
+            builder, syndromes=syn, error_mbuc=err, n_iters=DR.default_n_iters(spec.n)
+        )
         extras = {}
         if clear_bits:
-            extras['clear'] = clear
-        for name, value in (('sweep', sweep), ('shift', shift), ('swap', swap)):
+            extras["clear"] = clear
+        for name, value in (("sweep", sweep), ("shift", shift), ("swap", swap)):
             if value is not None:
                 extras[name] = value
         if probe_rounds:
-            extras['probe'] = round_probe
+            extras["probe"] = round_probe
         return builder.finish_circuit(), root_bits, syn_bits, extras
 
     # Pass 1: read the scratch values and the per-round control probe after the Forney block.
@@ -491,7 +632,7 @@ def measure_mr_clear(spec: ProblemSpecDQI, seed: int = 20261028,
     syndrome_qubits1, mbuc_bits1, _ = registers_for(circuit, spec)
     sim1.write_across_shots(km.array(syndrome_qubits1), input_syndromes)
     sim1.write_across_shots(km.array(mbuc_bits1), to_bits(mbuc, spec.degree))
-    sim1.write_across_shots(km.array(root_bits), roots[:, :len(root_bits)].T)
+    sim1.write_across_shots(km.array(root_bits), roots[:, : len(root_bits)].T)
     sim1.write_across_shots(km.array([q for reg in syn_bits for q in reg]), input_syndromes)
     sim1.do(circuit)
     clear_values = np.asarray(sim1.read_across_shots(km.array(scratch)), dtype=bool)
@@ -501,9 +642,10 @@ def measure_mr_clear(spec: ProblemSpecDQI, seed: int = 20261028,
         simulator.use_same_registers_as(circuit)
         simulator.write_across_shots(km.array(syndrome_qubits), input_syndromes)
         simulator.write_across_shots(km.array(mbuc_bits), to_bits(mbuc, spec.degree))
-        simulator.write_across_shots(km.array(root_bits), roots[:, :len(root_bits)].T)
-        simulator.write_across_shots(km.array([q for reg in syn_bits for q in reg]),
-                                     input_syndromes)
+        simulator.write_across_shots(km.array(root_bits), roots[:, : len(root_bits)].T)
+        simulator.write_across_shots(
+            km.array([q for reg in syn_bits for q in reg]), input_syndromes
+        )
         return syndrome_qubits, ancilla_qubits
 
     gating = gate_sweep or gate_shift or gate_swap
@@ -515,17 +657,23 @@ def measure_mr_clear(spec: ProblemSpecDQI, seed: int = 20261028,
         simr = km.Simulator(batch_size=spec.num_shots, debug_print=False, seed=12345)
         feed(simr, circuit, root_bits, syn_bits)
         simr.do(circuit)
-        rows = np.asarray(simr.read_across_shots(km.array(extras['probe'])),
-                          dtype=bool).reshape(n_iters, 6, spec.num_shots)
+        rows = np.asarray(simr.read_across_shots(km.array(extras["probe"])), dtype=bool).reshape(
+            n_iters, 6, spec.num_shots
+        )
 
     # Pass 2: clear each scratch qubit with a classically controlled X on its measured value,
     # and skip every step whose controls are zero in this round.
     circuit, root_bits, syn_bits, extras = make(
-        clear_bits=True, scratch_count=len(scratch), sweep_bits=gating,
-        shift_bits=gate_shift, swap_bits=gate_swap)
-    clear = extras['clear']
-    sim = km.Simulator(batch_size=spec.num_shots, debug_print=False,
-                       counting_operations=True, seed=12345)
+        clear_bits=True,
+        scratch_count=len(scratch),
+        sweep_bits=gating,
+        shift_bits=gate_shift,
+        swap_bits=gate_swap,
+    )
+    clear = extras["clear"]
+    sim = km.Simulator(
+        batch_size=spec.num_shots, debug_print=False, counting_operations=True, seed=12345
+    )
     syndrome_qubits, ancilla_qubits = feed(sim, circuit, root_bits, syn_bits)
     sim.write_across_shots(km.array(clear), clear_values)
     if gating:
@@ -534,40 +682,44 @@ def measure_mr_clear(spec: ProblemSpecDQI, seed: int = 20261028,
         # `_shift_b_array_right` is live on `ctrl_nB ∨ c2_hc ∨ c3_nf`, with
         # ctrl_nB = (c0 ∧ ¬flag) ⊕ c1 and c3_nf = c3 ∧ ¬flag: that is
         # c1 ∨ c2 ∨ (¬flag ∧ (c0 ∨ c3)), using the flag *after* `_update_flag`.
-        dead = {'sweep': c0 | c3,
-                'shift': c1 | c2 | (~flag_after & (c0 | c3)),
-                'swap': c3}
-        for name in ('sweep', 'shift', 'swap'):
+        dead = {"sweep": c0 | c3, "shift": c1 | c2 | (~flag_after & (c0 | c3)), "swap": c3}
+        for name in ("sweep", "shift", "swap"):
             if name in extras:
                 sim.write_across_shots(km.array(extras[name]), dead[name])
     sim.do(circuit)
 
     phase_flipped = sim.read_phase_flipped_across_shots()
     reg_diff = sim.read_across_shots(km.array(syndrome_qubits)) ^ input_syndromes
-    junk = (sim.read_across_shots(ancilla_qubits) if len(ancilla_qubits)
-            else np.zeros((0, spec.num_shots), dtype=bool))
+    junk = (
+        sim.read_across_shots(ancilla_qubits)
+        if len(ancilla_qubits)
+        else np.zeros((0, spec.num_shots), dtype=bool)
+    )
     val_err = reg_diff.any(axis=0) | junk.any(axis=0)
     phase_err = (phase_flipped ^ phases) & ~val_err
     return {
-        'm': spec.m, 'n': spec.n, 'degree': spec.degree, 'r': spec.r,
-        'num_shots': spec.num_shots,
-        'toffoli_per_shot': int(sim.operation_statistics().num_toffoli_like) / spec.num_shots,
-        'static_toffoli': circuit.operation_statistics().num_toffoli_like,
-        'num_qubits': circuit.num_qubits,
-        'value_errors': int(val_err.sum()),
-        'phase_errors': int(phase_err.sum()),
-        'cleared_qubits': len(scratch),
-        'clear_bits_needed': len(clear),
-        'sweep_gated': bool(gating),
-        'shift_gated': bool(gate_shift),
-        'swap_gated': bool(gate_swap),
-        'round_bits_needed': int(6 * n_iters) if gating else 0,
-        'live_fraction_sweep': float(dead['sweep'].mean()) if gating else 0.0,
-        'live_fraction_shift': float(dead['shift'].mean()) if gating else 0.0,
-        'live_fraction_swap': float(dead['swap'].mean()) if gating else 0.0,
-        'dead_sweep_fraction': float(1.0 - dead['sweep'].mean()) if gating else 0.0,
-        'dead_shift_fraction': float(1.0 - dead['shift'].mean()) if gating else 0.0,
-        'dead_swap_fraction': float(1.0 - dead['swap'].mean()) if gating else 0.0,
+        "m": spec.m,
+        "n": spec.n,
+        "degree": spec.degree,
+        "r": spec.r,
+        "num_shots": spec.num_shots,
+        "toffoli_per_shot": int(sim.operation_statistics().num_toffoli_like) / spec.num_shots,
+        "static_toffoli": circuit.operation_statistics().num_toffoli_like,
+        "num_qubits": circuit.num_qubits,
+        "value_errors": int(val_err.sum()),
+        "phase_errors": int(phase_err.sum()),
+        "cleared_qubits": len(scratch),
+        "clear_bits_needed": len(clear),
+        "sweep_gated": bool(gating),
+        "shift_gated": bool(gate_shift),
+        "swap_gated": bool(gate_swap),
+        "round_bits_needed": int(6 * n_iters) if gating else 0,
+        "live_fraction_sweep": float(dead["sweep"].mean()) if gating else 0.0,
+        "live_fraction_shift": float(dead["shift"].mean()) if gating else 0.0,
+        "live_fraction_swap": float(dead["swap"].mean()) if gating else 0.0,
+        "dead_sweep_fraction": float(1.0 - dead["sweep"].mean()) if gating else 0.0,
+        "dead_shift_fraction": float(1.0 - dead["shift"].mean()) if gating else 0.0,
+        "dead_swap_fraction": float(1.0 - dead["swap"].mean()) if gating else 0.0,
     }
 
 
@@ -583,25 +735,26 @@ def probe_readout(circuit_type=km.CircuitBuilder) -> dict:
     sim.use_same_registers_as(circuit)
     sim.do(circuit)
     outcomes = sim.read_across_shots(bit).ravel()
-    findings['hmr_on_one_ones_count'] = int(outcomes.sum())
-    findings['hmr_on_one_shots'] = int(outcomes.size)
+    findings["hmr_on_one_ones_count"] = int(outcomes.sum())
+    findings["hmr_on_one_shots"] = int(outcomes.size)
 
     for label, fn in (
-        ('push_condition_accepts_qubit', lambda: b.push_condition(pred)),
-        ('bit_store_accepts_quantum_control', lambda: b.bit_store(bit, True, control=pred)),
+        ("push_condition_accepts_qubit", lambda: b.push_condition(pred)),
+        ("bit_store_accepts_quantum_control", lambda: b.bit_store(bit, True, control=pred)),
     ):
         try:
             fn()
-            findings[label] = 'ACCEPTED'
+            findings[label] = "ACCEPTED"
         except (TypeError, ValueError):
-            findings[label] = 'REJECTED'
+            findings[label] = "REJECTED"
 
     # `R` is not a phase-safe clear: a circuit with no phase in it at all still
     # reports a random phase_flipped once a reset is present.
-    findings['reset_only'] = _phase_ones(16, lambda bb: (bb.x(bb.alloc_qubits(1)[0]),))
-    findings['reset_after_x'] = _phase_ones(
-        16, lambda bb: (lambda q: (bb.x(q), bb.reset(q)))(bb.alloc_qubits(1)[0]))
-    findings['no_reset_after_x'] = _phase_ones(16, lambda bb: bb.x(bb.alloc_qubits(1)[0]))
+    findings["reset_only"] = _phase_ones(16, lambda bb: (bb.x(bb.alloc_qubits(1)[0]),))
+    findings["reset_after_x"] = _phase_ones(
+        16, lambda bb: (lambda q: (bb.x(q), bb.reset(q)))(bb.alloc_qubits(1)[0])
+    )
+    findings["no_reset_after_x"] = _phase_ones(16, lambda bb: bb.x(bb.alloc_qubits(1)[0]))
     return findings
 
 
@@ -618,46 +771,54 @@ def _phase_ones(batch: int, build) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument('--m', type=int, default=15)
-    ap.add_argument('--n', type=int, default=6)
-    ap.add_argument('--degree', type=int, default=4)
-    ap.add_argument('--r', type=int, default=None)
-    ap.add_argument('--shots', type=int, default=64)
-    ap.add_argument('--seed', type=int, default=20261028)
-    ap.add_argument('--record', type=str, default=None)
+    ap.add_argument("--m", type=int, default=15)
+    ap.add_argument("--n", type=int, default=6)
+    ap.add_argument("--degree", type=int, default=4)
+    ap.add_argument("--r", type=int, default=None)
+    ap.add_argument("--shots", type=int, default=64)
+    ap.add_argument("--seed", type=int, default=20261028)
+    ap.add_argument("--record", type=str, default=None)
     args = ap.parse_args()
 
     r = args.r if args.r is not None else default_num_accepted_values(args.degree)
     spec = ProblemSpecDQI(m=args.m, n=args.n, degree=args.degree, r=r, num_shots=args.shots)
     readout = probe_readout()
     record = measure(spec, args.seed)
-    record['readout_probe'] = readout
+    record["readout_probe"] = readout
 
-    print(f'instance m={spec.m} n={spec.n} degree={spec.degree} r={spec.r} shots={spec.num_shots}')
-    print(f'oracle roots per shot: mean={record["mean_roots_per_shot"]:.2f} '
-          f'({record["root_density"]:.3%} of positions)\n')
-    for label in record['arms']:
+    print(f"instance m={spec.m} n={spec.n} degree={spec.degree} r={spec.r} shots={spec.num_shots}")
+    print(
+        f"oracle roots per shot: mean={record['mean_roots_per_shot']:.2f} "
+        f"({record['root_density']:.3%} of positions)\n"
+    )
+    for label in record["arms"]:
         row = record[label]
-        print(f'{label:8s} Q={row["num_qubits"]:5d} executed T={row["toffoli_per_shot"]:12.2f} '
-              f'static={row["static_toffoli"]:9d} val_err={row["value_errors"]:4d} '
-              f'phase_err={row["phase_errors"]:4d}')
-    base = record['baseline']['toffoli_per_shot']
-    for label in (a for a in record['arms'] if a != 'baseline'):
+        print(
+            f"{label:8s} Q={row['num_qubits']:5d} executed T={row['toffoli_per_shot']:12.2f} "
+            f"static={row['static_toffoli']:9d} val_err={row['value_errors']:4d} "
+            f"phase_err={row['phase_errors']:4d}"
+        )
+    base = record["baseline"]["toffoli_per_shot"]
+    for label in (a for a in record["arms"] if a != "baseline"):
         row = record[label]
-        print(f'{label:8s}: {base:.2f} -> {row["toffoli_per_shot"]:.2f}  '
-              f'({record[f"toffoli_ratio_{label}"]:.3f}x smaller), correct={record[f"semantics_preserved_{label}"]}')
-    print(f'Forney body share of T: {record["forney_body_share"]:.4%}')
-    print(f'hmr on |1>: {readout["hmr_on_one_ones_count"]}/{readout["hmr_on_one_shots"]} ones '
-          f'(X-basis only); push_condition(qubit)={readout["push_condition_accepts_qubit"]}; '
-          f'bit_store(control=qubit)={readout["bit_store_accepts_quantum_control"]}')
+        print(
+            f"{label:8s}: {base:.2f} -> {row['toffoli_per_shot']:.2f}  "
+            f"({record[f'toffoli_ratio_{label}']:.3f}x smaller), correct={record[f'semantics_preserved_{label}']}"
+        )
+    print(f"Forney body share of T: {record['forney_body_share']:.4%}")
+    print(
+        f"hmr on |1>: {readout['hmr_on_one_ones_count']}/{readout['hmr_on_one_shots']} ones "
+        f"(X-basis only); push_condition(qubit)={readout['push_condition_accepts_qubit']}; "
+        f"bit_store(control=qubit)={readout['bit_store_accepts_quantum_control']}"
+    )
 
     if args.record:
         path = Path(args.record)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(record, indent=1) + '\n', encoding='utf-8')
-        print(f'\nwrote {path}')
+        path.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+        print(f"\nwrote {path}")
     return 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     raise SystemExit(main())

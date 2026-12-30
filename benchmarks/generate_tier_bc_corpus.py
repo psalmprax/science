@@ -58,13 +58,13 @@ def generate_tier_bc_corpus(base_dir: Path | str = "benchmark_corpus") -> dict[s
     with open(b1_dir / "dataset.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(["split", "x", "y"])
-        for xi, yi in zip(x_b1_tr, y_b1_tr):
+        for xi, yi in zip(x_b1_tr, y_b1_tr, strict=False):
             writer.writerow(["train", f"{xi:.6f}", f"{yi:.6f}"])
-        for xi, yi in zip(x_b1_val, y_b1_val):
+        for xi, yi in zip(x_b1_val, y_b1_val, strict=False):
             writer.writerow(["val", f"{xi:.6f}", f"{yi:.6f}"])
-        for xi, yi in zip(x_b1_near, y_b1_near):
+        for xi, yi in zip(x_b1_near, y_b1_near, strict=False):
             writer.writerow(["near_ood", f"{xi:.6f}", f"{yi:.6f}"])
-        for xi, yi in zip(x_b1_far, y_b1_far):
+        for xi, yi in zip(x_b1_far, y_b1_far, strict=False):
             writer.writerow(["far_ood", f"{xi:.6f}", f"{yi:.6f}"])
 
     spec_b1 = {
@@ -124,13 +124,13 @@ def generate_tier_bc_corpus(base_dir: Path | str = "benchmark_corpus") -> dict[s
     with open(b2_dir / "dataset.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(["split", "x", "y"])
-        for xi, yi in zip(x_b2_tr, y_b2_tr):
+        for xi, yi in zip(x_b2_tr, y_b2_tr, strict=False):
             writer.writerow(["train", f"{xi:.6f}", f"{yi:.6f}"])
-        for xi, yi in zip(x_b2_val, y_b2_val):
+        for xi, yi in zip(x_b2_val, y_b2_val, strict=False):
             writer.writerow(["val", f"{xi:.6f}", f"{yi:.6f}"])
-        for xi, yi in zip(x_b2_near, y_b2_near):
+        for xi, yi in zip(x_b2_near, y_b2_near, strict=False):
             writer.writerow(["near_ood", f"{xi:.6f}", f"{yi:.6f}"])
-        for xi, yi in zip(x_b2_far, y_b2_far):
+        for xi, yi in zip(x_b2_far, y_b2_far, strict=False):
             writer.writerow(["far_ood", f"{xi:.6f}", f"{yi:.6f}"])
 
     spec_b2 = {
@@ -190,13 +190,13 @@ def generate_tier_bc_corpus(base_dir: Path | str = "benchmark_corpus") -> dict[s
     with open(b3_dir / "dataset.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(["split", "x", "y"])
-        for xi, yi in zip(x_b3_tr, y_b3_tr):
+        for xi, yi in zip(x_b3_tr, y_b3_tr, strict=False):
             writer.writerow(["train", f"{xi:.6f}", f"{yi:.6f}"])
-        for xi, yi in zip(x_b3_val, y_b3_val):
+        for xi, yi in zip(x_b3_val, y_b3_val, strict=False):
             writer.writerow(["val", f"{xi:.6f}", f"{yi:.6f}"])
-        for xi, yi in zip(x_b3_near, y_b3_near):
+        for xi, yi in zip(x_b3_near, y_b3_near, strict=False):
             writer.writerow(["near_ood", f"{xi:.6f}", f"{yi:.6f}"])
-        for xi, yi in zip(x_b3_far, y_b3_far):
+        for xi, yi in zip(x_b3_far, y_b3_far, strict=False):
             writer.writerow(["far_ood", f"{xi:.6f}", f"{yi:.6f}"])
 
     spec_b3 = {
@@ -255,9 +255,9 @@ def generate_tier_bc_corpus(base_dir: Path | str = "benchmark_corpus") -> dict[s
     with open(c1_dir / "dataset.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(["split", "diameter_nm", "lambda_peak_nm"])
-        for xi, yi in zip(x_c1_tr, y_c1_tr):
+        for xi, yi in zip(x_c1_tr, y_c1_tr, strict=False):
             writer.writerow(["train", f"{xi:.4f}", f"{yi:.2f}"])
-        for xi, yi in zip(x_c1_val, y_c1_val):
+        for xi, yi in zip(x_c1_val, y_c1_val, strict=False):
             writer.writerow(["val", f"{xi:.4f}", f"{yi:.2f}"])
 
     spec_c1 = {
