@@ -9,12 +9,13 @@
     "theorems_rewriting_a_local_axiom": 94
   },
   "classification": {
-    "checked": 12,
+    "checked": 0,
+    "source_complete": 12,
     "axiom_injected": 360,
     "incomplete": 196,
     "declaration_only": 1
   },
-  "checked_fraction": 0.0211,
+  "checked_fraction": 0.0,
   "files_under_lean_formal": 366,
   "per_directory": {
     "apedp_dyn": {
@@ -42,5 +43,5 @@
       "incomplete": 0
     }
   },
-  "verdict": "Only the 'checked' files are machine-checked from Lean's foundations; an axiom_injected file proves its statement from an assumed axiom, which is a recording of intent, not a proof. No result in this repository may be described as formally verified on the strength of a non-'checked' file."
+  "verdict": "This static audit establishes no kernel-checked files; a source_complete file requires independent kernel and axiom checks. An axiom_injected file proves its statement from an assumed axiom, which is a recording of intent, not a proof. No result may be described as formally verified from this static audit alone."
 }

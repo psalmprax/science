@@ -187,7 +187,9 @@ def adjudicate_discovery(
             if p_best is None or p_riv is None:
                 continue
             eff_sd = obs.noise_sd + contract.bias_bound
-            x_tag = (float(step_i), float(hash(obs.channel_id) & 0xFFFF))
+            # Preserve the original 16-bit coordinate scale without PYTHONHASHSEED.
+            tag = int.from_bytes(hashlib.blake2b(obs.channel_id.encode("utf-8"), digest_size=2).digest(), "big")
+            x_tag = (float(step_i), float(tag))
             eproc.update_gaussian(
                 x_tag,
                 obs.value,

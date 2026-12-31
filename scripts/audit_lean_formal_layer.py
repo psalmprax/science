@@ -10,8 +10,8 @@ Classes, in precedence order:
 * ``incomplete`` — the file contains `sorry` or `admit`.
 * ``axiom_injected`` — the file declares axioms; a theorem proved only by rewriting with
   a local axiom is not proved.
-* ``checked`` — theorems, no axioms, no `sorry`: the only class that is machine-checked
-  from Lean's own foundations.
+* ``source_complete`` — theorems, no local axioms or `sorry`. These files still
+  require kernel execution and an axiom audit; lexical inspection cannot certify them.
 * ``declaration_only`` — no theorems at all.
 
 Usage::
@@ -60,7 +60,7 @@ def classify(text: str) -> tuple[str, dict]:
     elif axioms:
         kind = "axiom_injected"
     elif theorems:
-        kind = "checked"
+        kind = "source_complete"
     else:
         kind = "declaration_only"
     return kind, {"axioms": len(axioms), "theorems": len(theorems), "sorry": sorry,
@@ -100,7 +100,7 @@ def build(root: pathlib.Path = ROOT) -> dict:
         bucket["incomplete"] += 1 if kind == "incomplete" else 0
         if "lean_formal" in relative.parts:
             lean_formal += 1
-    checked = kinds.get("checked", 0)
+    checked = 0  # Static source inspection cannot establish a kernel-checked fraction.
     return {
         "schema": "apedp.formal.lean_axiom_audit/v1",
         "scope": "every .lean file in the repository except lean_checked/, which is "
@@ -110,6 +110,7 @@ def build(root: pathlib.Path = ROOT) -> dict:
         "totals": totals,
         "classification": {
             "checked": checked,
+            "source_complete": kinds.get("source_complete", 0),
             "axiom_injected": kinds.get("axiom_injected", 0),
             "incomplete": kinds.get("incomplete", 0),
             "declaration_only": kinds.get("declaration_only", 0),
@@ -118,10 +119,10 @@ def build(root: pathlib.Path = ROOT) -> dict:
         "files_under_lean_formal": lean_formal,
         "per_directory": dict(sorted(per_directory.items())),
         "verdict": (
-            "Only the 'checked' files are machine-checked from Lean's foundations; an "
+            "This static audit establishes no kernel-checked files; a source_complete file requires independent kernel and axiom checks. An "
             "axiom_injected file proves its statement from an assumed axiom, which is a "
-            "recording of intent, not a proof. No result in this repository may be "
-            "described as formally verified on the strength of a non-'checked' file."),
+            "recording of intent, not a proof. No result may be "
+            "described as formally verified from this static audit alone."),
     }
 
 

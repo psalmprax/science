@@ -68,7 +68,7 @@ def verify_fixed_chart_context(rows, *, h=12):
     collisions = []
     for x, y, c in rows:
         try:
-            hash(c)
+            frozenset((c,))  # Verify hashability without using a hash as a seed.
         except TypeError as e:
             raise ValueError("context must be immutable") from e
         inp = x, y, c
@@ -131,8 +131,8 @@ def verify_gauge_free_panel(rows, *, h=12):
     for x, y, c, u, v, cv in rows:
         chart(x, y, h)  # strict input bounds
         try:
-            hash(c)
-            hash(cv)
+            frozenset((c,))  # Verify hashability without using a hash as a seed.
+            frozenset((cv,))
         except TypeError as e:
             raise ValueError("context must be immutable") from e
         i = x, y, c

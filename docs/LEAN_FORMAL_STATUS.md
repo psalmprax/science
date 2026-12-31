@@ -7,21 +7,22 @@ claims and the report disagree.
 
 | measure | value |
 |---|---|
-| .lean files in the repository | 557 |
+| .lean files in static census (excludes lean_checked/) | 569 |
 | of those, under `apedp_dyn/lean_formal/` | 366 |
 | `axiom` declarations | 12,470 |
-| `theorem`/`lemma` statements | 1,054 |
+| `theorem`/`lemma` statements | 2,040 |
 | `sorry` / `admit` occurrences | 251 |
 | theorems proved by rewriting a *local* axiom | 94 |
-| files classified `checked` (no axiom, no `sorry`) | **0** |
+| files classified `source_complete` (theorems, no local axiom or `sorry`) | 12 |
+| files certified by this static audit | **0** |
 | files classified `axiom_injected` | 360 |
 | files classified `incomplete` | 196 |
 | files classified `declaration_only` | 1 |
-| machine-checked fraction | **0.0** |
+| kernel-verified fraction established by static census | **0.0** |
 
 ## What this means
 
-Zero files are checked from Lean's own foundations. In the audited pattern a property is
+The static census certifies zero files. The 12 source-complete Omega modules are covered by the dedicated kernel workflow; their lexical class alone is no proof. The separate lean_checked/ kernel and axiom audit remains unchanged. In the historical audited pattern a property is
 declared as an `axiom` and then "proved" by rewriting with that same axiom:
 
 ```lean
@@ -49,8 +50,7 @@ reserved for a module that imports its foundations rather than declaring them.
 
 ## The rule this document sets
 
-No result in this repository may be described as **formally verified** on the strength of a
-non-`checked` file. "Recorded in Lean" means a statement was transcribed into Lean syntax —
+No result in this repository may be described as **formally verified** on the strength of this static source census alone. "Recorded in Lean" means a statement was transcribed into Lean syntax —
 which is useful for reproducibility and for catching typos in a formula, and is all that
 should be claimed for it.
 
@@ -60,7 +60,7 @@ should be claimed for it.
 2. No `sorry`/`admit` in any file a claim depends on.
 3. A `lake build` transcript in CI, so the statement is checked by Lean rather than by grep.
 4. `python3 scripts/audit_lean_formal_layer.py --check` passing, which today exits 1 by
-   design: it requires every file to be `checked`, and none is.
+   design: source inspection cannot establish a kernel proof for any file.
 
 Until all four hold, the honest status of this layer is **transcribed, not verified**, and
 `docs/SCAFFOLD_INVENTORY.md` records it that way.
