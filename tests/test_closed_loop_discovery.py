@@ -22,11 +22,19 @@ from apedp_dyn.discovery_loop.contract import (
     verify_proposal_contract,
 )
 from apedp_dyn.discovery_loop.engine import run_closed_loop_discovery
-from apedp_dyn.discovery_loop.referee import adjudicate_discovery
+from apedp_dyn.discovery_loop.referee import _observation_tag, adjudicate_discovery
 from apedp_dyn.interval_ode.compiler import ODECandidate
 from apedp_dyn.interval_ode.experiment_compiler import MeasurementChannel
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_observation_tag_is_reproducible() -> None:
+    # SHA-256("abc") starts ba7816bf8f01. A process-salted hash cannot
+    # reproduce this fixed tag across independent confirmation runs.
+    assert _observation_tag(3, "abc") == (3.0, float(0xBA7816BF8F01))
+    assert _observation_tag(4, "abc")[0] == 4.0
+    assert _observation_tag(3, "another") != _observation_tag(3, "abc")
 
 
 def test_referee_isolation_and_anti_snooping_firewalls() -> None:

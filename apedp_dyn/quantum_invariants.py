@@ -5,7 +5,13 @@ sets contain bit masks of square-free monomials (0 is constant one).
 Inputs are opaque wire identifiers mapped to dense variable indices.
 """
 
+from collections.abc import Hashable, Iterable, Sequence
 from dataclasses import dataclass
+from typing import TypeAlias
+
+Wire: TypeAlias = Hashable
+Polynomial: TypeAlias = frozenset[int]
+WirePolynomials: TypeAlias = tuple[tuple[Wire, Polynomial], ...]
 
 
 class Unsupported(ValueError):
@@ -14,35 +20,35 @@ class Unsupported(ValueError):
 
 @dataclass(frozen=True)
 class Invariants:
-    outputs: tuple
-    deltas: tuple
-    phase: frozenset
-    zero_wires: tuple
-    logical: tuple
+    outputs: WirePolynomials
+    deltas: WirePolynomials
+    phase: Polynomial
+    zero_wires: tuple[Wire, ...]
+    logical: tuple[Wire, ...]
     peak_terms: int
 
 
 def discover(
-    wires,
-    clean,
-    gates,
+    wires: Iterable[Wire],
+    clean: Iterable[Wire],
+    gates: Iterable[Sequence[Hashable]],
     *,
-    max_inputs=14,
-    max_terms=16384,
-    max_product_work=1_000_000,
-    max_gates=100_000,
-):
+    max_inputs: int = 14,
+    max_terms: int = 16384,
+    max_product_work: int = 1_000_000,
+    max_gates: int = 100_000,
+) -> Invariants:
     wires, clean, gates = tuple(wires), tuple(clean), tuple(gates)
     logical = tuple(w for w in wires if w not in clean)
     if len(logical) > max_inputs or len(gates) > max_gates:
         raise Unsupported("domain bound")
     initial = {w: frozenset({1 << i}) for i, w in enumerate(logical)}
     state = {w: initial.get(w, frozenset()) for w in wires}
-    phase = frozenset()
+    phase: Polynomial = frozenset()
     peak = 1
     work = 0
 
-    def add(a, b):
+    def add(a: Polynomial, b: Polynomial) -> Polynomial:
         nonlocal peak
         c = a ^ b
         peak = max(peak, len(c))
@@ -50,12 +56,12 @@ def discover(
             raise Unsupported("ANF size bound")
         return c
 
-    def mul(a, b):
+    def mul(a: Polynomial, b: Polynomial) -> Polynomial:
         nonlocal work, peak
         work += len(a) * len(b)
         if work > max_product_work:
             raise Unsupported("ANF work bound")
-        c = set()
+        c: set[int] = set()
         for x in a:
             for y in b:
                 z = x | y

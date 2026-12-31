@@ -287,8 +287,8 @@ def fingerprint_holdout_slice(data: Any, index: Any = None) -> HoldoutSliceFinge
         index_kind, index_bytes, index_range = _canonical_index(index, n_rows)
         # Sort within the row so column order does not change a row's identity.
         order = np.argsort(values, axis=1, kind="stable")
-        row_m = np.take_along_axis(mant, order, axis=1)
-        row_e = np.take_along_axis(exp, order, axis=1)
+        row_m: np.ndarray[Any, np.dtype[np.int64]] = np.take_along_axis(mant, order, axis=1)
+        row_e: np.ndarray[Any, np.dtype[np.int32]] = np.take_along_axis(exp, order, axis=1)
         for i in range(n_rows):
             row_hashes.add(
                 hashlib.blake2b(

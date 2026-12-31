@@ -125,3 +125,56 @@ python scripts/check_quality_baseline.py --update   # re-pin downward counts
 | 2026-11-16 | First measurement on a hosted runner; the workflow had started no job before (`docs/SYSTEM_FLAWS_AUDIT.md`, E-07). `apedp_dyn/` mypy read 32 there against the pin of 29. The pin had been taken in an environment CI does not have (the same tool with CI's dependencies gives 31 at the pin commit) and one error entered on 2026-11-10. Seven errors removed by annotation; 25 measured locally with and without torch. The limit stays at 29 until CI reports its own count and should then be lowered to it: the reference environment for this gate is the CI job that runs it. `BLE001` is declared `external` to ruff so the exception-hygiene marker is not reported as an unused suppression. The gate now lists its findings when a path regresses. No limit was raised. |
 | 2026-11-16 | Re-pinned downward to the counts the hosted runner measured once the gate first passed there (run 43813711672): `apedp_dyn/` mypy 29→25, `apedp/` mypy 938→897, `scripts/` ruff 604→603, `benchmarks/` ruff 217→202. The environment is now recorded in `quality_baseline.json` (`measured_in`). No limit was raised. |
 | 2026-11-16 | Vendored verifier tree excluded by provenance (`apedp_dyn/sandbox/google-verifiable-quantum-circuit-compilation/verifiers`): a lint pass had reformatted ten of its files, which a research record pins byte for byte (`docs/SYSTEM_FLAWS_AUDIT.md`, J-05). The files are restored and ruff and mypy no longer read the directory. `apedp_dyn/` mypy reads 20 locally against the pin of 25; the pin is not lowered until the hosted runner has measured it. No limit was raised. |
+
+## Stage corrective increment (2026-12-31)
+
+The stage CI run [52814768009](https://github.com/psalmprax/science/actions/runs/52814768009)
+at `c21bfb37d480104425bac447fd7571a894779f3b` found two deterministic
+regression failures and 1,647 dynamic-package mypy findings (limit 25).
+The previous stage `834056b` has the same quality baseline, checker and mypy
+configuration; accumulated research-module type debt, rather than a relaxed
+or newly expanded gate, is the cause of the ratchet failure.
+
+This corrective branch removes process-salted observation fingerprints,
+validates immutable chart contexts without using bare hash(), and replaces
+an obsolete zero-checked-file assumption with an exact OMEGA source/target
+coverage check. Historical transcription scope, the separately audited
+`lean_checked` tree and the kernel verifier are retained. The successful
+OMEGA kernel build on the base commit is not a new local kernel execution.
+
+Exact VQC, ANF, equation-compression, Frobenius/isotopy, adelic, schedule
+receipt and measured-projection checker types were strengthened using explicit
+polynomials, typed gate operands, receipts and schema boundaries. Receipt
+algorithms, numerical acceptance limits, verifier independence, and the
+quality baseline remain unchanged.
+
+Measured with Python 3.12.16 and mypy 2.5.0, using the same dependency
+environment and independent clean checkout of the base commit:
+
+| Local dynamic package measure | Base | Corrective branch |
+|---|---:|---:|
+| Mypy findings | 1,563 | 883 |
+| Source files with findings | 120 | 107 |
+| Source files checked | 664 | 664 |
+
+This is a 680-finding (43.5%) reduction, **not** a closed type gate.
+The exact full ratchet invocation still fails: core package 844/897;
+dynamic package 883/25; referee 0/0 (actual/limit). Remaining high-count
+areas include the QDC measurement, scalable, unitary, angle, virtual and
+trace implementations. No finding was suppressed and no limit raised.
+The local strict-core run also reported a pre-existing, dependency-sensitive
+NumPy return annotation in the frozen confinement benchmark; the separate
+hosted strict-core job passed on the base commit.
+
+Local regression: 186 passed, one skipped in the combined hygiene, Lean
+audit, chart, discovery, VQC, compression, quantum-invariant, research
+certificate, referee and integrity tests. A further 38 certificate, IR,
+schedule and adelic tests passed. The repository lint gate and four generated
+audit-artifact checks passed. The pinned equation-compression receipt
+replayed 247/247 exact equations, 73 accepted rewrites and 6,669 numerical
+comparisons with zero domain disagreements.
+
+The signed trustee manifest remains outside this correction; the warning
+about the existing spec revision is retained. The draft must not be treated
+as a full hosted regression pass, official verifier run, or scientific
+certification.

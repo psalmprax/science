@@ -12,7 +12,7 @@ from collections import Counter
 ARITY = {"NEG": 0, "X": 1, "Z": 1, "CX": 2, "CZ": 2, "SWAP": 2, "CCX": 3, "CCZ": 3}
 
 
-def digest(obj):
+def digest(obj: object) -> str:
     return hashlib.sha256(
         json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     ).hexdigest()

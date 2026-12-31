@@ -3,19 +3,72 @@ determinantal-divisibility rank bounds, truncated Witt ghost identities and GF
 coordinate maps. These are classical finite analogues, NOT an absolute shtuka.
 """
 
+from collections.abc import Sequence
 from fractions import Fraction
 from itertools import combinations
 from math import isqrt, prod
+from typing import TypedDict
 
 from .omega_field_isotopy_certificate import gcd, product, rank
 from .omega_qdc_certificate import digest
 
+Matrix = list[list[int]]
+GateSequence = Sequence[Sequence[int]]
+TensorTerms = Sequence[Sequence[int]]
 
-def prime(p):
+
+class NormalBasis(TypedDict):
+    columns: list[int]
+    generator: int
+    from_normal: GateSequence
+    to_normal: GateSequence
+
+
+class SquareChain(TypedDict):
+    polynomial: int
+    normal: NormalBasis
+    exponents: list[int]
+    cycle_shift: int
+    poly_stages: GateSequence
+    poly_fused: GateSequence
+
+
+class SupportCertificate(TypedDict):
+    support: list[list[int]]
+    locator: list[int]
+
+
+class FrobeniusMultiplyCertificate(TypedDict):
+    polynomial: int
+    power: int
+    squaring: SquareChain
+    baseline_terms: TensorTerms
+    fused_terms: TensorTerms
+    ccx: int
+    fused_cnot: int
+    baseline_cnot: int
+    normal_explicit_cnot: int
+
+
+class DynamicsCertificate(TypedDict):
+    matrix: Matrix
+    gauge: Matrix
+    transformed: Matrix
+    inverse: Matrix
+    original_path: Matrix
+    transformed_path: Matrix
+
+
+class ShortBasisCertificate(TypedDict):
+    basis: Matrix
+    transform: Matrix
+
+
+def prime(p: object) -> bool:
     return type(p) is int and 2 <= p <= 10**7 and all(p % d for d in range(2, isqrt(p) + 1))
 
 
-def rank_q(A):
+def rank_q(A: Sequence[Sequence[int | Fraction]]) -> int:
     a = [[Fraction(x) for x in r] for r in A]
     n = len(a)
     k = 0
@@ -33,7 +86,7 @@ def rank_q(A):
     return k
 
 
-def determinant(A):
+def determinant(A: Matrix) -> int:
     a = [[Fraction(x) for x in r] for r in A]
     d = Fraction(1)
     for k in range(len(a)):
@@ -53,7 +106,7 @@ def determinant(A):
     return int(d)
 
 
-def check_places(a, b, places):
+def check_places(a: int, b: int, places: dict[int, int]) -> dict[str, object]:
     if (
         type(a) is not int
         or type(b) is not int
@@ -74,7 +127,7 @@ def check_places(a, b, places):
     }
 
 
-def lattice_flag(A, places):
+def lattice_flag(A: Matrix, places: Sequence[int]) -> dict[str, object]:
     """Nested span of the first j columns. Index of saturated sublattice =
     gcd of maximal minors at each j, independently computed exactly."""
     if (
@@ -115,7 +168,7 @@ def lattice_flag(A, places):
     }
 
 
-def rank_obstruction(T, A, p, k):
+def rank_obstruction(T: Matrix, A: Matrix, p: int, k: int) -> dict[str, object]:
     if (
         not prime(p)
         or type(k) is not int
@@ -150,7 +203,9 @@ def rank_obstruction(T, A, p, k):
     }
 
 
-def verify_witt(a, b, p, op, c):
+def verify_witt(
+    a: Sequence[int], b: Sequence[int], p: int, op: str, c: Sequence[int]
+) -> dict[str, object]:
     if (
         p not in (2, 3, 5)
         or op not in ("add", "mul")
@@ -160,7 +215,7 @@ def verify_witt(a, b, p, op, c):
         raise ValueError("Witt bounds")
     for j in range(len(a)):
 
-        def w(v, j=j):
+        def w(v: Sequence[int], j: int = j) -> int:
             return sum(p**i * v[i] ** (p ** (j - i)) for i in range(j + 1))
 
         if w(c) != (w(a) + w(b) if op == "add" else w(a) * w(b)):
@@ -173,7 +228,7 @@ def verify_witt(a, b, p, op, c):
     }
 
 
-def verify_square_chain(r):
+def verify_square_chain(r: SquareChain) -> dict[str, object]:
     p = r["polynomial"]
     n = p.bit_length() - 1
     if not 2 <= n <= 16 or p & 1 != 1:
@@ -202,7 +257,7 @@ def verify_square_chain(r):
     if shift != r["cycle_shift"]:
         raise ValueError("rotation")
 
-    def gates(x, g):
+    def gates(x: int, g: GateSequence) -> int:
         if len(g) > 100000:
             raise ValueError("cnot cap")
         for u, v in g:
@@ -230,7 +285,7 @@ def verify_square_chain(r):
         z = gates(x, r["normal"]["to_normal"])
         z = ((z << shift) | (z >> (n - shift))) & ((1 << n) - 1)
         if gates(z, r["normal"]["from_normal"]) != y or any(
-            gates(x, r[k]) != y for k in ("poly_stages", "poly_fused")
+            gates(x, stage) != y for stage in (r["poly_stages"], r["poly_fused"])
         ):
             raise ValueError("round trip or Frobenius mismatch")
     return {
@@ -245,7 +300,7 @@ def verify_square_chain(r):
     }
 
 
-def verify_support(p, s, t, r):
+def verify_support(p: int, s: list[int], t: int, r: SupportCertificate) -> dict[str, object]:
     n = p.bit_length() - 1
     if (
         type(t) is not int
@@ -280,7 +335,7 @@ def verify_support(p, s, t, r):
         raise ValueError("support values")
     # Prove supplied C is product of (1+x Z); separately recompute every syndrome.
     L = [1]
-    v = [0] * len(s)
+    syndromes = [0] * len(s)
     for x, y in q:
         M = [*L, 0]
         for j, a in enumerate(L):
@@ -289,8 +344,8 @@ def verify_support(p, s, t, r):
         z = y
         for j in range(len(s)):
             z = product(z, x, p)
-            v[j] ^= z
-    if L != C or v != s:
+            syndromes[j] ^= z
+    if L != C or syndromes != s:
         raise ValueError("support or locator mismatch")
     return {
         "method": "EXACT_LEGAL_SYNDROME_SUPPORT",
@@ -301,14 +356,16 @@ def verify_support(p, s, t, r):
     }
 
 
-def verify_definition(n, source_terms, proposed):
+def verify_definition(
+    n: int, source_terms: Sequence[int], proposed: Sequence[int]
+) -> dict[str, object]:
     if not 1 <= n <= 128 or any(
         type(x) is not int or not 0 <= x < 1 << n for x in [*source_terms, *proposed]
     ):
         raise ValueError("terms")
     from collections import Counter
 
-    def norm(z):
+    def norm(z: Sequence[int]) -> list[int]:
         return sorted(x for x, c in Counter(z).items() if c % 2)
 
     if norm(source_terms) != norm(proposed):
@@ -320,7 +377,7 @@ def verify_definition(n, source_terms, proposed):
     }
 
 
-def verify_frobenius_multiply(r):
+def verify_frobenius_multiply(r: FrobeniusMultiplyCertificate) -> dict[str, object]:
     p = r["polynomial"]
     k = r["power"]
     n = p.bit_length() - 1
@@ -342,7 +399,7 @@ def verify_frobenius_multiply(r):
     ):
         raise ValueError("tensor terms")
 
-    def eval_terms(ts, i, j):
+    def eval_terms(ts: TensorTerms, i: int, j: int) -> int:
         z = 0
         for a, b, c in ts:
             if a >> i & 1 and b >> j & 1:
@@ -359,7 +416,7 @@ def verify_frobenius_multiply(r):
             ) != product(x, 1 << j, p):
                 raise ValueError("basis product mismatch")
 
-    def cost(ts):
+    def cost(ts: TensorTerms) -> int:
         return sum(2 * (a.bit_count() + b.bit_count() + c.bit_count() - 3) for a, b, c in ts)
 
     if (
@@ -378,8 +435,8 @@ def verify_frobenius_multiply(r):
     }
 
 
-def verify_dynamics(r, primes):
-    a, b, c, d = (r[k] for k in ("matrix", "gauge", "transformed", "inverse"))
+def verify_dynamics(r: DynamicsCertificate, primes: Sequence[int]) -> dict[str, object]:
+    a, b, c, d = r["matrix"], r["gauge"], r["transformed"], r["inverse"]
     n = len(a)
     if (
         not 1 <= n <= 8
@@ -391,7 +448,7 @@ def verify_dynamics(r, primes):
     ):
         raise ValueError("dynamics dimensions")
 
-    def mm(A, B):
+    def mm(A: Matrix, B: Matrix) -> Matrix:
         return [
             [sum(x * y for x, y in zip(row, col, strict=False)) for col in zip(*B, strict=False)]
             for row in A
@@ -407,7 +464,7 @@ def verify_dynamics(r, primes):
     ):
         raise ValueError("path shape")
 
-    def mv(A, x):
+    def mv(A: Matrix, x: list[int]) -> list[int]:
         return [sum(u * v for u, v in zip(row, x, strict=False)) for row in A]
 
     for i, (u, v) in enumerate(zip(x, y, strict=False)):
@@ -424,7 +481,7 @@ def verify_dynamics(r, primes):
     }
 
 
-def verify_short_basis(old, r):
+def verify_short_basis(old: Matrix, r: ShortBasisCertificate) -> dict[str, object]:
     a, b = r["basis"]
     u, v = r["transform"]
     if (
