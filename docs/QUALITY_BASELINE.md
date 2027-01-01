@@ -251,3 +251,9 @@ The completed extra source-pin panel also identified the QED QAOA and VQC
 synthesis source hashes pinned in their historical benchmark receipts. Both
 modules are restored to byte-identical prior source. This preserves the receipt
 contract rather than changing the recorded evidence; their type findings remain.
+
+Repository-wide prior-SHA searching additionally matched four historical
+APEDPX_FROZEN sandbox `file_hashes_sha256` entries. These source files also
+remain byte-identical to their prior state. Historical runtime `loaded`
+inventories remain archived as original provenance, not rewritten to describe
+the new implementation.

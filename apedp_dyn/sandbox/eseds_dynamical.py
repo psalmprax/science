@@ -545,8 +545,7 @@ def _oracle_fn(t: np.ndarray, series: np.ndarray) -> Callable[[Any], np.ndarray]
 
     def fn(tt: Any) -> np.ndarray:
         idx = np.clip(np.searchsorted(grid, np.asarray(tt, dtype=float)), 0, len(series) - 1)
-        result: np.ndarray = np.asarray(np.asarray(series)[idx])
-        return result
+        return np.asarray(series)[idx]
 
     return fn
 
