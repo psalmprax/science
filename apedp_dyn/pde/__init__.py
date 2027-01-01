@@ -36,6 +36,13 @@ from apedp_dyn.pde.higher_order_engine import (
     HigherOrderPdeReferee,
     discover_higher_order_pde,
 )
+from apedp_dyn.pde.periodic_ns import (
+    PeriodicNsAdjudication,
+    PeriodicNsCandidate,
+    PeriodicNsObservation,
+    discover_periodic_ns,
+    manufacture_periodic_ns,
+)
 from apedp_dyn.pde.proposer import PdeProposer
 from apedp_dyn.pde.referee import PdeReferee
 
@@ -51,6 +58,9 @@ __all__ = [
     "PdePointCloudData",
     "PdeProposer",
     "PdeReferee",
+    "PeriodicNsAdjudication",
+    "PeriodicNsCandidate",
+    "PeriodicNsObservation",
     "adjudicate_high_dim_pde_discovery",
     "discover_higher_order_pde",
     "discover_pde",
@@ -67,6 +77,8 @@ __all__ = [
     "discover_pde_rbf_point_cloud_hd",
     "discover_pde_separable_hd",
     "discover_pde_tensor_train_hd",
+    "discover_periodic_ns",
     "evaluate_point_cloud_pde_frozen_oos",
+    "manufacture_periodic_ns",
     "tikhonov_smooth_trajectory",
 ]
