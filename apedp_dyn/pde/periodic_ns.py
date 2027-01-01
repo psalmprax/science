@@ -199,7 +199,10 @@ def _hash_velocities(data: PeriodicNsObservation) -> tuple[str, ...]:
 
 
 def _ungauge(p: np.ndarray) -> np.ndarray:
-    return np.asarray(p - np.mean(p, axis=(-3, -2, -1), keepdims=True))
+    result = np.asarray(p - np.mean(p, axis=(-3, -2, -1), keepdims=True))
+    if not isinstance(result, np.ndarray):
+        raise TypeError("pressure gauge must produce an array")
+    return result
 
 
 @lru_cache(maxsize=2)
@@ -245,7 +248,10 @@ def _spectral_terms(data: PeriodicNsObservation) -> tuple[np.ndarray, ...]:
     k2 = sum(q * q for q in k)
 
     def d(f: np.ndarray, i: int) -> np.ndarray:
-        return np.asarray(np.fft.ifftn(1j * k[i] * np.fft.fftn(f)).real)
+        result = np.asarray(np.fft.ifftn(1j * k[i] * np.fft.fftn(f)).real)
+        if not isinstance(result, np.ndarray):
+            raise TypeError("spectral derivative must produce an array")
+        return result
 
     u = data.velocity[2]
     p = data.pressure[2]

@@ -52,6 +52,8 @@ def _estimate_velocity(x: np.ndarray, dt: float = 1.0, smooth: bool = True) -> n
         # failure (import, window/polyorder bounds, non-finite input) falls back
         # to the raw finite difference, which is always available.
         gradient = np.asarray(np.gradient(x, dt))
+        if not isinstance(gradient, np.ndarray):
+            raise TypeError("finite difference must produce an array") from None
         return gradient
 
 

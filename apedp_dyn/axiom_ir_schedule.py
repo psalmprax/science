@@ -5,11 +5,36 @@ of the solver output. No optimizer or proposer imports. Times are integer layers
 """
 
 import itertools
+from typing import TypedDict
 
 from .axiom_ir_certificate import _digest, _execute, _integer
 
 
-def validate_jobs(jobs, width, cap):
+class Choice(TypedDict):
+    gates: list[list[str | int]]
+    scratch: int
+    starts: list[int]
+
+
+class Job(TypedDict):
+    wires: list[int]
+    reference: list[list[str | int]]
+    choices: list[Choice]
+
+
+class Placement(TypedDict):
+    choice: int
+    start: int
+    slots: list[int]
+
+
+class ScheduleResult(TypedDict):
+    placements: list[Placement]
+    stream: list[list[str | int]]
+    metrics: dict[str, int]
+
+
+def validate_jobs(jobs: list[Job], width: int, cap: int) -> None:
     if not (
         _integer(width, 1, 100000) and _integer(cap, 0, 100000) and isinstance(jobs, list) and jobs
     ):
@@ -44,19 +69,25 @@ def validate_jobs(jobs, width, cap):
             # All scratch is local to this job and must be restored by its end.
             # Reserving it from first through last use is therefore sufficient.
             q = range(w, w + scratch)
-            events = [["ALLOC_CLEAN", i] for i in q] + list(gates) + [["RELEASE", i] for i in q]
+            events: list[list[str | int]] = [["ALLOC_CLEAN", i] for i in q]
+            events.extend(gates)
+            events.extend(["RELEASE", i] for i in q)
             if _execute(w, events, scratch)[:2] != expected:
                 raise ValueError("candidate value or signed phase mismatch")
             if not set(q) <= {i for g in gates for i in g[1:]}:
                 raise ValueError("unused declared scratch")
 
 
-def verify_schedule(jobs, width, cap, result):
+def verify_schedule(
+    jobs: list[Job], width: int, cap: int, result: ScheduleResult
+) -> dict[str, object]:
     validate_jobs(jobs, width, cap)
     rows = result["placements"]
     if len(rows) != len(jobs):
         raise ValueError("missing or duplicate job")
-    available, reserved, timed = {}, {}, []
+    available: dict[int, int] = {}
+    reserved: dict[int, list[tuple[int, int]]] = {}
+    timed: list[tuple[int, int, list[str | int]]] = []
     peak = 0
     for i, (job, row) in enumerate(zip(jobs, rows, strict=False)):
         j, start, slots = row["choice"], row["start"], row["slots"]
@@ -76,8 +107,15 @@ def verify_schedule(jobs, width, cap, result):
                 raise ValueError("registered dependency reversed or overlapping")
             available[q] = start + len(choice["gates"])
         mapping = support + [width + s for s in slots]
-        touched = {}
-        for step, (op, *qs) in enumerate(choice["gates"], start):
+        touched: dict[int, list[int]] = {}
+        for step, gate in enumerate(choice["gates"], start):
+            op = gate[0]
+            qs: list[int] = []
+            for arg in gate[1:]:
+                # The signed executor has already validated each wire.
+                if not _integer(arg, 0, len(mapping) - 1):
+                    raise ValueError("invalid emitted wire")
+                qs.append(arg)
             for q in qs:
                 if q >= len(support):
                     touched.setdefault(q, []).append(step)

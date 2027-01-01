@@ -82,16 +82,18 @@ class LearnedFlowHead(nn.Module):
             layers.append(nn.GELU())
             c = self.cfg.hidden_dim
         out_ch = 2 + (2 * self.cfg.context_channels if self.cfg.predict_gain else 0)
-        layers.append(nn.Conv2d(c, out_ch, 3, padding=1))
+        last = nn.Conv2d(c, out_ch, 3, padding=1)
+        layers.append(last)
         self.net = nn.Sequential(*layers)
         if self.cfg.predict_gain:
             with torch.no_grad():
-                last = self.net[-1]
+                bias = last.bias
+                assert bias is not None  # Conv2d was constructed with its default bias.
                 # s = softplus(raw_mean) starts at exactly 1.0, b at 0.0:
                 # softplus^{-1}(1) = log(e - 1); the head thus starts as the
                 # plain no-gain model and moves only with evidence.
-                last.bias[2:2 + self.cfg.context_channels].fill_(0.5413248546129181)
-                last.bias[2 + self.cfg.context_channels:].zero_()
+                bias[2:2 + self.cfg.context_channels].fill_(0.5413248546129181)
+                bias[2 + self.cfg.context_channels:].zero_()
 
     def predict_flow_and_gain(self, z_prev: torch.Tensor, z_curr: torch.Tensor
                               ) -> tuple[torch.Tensor, torch.Tensor | None, torch.Tensor | None]:
@@ -370,7 +372,7 @@ def train_flow_head(model: LearnedFlowHead,
                 # advance with the graph-carrying prediction (computed in flow loss above)
                 z_prev, z_curr = z_curr, z_pred
         assert total is not None  # the loop assigns it on the first unroll step
-        total.backward()
+        torch.autograd.backward(total)
         opt.step()
         losses.append(float(total.item()))
         if deadline is not None and time.perf_counter() >= deadline:

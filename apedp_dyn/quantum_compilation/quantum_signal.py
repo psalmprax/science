@@ -42,8 +42,8 @@ import dataclasses
 import hashlib
 import json
 import math
-from collections.abc import Sequence
-from typing import Any
+from collections.abc import Mapping, Sequence
+from typing import Any, TypedDict
 
 import numpy as np
 
@@ -176,10 +176,23 @@ class QuantumFeatureMap:
         return float(product)
 
 
+class SignalRow(TypedDict):
+    t: int
+    score: float
+    valid: bool
+    reason: str
+    pos: float
+    fwd: float
+    gross: float
+    dpos: float
+    fee: float
+    net: float
+
+
 def execute_signal(score: Sequence[float], returns: Sequence[float], *,
                    fee: float = FEE, threshold: float = 0.0,
                    rule: str = "symmetric",
-                   valid: Sequence[bool] | None = None) -> list[dict[str, float]]:
+                   valid: Sequence[bool] | None = None) -> list[SignalRow]:
     """Run `score` through the canonical fee accounting, one row per observation.
 
     `returns[t]` is the log return of bar `t`; the forward return is `returns[t + 1]`,
@@ -197,7 +210,7 @@ def execute_signal(score: Sequence[float], returns: Sequence[float], *,
                          "next bar's forward return may follow the last score")
     if valid is not None and len(valid) != len(score):
         raise ValueError(f"{len(valid)} mask entries against {len(score)} scores")
-    rows: list[dict[str, float]] = []
+    rows: list[SignalRow] = []
     previous = 0.0
     for index, value in enumerate(score):
         observed = float(value)
@@ -232,7 +245,7 @@ def execute_signal(score: Sequence[float], returns: Sequence[float], *,
     return rows
 
 
-def ledger_summary(rows: Sequence[dict[str, Any]], *,
+def ledger_summary(rows: Sequence[Mapping[str, Any]], *,
                    annualization: float = 365.0,
                    risk_free: float = 0.0) -> dict[str, Any]:
     """The aggregates the ledger reports, over the executed rows."""
@@ -279,7 +292,7 @@ def deflate_sharpe(sharpe: float, *, n_bars: int, skewness: float, kurtosis: flo
         annualization_factor=annualization)
 
 
-def deflated_summary(rows: Sequence[dict[str, Any]], *, n_trials: int,
+def deflated_summary(rows: Sequence[Mapping[str, Any]], *, n_trials: int,
                      var_trials: float, annualization: float = 365.0) -> dict[str, Any]:
     """The ledger summary plus the Deflated Sharpe Ratio for the disclosed trials."""
     summary = ledger_summary(rows, annualization=annualization)
