@@ -619,10 +619,7 @@ _PAULI_CACHE: dict[int, np.ndarray] = {}
 
 def _one_qubit_pauli(label: int) -> np.ndarray:
     if label == I:
-        value = np.asarray(np.eye(2, dtype=np.complex128))
-        if not isinstance(value, np.ndarray):
-            raise TypeError("expected a NumPy array result")
-        return value
+        return np.eye(2, dtype=np.complex128)
     name = {X: "x", Y: "y", Z: "z"}[label]
     cached = _PAULI_CACHE.get(label)
     if cached is None:

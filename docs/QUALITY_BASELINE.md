@@ -246,3 +246,8 @@ video evaluation gate, jet flow stepper and physics knobs. Their diagnostics
 remain as evidence-preserving debt. An ODE discovery regression's local
 `StopIteration` was reproduced with the original proposer in the same
 native-kernel-free environment. No digest or historical result was regenerated.
+
+The completed extra source-pin panel also identified the QED QAOA and VQC
+synthesis source hashes pinned in their historical benchmark receipts. Both
+modules are restored to byte-identical prior source. This preserves the receipt
+contract rather than changing the recorded evidence; their type findings remain.
