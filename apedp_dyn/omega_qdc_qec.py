@@ -1,13 +1,27 @@
 """Audit-only stabilizer distance and Clifford encoder subspace checks."""
 
+from collections.abc import Iterable, Mapping, Sequence
 from itertools import combinations, product
+from typing import TypedDict
 
 from .omega_qdc_certificate import digest
-from .omega_qdc_scalable import CLIFFORD, tableau, validate
+from .omega_qdc_scalable import CLIFFORD, Pauli, tableau, validate
 
 
-def basis(rows):
-    p = {}
+class CodeCertificate(TypedDict):
+    status: str
+    n: int
+    k: int
+    distance: int | None
+    lower_bound: int
+    logical_witness: int | None
+    errors_examined: int
+    check_weight: int
+    code_sha256: str
+
+
+def basis(rows: Iterable[int]) -> dict[int, int]:
+    p: dict[int, int] = {}
     for r in rows:
         while r:
             j = r.bit_length() - 1
@@ -19,7 +33,7 @@ def basis(rows):
     return p
 
 
-def contained(v, p):
+def contained(v: int, p: Mapping[int, int]) -> bool:
     while v:
         j = v.bit_length() - 1
         if j not in p:
@@ -28,12 +42,12 @@ def contained(v, p):
     return True
 
 
-def symplectic(n, a, b):
+def symplectic(n: int, a: int, b: int) -> int:
     mask = (1 << n) - 1
     return (((a & mask) & (b >> n)).bit_count() + ((a >> n) & (b & mask)).bit_count()) & 1
 
 
-def verify_code(n, checks, max_distance=4):
+def verify_code(n: int, checks: Sequence[int], max_distance: int = 4) -> CodeCertificate:
     if (
         type(n) is not int
         or not 3 <= n <= 16
@@ -80,7 +94,7 @@ def verify_code(n, checks, max_distance=4):
     }
 
 
-def _pmul(n, a, b):
+def _pmul(n: int, a: Pauli, b: Pauli) -> Pauli:
     # Signed tensor product I,X,Y,Z represented x,z and exponent of i.
     x, z, e = a
     y, w, f = b
@@ -96,7 +110,14 @@ def _pmul(n, a, b):
     return x ^ y, z ^ w, v
 
 
-def verify_graph_encoder(n, edges, word, checks, logical_wire, g):
+def verify_graph_encoder(
+    n: int,
+    edges: Sequence[Sequence[int]],
+    word: int,
+    checks: Sequence[int],
+    logical_wire: int,
+    g: object,
+) -> dict[str, object]:
     if (
         type(n) is not int
         or not 3 <= n <= 16
@@ -121,10 +142,10 @@ def verify_graph_encoder(n, edges, word, checks, logical_wire, g):
     ):
         raise ValueError("graph edges")
     q = verify_code(n, checks)
-    g = validate(n, g)
-    if any(op not in CLIFFORD for op, *_ in g):
+    circuit = validate(n, g)
+    if any(op not in CLIFFORD for op, *_ in circuit):
         raise ValueError("non-Clifford encoder")
-    rows = tableau(n, g)
+    rows = tableau(n, circuit)
     adj = [0] * n
     for a, b in edges:
         adj[a] |= 1 << b
@@ -133,7 +154,7 @@ def verify_graph_encoder(n, edges, word, checks, logical_wire, g):
     graph_generators = [(1 << i, adj[i], 0) for i in range(n)]
 
     # For graph codes, stabilizer products have x mask orthogonal to word.
-    def graph_member(x, z, s):
+    def graph_member(x: int, z: int, s: int) -> bool:
         if (x & word).bit_count() & 1:
             return False
         expect = (0, 0, 0)
@@ -162,7 +183,7 @@ def verify_graph_encoder(n, edges, word, checks, logical_wire, g):
     return {
         **q,
         "encoder_status": "EXACT_SIGNED_STABILIZER_SUBSPACE_AND_LOGICAL_PAULIS",
-        "encoder_sha256": digest([n, g]),
+        "encoder_sha256": digest([n, circuit]),
         "logical_wire": logical_wire,
         "checks": list(checks),
         "edges": [list(e) for e in edges],

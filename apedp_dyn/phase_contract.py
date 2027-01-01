@@ -7,10 +7,15 @@ requires zero measurement-dependent phase. Therefore no enumeration of
 Does not certify arbitrary non-monomial circuits or unbounded domains.
 """
 
+from collections.abc import Iterable, Mapping
+
 import numpy as np
 
 
-def certify_phase(lines, width, mask_width, legal, *, max_width=16):
+def certify_phase(
+    lines: Iterable[str], width: int, mask_width: int, legal: Mapping[int, int],
+    *, max_width: int = 16,
+) -> dict[str, object]:
     if not 1 <= width <= min(max_width, 18) or not 1 <= mask_width <= 4096 or not legal:
         raise ValueError("domain bound")
     if any(not 0 <= x < 1 << width or not 0 <= y < 1 << mask_width for x, y in legal.items()):
@@ -27,18 +32,18 @@ def certify_phase(lines, width, mask_width, legal, *, max_width=16):
         raise ValueError("wire bound")
     n = 1 << width
     xs = np.arange(n, dtype=np.uint64)
-    state = np.zeros((max(qmax + 1, width), n), dtype=np.uint8)
+    state: np.ndarray = np.zeros((max(qmax + 1, width), n), dtype=np.uint8)
     for j in range(width):
         state[j] = (xs >> j) & 1
-    phase = np.zeros(((mask_width + 63) // 64, n), dtype=np.uint64)
-    const = np.zeros(n, dtype=np.uint8)
-    measurement = {}
+    phase: np.ndarray = np.zeros(((mask_width + 63) // 64, n), dtype=np.uint64)
+    const: np.ndarray = np.zeros(n, dtype=np.uint8)
+    measurement: dict[int, np.ndarray] = {}
     count = 0
 
-    def fail(reason, idx, **extra):
+    def fail(reason: str, idx: int, **extra: object) -> dict[str, object]:
         return dict(status="REJECT_COUNTEREXAMPLE", reason=reason, input=int(idx), **extra)
 
-    def first(a):
+    def first(a: np.ndarray) -> int:
         return int(np.flatnonzero(a)[0])
 
     for g in instructions:
@@ -62,7 +67,7 @@ def certify_phase(lines, width, mask_width, legal, *, max_width=16):
         elif op in ("X", "CX", "CCX"):
             if b is not None or len(q) != ("X", "CX", "CCX").index(op) + 1 or len(q) != len(set(q)):
                 raise ValueError("unsupported controlled data gate")
-            v = np.ones(n, dtype=np.uint8)
+            v: np.ndarray = np.ones(n, dtype=np.uint8)
             for a in q[:-1]:
                 v &= state[a]
             state[q[-1]] ^= v

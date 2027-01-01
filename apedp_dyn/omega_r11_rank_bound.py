@@ -13,13 +13,14 @@ weights sum to 6+2*wt(y). Hence wt(y)>=3. Its radius-1 balls would require
 No implication that the full GF(2^24) tensor has optimal rank 99.
 """
 
+from collections.abc import Iterable, Sequence
 from functools import reduce
 from math import comb
 from operator import xor
 
 
-def _rank(columns):
-    pivots = {}
+def _rank(columns: Iterable[int]) -> int:
+    pivots: dict[int, int] = {}
     for v in columns:
         while v:
             k = v.bit_length() - 1
@@ -31,7 +32,7 @@ def _rank(columns):
     return len(pivots)
 
 
-def verify_nonsingular_six(tensor):
+def verify_nonsingular_six(tensor: Sequence[Sequence[int]]) -> dict[str, str | int]:
     if (
         not isinstance(tensor, (list, tuple))
         or len(tensor) != 6

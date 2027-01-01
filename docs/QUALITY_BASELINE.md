@@ -178,3 +178,40 @@ The signed trustee manifest remains outside this correction; the warning
 about the existing spec revision is retained. The draft must not be treated
 as a full hosted regression pass, official verifier run, or scientific
 certification.
+
+## Stage reconciliation (2027-01-01)
+
+The corrective branch incorporates stage `5816c658` (R6–R14 research) and
+preserves the original PR `21e5af5` changes. The new stage's 20 test lint
+findings and canonical module-register drift were corrected with the existing
+formatter, lint rules and canonical generator. The formal-source audit
+continues to distinguish source completeness from independent kernel checking.
+
+Python 3.10 compatibility now uses bounded streaming SHA-256 rather than
+`hashlib.file_digest`, and the default-target audit reads the exact TOML array
+with a minimal standard-library parser compatible with Python 3.10. The
+verification scripts retain their SHA-256 algorithm and source pins.
+
+Focused local regression on CPython 3.10.22 passed **36/36** tests (minimum
+version, KMB inspection, OMEGA corrective and NEXUS research tests). The
+integrated local Python 3.12.16 regression passed **114/114** tests (including
+OMEGA, NEXUS, research-certificate, quantum-invariant, equation compression,
+minimum-version, closed-loop, formal-source and chart-admission checks).
+Independent targeted static checks cleared substantial dynamic-package debt
+using explicit typed operands, structures, polynomial domains, schemas and
+validated external-input boundaries, without increasing the ratchet limits.
+These checks do **not** establish the full-package gate, a new hosted workflow
+pass, physical fault tolerance or a new mathematical theorem.
+
+The existing governance manifest is sealed to a different canonical-spec
+revision. The unchanged spec and manifest were not re-signed: independent
+registered trustee authorization remains necessary, and the warning is not
+silenced.
+
+At freeze, all **28 changed dynamic source modules** passed one strict,
+focused mypy invocation; the phase-contract tests separately passed 5/5.
+The full Ruff ratchet passed unchanged: 0 findings in `apedp`, `apedp_dyn`,
+`apedp_referee`, and `tests`, 419/603 in `scripts`, and 164/202 in `benchmarks`.
+The canonical audit generator matched all four registered artefacts. Full
+package type-checking still has findings outside the focused tranche and the
+25-finding dynamic ratchet is therefore not satisfied.

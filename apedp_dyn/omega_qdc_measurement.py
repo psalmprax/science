@@ -5,34 +5,41 @@ Kraus amplitudes symbolically, not assume outcomes are uniform on arbitrary
 superpositions. Opaque expression interning is a conservative abstraction.
 """
 
+from collections.abc import Iterable, Sequence
+from typing import TypeAlias, cast
+
 from .omega_qdc_certificate import digest
 
-ZERO = frozenset()
-ONE = frozenset({0})
+Polynomial: TypeAlias = frozenset[int]
+Event: TypeAlias = tuple[int, Sequence[int], int | None, int | None]
+Instrument: TypeAlias = tuple[list[Polynomial], Polynomial, dict[int, Polynomial]]
+
+ZERO: Polynomial = frozenset()
+ONE: Polynomial = frozenset({0})
 
 
 class Algebra:
-    def __init__(self, cap=96):
+    def __init__(self, cap: int = 96) -> None:
         self.cap = cap
         self.next = 0
-        self.opaque = {}
+        self.opaque: dict[tuple[str, frozenset[Polynomial]], Polynomial] = {}
 
-    def atom(self):
+    def atom(self) -> Polynomial:
         a = frozenset({1 << self.next})
         self.next += 1
         return a
 
-    def hide(self, op, a, b):
+    def hide(self, op: str, a: Polynomial, b: Polynomial) -> Polynomial:
         k = (op, frozenset((a, b)))
         if k not in self.opaque:
             self.opaque[k] = self.atom()
         return self.opaque[k]
 
-    def xor(self, a, b):
+    def xor(self, a: Polynomial, b: Polynomial) -> Polynomial:
         t = a ^ b
         return t if len(t) <= self.cap else self.hide("xor", a, b)
 
-    def mul(self, a, b):
+    def mul(self, a: Polynomial, b: Polynomial) -> Polynomial:
         if not a or not b:
             return ZERO
         if a == ONE:
@@ -41,7 +48,7 @@ class Algebra:
             return a
         if len(a) * len(b) > self.cap * 4:
             return self.hide("mul", a, b)
-        t = set()
+        t: set[int] = set()
         for x in a:
             for y in b:
                 z = x | y
@@ -52,9 +59,9 @@ class Algebra:
         return frozenset(t) if len(t) <= self.cap else self.hide("mul", a, b)
 
 
-def _span_correction(target, terms):
+def _span_correction(target: Polynomial, terms: Sequence[Polynomial]) -> list[int] | None:
     """GF2 span over exact/opaque symbolic monomials; no fabricated equalities."""
-    basis = {}
+    basis: dict[int, tuple[set[int], int]] = {}
     for i, t in enumerate(terms):
         s = set(t)
         m = 1 << i
@@ -79,7 +86,7 @@ def _span_correction(target, terms):
     return [i for i in range(len(terms)) if m >> i & 1]
 
 
-def _validate_events(events):
+def _validate_events(events: object) -> None:
     if not isinstance(events, (list, tuple)) or len(events) > 300000:
         raise ValueError("event bounds")
     for ev in events:
@@ -107,7 +114,7 @@ def _validate_events(events):
             raise ValueError("event classical operands")
 
 
-def check_dirty(events, scratch, depth=0, cap=96, allow_correction=True):
+def check_dirty(events: Sequence[Sequence[object]], scratch: int, depth: int = 0, cap: int = 96, allow_correction: bool = True) -> dict[str, object]:
     """Single lifetime substitution with original clean-start/end contract.
     Other wires may carry any basis values and be entangled. All HMR outcomes
     are coupled branchwise and included in phase. HMR on borrowed wire refuses.
@@ -128,34 +135,39 @@ def check_dirty(events, scratch, depth=0, cap=96, allow_correction=True):
     A = Algebra(cap)
     xor, mul = A.xor, A.mul
     dirty = A.atom()
-    boundary = {}
-    bits = {}
-    states = [{}, {}]
+    boundary: dict[int, Polynomial] = {}
+    bits: dict[int, Polynomial] = {}
+    states: list[dict[int, Polynomial]] = [{}, {}]
     phase = [ZERO, ZERO]
     guards = [ONE] + [A.atom() for _ in range(depth)]
     hmr = 0
 
-    def val(side, q):
+    def val(side: int, q: int) -> Polynomial:
         if q == scratch:
             return states[side].setdefault(q, dirty if side else ZERO)
         if q not in boundary:
             boundary[q] = A.atom()
         return states[side].setdefault(q, boundary[q])
 
-    def cv(b):
+    def cv(b: int) -> Polynomial:
         if b not in bits:
             bits[b] = A.atom()
         return bits[b]
 
-    def prod(xs):
+    def prod(xs: Iterable[Polynomial]) -> Polynomial:
         a = ONE
         for x in xs:
             a = mul(a, x)
         return a
 
-    for k, (o, qs, b, c) in enumerate(events):
+    # The validated four-position events are only read, never mutated.
+    for k, (o, qs, b, c) in enumerate(cast(Sequence[Event], events)):
         base = o & 127
-        guard = mul(guards[-1], cv(c)) if o & 128 else guards[-1]
+        if o & 128:
+            assert c is not None  # enforced by _validate_events
+            guard = mul(guards[-1], cv(c))
+        else:
+            guard = guards[-1]
         if o == 129:
             guards.append(guard)
             continue
@@ -171,15 +183,17 @@ def check_dirty(events, scratch, depth=0, cap=96, allow_correction=True):
             if q == scratch:
                 return {"status": "BORROWED_WIRE_MEASURED", "event": k}
             outcome = A.atom()
+            assert b is not None  # enforced by _validate_events
             old = cv(b)
             bits[b] = xor(old, mul(guard, xor(old, outcome)))
             hmr += 1
             for s in (0, 1):
-                v = val(s, q)
-                phase[s] = xor(phase[s], prod((guard, outcome, v)))
-                states[s][q] = xor(v, mul(guard, v))
+                value = val(s, q)
+                phase[s] = xor(phase[s], prod((guard, outcome, value)))
+                states[s][q] = xor(value, mul(guard, value))
             continue
         if base in (64, 65, 66):
+            assert b is not None  # enforced by _validate_events
             old = cv(b)
             d = old if base == 64 else xor(old, ONE) if base == 65 else ONE
             bits[b] = xor(old, mul(guard, d))
@@ -187,7 +201,7 @@ def check_dirty(events, scratch, depth=0, cap=96, allow_correction=True):
         for s in (0, 1):
             v = [val(s, q) for q in qs]
 
-            def toggle(q, d, s=s, guard=guard):
+            def toggle(q: int, d: Polynomial, s: int = s, guard: Polynomial = guard) -> None:
                 states[s][q] = xor(val(s, q), mul(guard, d))
 
             if base == 17:
@@ -245,21 +259,27 @@ def check_dirty(events, scratch, depth=0, cap=96, allow_correction=True):
     return {"status": "PHASE_NOT_PROVED", **common}
 
 
-def _instrument(n, data, g, A, inputs, branches):
+def _instrument(n: int, data: int, g: Sequence[Sequence[object]], A: Algebra, inputs: Sequence[Polynomial], branches: Sequence[Polynomial]) -> Instrument:
     v = list(inputs) + [ZERO] * (n - data)
     p = ZERO
-    bits = {}
+    bits: dict[int, Polynomial] = {}
     at = 0
     for item in g:
         if not isinstance(item, (tuple, list)) or not item or type(item[0]) is not str:
             raise ValueError("instrument gate")
-        op, *q = item
+        op = item[0]
+        q = list(item[1:])
         cond = ONE
         if op == "IF":
-            if len(q) < 2 or type(q[0]) is not int or q[0] not in bits:
+            if len(q) < 2:
                 raise ValueError("guard reference")
-            cond = bits[q[0]]
+            flag = q[0]
+            if type(flag) is not int or flag not in bits:
+                raise ValueError("guard reference")
+            cond = bits[flag]
             op, *q = q[1:]
+            if type(op) is not str:
+                raise ValueError("guarded operation")
             if op in ("HMR", "RANDOM"):
                 raise ValueError("guarded measurement unsupported in generic instrument")
         if op in ("HMR", "RANDOM"):
@@ -286,10 +306,11 @@ def _instrument(n, data, g, A, inputs, branches):
         ):
             raise ValueError("instrument operation")
         prod = cond
-        for i in q[:-1] if op in ("X", "CX", "CCX") else q:
+        qubits = cast(list[int], q)  # validated integer operands above
+        for i in qubits[:-1] if op in ("X", "CX", "CCX") else qubits:
             prod = A.mul(prod, v[i])
         if op in ("X", "CX", "CCX"):
-            v[q[-1]] = A.xor(v[q[-1]], prod)
+            v[qubits[-1]] = A.xor(v[qubits[-1]], prod)
         else:
             p = A.xor(p, prod)
     if at != len(branches) or any(v[data:]):
@@ -297,7 +318,7 @@ def _instrument(n, data, g, A, inputs, branches):
     return v[:data], p, bits
 
 
-def verify_instrument(data, source_width, source, candidate_width, candidate):
+def verify_instrument(data: int, source_width: int, source: Sequence[Sequence[object]], candidate_width: int, candidate: Sequence[Sequence[object]]) -> dict[str, object]:
     if (
         type(data) is not int
         or not 1 <= data <= 128
@@ -306,7 +327,7 @@ def verify_instrument(data, source_width, source, candidate_width, candidate):
     ):
         raise ValueError("instrument bounds")
 
-    def branches(g):
+    def branches(g: Sequence[Sequence[object]]) -> int:
         return sum(
             bool(isinstance(x, (list, tuple)) and x and x[0] in ("HMR", "RANDOM")) for x in g
         )
@@ -333,7 +354,7 @@ def verify_instrument(data, source_width, source, candidate_width, candidate):
     }
 
 
-def verify_schedule(events, order):
+def verify_schedule(events: Sequence[Sequence[object]], order: Sequence[int]) -> dict[str, object]:
     """Check a permutation under wire/bit order and guard-scope barriers.
     Disjoint monomial operations commute, including independent X-measurements
     when branch outcomes are labelled by event identity. Every classical read
@@ -351,14 +372,16 @@ def verify_schedule(events, order):
         raise ValueError("schedule permutation")
     _validate_events(events)
 
-    def sig(seq):
-        per = {}
+    validated_events = cast(Sequence[Event], events)
+
+    def sig(seq: Iterable[int]) -> tuple[dict[tuple[int, str, int], list[int]], list[int], list[int]]:
+        per: dict[tuple[int, str, int], list[int]] = {}
         bar = []
         segment = 0
         counts = []
         count = 0
         for i in seq:
-            op, qs, b, c = events[i]
+            op, qs, b, c = validated_events[i]
             if op in (1, 129):
                 bar.append(i)
                 counts.append(count)
@@ -383,7 +406,7 @@ def verify_schedule(events, order):
     }
 
 
-def mandatory_live(events, lifetimes, witness):
+def mandatory_live(events: Sequence[Sequence[object]], lifetimes: Iterable[tuple[int, int, int]], witness: int) -> dict[str, object]:
     """Lower bound at a chosen source event for the restricted trace-DAG
     schedule class. Each listed lifetime uses source event indices (inclusive
     first/last touch); guards are strict barriers. Does not bound rewrites or
@@ -392,17 +415,18 @@ def mandatory_live(events, lifetimes, witness):
     if type(witness) is not int or not 0 <= witness < len(events) or len(events) > 300000:
         raise ValueError("witness")
     _validate_events(events)
-    prior = [[] for _ in events]
-    after = [[] for _ in events]
-    last = {}
+    validated_events = cast(Sequence[Event], events)
+    prior: list[list[int]] = [[] for _ in events]
+    after: list[list[int]] = [[] for _ in events]
+    last: dict[tuple[str, int], int] = {}
     boundary = -1
 
-    def edge(a, b):
+    def edge(a: int, b: int) -> None:
         if a >= 0:
             prior[b].append(a)
             after[a].append(b)
 
-    for i, (op, q, b, c) in enumerate(events):
+    for i, (op, wires, b, c) in enumerate(validated_events):
         if op in (1, 129):
             # Every previous operation in this scope precedes the barrier.
             for j in range(boundary + 1, i):
@@ -412,11 +436,11 @@ def mandatory_live(events, lifetimes, witness):
             boundary = i
             continue
         edge(boundary, i)
-        for k in [("q", j) for j in q] + [("b", j) for j in {b, c} if j is not None]:
+        for k in [("q", j) for j in wires] + [("b", j) for j in {b, c} if j is not None]:
             edge(last.get(k, -1), i)
             last[k] = i
 
-    def closure(graph):
+    def closure(graph: Sequence[Sequence[int]]) -> set[int]:
         seen = {witness}
         stack = [witness]
         while stack:
@@ -429,15 +453,15 @@ def mandatory_live(events, lifetimes, witness):
 
     ancestors = closure(prior)
     descendants = closure(after)
-    forced = []
+    forced: list[list[int]] = []
     for q, a, b in lifetimes:
         if not (
             type(q) is int
             and type(a) is int
             and type(b) is int
             and 0 <= a <= b < len(events)
-            and q in events[a][1]
-            and q in events[b][1]
+            and q in validated_events[a][1]
+            and q in validated_events[b][1]
         ):
             raise ValueError("lifetime endpoint")
         if a in ancestors and b in descendants:

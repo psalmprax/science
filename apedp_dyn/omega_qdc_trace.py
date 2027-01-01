@@ -4,11 +4,24 @@ Factor disconnected parity-phase supports and enumerate only small components.
 Unitary trace equals dimension iff identity. No random or floating admission.
 """
 
+from collections.abc import Sequence
+from typing import TypeAlias, TypedDict
+
 from .omega_qdc_certificate import digest
 from .omega_qdc_scalable import _clifford_native, indices, inverse, validate
 
+Ring: TypeAlias = tuple[int, ...]
+Terms: TypeAlias = dict[int, int]
 
-def add(p, m, k):
+
+class TraceResult(TypedDict):
+    ring: list[int]
+    hadamards: int
+    components: list[int]
+    work: int
+
+
+def add(p: Terms, m: int, k: int) -> None:
     v = (p.get(m, 0) + k) % 8
     if v:
         p[m] = v
@@ -16,7 +29,7 @@ def add(p, m, k):
         p.pop(m, None)
 
 
-def ringmul(a, b):
+def ringmul(a: Ring, b: Ring) -> Ring:
     c = [0] * 4
     for i, x in enumerate(a):
         for j, y in enumerate(b):
@@ -25,17 +38,19 @@ def ringmul(a, b):
     return tuple(c)
 
 
-def root(k):
+def root(k: int) -> Ring:
     a = [0] * 4
     a[k % 4] = 1 if k % 8 < 4 else -1
     return tuple(a)
 
 
-def component_sum(vars, terms, max_work):
+def component_sum(
+    vars: Sequence[int], terms: Sequence[tuple[int, int]], max_work: int
+) -> tuple[Ring, int]:
     # Gray enumeration: parity phase updates only affected terms.
-    inc = {v: [] for v in vars}
-    p = []
-    state = []
+    inc: dict[int, list[int]] = {v: [] for v in vars}
+    p: list[int] = []
+    state: list[int] = []
     for m, k in terms:
         j = len(p)
         p.append(k)
@@ -57,8 +72,10 @@ def component_sum(vars, terms, max_work):
     return tuple(hist[i] - hist[i + 4] for i in range(4)), work
 
 
-def exact_trace(n, g, component_cap=18, work_cap=12000000):
-    g = validate(n, g)
+def exact_trace(
+    n: int, g: object, component_cap: int = 18, work_cap: int = 12000000
+) -> TraceResult:
+    circuit = validate(n, g)
     if (
         type(component_cap) is not int
         or not 1 <= component_cap <= 22
@@ -68,10 +85,10 @@ def exact_trace(n, g, component_cap=18, work_cap=12000000):
         raise ValueError("trace bounds")
     vals = [1 << (i + 1) for i in range(n)]
     start = vals.copy()
-    phase = {}
+    phase: Terms = {}
     h = 0
     gp = 0
-    for op, *q in _clifford_native(g):
+    for op, *q in _clifford_native(circuit):
         if op.startswith("G"):
             gp += int(op[1])
             continue
@@ -106,7 +123,7 @@ def exact_trace(n, g, component_cap=18, work_cap=12000000):
             continue
         pivot = m & -m
         active.remove(pivot.bit_length() - 1)
-        p = {}
+        p: Terms = {}
         for mask, k in phase.items():
             add(p, mask ^ e if mask & pivot else mask, k)
         phase = p
@@ -115,7 +132,7 @@ def exact_trace(n, g, component_cap=18, work_cap=12000000):
     gp += phase.pop(1, 0)
     parent = {v: v for v in active}
 
-    def find(x):
+    def find(x: int) -> int:
         while parent[x] != x:
             parent[x] = parent[parent[x]]
             x = parent[x]
@@ -126,10 +143,10 @@ def exact_trace(n, g, component_cap=18, work_cap=12000000):
         a = find(vs[0])
         for v in vs[1:]:
             parent[find(v)] = a
-    groups = {}
+    groups: dict[int, list[int]] = {}
     for v in active:
         groups.setdefault(find(v), []).append(v)
-    terms = {k: [] for k in groups}
+    terms: dict[int, list[tuple[int, int]]] = {k: [] for k in groups}
     for m, k in phase.items():
         terms[find(next(indices(m & ~1)))].append((m, k))
     r = root(gp)
@@ -144,9 +161,9 @@ def exact_trace(n, g, component_cap=18, work_cap=12000000):
             raise ValueError("trace component exceeds bound")
         # Frequent variable in slower Gray coordinate.
         vs.sort(key=lambda v: sum(bool(m >> v & 1) for m, _ in terms[key]))
-        a, cost = component_sum(vs, terms[key], work_cap - work)
+        component, cost = component_sum(vs, terms[key], work_cap - work)
         work += cost
-        r = ringmul(r, a)
+        r = ringmul(r, component)
     return {
         "ring": list(r),
         "hadamards": h,
@@ -155,10 +172,12 @@ def exact_trace(n, g, component_cap=18, work_cap=12000000):
     }
 
 
-def mixed_trace_equal(n, a, b, *, component_cap=18, work_cap=12000000):
-    a = validate(n, a)
-    b = validate(n, b)
-    p = exact_trace(n, a + inverse(b), component_cap, work_cap)
+def mixed_trace_equal(
+    n: int, a: object, b: object, *, component_cap: int = 18, work_cap: int = 12000000
+) -> dict[str, object]:
+    source = validate(n, a)
+    candidate = validate(n, b)
+    p = exact_trace(n, source + inverse(candidate), component_cap, work_cap)
     h = p["hadamards"]
     scale = 1 << (n + h // 2)
     want = (scale, 0, 0, 0) if h % 2 == 0 else (0, scale, 0, -scale)
@@ -170,6 +189,6 @@ def mixed_trace_equal(n, a, b, *, component_cap=18, work_cap=12000000):
         "trace": p,
         "component_cap": component_cap,
         "work_cap": work_cap,
-        "source_sha256": digest([n, a]),
-        "candidate_sha256": digest([n, b]),
+        "source_sha256": digest([n, source]),
+        "candidate_sha256": digest([n, candidate]),
     }

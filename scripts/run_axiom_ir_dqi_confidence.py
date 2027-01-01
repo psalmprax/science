@@ -28,7 +28,10 @@ RUNTIME_SHA = "d965e0ad42e7e3a147d4b28d6971a517f772dd79795cfc364be2fe9ffe3a7b80"
 
 def sha(path):
     with Path(path).open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
+        digest = hashlib.sha256()
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+        return digest.hexdigest()
 
 
 def run(path, expected_sha, shots, *, disk_canonical=False):
@@ -54,7 +57,10 @@ def run(path, expected_sha, shots, *, disk_canonical=False):
         path = _axiom_path(d) / 'canonical.kmb'
         circuit.to_file(path, format='kmb')
         with path.open('rb') as f:
-            return hashlib.file_digest(f, 'sha256').hexdigest()"""
+            digest = hashlib.sha256()
+            for chunk in iter(lambda: f.read(1 << 20), b''):
+                digest.update(chunk)
+            return digest.hexdigest()"""
         if patched.count(old_hash) != 1:
             raise ValueError("canonical hash substitution mismatch")
         patched = patched.replace(old_hash, new_hash)

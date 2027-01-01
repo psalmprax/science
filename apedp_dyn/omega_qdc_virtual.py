@@ -5,18 +5,50 @@ Clean starts are explicit premises (the trace scanner must establish them).
 No proposer imports, numerical testing or private evidence.
 """
 
+from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Set as AbstractSet
+from typing import TypeAlias, TypedDict
+
 from .omega_qdc_certificate import digest
-from .omega_qdc_measurement import _validate_events
+from .omega_qdc_measurement import Event, _validate_events
+
+Polynomial: TypeAlias = set[int]
+NormalizedEvent: TypeAlias = tuple[int, tuple[int, ...], int | None, int | None]
 
 
-def V(q):
+class VirtualStep(TypedDict):
+    open: Sequence[int]
+    close: Sequence[int]
+    pre: Sequence[Event]
+    body: Sequence[Event]
+
+
+class VirtualProposal(TypedDict):
+    steps: Sequence[VirtualStep]
+    tail: Sequence[Event]
+    ranges: Sequence[Sequence[int]]
+
+
+class VirtualCertificate(TypedDict):
+    status: str
+    events: int
+    candidate_events: int
+    ranges: list[list[int]]
+    source_sha256: str
+    candidate_sha256: str
+    clean_start_premises: int
+    phase_preserved: bool
+    output: list[NormalizedEvent]
+
+
+def V(q: int) -> Polynomial:
     return {1 << q}
 
 
-def product(a, b):
+def product(a: AbstractSet[int], b: AbstractSet[int]) -> Polynomial:
     if len(a) * len(b) > 131072:
         raise ValueError("relation product bound")
-    r = set()
+    r: Polynomial = set()
     for x in a:
         for y in b:
             z = x | y
@@ -29,15 +61,15 @@ def product(a, b):
     return r
 
 
-def prod(seq):
+def prod(seq: Iterable[AbstractSet[int]]) -> Polynomial:
     p = {0}
     for x in seq:
         p = product(p, x)
     return p
 
 
-def subst(p, mapping):
-    r = set()
+def subst(p: AbstractSet[int], mapping: Mapping[int, Polynomial]) -> Polynomial:
+    r: Polynomial = set()
     for m in p:
         z = {0}
         while m:
@@ -51,13 +83,17 @@ def subst(p, mapping):
     return r
 
 
-def event(ev):
+def event(ev: Event) -> NormalizedEvent:
     return (ev[0], tuple(ev[1]), ev[2], ev[3])
 
 
-def simulate(g, initial, allowed=None):
+def simulate(
+    g: Iterable[Event],
+    initial: Mapping[int, AbstractSet[int]],
+    allowed: AbstractSet[int] | None = None,
+) -> tuple[dict[int, Polynomial], Polynomial]:
     vals = {q: set(p) for q, p in initial.items()}
-    phase = set()
+    phase: Polynomial = set()
     for o, qs, b, c in g:
         if b is not None or c is not None or o not in (16, 17, 32, 33, 48, 49):
             raise ValueError("not signed monomial relation gate")
@@ -70,29 +106,35 @@ def simulate(g, initial, allowed=None):
     return vals, phase
 
 
-def verify_virtual(events, starts, proposal, *, initial_depth=0):
+def verify_virtual(
+    events: Sequence[Event],
+    starts: Mapping[int, Sequence[int]],
+    proposal: VirtualProposal,
+    *,
+    initial_depth: int = 0,
+) -> VirtualCertificate:
     _validate_events(events)
     if type(initial_depth) is not int or not 0 <= initial_depth <= 64:
         raise ValueError("initial depth")
     if set(proposal) != {"steps", "tail", "ranges"} or len(proposal["steps"]) != len(events):
         raise ValueError("step coverage")
-    active = {}
-    opened = {}
-    ranges = []
-    out = []
+    active: dict[int, Polynomial] = {}
+    opened: dict[int, int] = {}
+    ranges: list[list[int]] = []
+    out: list[NormalizedEvent] = []
     depth = initial_depth
 
-    def close(qs, pre, i):
+    def close(qs: Sequence[int], pre: Sequence[Event], i: int) -> None:
         _validate_events(pre)
-        pre = [event(x) for x in pre]
+        normalized = [event(x) for x in pre]
         qs = list(qs)
         if len(set(qs)) != len(qs) or not set(qs) <= set(active):
             raise ValueError("close identity")
-        if depth and (qs or pre):
+        if depth and (qs or normalized):
             raise ValueError("materialization under a guard")
         # Starting physical bits of active virtual wires are zero.
-        ini = {q: set() for q in active}
-        v, ph = simulate(pre, ini)
+        ini: dict[int, Polynomial] = {q: set() for q in active}
+        v, ph = simulate(normalized, ini)
         if ph or any(
             v.get(q, V(q)) != (active[q] if q in qs else set() if q in active else V(q))
             for q in v.keys() | set(qs)
@@ -101,13 +143,13 @@ def verify_virtual(events, starts, proposal, *, initial_depth=0):
         # No writes to physical controls even if a cancellation would conceal them.
         if any(
             o not in (17, 33, 49) or wires[-1] not in qs or any(q in active for q in wires[:-1])
-            for o, wires, _, _ in pre
+            for o, wires, _, _ in normalized
         ):
             raise ValueError("materialization support")
         for q in qs:
             ranges.append([q, opened.pop(q), i])
             del active[q]
-        out.extend(pre)
+        out.extend(normalized)
 
     for i, (src, row) in enumerate(zip(events, proposal["steps"], strict=False)):
         src = event(src)

@@ -8,6 +8,53 @@ within a strict data-width bound; wider cases fail closed.
 import hashlib
 import json
 from collections import Counter
+from collections.abc import Sequence
+from typing import TypeAlias, TypedDict, cast
+
+Gate: TypeAlias = tuple[str] | tuple[str, int] | tuple[str, int, int] | tuple[str, int, int, int]
+RawCircuit: TypeAlias = Sequence[Sequence[object]]
+Tensor: TypeAlias = Sequence[Sequence[int]]
+
+
+class Resources(TypedDict):
+    width: int
+    gates: int
+    toffoli_like: int
+    depth: int
+    toffoli_depth: int
+    two_wire: int
+    swap: int
+    counts: dict[str, int]
+
+
+class Problem(TypedDict, total=False):
+    schema: str
+    mode: str
+    inputs: int
+    tables: list[int]
+    tensor: list[list[int]]
+    rows: list[int]
+
+
+class Selected(TypedDict):
+    width: int
+    gates: RawCircuit
+    layout: list[int]
+    circuit_sha256: str
+    graph_edges: list[list[int]]
+    resources: Resources
+    certificate: dict[str, object]
+
+
+class Receipt(TypedDict):
+    schema: str
+    status: str
+    problem: Problem
+    selected: Selected
+    problem_sha256: str
+    topology: str | None
+    bounds: dict[str, int]
+
 
 ARITY = {"NEG": 0, "X": 1, "Z": 1, "CX": 2, "CZ": 2, "SWAP": 2, "CCX": 3, "CCZ": 3}
 
@@ -18,7 +65,7 @@ def digest(obj: object) -> str:
     ).hexdigest()
 
 
-def validate_gates(width, gates):
+def validate_gates(width: int, gates: object) -> tuple[Gate, ...]:
     if (
         type(width) is not int
         or not 1 <= width <= 128
@@ -36,14 +83,14 @@ def validate_gates(width, gates):
             or len(set(q)) != len(q)
         ):
             raise ValueError("operand")
-    return tuple(tuple(g) for g in gates)
+    return cast(tuple[Gate, ...], tuple(tuple(g) for g in gates))
 
 
-def resources(width, gates):
-    gates = validate_gates(width, gates)
+def resources(width: int, raw_gates: RawCircuit) -> Resources:
+    gates = validate_gates(width, raw_gates)
     last = [0] * width
     last_cost = [0] * width
-    counts = Counter()
+    counts: Counter[str] = Counter()
     for op, *q in gates:
         counts[op] += 1
         if not q:
@@ -65,18 +112,20 @@ def resources(width, gates):
     }
 
 
-def _repeat(pattern, bits, exponent):
+def _repeat(pattern: int, bits: int, exponent: int) -> int:
     for _ in range(exponent):
         pattern |= pattern << bits
         bits *= 2
     return pattern
 
 
-def _basis_masks(d):
+def _basis_masks(d: int) -> list[int]:
     return [_repeat(((1 << (1 << i)) - 1) << (1 << i), 1 << (i + 1), d - i - 1) for i in range(d)]
 
 
-def _exhaustive_targets(n, tables, phase, width, gates):
+def _exhaustive_targets(
+    n: int, tables: Sequence[int], phase: bool, width: int, gates: Sequence[Gate]
+) -> dict[str, object]:
     k = 0 if phase else len(tables)
     d = n + k
     if d > 16:
@@ -123,7 +172,9 @@ def _exhaustive_targets(n, tables, phase, width, gates):
     }
 
 
-def verify_boolean(n, tables, phase, width, gates):
+def verify_boolean(
+    n: int, tables: Sequence[int], phase: bool, width: int, gates: RawCircuit
+) -> dict[str, object]:
     if (
         type(n) is not int
         or not 1 <= n <= 12
@@ -142,12 +193,12 @@ def verify_boolean(n, tables, phase, width, gates):
         or width < n + k
     ):
         raise ValueError("oracle shape")
-    gates = validate_gates(width, gates)
+    canonical = validate_gates(width, gates)
     inputs = _basis_masks(n)
     v = inputs + [0] * (width - n)
     sym = [0] * n + [1 << i for i in range(k)] + [0] * (width - n - k)
     phi = 0
-    for op, *q in gates:
+    for op, *q in canonical:
         if op == "NEG":
             phi ^= ones
         elif op == "X":
@@ -163,7 +214,7 @@ def verify_boolean(n, tables, phase, width, gates):
         else:
             c = q[:-1] if op == "CCX" else q
             if any(sym[i] for i in c):
-                return _exhaustive_targets(n, tables, phase, width, gates)
+                return _exhaustive_targets(n, tables, phase, width, canonical)
             p = ones
             for i in c:
                 p &= v[i]
@@ -186,15 +237,17 @@ def verify_boolean(n, tables, phase, width, gates):
     }
 
 
-def verify_topology(width, gates, edges, layout):
-    gates = validate_gates(width, gates)
+def verify_topology(
+    width: int, gates: RawCircuit, edges: Sequence[Sequence[int]], layout: Sequence[int]
+) -> tuple[Gate, ...]:
+    canonical = validate_gates(width, gates)
     if (
         not isinstance(layout, (list, tuple))
         or any(type(i) is not int for i in layout)
         or sorted(layout) != list(range(width))
     ):
         raise ValueError("layout")
-    graph = [set() for _ in range(width)]
+    graph: list[set[int]] = [set() for _ in range(width)]
     for e in edges:
         if (
             not isinstance(e, (list, tuple))
@@ -206,7 +259,7 @@ def verify_topology(width, gates, edges, layout):
         a, b = e
         graph[a].add(b)
         graph[b].add(a)
-    for _op, *q in gates:
+    for _op, *q in canonical:
         if len(q) <= 1:
             continue
         seen = {q[0]}
@@ -219,10 +272,12 @@ def verify_topology(width, gates, edges, layout):
         if seen != remain:
             raise ValueError("nonlocal physical gate")
     inverse = {p: i for i, p in enumerate(layout)}
-    return tuple((op, *(inverse[i] for i in q)) for op, *q in gates)
+    return cast(tuple[Gate, ...], tuple((op, *(inverse[i] for i in q)) for op, *q in canonical))
 
 
-def verify_bilinear(T, rows, phase, width, gates):
+def verify_bilinear(
+    T: Tensor, rows: Sequence[int], phase: bool, width: int, gates: RawCircuit
+) -> dict[str, object]:
     from .omega_trace_certificate import verify_compiled
 
     n = len(T)
@@ -247,23 +302,26 @@ def verify_bilinear(T, rows, phase, width, gates):
         raise ValueError("rows")
     if width != 2 * n + (0 if phase else len(rows)):
         raise ValueError("bilinear width")
-    gates = validate_gates(width, gates)
+    canonical = validate_gates(width, gates)
     # SWAP is exactly three CXs; preserve a separate physical-cost receipt.
-    if any(g[0] == "SWAP" for g in gates):
-        gg = []
-        for op, *q in gates:
-            gg.extend(
+    gg: Sequence[Gate]
+    if any(g[0] == "SWAP" for g in canonical):
+        expanded: list[Gate] = []
+        for gate in canonical:
+            op, *q = gate
+            expanded.extend(
                 [("CX", q[0], q[1]), ("CX", q[1], q[0]), ("CX", q[0], q[1])]
                 if op == "SWAP"
-                else [(op, *q)]
+                else [gate]
             )
+        gg = expanded
     else:
-        gg = gates
+        gg = canonical
     v = verify_compiled(T, rows, gg, phase=phase)
     return {**v, "resources": resources(width, gates), "circuit_sha256": digest([width, gates])}
 
 
-def extract_boolean(n, k, phase, width, gates):
+def extract_boolean(n: int, k: int, phase: bool, width: int, gates: RawCircuit) -> list[int]:
     """Recover a declared XOR / phase oracle from a source gate IR.
     Probe all zero-target input basis states, then verify arbitrary-target,
     scratch and phase semantics separately. Unsupported permutations reject.
@@ -279,12 +337,12 @@ def extract_boolean(n, k, phase, width, gates):
         raise ValueError("extract dimensions")
     if width < n + (0 if phase else k):
         raise ValueError("width")
-    gates = validate_gates(width, gates)
+    canonical = validate_gates(width, gates)
     N = 1 << n
     ones = (1 << N) - 1
     v = [sum(((x >> i) & 1) << x for x in range(N)) for i in range(n)] + [0] * (width - n)
     phi = 0
-    for op, *q in gates:
+    for op, *q in canonical:
         if op == "NEG":
             phi ^= ones
         elif op == "X":
@@ -308,7 +366,7 @@ def extract_boolean(n, k, phase, width, gates):
     return ts
 
 
-def verify_receipt(receipt):
+def verify_receipt(receipt: Receipt) -> dict[str, object]:
     """Replay selected signed unitary, graph and resource caps, not search optimality."""
     if receipt.get("schema") != "axiom.qdc.receipt/v1" or receipt.get("status") != "CERTIFIED":
         raise ValueError("receipt status")
@@ -349,7 +407,13 @@ def verify_receipt(receipt):
     res = resources(w, g)
     if res != s["resources"] or proof != s["certificate"]:
         raise ValueError("resource or certificate mismatch")
-    if any(res[x] > receipt["bounds"][x] for x in ("width", "toffoli_like", "depth")):
+    if any(
+        (
+            res["width"] > receipt["bounds"]["width"],
+            res["toffoli_like"] > receipt["bounds"]["toffoli_like"],
+            res["depth"] > receipt["bounds"]["depth"],
+        )
+    ):
         raise ValueError("bound mismatch")
     return {
         "status": "REPLAYED_EXACT_SELECTED_CIRCUIT",

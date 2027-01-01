@@ -1,9 +1,25 @@
 """Independent exact certificate for projected accumulator and phase contracts."""
 
+from collections.abc import Sequence
+from typing import TypeAlias, TypedDict
+
 from apedp_dyn.omega_field_isotopy_certificate import rank
 
+Tensor: TypeAlias = Sequence[Sequence[int]]
+Gate: TypeAlias = tuple[str] | tuple[str, int] | tuple[str, int, int] | tuple[str, int, int, int]
 
-def verify_projection(T, rows, terms):
+
+class CollisionReceipt(TypedDict):
+    status: str
+    left_basis: int
+    right_mask: int
+    full_difference: int
+    cost: int
+
+
+def verify_projection(
+    T: Tensor, rows: Sequence[int], terms: Sequence[tuple[int, int, int]]
+) -> dict[str, str | int]:
     n = len(T)
     k = len(rows)
     if any(len(r) != n or any(not 0 <= z < 1 << n for z in r) for r in T):
@@ -33,7 +49,7 @@ def verify_projection(T, rows, terms):
     }
 
 
-def phase_matrix(T, row):
+def phase_matrix(T: Tensor, row: int) -> tuple[tuple[int, int], ...]:
     """Independent target-free phase representation using physical-basis CZs."""
     n = len(T)
     if not 0 < row < 1 << n:
@@ -41,7 +57,7 @@ def phase_matrix(T, row):
     return tuple((i, j) for i in range(n) for j in range(n) if (row & T[i][j]).bit_count() & 1)
 
 
-def verify_phase(T, row, cz):
+def verify_phase(T: Tensor, row: int, cz: Sequence[tuple[int, int]]) -> dict[str, str | int]:
     if len(set(cz)) != len(cz) or set(cz) != set(phase_matrix(T, row)):
         raise ValueError("phase mismatch")
     return {
@@ -53,7 +69,9 @@ def verify_phase(T, row, cz):
     }
 
 
-def verify_compiled(T, rows, gates, phase=False):
+def verify_compiled(
+    T: Tensor, rows: Sequence[int], gates: Sequence[Gate], phase: bool = False
+) -> dict[str, object]:
     """Independent ANF of every wire and relative phase, all arbitrary inputs."""
     n = len(T)
     k = len(rows)
@@ -61,10 +79,10 @@ def verify_compiled(T, rows, gates, phase=False):
     if phase and k != 1:
         raise ValueError("scalar phase only")
     v = [{1 << j} for j in range(width)]
-    phi = set()
+    phi: set[int] = set()
 
-    def product(a, b):
-        z = set()
+    def product(a: set[int], b: set[int]) -> set[int]:
+        z: set[int] = set()
         for x in a:
             for y in b:
                 m = x | y
@@ -91,7 +109,7 @@ def verify_compiled(T, rows, gates, phase=False):
         else:
             phi ^= product(v[q[0]], v[q[1]])
     expected = [{1 << j} for j in range(width)]
-    ep = set()
+    ep: set[int] = set()
     for r, row in enumerate(rows):
         for i in range(n):
             for j in range(n):
@@ -111,7 +129,9 @@ def verify_compiled(T, rows, gates, phase=False):
     }
 
 
-def verify_measurement_uncompute(T, rows, gates):
+def verify_measurement_uncompute(
+    T: Tensor, rows: Sequence[int], gates: Sequence[Gate]
+) -> dict[str, object]:
     """Branchwise exact phase cancellation on the clean-product subspace.
 
     Arbitrary input superpositions, symbolic independent measurement outcomes.
@@ -128,12 +148,12 @@ def verify_measurement_uncompute(T, rows, gates):
             for r, row in enumerate(rows):
                 if (T[i][j] & row).bit_count() & 1:
                     v[2 * n + r].add((1 << i) | (1 << (n + j)))
-    phi = set()
-    observed = set()
+    phi: set[int] = set()
+    observed: set[int] = set()
     counts = {"CX": 0, "HMR": 0, "IF_CZ": 0}
 
-    def prod(a, b):
-        z = set()
+    def prod(a: set[int], b: set[int]) -> set[int]:
+        z: set[int] = set()
         for x in a:
             for y in b:
                 m = x | y
@@ -183,7 +203,9 @@ def verify_measurement_uncompute(T, rows, gates):
     }
 
 
-def verify_collision(T, rows, receipt):
+def verify_collision(
+    T: Tensor, rows: Sequence[int], receipt: CollisionReceipt
+) -> dict[str, str | int]:
     """Check a concrete omitted-information witness independently."""
     n = len(T)
     if receipt["status"] != "MINIMUM_WITHIN_PROBE_FAMILY":

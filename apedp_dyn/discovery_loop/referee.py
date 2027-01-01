@@ -76,9 +76,9 @@ def _seal_certificate(
 
 
 def _observation_tag(step_i: int, channel_id: str) -> tuple[float, float]:
-    """Stable numeric tag; 48 digest bits are exactly representable in float64."""
-    digest = hashlib.sha256(channel_id.encode("utf-8")).digest()
-    return float(step_i), float(int.from_bytes(digest[:6], "big"))
+    """Stable numeric tag on the original 16-bit coordinate scale."""
+    digest = hashlib.blake2b(channel_id.encode("utf-8"), digest_size=2).digest()
+    return float(step_i), float(int.from_bytes(digest, "big"))
 
 
 def adjudicate_discovery(

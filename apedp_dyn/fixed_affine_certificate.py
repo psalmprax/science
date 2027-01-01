@@ -10,12 +10,30 @@ established by the source-support interpreter.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from typing import TypeAlias, TypedDict
 
-def _parity(a, b):
+Gate: TypeAlias = tuple[str, tuple[int, ...], int | None, int | None]
+
+
+class FixedCertificate(TypedDict):
+    width: int
+    initial_constraints: Mapping[int | str, int | str]
+    final_constraints: Mapping[int | str, int | str]
+    input_physical_to_original: Sequence[int]
+    output_physical_to_original: Sequence[int]
+    encode: Sequence[Gate]
+    decode: Sequence[Gate]
+    events: Sequence[tuple[int, int, str | None]]
+    operations: list[Gate]
+    final_offset: int
+
+
+def _parity(a: int, b: int) -> int:
     return (a & b).bit_count() & 1
 
 
-def _insert(b, row):
+def _insert(b: dict[int, int], row: int) -> bool:
     while row:
         p = row.bit_length() - 1
         if p in b:
@@ -26,14 +44,14 @@ def _insert(b, row):
     return False
 
 
-def _span(rows):
-    b = {}
+def _span(rows: Iterable[int]) -> dict[int, int]:
+    b: dict[int, int] = {}
     for v in rows:
         _insert(b, v)
     return b
 
 
-def _reduce(v, b):
+def _reduce(v: int, b: Mapping[int, int]) -> int:
     # Iterate pivot columns, independent of any constant bit position.
     for p, r in sorted(b.items(), reverse=True):
         if v >> p & 1:
@@ -41,9 +59,9 @@ def _reduce(v, b):
     return v
 
 
-def _equations(rows, width):
+def _equations(rows: Iterable[int], width: int) -> dict[int, int] | None:
     """Eliminate input variables, leaving contradiction bit width if present."""
-    b = {}
+    b: dict[int, int] = {}
     m = (1 << width) - 1
     for v in rows:
         while v & m:
@@ -59,16 +77,18 @@ def _equations(rows, width):
     return b
 
 
-def _bits(x):
+def _bits(x: int) -> Iterator[int]:
     while x:
         t = x & -x
         yield t.bit_length() - 1
         x ^= t
 
 
-def _check_adapter(n, rows, keep, ops):
+def _check_adapter(
+    n: int, rows: Mapping[int, int], keep: Sequence[int], ops: Sequence[Gate]
+) -> None:
     assert set(rows) | set(keep) == set(range(n)) and not set(rows) & set(keep)
-    expected = []
+    expected: list[Gate] = []
     for q, r in rows.items():
         assert r >> q & 1 and not (set(_bits(r & ((1 << n) - 1))) & set(rows) - {q})
         if r >> n & 1:
@@ -77,7 +97,14 @@ def _check_adapter(n, rows, keep, ops):
     assert list(ops) == expected
 
 
-def _event(width, gate, chunk, rows, constant, direction):
+def _event(
+    width: int,
+    gate: Gate,
+    chunk: Sequence[Gate],
+    rows: Sequence[int],
+    constant: Sequence[int],
+    direction: int | None,
+) -> int:
     op, q, _bit, cond = gate
     C = 1 << width
     controls = q[:2] if op == "CCX" else q
@@ -139,7 +166,9 @@ def _event(width, gate, chunk, rows, constant, direction):
     return classes
 
 
-def verify_fixed_affine(n, initial_rows, source, result):
+def verify_fixed_affine(
+    n: int, initial_rows: Iterable[int], source: Sequence[Gate], result: FixedCertificate
+) -> dict[str, int | bool]:
     if not __debug__:
         raise RuntimeError("Proof checking requires assertions enabled")
     width = result["width"]

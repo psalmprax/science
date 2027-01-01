@@ -4,6 +4,8 @@ Full column comparison preserves global phase and every clean ancillary wire.
 """
 
 from collections import Counter
+from collections.abc import Iterable
+from typing import Literal, TypeAlias, TypedDict, cast
 
 from .omega_qdc_certificate import digest
 
@@ -41,18 +43,58 @@ MAX_DATA = 6
 MAX_GATES = 2048
 MAX_PHASES = 96
 
+Gate: TypeAlias = tuple[str] | tuple[str, int] | tuple[str, int, int] | tuple[str, int, int, int]
+Circuit: TypeAlias = tuple[Gate, ...]
+Coefficients: TypeAlias = tuple[int, ...]
+Amplitudes: TypeAlias = dict[int, Coefficients]
+State: TypeAlias = tuple[Amplitudes, int]
 
-def require(v, a, b, name):
+
+class QftProblem(TypedDict):
+    schema: str
+    mode: Literal["qft"]
+    qubits: int
+
+
+class PauliProblem(TypedDict):
+    schema: str
+    mode: Literal["pauli"]
+    qubits: int
+    rotations: list[list[str | int]]
+
+
+class SourceProblem(TypedDict):
+    schema: str
+    mode: Literal["source"]
+    qubits: int
+    width: int
+    gates: list[list[str | int]]
+
+
+Problem: TypeAlias = QftProblem | PauliProblem | SourceProblem
+ResourceValues: TypeAlias = dict[str, int | dict[str, int]]
+
+
+class UnitaryCertificate(TypedDict):
+    status: str
+    columns: int
+    clean_ancillas: int
+    resources: ResourceValues
+    problem_sha256: str
+    circuit_sha256: str
+
+
+def require(v: object, a: int, b: int, name: str) -> int:
     if type(v) is not int or not a <= v <= b:
         raise ValueError(name)
     return v
 
 
-def gates_for(w, g):
-    require(w, 1, MAX_WIDTH, "width")
+def gates_for(w: object, g: object) -> Circuit:
+    w = require(w, 1, MAX_WIDTH, "width")
     if not isinstance(g, (tuple, list)) or len(g) > MAX_GATES:
         raise ValueError("gate budget")
-    out = []
+    out: list[Gate] = []
     for x in g:
         if not isinstance(x, (tuple, list)) or not x or type(x[0]) is not str or x[0] not in ARITY:
             raise ValueError("gate")
@@ -62,11 +104,12 @@ def gates_for(w, g):
             or len(set(x[1:])) != len(x[1:])
         ):
             raise ValueError("operands")
-        out.append(tuple(x))
+        # Every operand and the gate arity have been validated above.
+        out.append(cast(Gate, tuple(x)))
     return tuple(out)
 
 
-def normalize(p):
+def normalize(p: object) -> Problem:
     if not isinstance(p, dict) or p.get("schema") != "axiom.qdc.unitary/v1":
         raise ValueError("schema")
     n = require(p.get("qubits"), 1, MAX_DATA, "data qubits")
@@ -79,7 +122,7 @@ def normalize(p):
             or len(p["rotations"]) > MAX_PHASES
         ):
             raise ValueError("rotations")
-        r = []
+        r: list[list[str | int]] = []
         for rot in p["rotations"]:
             if not isinstance(rot, (tuple, list)) or len(rot) != 2:
                 raise ValueError("rotation")
@@ -87,30 +130,37 @@ def normalize(p):
             if type(s) is not str or len(s) != n or any(c not in "IXYZ" for c in s):
                 raise ValueError("Pauli word")
             r.append([s, require(k, 0, 7, "eigenphase")])
-        return {**p, "rotations": r}
+        return {"schema": "axiom.qdc.unitary/v1", "mode": "pauli", "qubits": n, "rotations": r}
     if m == "qft":
         if set(p) != keys or n > 3:
             raise ValueError("exact QFT supported for 1..3 qubits")
-        return dict(p)
+        return {"schema": "axiom.qdc.unitary/v1", "mode": "qft", "qubits": n}
     if m == "source":
         if (
             set(p) != keys | {"width", "gates"}
             or require(p["width"], n, MAX_WIDTH, "source width") < n
         ):
             raise ValueError("source shape")
-        return {**p, "gates": [list(g) for g in gates_for(p["width"], p["gates"])]}
+        width = require(p["width"], n, MAX_WIDTH, "source width")
+        return {
+            "schema": "axiom.qdc.unitary/v1",
+            "mode": "source",
+            "qubits": n,
+            "width": width,
+            "gates": [list(g) for g in gates_for(width, p["gates"])],
+        }
     raise ValueError("mode")
 
 
-def add(a, b):
+def add(a: Coefficients, b: Coefficients) -> Coefficients:
     return tuple(x + y for x, y in zip(a, b, strict=False))
 
 
-def sub(a, b):
+def sub(a: Coefficients, b: Coefficients) -> Coefficients:
     return tuple(x - y for x, y in zip(a, b, strict=False))
 
 
-def shift(a, k):
+def shift(a: Coefficients, k: int) -> Coefficients:
     out = [0] * 4
     for i, x in enumerate(a):
         j = (i + k) % 8
@@ -118,29 +168,29 @@ def shift(a, k):
     return tuple(out)
 
 
-def sqrt2(a):
+def sqrt2(a: Coefficients) -> Coefficients:
     return sub(shift(a, 1), shift(a, 3))
 
 
-def accumulate(d, i, v):
+def accumulate(d: Amplitudes, i: int, v: Coefficients) -> None:
     d[i] = add(d.get(i, ZERO), v)
     if d[i] == ZERO:
         del d[i]
 
 
-def reduce(d, e):
+def reduce(d: Amplitudes, e: int) -> State:
     while e and all(not (x & 1) for a in d.values() for x in a):
         d = {i: tuple(x // 2 for x in a) for i, a in d.items()}
         e -= 1
     return d, e
 
 
-def evolve(w, g, column):
-    d = {column: ONE}
+def evolve(w: int, g: Iterable[Gate], column: int) -> State:
+    d: Amplitudes = {column: ONE}
     e = 0
     for op, *q in g:
         if op == "H":
-            out = {}
+            out: Amplitudes = {}
             b = 1 << q[0]
             for i, a in d.items():
                 v = sqrt2(a)
@@ -177,16 +227,16 @@ def evolve(w, g, column):
     return reduce(d, e)
 
 
-def target(p, column):
+def target(p: Problem, column: int) -> State:
     n = p["qubits"]
-    m = p["mode"]
-    if m == "source":
-        d, e = evolve(p["width"], p["gates"], column)
+    if p["mode"] == "source":
+        # The normalized source retains JSON-list shape. Recover typed gates.
+        d, e = evolve(p["width"], gates_for(p["width"], p["gates"]), column)
         if any(i >= 1 << n for i in d):
             raise ValueError("source does not restore clean ancillas")
         return d, e
-    if m == "qft":
-        fac = ONE
+    if p["mode"] == "qft":
+        fac: Coefficients = ONE
         e = n // 2
         if n % 2:
             fac = sqrt2(fac)
@@ -195,9 +245,11 @@ def target(p, column):
     d = {column: ONE}
     e = 0
     for s, k in p["rotations"]:
+        if not isinstance(s, str) or type(k) is not int:
+            raise ValueError("normalized rotation")
         if not k:
             continue
-        out = {}
+        out: Amplitudes = {}
         for i, a in d.items():
             j = i
             phase = 0
@@ -216,7 +268,7 @@ def target(p, column):
     return d, e
 
 
-def equal(a, b):
+def equal(a: State, b: State) -> bool:
     x, e = a
     y, f = b
     if e < f:
@@ -226,12 +278,12 @@ def equal(a, b):
     return x == y
 
 
-def resources(w, g):
-    g = gates_for(w, g)
-    c = Counter(x[0] for x in g)
+def resources(w: int, g: object) -> ResourceValues:
+    circuit = gates_for(w, g)
+    c = Counter(x[0] for x in circuit)
     last = [0] * w
     td = [0] * w
-    for op, *q in g:
+    for op, *q in circuit:
         if not q:
             continue
         level = max(last[i] for i in q) + 1
@@ -241,7 +293,7 @@ def resources(w, g):
             td[i] = tlevel
     return {
         "width": w,
-        "gates": len(g),
+        "gates": len(circuit),
         "cx": c["CX"],
         "t": c["T"] + c["TDG"],
         "depth": max(last),
@@ -250,7 +302,7 @@ def resources(w, g):
     }
 
 
-def graph(kind, w):
+def graph(kind: object, w: int) -> set[tuple[int, int]] | None:
     if kind not in (None, "line", "ring", "grid"):
         raise ValueError("topology")
     if kind is None:
@@ -265,11 +317,13 @@ def graph(kind, w):
     )
 
 
-def verify(p, w, g, layout=None, topology=None):
-    p = normalize(p)
-    require(w, p["qubits"], MAX_WIDTH, "candidate width")
-    g = gates_for(w, g)
-    if any(op not in NATIVE for op, *_ in g):
+def verify(
+    p: object, w: int, g: object, layout: object = None, topology: object = None
+) -> UnitaryCertificate:
+    problem = normalize(p)
+    require(w, problem["qubits"], MAX_WIDTH, "candidate width")
+    circuit = gates_for(w, g)
+    if any(op not in NATIVE for op, *_ in circuit):
         raise ValueError("not native")
     if layout is None:
         layout = list(range(w))
@@ -279,30 +333,34 @@ def verify(p, w, g, layout=None, topology=None):
         or sorted(layout) != list(range(w))
     ):
         raise ValueError("layout")
+    # The permutation validation establishes that all layout entries are ints.
+    layout = cast(list[int] | tuple[int, ...], layout)
     edges = graph(topology, w)
     if edges is None and list(layout) != list(range(w)):
         raise ValueError("unrouted layout")
     inverse = {i: j for j, i in enumerate(layout)}
-    if edges is not None and any(len(q) == 2 and tuple(sorted(q)) not in edges for _, *q in g):
+    if edges is not None and any(
+        len(q) == 2 and tuple(sorted(q)) not in edges for _, *q in circuit
+    ):
         raise ValueError("nonlocal CX")
-    logical = [(op, *(inverse[i] for i in q)) for op, *q in g]
-    for col in range(1 << p["qubits"]):
-        if not equal(evolve(w, logical, col), target(p, col)):
+    logical = [cast(Gate, (op, *(inverse[i] for i in q))) for op, *q in circuit]
+    for col in range(1 << problem["qubits"]):
+        if not equal(evolve(w, logical, col), target(problem, col)):
             raise ValueError(f"exact unitary/scratch/phase mismatch at column {col}")
     return {
         "status": "EXACT_CLIFFORD_T_SUBSPACE",
-        "columns": 1 << p["qubits"],
-        "clean_ancillas": w - p["qubits"],
-        "resources": resources(w, g),
-        "problem_sha256": digest(p),
-        "circuit_sha256": digest([w, list(layout), g, topology]),
+        "columns": 1 << problem["qubits"],
+        "clean_ancillas": w - problem["qubits"],
+        "resources": resources(w, circuit),
+        "problem_sha256": digest(problem),
+        "circuit_sha256": digest([w, list(layout), circuit, topology]),
     }
 
 
 METRICS = ("t", "cx", "width", "gates", "depth", "t_depth")
 
 
-def replay(r):
+def replay(r: object) -> UnitaryCertificate:
     if (
         not isinstance(r, dict)
         or r.get("schema") != "axiom.qdc.unitary-receipt/v1"
@@ -324,10 +382,12 @@ def replay(r):
         if set(bounds) != set(METRICS) or any(type(v) is not int or v < 0 for v in bounds.values()):
             raise ValueError("bounds")
         proof = verify(p, s["width"], s["gates"], s["layout"], r["topology"])
-        if digest(proof) != digest(s["certificate"]) or any(
-            proof["resources"][k] > v for k, v in bounds.items()
-        ):
+        if digest(proof) != digest(s["certificate"]):
             raise ValueError("proof/bounds")
+        for k, v in bounds.items():
+            resource = proof["resources"][k]
+            if not isinstance(resource, int) or resource > v:
+                raise ValueError("proof/bounds")
         return proof
     except (KeyError, TypeError) as e:
         raise ValueError("malformed receipt") from e

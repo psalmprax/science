@@ -30,9 +30,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_observation_tag_is_reproducible() -> None:
-    # SHA-256("abc") starts ba7816bf8f01. A process-salted hash cannot
+    # A fixed 16-bit BLAKE2b digest preserves the stage coordinate scale. A process-salted hash cannot
     # reproduce this fixed tag across independent confirmation runs.
-    assert _observation_tag(3, "abc") == (3.0, float(0xBA7816BF8F01))
+    assert _observation_tag(3, "abc") == (3.0, float(0xAE1E))
     assert _observation_tag(4, "abc")[0] == 4.0
     assert _observation_tag(3, "another") != _observation_tag(3, "abc")
 

@@ -17,7 +17,10 @@ E_NAMES = {f"E{i}" for i in range(4095)}
 def inspect(path, expected_sha):
     path = Path(path)
     with path.open("rb") as f:
-        digest = hashlib.file_digest(f, "sha256").hexdigest()
+        digest_state = hashlib.sha256()
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest_state.update(chunk)
+        digest = digest_state.hexdigest()
         if digest != expected_sha:
             raise ValueError("file digest mismatch")
         with mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:

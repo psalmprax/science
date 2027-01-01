@@ -4141,3 +4141,9 @@ or authorize a physical fault-tolerant deployment.
 - `apedp_dyn/calibration_challenge_audit.py` — audit-only: calibration-only local-quadratic disagreement panel, matched random source probes, independent amplitude inference and fresh measurements; see R28–R30 plans/results.
 - `apedp_dyn/equation_compression_loop.py` — audit-only: exact proof-gated recursive scalar expression DAG compression on the frozen H4 reported-law corpus (any inaccurate original law stays inaccurate). See [equation compression loop](EQUATION_COMPRESSION_LOOP.md); no active routes or scientific thresholds changed.
 - `apedp_dyn/equation_compression_checker.py` — independently encoded exact rational-polynomial identity and conservative domain-ledger checking; no optimizer dependency.
+
+### NEXUS-QOS hardware R13 (audit-only)
+`apedp_dyn/nexus_hardware_r13.py` independently checks native CNOT linear maps on every basis vector (including restoration of dirty intermediate sites) and certified deletion of isolated CSS single-qubit/Bell tensor factors by exact GF(2) spans. This is a finite audit utility; it changes neither the referee, canonical thresholds, nor any active discovery route. See `tests/test_nexus_hardware_r13.py`.
+
+### AXIOM-QPU R14 (audit-only)
+`apedp_dyn/nexus_qwp_r14.py` independently replays bounded exact classical delta journals, validates compiled binary linear maps using symbolic basis masks, and computes small signed syndrome marginals by rational XOR convolution. It is not a new referee gate, does not alter the canonical specification, and does not claim verification of arbitrary quantum unitary circuits.

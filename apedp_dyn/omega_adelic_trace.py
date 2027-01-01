@@ -4,46 +4,51 @@ Each of 2**(n+h) paths contributes at most one unit to any coefficient.
 No floating point, probabilistic admission, or assumed prime roots.
 """
 
+from collections.abc import Callable, Iterable, Sequence
 from math import gcd
+from typing import TypeAlias
 
 from .omega_qdc_certificate import digest
 from .omega_qdc_scalable import inverse, validate
 
-ONE = (1, 0, 0, 0)
-ZERO = (0, 0, 0, 0)
+Cyclotomic: TypeAlias = tuple[int, int, int, int]
+Factor: TypeAlias = tuple[tuple[int, ...], tuple[Cyclotomic, ...]]
+
+ONE: Cyclotomic = (1, 0, 0, 0)
+ZERO: Cyclotomic = (0, 0, 0, 0)
 
 
-def root(k):
+def root(k: int) -> Cyclotomic:
     z = [0] * 4
     k %= 8
     z[k % 4] = 1 if k < 4 else -1
-    return tuple(z)
+    return (z[0], z[1], z[2], z[3])
 
 
-def mul(a, b, m):
+def mul(a: Cyclotomic, b: Cyclotomic, m: int) -> Cyclotomic:
     z = [0] * 4
     for i, x in enumerate(a):
         if x:
             for j, y in enumerate(b):
                 k = i + j
                 z[k % 4] += x * y if k < 4 else -x * y
-    return tuple(x % m for x in z)
+    return (z[0] % m, z[1] % m, z[2] % m, z[3] % m)
 
 
-def network(n, g):
+def network(n: int, g: object) -> tuple[int, int, list[Factor]]:
     """Independent local tensor construction; supports native and CCX/CCZ."""
     g = validate(n, g)
     current = list(range(n))
     nextv = n
-    f = []
+    f: list[Factor] = []
     gp = 0
     h = 0
 
-    def factor(v, fn):
-        v = tuple(v)
-        if len(set(v)) != len(v):
+    def factor(v: Iterable[int], fn: Callable[[list[int]], Cyclotomic]) -> None:
+        scope = tuple(v)
+        if len(set(scope)) != len(scope):
             raise ValueError("duplicate index")
-        f.append((v, tuple(fn(*[(j >> i) & 1 for i in range(len(v))]) for j in range(1 << len(v)))))
+        f.append((scope, tuple(fn([(j >> i) & 1 for i in range(len(scope))]) for j in range(1 << len(scope)))))
 
     for op, *q in g:
         if op.startswith("G"):
@@ -59,34 +64,37 @@ def network(n, g):
             nextv += 1
             if op == "H":
                 h += 1
-                factor([*vs, z], lambda a, b: root(4 * a * b))
+                factor([*vs, z], lambda a: root(4 * a[0] * a[1]))
             elif op == "Y":
-                factor([*vs, z], lambda a, b: root(2 + 4 * a) if a != b else ZERO)
+                factor([*vs, z], lambda a: root(2 + 4 * a[0]) if a[0] != a[1] else ZERO)
             else:
-                factor([*vs, z], lambda *a: ONE if a[-1] == (a[-2] ^ (int(all(a[:-2])))) else ZERO)
+                factor([*vs, z], lambda a: ONE if a[-1] == (a[-2] ^ (int(all(a[:-2])))) else ZERO)
             current[q[-1]] = z
         elif op in ("CZ", "CCZ"):
-            factor(vs, lambda *a: root(4 * int(all(a))))
+            factor(vs, lambda a: root(4 * int(all(a))))
         else:
             k = {"T": 1, "TDG": 7, "S": 2, "SDG": 6, "Z": 4}.get(op)
             if k is None and op.startswith("P"):
                 k = int(op[1])
             if k is None:
                 raise ValueError("unsupported gate")
-            factor(vs, lambda a, k=k: root(k * a))
+            def phase(bits: list[int], exponent: int = k) -> Cyclotomic:
+                return root(exponent * bits[0])
+
+            factor(vs, phase)
     for i, v in enumerate(current):
         if i != v:
-            factor([i, v], lambda a, b: ONE if a == b else ZERO)
+            factor([i, v], lambda a: ONE if a[0] == a[1] else ZERO)
     f.append(((), (root(gp),)))
     return nextv, h, f
 
 
-def residues(bound):
+def residues(bound: int) -> tuple[list[int], int]:
     # Pairwise coprime odd integers suffice even when composite: CRT uniqueness
     # applies in the free rank-four Z-module underlying the cyclotomic ring.
     p = (1 << 31) - 1
     prod = 1
-    out = []
+    out: list[int] = []
     while prod <= bound:
         while any(gcd(p, q) != 1 for q in out):
             p -= 2
@@ -96,14 +104,17 @@ def residues(bound):
     return out, prod
 
 
-def contract(count, factors, order, m, cap=14, work_cap=5_000_000):
+def contract(count: int, factors: Sequence[Factor], order: Sequence[int], m: int, cap: int = 14, work_cap: int = 5_000_000) -> tuple[Cyclotomic, int, int]:
     if (
         len(order) != count
         or set(order) != set(range(count))
         or any(type(v) is not int for v in order)
     ):
         raise ValueError("elimination permutation")
-    f = [(s, tuple(tuple(x % m for x in v) for v in tab)) for s, tab in factors]
+    def reduce_value(value: Cyclotomic) -> Cyclotomic:
+        return (value[0] % m, value[1] % m, value[2] % m, value[3] % m)
+
+    f: list[Factor] = [(s, tuple(reduce_value(v) for v in tab)) for s, tab in factors]
     width = 0
     work = 0
     for v in order:
@@ -118,10 +129,10 @@ def contract(count, factors, order, m, cap=14, work_cap=5_000_000):
             raise ValueError("contraction work")
         u = [x for x in union if x != v]
         ix = {x: i for i, x in enumerate(u)}
-        t = []
+        t: list[Cyclotomic] = []
         maps = [(s, tab, [ix.get(x, -1) for x in s]) for s, tab in touched]
         for j in range(1 << len(u)):
-            vals = []
+            vals: list[Cyclotomic] = []
             for b in (0, 1):
                 a = ONE
                 for _s, tab, js in maps:
@@ -130,17 +141,19 @@ def contract(count, factors, order, m, cap=14, work_cap=5_000_000):
                     if a == ZERO:
                         break
                 vals.append(a)
-            t.append(tuple((a + b) % m for a, b in zip(*vals, strict=False)))
+            # There are exactly two Boolean branch values, each rank four.
+            left, right = vals
+            t.append(((left[0] + right[0]) % m, (left[1] + right[1]) % m, (left[2] + right[2]) % m, (left[3] + right[3]) % m))
         f.append((tuple(u), tuple(t)))
     a = ONE
-    for s, t in f:
+    for s, tab in f:
         if s:
             raise ValueError("uncontracted")
-        a = mul(a, t[0], m)
+        a = mul(a, tab[0], m)
     return a, width, work
 
 
-def verify(n, a, b, order, *, cap=14, work_cap=5_000_000):
+def verify(n: int, a: object, b: object, order: Sequence[int], *, cap: int = 14, work_cap: int = 5_000_000) -> dict[str, object]:
     a = validate(n, a)
     b = validate(n, b)
     c, h, f = network(n, a + inverse(b))

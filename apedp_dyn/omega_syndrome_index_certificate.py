@@ -4,11 +4,12 @@ is product(x_j)*product_{i<j}(x_j-x_i), nonzero at distinct nonzero x_j.
 Thus <=2k error differences cannot have all first 2k syndromes zero.
 """
 
+from collections.abc import Callable
 from itertools import combinations, product
 from math import comb
 
 
-def multiplicative(a, b, p):
+def multiplicative(a: int, b: int, p: int) -> int:
     z = 0
     for j in range(b.bit_length()):
         if b >> j & 1:
@@ -18,7 +19,7 @@ def multiplicative(a, b, p):
     return z
 
 
-def small_syndromes():
+def small_syndromes() -> dict[str, str | int]:
     # GF(8), primitive x, 7 points, 4 consecutive syndromes, <=2 errors.
     p = 0b1011
     q = 8
@@ -54,7 +55,13 @@ def small_syndromes():
     }
 
 
-def verify_index(m, q, k, encoder, decoder):
+def verify_index(
+    m: int,
+    q: int,
+    k: int,
+    encoder: Callable[[int, int, int, tuple[int, ...], tuple[int, ...]], int],
+    decoder: Callable[[int, int, int, int], tuple[tuple[int, ...], tuple[int, ...]]],
+) -> dict[str, str | int]:
     # Independent exhaustive enumeration; no dependence on combinadic formula.
     seen = set()
     for w in range(k + 1):

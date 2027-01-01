@@ -37,14 +37,18 @@ def test_overlap_same_wire_outside_clique():
 
 
 def test_proof_manifest():
+    import json
+    import re
     from pathlib import Path
 
-    import tomllib
-
     p = Path(__file__).resolve().parents[1] / "proofs"
-    assert set(tomllib.loads((p / "lakefile.toml").read_text())["defaultTargets"]) == {
-        f.stem for f in p.glob("Omega*.lean")
-    }
+    match = re.search(
+        r"^defaultTargets\s*=\s*(\[[^\n]+\])$", (p / "lakefile.toml").read_text(), re.M
+    )
+    assert match is not None
+    targets = json.loads(match.group(1))
+    assert len(targets) == len(set(targets)) and targets
+    assert set(targets) == {f.stem for f in p.glob("Omega*.lean")}
 
 
 def test_unknown_schema():
