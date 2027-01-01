@@ -4144,3 +4144,6 @@ or authorize a physical fault-tolerant deployment.
 
 ### NEXUS-QOS hardware R13 (audit-only)
 `apedp_dyn/nexus_hardware_r13.py` independently checks native CNOT linear maps on every basis vector (including restoration of dirty intermediate sites) and certified deletion of isolated CSS single-qubit/Bell tensor factors by exact GF(2) spans. This is a finite audit utility; it changes neither the referee, canonical thresholds, nor any active discovery route. See `tests/test_nexus_hardware_r13.py`.
+
+### AXIOM-QPU R14 (audit-only)
+`apedp_dyn/nexus_qwp_r14.py` independently replays bounded exact classical delta journals, validates compiled binary linear maps using symbolic basis masks, and computes small signed syndrome marginals by rational XOR convolution. It is not a new referee gate, does not alter the canonical specification, and does not claim verification of arbitrary quantum unitary circuits.
