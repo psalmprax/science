@@ -124,7 +124,10 @@ class PdeProposer(ProposerBase):
         def pde_score_fn(eval_df: pd.DataFrame) -> np.ndarray:
             """Evaluate signal scores on unseen evaluation data."""
             if target_col not in eval_df.columns:
-                return np.zeros(len(eval_df))
+                value = np.asarray(np.zeros(len(eval_df)))
+                if not isinstance(value, np.ndarray):
+                    raise TypeError("expected a NumPy array result")
+                return value
             eval_u = eval_df[target_col].to_numpy(dtype=np.float64)
             # Return normalized field prediction
             _out: np.ndarray = np.asarray(np.asarray(np.asarray(np.nan_to_num(eval_u, nan=0.0))))
@@ -168,7 +171,10 @@ class PdeProposer(ProposerBase):
 
         def score_fn(eval_df: pd.DataFrame) -> np.ndarray:
             if target_col not in eval_df.columns:
-                return np.zeros(len(eval_df))
+                value = np.asarray(np.zeros(len(eval_df)))
+                if not isinstance(value, np.ndarray):
+                    raise TypeError("expected a NumPy array result")
+                return value
             _out: np.ndarray = np.nan_to_num(eval_df[target_col].to_numpy(dtype=np.float64), nan=0.0)
             return _out
 

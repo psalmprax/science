@@ -155,7 +155,7 @@ def main() -> int:
     if not json.loads(first).get("defined"):
         return 0
     for call in request["calls"]:
-        arguments = [np.asarray(a["array"], dtype=float) if isinstance(a, dict) and "array" in a else a for a in call]
+        arguments: list[object] = [np.asarray(a["array"], dtype=float) if isinstance(a, dict) and "array" in a else a for a in call]
         out.write(attempt(arguments) + "\n")
         out.flush()
     return 0

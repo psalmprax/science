@@ -393,7 +393,8 @@ def _feat_pairs_z(p: pd.DataFrame, window: int = 30) -> np.ndarray:
         std = spread.rolling(window).std()
         z = -(spread - mean) / std.replace(0, 1e-12)  # negative for mean-reversion
         return causal_zscore(z.to_numpy())
-    return np.zeros(len(p))
+    result: np.ndarray = np.zeros(len(p))
+    return result
 
 
 # ── Full 22-Signal Catalog ────────────────────────────────────────────────

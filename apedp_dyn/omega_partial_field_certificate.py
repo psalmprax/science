@@ -1,9 +1,20 @@
 """Independent exact completion certificate. Does not import discovery code."""
 
-from apedp_dyn.omega_field_isotopy_certificate import apply, product, verify
+from collections.abc import Sequence
+from typing import TypedDict
+
+from apedp_dyn.omega_field_isotopy_certificate import FieldIsotopy, apply, product, verify
 
 
-def verify_completion(observations, receipt, max_edits):
+class CompletionReceipt(TypedDict):
+    status: str
+    certificate: FieldIsotopy
+    edits: Sequence[Sequence[int]]
+
+
+def verify_completion(
+    observations: Sequence[Sequence[int | None]], receipt: CompletionReceipt, max_edits: int
+) -> dict[str, object]:
     if receipt.get("status") != "CANDIDATE_COMPLETION" or max_edits < 0:
         raise ValueError("not an admitted candidate")
     n = len(observations)

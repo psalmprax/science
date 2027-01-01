@@ -101,7 +101,8 @@ def mse_on_paths(formname: str, paths: list[np.ndarray]) -> np.ndarray:
             Cp = C[t]
         ok = np.isfinite(fc)
         mses.append(float(np.mean((fc[ok] - ret[ok]) ** 2)))
-    return np.asarray(mses, dtype=float)
+    result: np.ndarray = np.asarray(mses, dtype=float)
+    return result
 
 
 def referee(rows: list[tuple[str, float, float]], paths: list[np.ndarray], true_names: Sequence[str]) -> str:

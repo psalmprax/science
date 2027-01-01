@@ -7,10 +7,25 @@ never imports a synthesis implementation.
 
 from __future__ import annotations
 
-from .fixed_affine_certificate import _bits, _check_adapter, _event, _reduce, _span
+from collections.abc import Iterable, Mapping, Sequence
+from typing import TypedDict
+
+from .fixed_affine_certificate import Gate, _bits, _check_adapter, _event, _reduce, _span
 
 
-def verify_adaptive_affine(n, initial_rows, source, result):
+class AdaptiveResult(TypedDict):
+    width: int
+    initial_constraints: Mapping[int | str, int | str]
+    final_constraints: Mapping[int | str, int | str]
+    input_physical_to_original: Sequence[int]
+    output_physical_to_original: Sequence[int]
+    encode: Sequence[Gate]
+    decode: Sequence[Gate]
+    operations: list[Gate]
+    trace: Sequence[tuple[int, int | None]]
+
+
+def verify_adaptive_affine(n: int, initial_rows: Iterable[int], source: Iterable[Gate], result: AdaptiveResult) -> dict[str, bool | int]:
     if not __debug__:
         raise RuntimeError("Proof checking requires assertions enabled")
     w = result["width"]
@@ -37,7 +52,7 @@ def verify_adaptive_affine(n, initial_rows, source, result):
         for q, r in ini.items()
     }
 
-    def expr(q):
+    def expr(q: int) -> int:
         return 1 << loc[q] if q in loc else omitted[q]
 
     newest = result["operations"]

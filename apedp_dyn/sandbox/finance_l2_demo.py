@@ -249,8 +249,8 @@ def _project_capped_simplex(values: np.ndarray, cap: float) -> np.ndarray:
             low = middle
         else:
             high = middle
-    _out = np.clip(values - high, 0.0, None)
-    return _out
+    result: np.ndarray = np.asarray(np.clip(values - high, 0.0, None))
+    return result
 
 
 _KKT_TOLERANCE = 1e-10

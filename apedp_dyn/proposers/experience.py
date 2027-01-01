@@ -54,7 +54,7 @@ def signature(X: np.ndarray, y: np.ndarray) -> np.ndarray:
     flat = [value for pair in per_input for value in pair] + [0.0] * (PER_INPUT * (MAX_INPUTS - len(per_input)))
     spread = float(np.std(y)) or 1.0
     centred = (y - float(np.mean(y))) / spread
-    low, high = np.quantile(np.abs(y), [0.05, 0.95])
+    low, high = (float(v) for v in np.asarray(np.quantile(np.abs(y), [0.05, 0.95])))
     out: np.ndarray = np.array([*flat, float(np.mean(y < 0)), float(np.clip(np.mean(centred ** 3), -5, 5)),
                                 float(np.clip(np.log10((high + 1e-12) / (low + 1e-12)), 0, 6))], dtype=float)
     return out

@@ -93,7 +93,7 @@ def run_sir_forms(noise: float=0.02, seed: int=42) -> tuple[Any, list[ScoredCand
         X_tr = np.column_stack([o(Str), ftr]) if ftr is not None else o(Str)[:, None]
         X_ho = np.column_stack([o(Sho), fho]) if fho is not None else o(Sho)[:, None]
         scored.append(_mk(cid, terms, X_tr, ytr, X_ho, yho, obs_rms, ns))
-    ranked = sorted([s for s in scored if np.isfinite(s.train_loss)], key=lambda s: s.train_loss if s.train_loss is not None else float("inf"))
+    ranked = sorted([s for s in scored if s.train_loss is not None and np.isfinite(s.train_loss)], key=lambda s: s.train_loss if s.train_loss is not None else float("inf"))
     adj = adjudicate(
         scored, resid_best=ranked[0].provenance["gate4_status"]["holdout_residuals"],
         resid_rival=ranked[1].provenance["gate4_status"]["holdout_residuals"],
@@ -117,10 +117,11 @@ def run_r0_threshold(noise: float=0.02, seed: int=42) -> dict[str, Any]:
         R0 = (g / GAMMA + 1) / max(Sbar, 1e-9)
         ests.append(R0)
         grows.append(g)
-    ests, grows = np.array(ests), np.array(grows)
-    agree = float(np.mean((ests > 1) == (grows > 0)))
-    return {"n_windows": len(ests), "agreement": agree,
-            "est_range": (float(ests.min()), float(ests.max()))}
+    estimates: np.ndarray = np.array(ests)
+    growth_rates: np.ndarray = np.array(grows)
+    agree = float(np.mean((estimates > 1) == (growth_rates > 0)))
+    return {"n_windows": len(estimates), "agreement": agree,
+            "est_range": (float(estimates.min()), float(estimates.max()))}
 
 
 def hello_world() -> None:

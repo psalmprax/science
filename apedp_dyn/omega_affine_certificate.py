@@ -5,10 +5,12 @@ quantum gate libraries, global phase-polynomial costs or competition scores.
 """
 
 import json
+from collections.abc import Callable, Mapping, Sequence
 from hashlib import sha256
+from typing import TypedDict
 
 
-def prove_distances(n, dist):
+def prove_distances(n: int, dist: Mapping[tuple[int, ...], int]) -> dict[str, object]:
     if type(n) is not int or not 1 <= n <= 4:
         raise ValueError("width bound")
     root = tuple(2**i for i in range(n))
@@ -55,7 +57,20 @@ def prove_distances(n, dist):
     }
 
 
-def falsify_affine(n, claim, observe, *, probes=()):
+class AffineClaim(TypedDict):
+    rows: Sequence[int]
+    offset: int
+    phase_mask: int
+    phase_constant: int
+
+
+def falsify_affine(
+    n: int,
+    claim: AffineClaim,
+    observe: Callable[[int], Sequence[int]],
+    *,
+    probes: Sequence[int] = (),
+) -> dict[str, object]:
     if type(n) is not int or not 1 <= n <= 4:
         raise ValueError("width bound")
     rows = tuple(claim["rows"])

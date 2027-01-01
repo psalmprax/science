@@ -57,7 +57,7 @@ def simulate_game(game: Mapping[str, float], x0: float, t_end: float=20.0, dt: f
     x = np.empty(n)
     x[0] = x0
     for t in range(1, n):
-        x[t] = float(np.clip(x[t - 1] + replicator_rhs(x[t - 1], game) * dt, 0.0, 1.0))
+        x[t] = float(np.clip(x[t - 1] + replicator_rhs(np.asarray(x[t - 1]), game) * dt, 0.0, 1.0))
     if noise > 0:
         x = np.clip(x + rng.normal(0, noise, n), 0.0, 1.0)
     return np.arange(n) * dt, x
@@ -102,7 +102,7 @@ def run_form_recovery(game: Mapping[str, float]=PD, game_name: str="PD", noise: 
         sc, _ = _mk(cid, terms, _poly_cols(Xa_tr, deg), Ya_tr,
                     _poly_cols(Xa_ho, deg), Ya_ho, obs_rms, ns)
         scored.append(sc)
-    ranked = sorted([s for s in scored if np.isfinite(s.train_loss)], key=lambda s: s.train_loss if s.train_loss is not None else float("inf"))
+    ranked = sorted([s for s in scored if s.train_loss is not None and np.isfinite(s.train_loss)], key=lambda s: s.train_loss if s.train_loss is not None else float("inf"))
     adj = adjudicate(scored,
                      resid_best=ranked[0].provenance["gate4_status"]["holdout_residuals"],
                      resid_rival=ranked[1].provenance["gate4_status"]["holdout_residuals"],

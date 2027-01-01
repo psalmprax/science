@@ -75,4 +75,7 @@ class PhysicalModel:
             if val.imag != 0:
                 raise ValueError(f"non-real RHS for state {name!r}")
             out[i] = val.real
-        return out
+        value = np.asarray(out)
+        if not isinstance(value, np.ndarray):
+            raise TypeError("expected a NumPy array result")
+        return value

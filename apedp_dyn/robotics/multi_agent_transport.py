@@ -83,7 +83,10 @@ def compute_cbf_repulsive_force(
         _out: np.ndarray = np.array([k_rep, 0.0])
         return _out
     if dist >= r_warning:
-        return np.zeros(2)
+        value = np.asarray(np.zeros(2))
+        if not isinstance(value, np.ndarray):
+            raise TypeError("expected a NumPy array result")
+        return value
 
     # Repulsive vector pushing pos_i away from pos_j
     direction = diff / dist
@@ -101,7 +104,10 @@ def compute_cbf_repulsive_force(
             # side, so the pair separates rather than both freezing.
             force = force + anti_par * magnitude * perp
     _out = force
-    return _out
+    value = np.asarray(_out)
+    if not isinstance(value, np.ndarray):
+        raise TypeError("expected a NumPy array result")
+    return value
 
 
 def pairwise_repulsive_forces(

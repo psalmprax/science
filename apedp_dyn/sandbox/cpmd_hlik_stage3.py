@@ -30,8 +30,9 @@ def load_panel(path: str | Path, close_suffix: str, exclude: Sequence[str]=()) -
 
 def trailing_std(R: np.ndarray, w: int=SW) -> np.ndarray:
     n, N = R.shape
-    return np.asarray([[float(np.std(R[max(0, t - w + 1):t + 1, i]) + EPS)
+    result: np.ndarray = np.asarray([[float(np.std(R[max(0, t - w + 1):t + 1, i]) + EPS)
                         for i in range(N)] for t in range(n)], dtype=float)
+    return result
 
 
 def hlik_forecast(R: np.ndarray) -> np.ndarray:
@@ -147,8 +148,9 @@ def trade(tag: str, R: np.ndarray, F: np.ndarray, M: np.ndarray) -> bool:
               f" halves=({sh1:+.2f},{sh2:+.2f})")
     # paired t on monthly nets hlik vs mom
     def monthly(nr: np.ndarray) -> np.ndarray:
-        return np.asarray([float(np.sum(nr[i:i + 21])) for i in range(0, len(nr), 21)],
+        result: np.ndarray = np.asarray([float(np.sum(nr[i:i + 21])) for i in range(0, len(nr), 21)],
                           dtype=float)
+        return result
     mh, mm = monthly(res["hlik"][5]), monthly(res["mom"][5])
     d = mh - mm
     se = float(np.std(d) / np.sqrt(len(d)))

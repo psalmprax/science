@@ -5,10 +5,19 @@ multiplication contract. The source consumer must be explicitly supplied,
 hash-pinned by the caller, and exactly replayed on the same interface as the
 candidate. No assertion of global decoder equivalence follows.
 """
-from .axiom_ir_certificate import _digest, _execute, _integer, _seq, verify_phase
+from .axiom_ir_certificate import (
+    ANF,
+    RegionResources,
+    Wires,
+    _digest,
+    _execute,
+    _integer,
+    _seq,
+    verify_phase,
+)
 
 
-def _region(obj, width):
+def _region(obj: object, width: int) -> tuple[Wires, ANF, RegionResources]:
     if not isinstance(obj, dict) or set(obj) != {"scratch_slots", "gates"}:
         raise ValueError("explicit region gates and scratch slots required")
     if not _integer(obj["scratch_slots"], 0, 128):
@@ -21,7 +30,7 @@ def _region(obj, width):
     return _execute(width, obj["gates"], obj["scratch_slots"])
 
 
-def verify_phase_consumer(packet, *, expected_source_sha256):
+def verify_phase_consumer(packet: object, *, expected_source_sha256: str) -> dict[str, object]:
     """Return local exact equivalence or fail closed.
 
     The expected source digest must be obtained from an independently trusted

@@ -219,7 +219,7 @@ def verify_tensor_decomposition(
     T_hat = (np.einsum("rij,rk->ijk", UV, decomp.W) % 2).astype(np.uint8)
 
     diff = (tensor ^ T_hat) & 1
-    mismatches = [tuple(idx) for idx in np.argwhere(diff != 0)]
+    mismatches = [(int(i), int(j), int(k)) for i, j, k in np.argwhere(diff != 0)]
     return (len(mismatches) == 0, mismatches)
 
 
@@ -806,7 +806,10 @@ class MMLMMultiplier:
                 f"operand needs at least {width} bit entries, got {array.size}"
             )
         _out = (array[:width].astype(np.int64) & 1).astype(np.uint8)
-        return _out
+        value = np.asarray(_out)
+        if not isinstance(value, np.ndarray):
+            raise TypeError("expected a NumPy array result")
+        return value
 
     @staticmethod
     def _bits_to_int(bits: np.ndarray) -> int:

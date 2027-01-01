@@ -215,3 +215,34 @@ The full Ruff ratchet passed unchanged: 0 findings in `apedp`, `apedp_dyn`,
 The canonical audit generator matched all four registered artefacts. Full
 package type-checking still has findings outside the focused tranche and the
 25-finding dynamic ratchet is therefore not satisfied.
+
+### Second corrective tranche (2027-01-01)
+
+The follow-up addresses the remaining type debt across mathematical
+certificates, discovery/ranking, numerical array boundaries, algebraic
+expression trees and finite simulation helpers. Types represent the admitted
+inputs rather than broadening the verifier, and ndarray boundaries validate
+runtime types. Scope, evidence files, governance signatures and baseline limits
+are preserved. One cryptographically pinned historical `law_audit.py` source
+remains byte-identical; its three typing diagnostics are deliberately retained.
+
+Local focused verification: 114/114 integrated research and certificate tests,
+54/54 OMEGA and research-certificate tests, 117/117 sandbox/market/epistemic
+checks, 89 passed plus 5 native skips in the independent-audit, certificate,
+Rust-dispatch and FAROS panel, and 226 passed/3 skipped/4 failures in the
+proposer/L2 panel. The four failures were independently reproduced against the
+original implementation with the native kernel absent. Two separate RIME AD
+controls likewise failed against the original implementation. The updated
+Rust-dispatch regression reads the actual conditional conformance marker and
+requires the precise native-build explanation; it no longer searches for an
+obsolete string. It does not claim that locally skipped native numerics ran.
+The full Ruff ratchet and four canonical generated-audit checks pass unchanged.
+
+An additional source-pin audit found nine modified files whose prior bytes
+matched a recorded `preregistration/DIGEST*.json` SHA-256. Those nine files were
+restored byte-for-byte before publication: discovery-L2 contrast resolution,
+exhaustive search, main search, refined search, small table; ODE weak form;
+video evaluation gate, jet flow stepper and physics knobs. Their diagnostics
+remain as evidence-preserving debt. An ODE discovery regression's local
+`StopIteration` was reproduced with the original proposer in the same
+native-kernel-free environment. No digest or historical result was regenerated.

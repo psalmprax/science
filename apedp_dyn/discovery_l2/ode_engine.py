@@ -10,7 +10,7 @@ L2 open discovery engine without candidate libraries or template hints.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, cast
 
 import numpy as np
 from scipy.interpolate import CubicSpline
@@ -49,7 +49,7 @@ def estimate_time_derivative(
         return _out
     elif method == "central_diff":
         _out = np.asarray(np.gradient(x_arr, t_arr))
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     else:
         raise ValueError(f"Unknown derivative estimation method: {method}")
 

@@ -71,7 +71,7 @@ def load_market_panel(
 def _make_prices(n: int = 400, seed: int = 42) -> np.ndarray:
     """Generate synthetic price series with mild trend + noise."""
     rng = np.random.RandomState(seed)
-    p = np.zeros(n)
+    p: np.ndarray = np.zeros(n)
     p[0] = 100.0
     mom = 0.01
     for t in range(1, n):
@@ -84,7 +84,8 @@ def _make_returns(prices: np.ndarray) -> np.ndarray:
     if len(prices) < 2:
         _out: np.ndarray = np.array([0.0])
         return _out
-    return np.append(0.0, np.diff(np.log(prices)))
+    result: np.ndarray = np.append(0.0, np.diff(np.log(prices)))
+    return result
 
 
 def _build_panel(prices: np.ndarray, seed: int = 42) -> pd.DataFrame:

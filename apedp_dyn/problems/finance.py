@@ -41,8 +41,8 @@ def _estimate_velocity(x: np.ndarray, dt: float = 1.0, smooth: bool = True) -> n
         return _out
     w = min(7, len(x) if len(x) % 2 == 1 else len(x) - 1)
     if w < 5:
-        _out = np.asarray(np.gradient(x, dt))
-        return _out
+        gradient: np.ndarray = np.asarray(np.gradient(x, dt))
+        return gradient
     try:
         from scipy.signal import savgol_filter
         _out_47: np.ndarray = np.asarray(savgol_filter(
@@ -51,8 +51,8 @@ def _estimate_velocity(x: np.ndarray, dt: float = 1.0, smooth: bool = True) -> n
     except Exception:  # noqa: BLE001 - deliberate catch-all: best-effort probe path reports or skips the failure, never crashes
         # failure (import, window/polyorder bounds, non-finite input) falls back
         # to the raw finite difference, which is always available.
-        _out = np.asarray(np.gradient(x, dt))
-        return _out
+        gradient = np.asarray(np.gradient(x, dt))
+        return gradient
 
 
 def spec_from_series(prices: np.ndarray,

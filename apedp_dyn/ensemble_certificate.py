@@ -8,9 +8,9 @@ of generic higher-dimensional optimality.
 import numpy as np
 
 
-def verify_ensembles(rho, sigma, A, B, *, tol=1e-9):
-    def ensemble(X, target):
-        terms = []
+def verify_ensembles(rho: np.ndarray, sigma: np.ndarray, A: np.ndarray, B: np.ndarray, *, tol: float = 1e-9) -> dict[str, str | float]:
+    def ensemble(X: np.ndarray, target: np.ndarray) -> tuple[list[tuple[float, np.ndarray]], float]:
+        terms: list[tuple[float, np.ndarray]] = []
         for x in X.T:
             p = float(np.vdot(x, x).real)
             if p <= 0:

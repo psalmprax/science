@@ -78,4 +78,5 @@ class BayesianActiveLearner:
         if scores is not None:
             ranking: np.ndarray = np.argsort(scores)[::-1]
             return ranking
-        return np.arange(len(candidate_features))
+        fallback: np.ndarray = np.arange(len(candidate_features))
+        return fallback

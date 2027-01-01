@@ -159,7 +159,7 @@ def run_qec_threshold_stage1(noise_sigma: float = 0.02, seed: int = 42,
         scored.append(sc)
         resid[cid] = np.asarray(
             sc.provenance["gate4_status"]["holdout_residuals"], dtype=float)
-    ranked = sorted([s for s in scored if np.isfinite(s.train_loss)],
+    ranked = sorted([s for s in scored if s.train_loss is not None and np.isfinite(s.train_loss)],
                     key=lambda s: s.train_loss if s.train_loss is not None else float("inf"))
     adj = adjudicate(
         scored, resid_best=ranked[0].provenance["gate4_status"]["holdout_residuals"],

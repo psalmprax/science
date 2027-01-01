@@ -828,7 +828,10 @@ class RustKernelBridge:
             bottom = plane[y1, x0] * (1.0 - wx) + plane[y1, x1] * wx
             warped[ch] = top * (1.0 - wy) + bottom * wy
         _out = warped[0] if is_2d else warped
-        return _out
+        value = np.asarray(_out)
+        if not isinstance(value, np.ndarray):
+            raise TypeError("expected a NumPy array result")
+        return value
 
     def video_optical_flow_divergence(
         self,
@@ -875,7 +878,10 @@ class RustKernelBridge:
         dvx_dx = np.gradient(vx_arr, dx, axis=1)
         dvy_dy = np.gradient(vy_arr, dy, axis=0)
         _out = dvx_dx + dvy_dy
-        return _out
+        value = np.asarray(_out)
+        if not isinstance(value, np.ndarray):
+            raise TypeError("expected a NumPy array result")
+        return value
 
     def video_disocclusion_mask(
         self,
@@ -908,7 +914,10 @@ class RustKernelBridge:
 
         self._tally(_KERNEL_PATH_FALLBACK)
         _out = np.clip(np.maximum(0.0, div_arr - divergence_threshold), 0.0, 1.0)
-        return _out
+        value = np.asarray(_out)
+        if not isinstance(value, np.ndarray):
+            raise TypeError("expected a NumPy array result")
+        return value
 
     # ------------------ Fallback Pure-Python Implementations ------------------
 
@@ -978,14 +987,20 @@ class RustKernelBridge:
             res = func(*(env[name] for name in argnames))
             if np.isscalar(res):
                 _out = np.full(shape, float(cast(Any, res)), dtype=np.float64)
-                return _out
+                value = np.asarray(_out)
+                if not isinstance(value, np.ndarray):
+                    raise TypeError("expected a NumPy array result")
+                return value
             arr = np.asarray(res, dtype=np.float64)
             # ``lambdify`` broadcasts constants; broadcast to the caller's shape
             # so downstream ``invalid_mask`` arithmetic stays aligned.
             if arr.shape != shape:
                 arr = np.broadcast_to(arr, shape)
             _out = np.ascontiguousarray(arr)
-            return _out
+            value = np.asarray(_out)
+            if not isinstance(value, np.ndarray):
+                raise TypeError("expected a NumPy array result")
+            return value
         except Exception:  # noqa: BLE001 - best-effort probe must not crash
             _out = nan_result()
             return _out

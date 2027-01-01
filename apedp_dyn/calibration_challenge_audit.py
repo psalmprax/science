@@ -51,7 +51,10 @@ def local_quadratic(x:np.ndarray,y:np.ndarray,points:np.ndarray)->np.ndarray:
     penalty[0,0]=0
     rhs=np.einsum("nki,nk->ni",a,y[idx])
     coefficients=np.linalg.solve(normal+penalty,rhs[...,None])[...,0]
-    return coefficients[:,0]
+    value = np.asarray(coefficients[:,0])
+    if not isinstance(value, np.ndarray):
+        raise TypeError("expected a NumPy array result")
+    return value
 
 
 def design_points(shape:FrozenShape,p:dict[str,float],x_shape:np.ndarray,y_shape:np.ndarray,pool:np.ndarray,sigma:float,key:str,domain:str)->dict[str,np.ndarray]:
@@ -93,7 +96,7 @@ def audit_case(case:dict[str,Any],cfg:AuditConfig,alpha:float)->dict[str,Any]:
     except (ValueError,ArithmeticError,np.linalg.LinAlgError) as exc:
         return {"problem_key":key,"recorded_counted":case["recorded_counted"],"refusal":str(exc),"panels":[]}
     cap=cfg.cap*np.max(np.abs(_clean(truth,xs[:len(xs)//2])))
-    panels=[]
+    panels: list[dict[str, Any]]=[]
     for domain,lower,upper,upper_cap in (("inside",LOW,HIGH,None),("wider",max(LOW/2,LOW-cfg.widen*(HIGH-LOW)),HIGH+cfg.widen*(HIGH-LOW),cap)):
         pool=rng_for(key,"pool-"+domain).uniform(lower,upper,(POOL,case["inputs"]))
         try:

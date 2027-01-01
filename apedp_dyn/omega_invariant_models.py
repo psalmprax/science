@@ -163,7 +163,7 @@ def inverse_spectrum(seeds: int = 32) -> dict[str, object]:
         y = A @ w + r.normal(0, 0.09, len(x))
         ls = np.linalg.lstsq(A, y, rcond=None)[0]
         nn = nnls(A, y)[0]
-        result.append((np.linalg.norm(ls - w), np.linalg.norm(nn - w), int(np.sum(ls < 0))))
+        result.append((float(np.linalg.norm(ls - w)), float(np.linalg.norm(nn - w)), int(np.sum(ls < 0))))
     return {
         "scope": "synthetic nonnegative inverse mixture",
         "seeds": seeds,

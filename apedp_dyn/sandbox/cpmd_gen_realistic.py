@@ -27,7 +27,7 @@ def _garch_t(rng: np.random.RandomState, n: int, alpha: float, beta_g: float, df
     vol = np.zeros(n)
     vol[0] = seed_var
     shocks = rng.standard_t(df, n) / np.sqrt(df / (df - 2))
-    r = np.zeros(n)
+    r: np.ndarray = np.zeros(n)
     om = seed_var * max(1 - alpha - beta_g, 0.02)
     for t in range(1, n):
         vol[t] = om + alpha * r[t - 1] ** 2 + beta_g * vol[t - 1]

@@ -18,6 +18,7 @@ import zlib
 from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from fractions import Fraction
+from typing import cast
 
 import numpy as np
 import sympy as sp
@@ -152,15 +153,15 @@ class BinaryOpNode(ASTNode):
                 return _out
             if self.op == "-":
                 _out = np.asarray(lv - rv)
-                return _out
+                return cast(np.ndarray, np.asarray(_out))
             if self.op == "*":
                 _out = np.asarray(lv * rv)
-                return _out
+                return cast(np.ndarray, np.asarray(_out))
             if self.op == "/":
                 safe_rv = np.where(np.abs(rv) < 1e-15, 1.0, rv)
                 res = lv / safe_rv
                 _out = np.where(np.abs(rv) < 1e-15, np.nan, res)
-                return _out
+                return cast(np.ndarray, np.asarray(_out))
         raise ValueError(f"Unknown binary operator '{self.op}'")
 
     def to_str(self) -> str:
@@ -215,30 +216,30 @@ class UnaryOpNode(ASTNode):
         if self.op == "sat":
             with np.errstate(all="ignore"):
                 _out = cv / (1.0 + np.abs(cv))
-                return _out
+                return cast(np.ndarray, np.asarray(_out))
         if self.op == "inv_quad":
             with np.errstate(all="ignore"):
                 _out = 1.0 / (1.0 + cv**2)
-                return _out
+                return cast(np.ndarray, np.asarray(_out))
         if self.op == "exp":
             with np.errstate(over="ignore", under="ignore"):
                 clipped = np.clip(cv, -100.0, 100.0)
                 _out = np.asarray(np.exp(clipped))
-                return _out
+                return cast(np.ndarray, np.asarray(_out))
         if self.op == "log":
             with np.errstate(divide="ignore", invalid="ignore"):
                 safe_cv = np.where(cv > 1e-15, cv, 1.0)
                 res = np.log(safe_cv)
                 _out = np.where(cv > 1e-15, res, np.nan)
-                return _out
+                return cast(np.ndarray, np.asarray(_out))
         if self.op == "sin":
             with np.errstate(all="ignore"):
                 _out = np.sin(cv)
-                return _out
+                return cast(np.ndarray, np.asarray(_out))
         if self.op == "cos":
             with np.errstate(all="ignore"):
                 _out = np.cos(cv)
-                return _out
+                return cast(np.ndarray, np.asarray(_out))
         raise ValueError(f"Unknown unary operator '{self.op}'")
 
     def to_str(self) -> str:
@@ -407,16 +408,16 @@ class PowNode(ASTNode):
                     _out: np.ndarray = np.where(np.abs(bv) < 1e-15, np.nan, res)
                     return _out
                 _out = np.asarray(np.power(bv, p_int))
-                return _out
+                return cast(np.ndarray, np.asarray(_out))
             if p_flt < 0:
                 safe_bv = np.where(bv > 1e-15, bv, 1.0)
                 res = np.power(safe_bv, p_flt)
                 _out = np.where(bv > 1e-15, res, np.nan)
-                return _out
+                return cast(np.ndarray, np.asarray(_out))
             safe_bv = np.where(bv >= 0, bv, 0.0)
             res = np.power(safe_bv, p_flt)
             _out = np.where(bv >= 0, res, np.nan)
-            return _out
+            return cast(np.ndarray, np.asarray(_out))
 
     def to_str(self) -> str:
         if self.exponent.denominator == 1:

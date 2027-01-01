@@ -1031,9 +1031,9 @@ class RustPdeNetwork:
         rng = np.random.default_rng(seed)
         scale1 = 1.0 / np.sqrt(self.dim)
         scale2 = 1.0 / np.sqrt(self.hidden_dim)
-        self.w1 = np.ascontiguousarray(rng.normal(0.0, scale1, size=(self.hidden_dim, self.dim)), dtype=np.float64)
+        self.w1: np.ndarray = np.ascontiguousarray(rng.normal(0.0, scale1, size=(self.hidden_dim, self.dim)), dtype=np.float64)
         self.b1: np.ndarray = np.zeros(self.hidden_dim, dtype=np.float64)
-        self.w2 = np.ascontiguousarray(rng.normal(0.0, scale2, size=(self.hidden_dim,)), dtype=np.float64)
+        self.w2: np.ndarray = np.ascontiguousarray(rng.normal(0.0, scale2, size=(self.hidden_dim,)), dtype=np.float64)
 
         # Adam optimizer state
         self._step = 0

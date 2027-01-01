@@ -18,7 +18,7 @@ SIG = 0.01
 
 def gen_ladder(seed: int, c: float, n: int=3000) -> np.ndarray:
     rng = np.random.RandomState(int(seed))
-    ret = np.zeros(n)
+    ret: np.ndarray = np.zeros(n)
     for t in range(10, n - 1):
         m = float(np.mean(ret[t - 9:t + 1]))
         ret[t + 1] = c * (1.0 if m > 0 else -1.0) * SIG + rng.normal(0, SIG)
@@ -96,10 +96,10 @@ def run() -> None:
             ic, p, _ = ic_null(fc[:-1], ret[1:len(fc)], sd)
             oics.append(ic)
             ps.append(p)
-        oics = np.array(oics)
-        se = float(np.std(oics) / np.sqrt(len(oics)))
+        oics_array: np.ndarray = np.array(oics)
+        se = float(np.std(oics_array) / np.sqrt(len(oics)))
         # CI coverage of the GROUP mean IC across... report per-path CI hit rate
-        print(f"c={c}: oracleIC={np.mean(oics):+.4f}±{se:.4f} "
+        print(f"c={c}: oracleIC={np.mean(oics_array):+.4f}±{se:.4f} "
               f"reject-rate(p<0.025)={np.mean(np.array(ps) < 0.025):.2f} "
               f"median-p={np.median(ps):.4f}")
     print("== 2+3. gen-C discovery (fresh seeds 81000+) ==")
@@ -112,9 +112,9 @@ def run() -> None:
             ic, p, _ = ic_null(fc[:-1], ret[1:len(fc)], sd)
             ics.append(ic)
             ps.append(p)
-        ics = np.array(ics)
+        ics_array: np.ndarray = np.array(ics)
         ok = float(np.median(ps)) < 0.05 / 3
-        print(f"H-{name.upper()}: meanIC={np.mean(ics):+.4f} "
+        print(f"H-{name.upper()}: meanIC={np.mean(ics_array):+.4f} "
               f"median-p={np.median(ps):.4f} [{'SURVIVES' if ok else 'rejected'}]")
 
 

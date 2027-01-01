@@ -116,8 +116,8 @@ def transmute_and_propose(
                 if k_pow == 0.0:
                     _out: np.ndarray = np.asarray(np.asarray(np.asarray(c_pref * np.exp(-c_bar / safe_x))))
                     return _out
-                _out = np.asarray(np.asarray(np.asarray(c_pref * (safe_x ** k_pow) * np.exp(-c_bar / safe_x))))
-                return _out
+                result: np.ndarray = np.asarray(c_pref * (safe_x ** k_pow) * np.exp(-c_bar / safe_x))
+                return result
 
             params = {"prefactor": c_prefactor, "power": k_power, "barrier": c_barrier}
             cand = CandidateProposal(

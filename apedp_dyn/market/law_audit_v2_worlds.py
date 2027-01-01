@@ -368,7 +368,7 @@ def empirical_dependence(panel: v2.PanelV2) -> dict[str, float]:
     # Compute pairwise Pearson correlations over overlapping finite days
     def _mean_offdiag(mat: np.ndarray) -> float:
         m = np.where(np.isfinite(mat), mat, 0.0)
-        ok = np.isfinite(mat).astype(float)
+        ok: np.ndarray = np.isfinite(mat).astype(float)
         n = ok.T @ ok
         sx = m.T @ ok
         sy = ok.T @ m

@@ -66,7 +66,10 @@ def synthesize_chirps(
     signal = np.zeros(n_samples)
     for spec in specs:
         signal += spec.amplitude * np.sin(spec.phase_at(t))
-    return signal
+    value = np.asarray(signal)
+    if not isinstance(value, np.ndarray):
+        raise TypeError("expected a NumPy array result")
+    return value
 
 
 def stft_magnitude(
@@ -146,13 +149,13 @@ class InstantaneousFrequencyModel:
 
     def frequency(self, t: float | np.ndarray) -> float | np.ndarray:
         t = np.asarray(t, dtype=np.float64) - self.t_origin
-        _out: float | np.ndarray = np.polyval(self.coefficients, t)
-        return _out
+        _out = np.polyval(self.coefficients, t)
+        return float(_out) if np.ndim(_out) == 0 else np.asarray(_out)
 
     def velocity(self, t: float | np.ndarray) -> float | np.ndarray:
         t = np.asarray(t, dtype=np.float64) - self.t_origin
-        _out: float | np.ndarray = np.polyval(np.polyder(self.coefficients), t)
-        return _out
+        _out = np.polyval(np.polyder(self.coefficients), t)
+        return float(_out) if np.ndim(_out) == 0 else np.asarray(_out)
 
 
 def fit_instantaneous_frequency_model(

@@ -124,7 +124,7 @@ class Forecast:
         p: np.ndarray = np.asarray(self.chances[outcome], dtype=float)
         rng = np.random.default_rng(seed)
         totals = (rng.random((DRAWS, len(p))) < p).sum(axis=1) + len(p) * between_runs * rng.standard_normal(DRAWS)
-        low, high = np.quantile(np.clip(totals, 0, len(p)), [(1 - level) / 2, 1 - (1 - level) / 2])
+        low, high = (float(v) for v in np.asarray(np.quantile(np.clip(totals, 0, len(p)), [(1 - level) / 2, 1 - (1 - level) / 2])))
         return int(np.floor(low)), int(np.ceil(high))
 
     def as_dict(self, between_runs: float = 0.0) -> dict[str, Any]:

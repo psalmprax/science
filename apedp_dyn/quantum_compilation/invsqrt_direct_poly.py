@@ -232,7 +232,10 @@ def direct_poly_model(n_p: int, prec: PolyPrecision, xs: np.ndarray) -> np.ndarr
         raise OverflowError("Horner output y0 does not fit its register.")
 
     # 4. De-normalize: y1 = y0 << s (with output_bits = wc + n_p).
-    return np.asarray(y0 << s, dtype=np.int64)  # type: ignore[no-any-return]
+    value = np.asarray(y0 << s, dtype=np.int64)
+    if not isinstance(value, np.ndarray):
+        raise TypeError("expected a NumPy array result")
+    return value
 
 
 @functools.cache
@@ -437,7 +440,7 @@ def build_direct_poly_circuit(n_p: int, prec: PolyPrecision) -> Any:
         ]
         for name, fn in (reversed(stages) if inverse else stages):
             with builder.mark(name):
-                fn(inverse)  # type: ignore[no-untyped-call]
+                fn(inverse)
 
     compute(False)
     ref._phase_by_bits(builder, y1)

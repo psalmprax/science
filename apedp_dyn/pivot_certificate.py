@@ -7,11 +7,22 @@ without enumerating them. Check the actual emitted instruction stream,
 then lower the certified block to its equivalent phase specification.
 """
 
+from collections.abc import Sequence
 from functools import lru_cache
+from typing import TypedDict
+
+
+class Macro(TypedDict):
+    start: int
+    end: int
+    flags: Sequence[int]
+    data: Sequence[int]
+    masks: Sequence[int]
+    temp: int
 
 
 @lru_cache(maxsize=256)
-def _check(program, n):
+def _check(program: tuple[tuple[str, ...], ...], n: int) -> int:
     # Normalized q0,q1 are flag controls, q2.. are data; b0..b(n-1)
     # are mask inputs, bn is temporary classical storage.
     if not program or program[0] != ("BIT_STORE0", f"b{n}"):
@@ -58,9 +69,9 @@ def _check(program, n):
     return 1 << n
 
 
-def lower_macros(lines, macros, mask_width):
+def lower_macros(lines: Sequence[str], macros: Sequence[Macro], mask_width: int) -> tuple[list[str], dict[str, int | str]]:
     """Check all declared blocks, reject undeclared or malformed commands."""
-    out = []
+    out: list[str] = []
     cursor = 0
     count = 0
     assignments = 0
@@ -92,8 +103,8 @@ def lower_macros(lines, macros, mask_width):
             norm.append(
                 tuple(qm[s] if s.startswith("q") else bm[s] if s.startswith("b") else s for s in g)
             )
-        for g in norm:
-            op = g[0]
+        for command in norm:
+            op = command[0]
             sizes = {
                 "BIT_STORE0": 2,
                 "BIT_STORE1": 2,
@@ -105,9 +116,9 @@ def lower_macros(lines, macros, mask_width):
             if op not in sizes:
                 raise ValueError("unsupported macro command")
             base = sizes[op]
-            cond = len(g) == base + 2 and g[-2] == "if" and g[-1].startswith("b")
+            cond = len(command) == base + 2 and command[-2] == "if" and command[-1].startswith("b")
             if (
-                not (len(g) == base or cond)
+                not (len(command) == base or cond)
                 or (op == "PUSH_CONDITION" and not cond)
                 or (op == "POP_CONDITION" and cond)
             ):

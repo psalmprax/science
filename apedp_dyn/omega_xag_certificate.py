@@ -1,14 +1,23 @@
 """Independent truth-table network validation and nonlinear span bound."""
 
+from collections.abc import Sequence
+from typing import TypedDict
 
-def affine_basis(n):
+
+class XagCandidate(TypedDict):
+    nodes: Sequence[Sequence[str | int]]
+    outputs: Sequence[int]
+    and_count: int
+
+
+def affine_basis(n: int) -> list[int]:
     N = 1 << n
     return [(1 << N) - 1] + [sum(((x >> q) & 1) << x for x in range(N)) for q in range(n)]
 
 
-def nonlinear_rank(n, tables):
+def nonlinear_rank(n: int, tables: Sequence[int]) -> int:
     basis = affine_basis(n)
-    rows = {}
+    rows: dict[int, int] = {}
     for t in tables:
         t0 = t & 1
         v = t ^ (basis[0] if t0 else 0)
@@ -25,11 +34,14 @@ def nonlinear_rank(n, tables):
     return len(rows)
 
 
-def verify(n, tables, c):
+def verify(n: int, tables: Sequence[int], c: XagCandidate) -> dict[str, int | str]:
     B = affine_basis(n)
-    vals = []
+    vals: list[int] = []
     for i, x in enumerate(c["nodes"]):
-        op, *a = x
+        op, *raw = x
+        if not isinstance(op, str) or any(type(v) is not int for v in raw):
+            raise ValueError("network gate")
+        a = [v for v in raw if isinstance(v, int)]
         if op == "CONST" and len(a) == 1 and a[0] in (0, 1):
             v = B[0] if a[0] else 0
         elif op == "INPUT" and len(a) == 1 and 0 <= a[0] < n:

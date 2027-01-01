@@ -555,7 +555,7 @@ class QuantumCandidateLedger:
         return cast(list[Any], self._ledger.get_all_candidates())
 
     def burned_holdouts(self) -> dict[tuple[str, str], str]:
-        return cast(dict[tuple[str, str], str], self._ledger.get_burned_holdouts())
+        return self._ledger.get_burned_holdouts()
 
     def summary(self) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = []

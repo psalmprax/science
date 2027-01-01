@@ -810,7 +810,7 @@ def run_multi_asset_genetic_algorithm(
         sparsity_pen = 0.02 * np.sum(c.mask)
         c.in_sample_sharpe = sharpe
         c.fitness = sharpe + 0.01 * tot_ret + 0.03 * (acc - 50.0) - sparsity_pen
-        return c.fitness
+        return float(c.fitness)
 
     for c in population:
         evaluate_chromosome(c)
@@ -897,7 +897,7 @@ def run_multi_asset_universe_tournament(initial_capital: float = 100000.0, unive
 
     # Trailing 20-day realized volatility per asset (for Risk Parity sizing)
     vols_2d = pd.DataFrame(returns_2d).rolling(20, min_periods=5).std().fillna(0.02).to_numpy()
-    cross_ret_median = np.median(returns_2d, axis=1)
+    cross_ret_median: np.ndarray = np.asarray(np.median(returns_2d, axis=1))
 
     # 2. Extract 3D Feature Tensor: Shape (T, N_assets, K_features=24)
     print(f"Extracting quantitative signals (including non-linear terms) across all {N} assets...")
@@ -1171,7 +1171,7 @@ def run_30_asset_two_tier_analysis(
         prices_2d[:, a_idx] = universe[sym]["price"].to_numpy(float)
 
     vols_2d = pd.DataFrame(returns_2d).rolling(20, min_periods=5).std().ffill().to_numpy()
-    cross_ret_median = np.median(returns_2d, axis=1)
+    cross_ret_median: np.ndarray = np.asarray(np.median(returns_2d, axis=1))
 
     features_3d = np.zeros((T, N, K))
     for a_idx, sym in enumerate(symbols):
@@ -1324,7 +1324,7 @@ def run_epistemic_multi_asset_adjudication(
         prices_2d[:, a_idx] = universe[sym]["price"].to_numpy(float)
 
     vols_2d = pd.DataFrame(returns_2d).rolling(20, min_periods=5).std().ffill().to_numpy()
-    cross_ret_median = np.median(returns_2d, axis=1)
+    cross_ret_median: np.ndarray = np.asarray(np.median(returns_2d, axis=1))
 
     features_3d = np.zeros((T, N, K))
     for a_idx, sym in enumerate(symbols):

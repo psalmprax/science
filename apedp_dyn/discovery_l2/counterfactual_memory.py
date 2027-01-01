@@ -849,7 +849,10 @@ class AnchorKeyring:
             expected = hmac.new(key, _canonical(payload), hashlib.sha256).hexdigest()
             if not hmac.compare_digest(envelope["mac"], expected):
                 raise ValueError("invalid migration permit signature")
-            return json.loads(_canonical(payload))
+            verified = json.loads(_canonical(payload))
+            if not isinstance(verified, dict):
+                raise ValueError("invalid verified migration payload")
+            return verified
         except (AttributeError, KeyError, TypeError, OverflowError) as exc:
             raise ValueError("invalid migration permit") from exc
 

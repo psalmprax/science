@@ -1,19 +1,26 @@
 """Audit-only exact nonlinear trace checkpoint dependence verification."""
 
+from collections.abc import Mapping, Sequence
+
 from .omega_qdc_certificate import digest
-from .omega_qdc_measurement import ONE, ZERO, Algebra, _validate_events
+from .omega_qdc_measurement import ONE, ZERO, Algebra, Event, Polynomial, _validate_events
 
 
-def verify(events, clean, proposals, initial_depth=0):
+def verify(
+    events: Sequence[Event],
+    clean: Mapping[int, Sequence[int]],
+    proposals: Mapping[int, Mapping[int, Sequence[Sequence[int]]]],
+    initial_depth: int = 0,
+) -> dict[str, object]:
     _validate_events(events)
     if type(initial_depth) is not int or not 0 <= initial_depth <= 64:
         raise ValueError("guard depth")
     A = Algebra(64)
-    v = {}
+    v: dict[int, Polynomial] = {}
     depth = initial_depth
     done = []
 
-    def val(q):
+    def val(q: int) -> Polynomial:
         if q not in v:
             v[q] = A.atom()
         return v[q]

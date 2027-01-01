@@ -54,7 +54,7 @@ import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import sympy as sp
@@ -586,7 +586,7 @@ def pooled(family: Family, condition: str) -> Table:
         for index in np.unique(member):
             mine = member == index
             out[mine] = np.asarray(family.tables[int(index)].measure(asked[mine] - offsets[int(index)]), dtype=float)
-        return out
+        return cast(np.ndarray, np.asarray(out))
 
     return Table(f"{family.key}|pooled over {condition}", [*family.names, condition], np.vstack(blocks),
                  np.concatenate(targets), np.vstack(pools), measure)

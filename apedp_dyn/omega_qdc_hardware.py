@@ -2,14 +2,50 @@
 surface-code scaling model. Not a physical fault-tolerance certificate."""
 
 import itertools
+from collections.abc import Sequence
 from fractions import Fraction
+from typing import Literal, TypedDict
 
 from .omega_qdc_certificate import digest
 from .omega_qdc_scalable import validate
 
 
-def verify_schedule(n, g, profile, rows):
-    g = validate(n, g)
+class HardwareProfile(TypedDict):
+    edges: Sequence[Sequence[int]]
+    durations: dict[str, int]
+    factories: int
+    factory_period: int
+    factory_location_cost: int
+    factory_patches: int
+    physical_error_ppm: int
+    threshold_ppm: int
+    risk_ppb: int
+    max_distance: int
+
+
+class ScheduleRow(TypedDict):
+    gate: int
+    start: int
+    end: int
+    factory: int | None
+
+
+IntegerProfileKey = Literal[
+    "factories",
+    "factory_period",
+    "factory_location_cost",
+    "factory_patches",
+    "physical_error_ppm",
+    "threshold_ppm",
+    "risk_ppb",
+    "max_distance",
+]
+
+
+def verify_schedule(
+    n: int, raw_gates: object, profile: HardwareProfile, rows: Sequence[ScheduleRow]
+) -> dict[str, object]:
+    g = validate(n, raw_gates)
     keys = {
         "edges",
         "durations",
@@ -24,7 +60,7 @@ def verify_schedule(n, g, profile, rows):
     }
     if n > 128 or not isinstance(profile, dict) or set(profile) != keys:
         raise ValueError("hardware profile")
-    for k, low, h in [
+    bounds: list[tuple[IntegerProfileKey, int, int]] = [
         ("factories", 1, 128),
         ("factory_period", 1, 1000000),
         ("factory_location_cost", 1, 1000000),
@@ -33,9 +69,10 @@ def verify_schedule(n, g, profile, rows):
         ("threshold_ppm", 2, 1000000),
         ("risk_ppb", 1, 1000000000),
         ("max_distance", 3, 99),
-    ]:
-        if type(profile[k]) is not int or not low <= profile[k] <= h:
-            raise ValueError(k)
+    ]
+    for key, low, h in bounds:
+        if type(profile[key]) is not int or not low <= profile[key] <= h:
+            raise ValueError(key)
     if (
         not profile["physical_error_ppm"] < profile["threshold_ppm"]
         or profile["max_distance"] % 2 == 0
@@ -65,7 +102,7 @@ def verify_schedule(n, g, profile, rows):
     if not isinstance(rows, (list, tuple)) or len(rows) != len(g):
         raise ValueError("schedule length")
     last = [0] * n
-    f = [[] for _ in range(profile["factories"])]
+    f: list[list[int]] = [[] for _ in range(profile["factories"])]
     edges = set(map(tuple, es))
     cycles = 0
     t = 0
@@ -73,7 +110,7 @@ def verify_schedule(n, g, profile, rows):
         if (
             not isinstance(r, dict)
             or set(r) != {"gate", "start", "end", "factory"}
-            or any(type(r[k]) is not int for k in ("gate", "start", "end"))
+            or any(type(v) is not int for v in (r["gate"], r["start"], r["end"]))
             or r["gate"] != i
             or not 0 <= r["start"] <= r["end"]
         ):
@@ -107,19 +144,20 @@ def verify_schedule(n, g, profile, rows):
     locations = n * cycles + t * profile["factory_location_cost"]
     ratio = Fraction(profile["physical_error_ppm"], profile["threshold_ppm"])
     risk = Fraction(profile["risk_ppb"], 10**9)
+    e: dict[str, object]
     for d in range(3, profile["max_distance"] + 1, 2):
         failure = locations * ratio ** ((d + 1) // 2) / 10
         if failure <= risk:
-            q = 2 * d * d * (n + profile["factories"] * profile["factory_patches"])
+            physical_qubits = 2 * d * d * (n + profile["factories"] * profile["factory_patches"])
             e = {
                 "status": "MODEL_ESTIMATE_ONLY",
                 "distance": d,
                 "logical_cycles": cycles,
                 "logical_locations_proxy": locations,
                 "t_count": t,
-                "physical_qubit_proxy": q,
+                "physical_qubit_proxy": physical_qubits,
                 "physical_cycle_proxy": d * cycles,
-                "space_time_proxy": q * d * cycles,
+                "space_time_proxy": physical_qubits * d * cycles,
                 "model_failure_bound_fraction": [failure.numerator, failure.denominator],
             }
             break

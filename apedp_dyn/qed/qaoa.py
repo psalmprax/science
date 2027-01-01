@@ -139,7 +139,10 @@ def normalised(values: np.ndarray) -> np.ndarray:
         _out: np.ndarray = np.zeros_like(values)
         return _out
     _out = (values - values.min()) / spread
-    return _out
+    value = np.asarray(_out)
+    if not isinstance(value, np.ndarray):
+        raise TypeError("expected a NumPy array result")
+    return value
 
 
 def _apply_mixer(state: np.ndarray, beta: float, n: int) -> np.ndarray:
@@ -157,7 +160,7 @@ def _apply_mixer(state: np.ndarray, beta: float, n: int) -> np.ndarray:
     return tensor.reshape(-1)
 
 
-def qaoa_state(costs: np.ndarray, depth: int, angles: Sequence[float]) -> np.ndarray:
+def qaoa_state(costs: np.ndarray, depth: int, angles: Sequence[float] | np.ndarray) -> np.ndarray:
     """The QAOA state for a diagonal cost, with ``2 * depth`` angles."""
     costs = np.asarray(costs, dtype=float)
     n = int(np.round(np.log2(costs.size)))
@@ -174,7 +177,7 @@ def qaoa_state(costs: np.ndarray, depth: int, angles: Sequence[float]) -> np.nda
     return state
 
 
-def _expectation(costs: np.ndarray, depth: int, angles: Sequence[float]) -> float:
+def _expectation(costs: np.ndarray, depth: int, angles: Sequence[float] | np.ndarray) -> float:
     state = qaoa_state(costs, depth, angles)
     return float(np.sum(np.abs(state) ** 2 * costs))
 
