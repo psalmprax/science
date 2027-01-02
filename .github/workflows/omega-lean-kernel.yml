@@ -6,12 +6,16 @@ on:
       - stage
     paths:
       - 'proofs/**'
+      - 'scripts/r22_lean_identities.py'
+      - 'scripts/r21_discrete_identities.py'
       - 'apedp_dyn/omega_*certificate.py'
       - '.github/workflows/omega-lean-kernel.yml'
   pull_request:
     branches: [stage]
     paths:
       - 'proofs/**'
+      - 'scripts/r22_lean_identities.py'
+      - 'scripts/r21_discrete_identities.py'
       - 'apedp_dyn/omega_*certificate.py'
       - '.github/workflows/omega-lean-kernel.yml'
   workflow_dispatch:
@@ -35,3 +39,11 @@ jobs:
       - name: Explicit kernel verification and source reproducibility
         run: |
           python proofs/check_all_omega_lean.py
+      - name: Check generated discrete identities over all integers
+        run: |
+          python scripts/r21_discrete_identities.py > "$RUNNER_TEMP/identities.jsonl"
+          python scripts/r22_lean_identities.py > "$RUNNER_TEMP/Identities.lean"
+          cd proofs
+          lake env lean "$RUNNER_TEMP/Identities.lean" | tee "$RUNNER_TEMP/identity-check.log"
+          ! grep -q 'sorryAx' "$RUNNER_TEMP/identity-check.log"
+        shell: bash
