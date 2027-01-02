@@ -4188,3 +4188,13 @@ thirty-two finite queries with closed rational response intervals.
 curves on a fixed candidate pool and a privileged truth-incumbent
 diagnostic oracle. Larger reading budgets and known-truth oracle results
 are not production discovery scores; original max-four routes remain intact.
+
+### Experimental open-family symbolic proposal search
+
+`apedp_dyn.discovery_l2.open_family_candidates` extends the bounded
+proposal interface using a deterministic compositional real-expression
+grammar, root-diverse beam, internal train-only validation, linear
+projection and nonlinear unary composition. It emits at most four
+additional candidates; `scripts/eval_open_family_challenge.py` compares
+them with the unchanged four-reading H4/R5/R6 gates. This is exploratory
+and not installed in the production route.
