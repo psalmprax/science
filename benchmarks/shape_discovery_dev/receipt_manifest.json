@@ -1,0 +1,52 @@
+{
+  "baseline": "751166cdd278af775643b4c533f569a7125adeb5 plus corrective patch",
+  "records": {
+    "r1-results.json.gz": {
+      "gzip_sha256": "b7c82bbec8820d31618931021854a73a4a4e22776c0cc0ba752713dfbbcbfb4d",
+      "raw_bytes": 392057,
+      "raw_sha256": "d155e1aa8df39eb98f0aed55ee4d18b60c4bb13a591a57301cc50b072064adad"
+    },
+    "r2-results.json.gz": {
+      "gzip_sha256": "7a75f208bb04e6ace4ae8525a11f852e6799e9865b71e9b3534c0b334a2a32eb",
+      "raw_bytes": 839235,
+      "raw_sha256": "d1248f2ce8064e59a09ea6b5f7ada6a39f52b874e8a8f6cc13904ab53fadf508"
+    },
+    "r3-traps.json.gz": {
+      "gzip_sha256": "a4574fdeae5c77953f8771fddcaabc06e1b065652489a121722c4b27d05afd1b",
+      "raw_bytes": 281552,
+      "raw_sha256": "921c8f5f08631974d50e81cd98d3ce969e1e382999b7ed79902752ff3fc6579b"
+    },
+    "r4-fresh.json.gz": {
+      "gzip_sha256": "7923cb992958116cbef95346fef40c329473dfeba3176a73648bd8ecfe6596be",
+      "raw_bytes": 231879,
+      "raw_sha256": "c8fd4380472054972d9df011dff877ed3db5c384c7d4e5ae80825d2fd35b8e97"
+    },
+    "r4-round3.json.gz": {
+      "gzip_sha256": "d4000ae0fc5a8b632df2e8a21c4150ce7591c7c00c3ee36c3914489ddf4d4f0c",
+      "raw_bytes": 675676,
+      "raw_sha256": "e2616b44594554a318bad87b87adb79e3e793d92910b283b365eef787bdb8e5a"
+    },
+    "r4-traps.json.gz": {
+      "gzip_sha256": "ae70f5ce8112b183321977cc0edf3efb3d9909549c167bde7e70ccb7697e3dee",
+      "raw_bytes": 282132,
+      "raw_sha256": "0e2f22da792b65e4350b6ea27e79634b6cf361a882b6e4ecd4dfe42afebf6f32"
+    },
+    "r5-fresh.json.gz": {
+      "gzip_sha256": "b7677787f245c245c1a0093a34d6f2bca7d4d675aabe3959609f8bce6d989287",
+      "raw_bytes": 184801,
+      "raw_sha256": "df0b64b606e33b1df6a01295baa8ffcf56d15f4ee39e5a48fc2664f4a95b7cb3"
+    },
+    "r5-round3.json.gz": {
+      "gzip_sha256": "577c5c8c0a045ef1a692a0349fe3a6a1e3eeeacc5247329a6125bfbae2b7c24d",
+      "raw_bytes": 675743,
+      "raw_sha256": "8ff7984a1493af854925e8e7fea91009456146e86dba198898f8df973d7e2a7f"
+    },
+    "r5-traps.json.gz": {
+      "gzip_sha256": "14d106c68432a12ae18c7e147a90bfe5b872011ba6475042884f1d20202bd3f0",
+      "raw_bytes": 282619,
+      "raw_sha256": "7ccb03b30030fd1c3a727db268e0e3a023bb18081fc6aa706fb5a348df14e840"
+    }
+  },
+  "status": "disclosed_development_only",
+  "summary_sha256": "1058333a0fb5706dc6f2ee1667e4b211fbd44c332fed64c57cea36d3bf171cd1"
+}

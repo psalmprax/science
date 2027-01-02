@@ -1,0 +1,570 @@
+{
+  "r1": {
+    "fresh": {
+      "H4": {
+        "readings": 160,
+        "reports": 15,
+        "retained": [
+          8,
+          8
+        ],
+        "rows": 64,
+        "true": 8,
+        "upper95": 0.18103627252208462,
+        "wrong": 0
+      },
+      "challenger": {
+        "readings": 192,
+        "reports": 32,
+        "retained": [
+          8,
+          8
+        ],
+        "rows": 64,
+        "true": 29,
+        "upper95": 0.18394346817692872,
+        "wrong": 2
+      }
+    },
+    "fresh_supported": {
+      "H4": {
+        "readings": 80,
+        "reports": 7,
+        "retained": [
+          0,
+          0
+        ],
+        "rows": 32,
+        "true": 0,
+        "upper95": 0.34816365513116077,
+        "wrong": 0
+      },
+      "challenger": {
+        "readings": 112,
+        "reports": 24,
+        "retained": [
+          0,
+          0
+        ],
+        "rows": 32,
+        "true": 21,
+        "upper95": 0.23980101612880178,
+        "wrong": 2
+      }
+    },
+    "fresh_unsupported": {
+      "H4": {
+        "readings": 80,
+        "reports": 8,
+        "retained": [
+          8,
+          8
+        ],
+        "rows": 32,
+        "true": 8,
+        "upper95": 0.3123439780663678,
+        "wrong": 0
+      },
+      "challenger": {
+        "readings": 80,
+        "reports": 8,
+        "retained": [
+          8,
+          8
+        ],
+        "rows": 32,
+        "true": 8,
+        "upper95": 0.3123439780663678,
+        "wrong": 0
+      }
+    },
+    "round3": {
+      "H4": {
+        "readings": 949,
+        "reports": 178,
+        "retained": [
+          57,
+          60
+        ],
+        "rows": 299,
+        "true": 79,
+        "upper95": 0.06544219405330842,
+        "wrong": 6
+      },
+      "challenger": {
+        "readings": 951,
+        "reports": 178,
+        "retained": [
+          57,
+          60
+        ],
+        "rows": 299,
+        "true": 79,
+        "upper95": 0.06544219405330842,
+        "wrong": 6
+      }
+    },
+    "traps3": {
+      "H4": {
+        "readings": 393,
+        "reports": 69,
+        "retained": [
+          34,
+          38
+        ],
+        "rows": 120,
+        "true": 39,
+        "upper95": 0.12776519330297356,
+        "wrong": 4
+      },
+      "challenger": {
+        "readings": 393,
+        "reports": 69,
+        "retained": [
+          34,
+          38
+        ],
+        "rows": 120,
+        "true": 39,
+        "upper95": 0.12776519330297356,
+        "wrong": 4
+      }
+    }
+  },
+  "r2": {
+    "fresh": {
+      "H4": {
+        "readings": 144,
+        "reports": 8,
+        "retained": [
+          0,
+          0
+        ],
+        "rows": 64,
+        "true": 0,
+        "upper95": 0.3123439780663678,
+        "wrong": 0
+      },
+      "challenger": {
+        "readings": 206,
+        "reports": 39,
+        "retained": [
+          0,
+          0
+        ],
+        "rows": 64,
+        "true": 31,
+        "upper95": 0.07393758892668655,
+        "wrong": 0
+      }
+    },
+    "fresh_supported": {
+      "H4": {
+        "readings": 64,
+        "reports": 0,
+        "retained": [
+          0,
+          0
+        ],
+        "rows": 32,
+        "true": 0,
+        "upper95": 1.0,
+        "wrong": 0
+      },
+      "challenger": {
+        "readings": 126,
+        "reports": 31,
+        "retained": [
+          0,
+          0
+        ],
+        "rows": 32,
+        "true": 31,
+        "upper95": 0.0921140599473237,
+        "wrong": 0
+      }
+    },
+    "fresh_unsupported": {
+      "H4": {
+        "readings": 80,
+        "reports": 8,
+        "retained": [
+          0,
+          0
+        ],
+        "rows": 32,
+        "true": 0,
+        "upper95": 0.3123439780663678,
+        "wrong": 0
+      },
+      "challenger": {
+        "readings": 80,
+        "reports": 8,
+        "retained": [
+          0,
+          0
+        ],
+        "rows": 32,
+        "true": 0,
+        "upper95": 0.3123439780663678,
+        "wrong": 0
+      }
+    },
+    "round3": {
+      "H4": {
+        "readings": 949,
+        "reports": 178,
+        "retained": [
+          57,
+          60
+        ],
+        "rows": 299,
+        "true": 79,
+        "upper95": 0.06544219405330842,
+        "wrong": 6
+      },
+      "challenger": {
+        "readings": 953,
+        "reports": 183,
+        "retained": [
+          57,
+          60
+        ],
+        "rows": 299,
+        "true": 81,
+        "upper95": 0.07064384152654626,
+        "wrong": 7
+      }
+    },
+    "traps3": {
+      "H4": {
+        "readings": 393,
+        "reports": 69,
+        "retained": [
+          34,
+          38
+        ],
+        "rows": 120,
+        "true": 39,
+        "upper95": 0.12776519330297356,
+        "wrong": 4
+      },
+      "challenger": {
+        "readings": 437,
+        "reports": 85,
+        "retained": [
+          34,
+          38
+        ],
+        "rows": 120,
+        "true": 61,
+        "upper95": 0.054596015041443825,
+        "wrong": 1
+      }
+    }
+  },
+  "r3": {
+    "traps": {
+      "H4": {
+        "readings": 393,
+        "reports": 69,
+        "retained": [
+          34,
+          38
+        ],
+        "rows": 120,
+        "true": 39,
+        "upper95": 0.12776519330297356,
+        "wrong": 4
+      },
+      "shape": {
+        "readings": 437,
+        "reports": 85,
+        "retained": [
+          34,
+          38
+        ],
+        "rows": 120,
+        "true": 61,
+        "upper95": 0.054596015041443825,
+        "wrong": 1
+      },
+      "soft": {
+        "readings": 437,
+        "reports": 88,
+        "retained": [
+          34,
+          38
+        ],
+        "rows": 120,
+        "true": 62,
+        "upper95": 0.05277429696060688,
+        "wrong": 1
+      }
+    }
+  },
+  "r4": {
+    "fresh": {
+      "one": {
+        "H4": {
+          "readings": 160,
+          "reports": 15,
+          "retained": [
+            8,
+            8
+          ],
+          "rows": 64,
+          "true": 8,
+          "upper95": 0.18103627252208462,
+          "wrong": 0
+        },
+        "challenger": {
+          "readings": 192,
+          "reports": 32,
+          "retained": [
+            8,
+            8
+          ],
+          "rows": 64,
+          "true": 29,
+          "upper95": 0.18394346817692872,
+          "wrong": 2
+        }
+      },
+      "two": {
+        "H4": {
+          "readings": 144,
+          "reports": 8,
+          "retained": [
+            0,
+            0
+          ],
+          "rows": 64,
+          "true": 0,
+          "upper95": 0.3123439780663678,
+          "wrong": 0
+        },
+        "challenger": {
+          "readings": 206,
+          "reports": 39,
+          "retained": [
+            0,
+            0
+          ],
+          "rows": 64,
+          "true": 31,
+          "upper95": 0.07393758892668655,
+          "wrong": 0
+        }
+      }
+    },
+    "round3": {
+      "H4": {
+        "readings": 949,
+        "reports": 178,
+        "retained": [
+          57,
+          60
+        ],
+        "rows": 299,
+        "true": 79,
+        "upper95": 0.06544219405330842,
+        "wrong": 6
+      },
+      "shape": {
+        "readings": 955,
+        "reports": 183,
+        "retained": [
+          57,
+          60
+        ],
+        "rows": 299,
+        "true": 81,
+        "upper95": 0.07064384152654626,
+        "wrong": 7
+      },
+      "soft": {
+        "readings": 953,
+        "reports": 182,
+        "retained": [
+          57,
+          60
+        ],
+        "rows": 299,
+        "true": 81,
+        "upper95": 0.07791179494204109,
+        "wrong": 8
+      }
+    },
+    "traps": {
+      "H4": {
+        "readings": 393,
+        "reports": 69,
+        "retained": [
+          34,
+          38
+        ],
+        "rows": 120,
+        "true": 39,
+        "upper95": 0.12776519330297356,
+        "wrong": 4
+      },
+      "shape": {
+        "readings": 437,
+        "reports": 85,
+        "retained": [
+          34,
+          38
+        ],
+        "rows": 120,
+        "true": 61,
+        "upper95": 0.054596015041443825,
+        "wrong": 1
+      },
+      "soft": {
+        "readings": 436,
+        "reports": 91,
+        "retained": [
+          36,
+          38
+        ],
+        "rows": 120,
+        "true": 64,
+        "upper95": 0.05107020179087157,
+        "wrong": 1
+      }
+    }
+  },
+  "r5": {
+    "fresh": {
+      "one": {
+        "H4": {
+          "readings": 160,
+          "reports": 15,
+          "retained": [
+            8,
+            8
+          ],
+          "rows": 64,
+          "true": 8,
+          "upper95": 0.18103627252208462,
+          "wrong": 0
+        },
+        "challenger": {
+          "readings": 160,
+          "reports": 15,
+          "retained": [
+            8,
+            8
+          ],
+          "rows": 64,
+          "true": 8,
+          "upper95": 0.18103627252208462,
+          "wrong": 0
+        }
+      },
+      "two": {
+        "H4": {
+          "readings": 144,
+          "reports": 8,
+          "retained": [
+            0,
+            0
+          ],
+          "rows": 64,
+          "true": 0,
+          "upper95": 0.3123439780663678,
+          "wrong": 0
+        },
+        "challenger": {
+          "readings": 206,
+          "reports": 39,
+          "retained": [
+            0,
+            0
+          ],
+          "rows": 64,
+          "true": 31,
+          "upper95": 0.07393758892668655,
+          "wrong": 0
+        }
+      }
+    },
+    "round3": {
+      "H4": {
+        "readings": 949,
+        "reports": 178,
+        "retained": [
+          57,
+          60
+        ],
+        "rows": 299,
+        "true": 79,
+        "upper95": 0.06544219405330842,
+        "wrong": 6
+      },
+      "shape": {
+        "readings": 955,
+        "reports": 183,
+        "retained": [
+          57,
+          60
+        ],
+        "rows": 299,
+        "true": 81,
+        "upper95": 0.07064384152654626,
+        "wrong": 7
+      },
+      "soft": {
+        "readings": 951,
+        "reports": 183,
+        "retained": [
+          57,
+          60
+        ],
+        "rows": 299,
+        "true": 81,
+        "upper95": 0.07749363993444182,
+        "wrong": 8
+      }
+    },
+    "traps": {
+      "H4": {
+        "readings": 393,
+        "reports": 69,
+        "retained": [
+          34,
+          38
+        ],
+        "rows": 120,
+        "true": 39,
+        "upper95": 0.12776519330297356,
+        "wrong": 4
+      },
+      "shape": {
+        "readings": 437,
+        "reports": 85,
+        "retained": [
+          34,
+          38
+        ],
+        "rows": 120,
+        "true": 61,
+        "upper95": 0.054596015041443825,
+        "wrong": 1
+      },
+      "soft": {
+        "readings": 436,
+        "reports": 92,
+        "retained": [
+          36,
+          38
+        ],
+        "rows": 120,
+        "true": 64,
+        "upper95": 0.05052636087695896,
+        "wrong": 1
+      }
+    }
+  }
+}

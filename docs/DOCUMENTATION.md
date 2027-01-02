@@ -4152,3 +4152,19 @@ or authorize a physical fault-tolerant deployment.
 
 ### AXIOM-QPU R14 (audit-only)
 `apedp_dyn/nexus_qwp_r14.py` independently replays bounded exact classical delta journals, validates compiled binary linear maps using symbolic basis masks, and computes small signed syndrome marginals by rational XOR convolution. It is not a new referee gate, does not alter the canonical specification, and does not claim verification of arbitrary quantum unitary circuits.
+
+### Experimental train-only shape and projected geometry proposals
+
+`apedp_dyn.discovery_l2.shape_candidates` adds a bounded elementary-function
+candidate library and a two-coordinate ridge/separable geometry candidate
+library. The linear amplitude coefficients are projected out during bounded
+nonlinear least squares. Only input/response training rows are consumed. These
+are opt-in candidate generators; the production discovery path and its
+thresholds remain unchanged. The experimental H4 runner keeps its existing
+four external readings. No promotion or physical law discovery is claimed.
+Reproduce development runs with `scripts/eval_shape_candidates.py`, with
+`--projected` selecting the two-input arm. The subsequent
+`soft_disagreement` module adds an opt-in rank-only measurement policy
+that prefers measurable disagreement before ambiguous domain-only splits.
+It retains the existing four-reading budget and all H4 admission checks;
+see `docs/SHAPE_DISCOVERY_DEVELOPMENT.md` for the scoped results and limits.
