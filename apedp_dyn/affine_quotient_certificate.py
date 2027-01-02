@@ -7,9 +7,27 @@ monomial/phase circuit on that subspace, including clean-slot restoration.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from typing import Literal, TypeAlias, TypedDict
 
-def _basis(rows):
-    out = {}
+Gate: TypeAlias = tuple[str, tuple[int, ...], int | None, int | None]
+Move: TypeAlias = tuple[int, int, str]
+
+
+class AffineCertificate(TypedDict):
+    width: int
+    initial_constraints: Mapping[int | str, int | str]
+    final_constraints: Mapping[int | str, int | str]
+    input_physical_to_original: Sequence[int | None]
+    output_physical_to_original: Sequence[int | None]
+    encode: Sequence[Gate]
+    decode: Sequence[Gate]
+    operations: Sequence[Gate]
+    trace: Sequence[tuple[Sequence[Move], Sequence[Move]]]
+
+
+def _basis(rows: Iterable[int]) -> dict[int, int]:
+    out: dict[int, int] = {}
     for v in rows:
         while v:
             top = v.bit_length() - 1
@@ -21,7 +39,7 @@ def _basis(rows):
     return out
 
 
-def _member(v, b):
+def _member(v: int, b: Mapping[int, int]) -> bool:
     while v:
         top = v.bit_length() - 1
         if top not in b:
@@ -30,14 +48,14 @@ def _member(v, b):
     return True
 
 
-def _support(v):
+def _support(v: int) -> Iterator[int]:
     while v:
         i = (v & -v).bit_length() - 1
         yield i
         v ^= 1 << i
 
 
-def _update(n, rows, gate):
+def _update(n: int, rows: list[int], gate: Gate) -> list[int]:
     op, q, _bit, cond = gate
     forgotten = []
     if op == "CCX" or (cond is not None and op in ("CX", "X", "HMR")):
@@ -64,14 +82,18 @@ def _update(n, rows, gate):
     return rows
 
 
-def _correction(n, q, slot, r, loc):
+def _correction(n: int, q: int, slot: int, r: int, loc: Mapping[int, int]) -> list[Gate]:
     assert r >> q & 1 and r >> (n + 1) == 0
-    return ([("X", (slot,), None, None)] if r >> n & 1 else []) + [
+    ops: list[Gate] = [("X", (slot,), None, None)] if r >> n & 1 else []
+    ops.extend(
         ("CX", (loc[x], slot), None, None) for x in _support((r & ((1 << n) - 1)) ^ (1 << q))
-    ]
+    )
+    return ops
 
 
-def verify_affine_window(n, initial_rows, source, certificate):
+def verify_affine_window(
+    n: int, initial_rows: Iterable[int], source: Sequence[Gate], certificate: AffineCertificate
+) -> dict[str, int | bool]:
     """Raise AssertionError on a bad trace; return exact replay statistics."""
     if not __debug__:
         raise RuntimeError("Proof checking requires Python assertions enabled")
@@ -116,14 +138,18 @@ def verify_affine_window(n, initial_rows, source, certificate):
     assert len(trace) == len(source)
     full = {q: q for q in range(n)}
 
-    def layout(which):
+    def layout(
+        which: Literal["input_physical_to_original", "output_physical_to_original"],
+    ) -> dict[int, int]:
         seq = certificate[which]
         assert len(seq) == width
         loc = {q: i for i, q in enumerate(seq) if q is not None}
         assert len(loc) == sum(q is not None for q in seq) and all(0 <= q < n for q in loc)
         return loc
 
-    def adapter(name, rows, loc):
+    def adapter(
+        name: Literal["encode", "decode"], rows: Mapping[int, int], loc: Mapping[int, int]
+    ) -> None:
         assert set(rows) | set(loc) == set(range(n)) and not set(rows) & set(loc)
         for q, r in rows.items():
             assert not (set(_support(r & ((1 << n) - 1))) & set(rows) - {q})
@@ -138,19 +164,19 @@ def verify_affine_window(n, initial_rows, source, certificate):
     count = 0
     for gate, (copies, releases) in zip(source, trace, strict=False):
         e = _basis(base)
-        for q, s, h in copies:
+        for wire, s, h in copies:
             r = int(h, 16)
             assert (
                 0 <= s < width
-                and 0 <= q < n
+                and 0 <= wire < n
                 and s not in loc.values()
-                and q not in loc
+                and wire not in loc
                 and _member(r, e)
             )
-            gs = _correction(n, q, s, r, loc)
+            gs = _correction(n, wire, s, r, loc)
             assert new[cursor : cursor + len(gs)] == gs
             cursor += len(gs)
-            loc[q] = s
+            loc[wire] = s
             count += 1
         peak = max(peak, len(loc))
         op, q, b, g = gate
@@ -158,13 +184,13 @@ def verify_affine_window(n, initial_rows, source, certificate):
         cursor += 1
         base = _update(n, base, gate)
         e = _basis(base)
-        for q, s, h in releases:
+        for wire, s, h in releases:
             r = int(h, 16)
-            assert loc[q] == s and _member(r, e)
-            gs = _correction(n, q, s, r, loc)
+            assert loc[wire] == s and _member(r, e)
+            gs = _correction(n, wire, s, r, loc)
             assert new[cursor : cursor + len(gs)] == gs
             cursor += len(gs)
-            del loc[q]
+            del loc[wire]
             count += 1
         assert len(set(loc.values())) == len(loc)
     assert cursor == len(new) and peak <= width and loc == layout("output_physical_to_original")

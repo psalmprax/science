@@ -1,10 +1,11 @@
 """Independent finite certificate checker and Lean proof source generation."""
 
+from collections.abc import Mapping, Sequence
 from itertools import combinations
 from math import factorial
 
 
-def check_distances(n, dist):
+def check_distances(n: int, dist: Mapping[tuple[int, ...], tuple[int, int]]) -> dict[str, object]:
     if not 1 <= n <= 3:
         raise ValueError("certificate width")
     N = 1 << n
@@ -32,17 +33,17 @@ def check_distances(n, dist):
                 y = x ^ (1 << i) ^ (1 << j)
                 p[x], p[y] = p[y], p[x]
         actions.append((tuple(p), 0))
-    for p, d in dist.items():
+    for perm, d in dist.items():
         if (
-            sorted(p) != list(range(N))
+            sorted(perm) != list(range(N))
             or type(d) is not tuple
             or len(d) != 2
             or any(type(v) is not int or v < 0 for v in d)
         ):
             raise ValueError("malformed state/cost")
-        tight = p == root
+        tight = perm == root
         for a, w in actions:
-            q = tuple(a[x] for x in p)
+            q = tuple(a[x] for x in perm)
             c = (d[0] + w, d[1] + 1)
             count += 1
             if q not in dist or dist[q] > c:
@@ -91,16 +92,19 @@ def run (gs : List Gate) (x : Nat) : Nat × Bool := gs.foldl applyGate (x,false)
 """
 
 
-def lean_source(rewrites):
+def lean_source(
+    rewrites: Sequence[tuple[int, Sequence[Sequence[str | int]], Sequence[Sequence[str | int]]]],
+) -> str:
     """Generate kernel-checkable goals for *actual* circuits; not a Lean receipt."""
     allowed = {"X": 1, "CX": 2, "CCX": 3, "SWAP": 2, "Z": 1, "CZ": 2, "CCZ": 3, "NEG": 0}
     out = [LEAN_HEADER]
 
-    def render(gs, n):
+    def render(gs: Sequence[Sequence[str | int]], n: int) -> str:
         gates = []
         for op, *q in gs:
             if (
-                op not in allowed
+                not isinstance(op, str)
+                or op not in allowed
                 or len(q) != allowed[op]
                 or len(set(q)) != len(q)
                 or any(type(v) is not int or not 0 <= v < n for v in q)

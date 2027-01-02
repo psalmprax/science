@@ -41,7 +41,8 @@ def qlike(y: np.ndarray, pred: np.ndarray, floor: float) -> float:
 
 def _fit(X: np.ndarray, y: np.ndarray) -> np.ndarray:
     w, *_ = la.lstsq(X, y, rcond=None)
-    return np.asarray(w)
+    result: np.ndarray = np.asarray(w)
+    return result
 
 
 @dataclass

@@ -5,7 +5,9 @@ Mixed circuits: exact segmented proof in the caller, never numerical matching.
 """
 
 from collections import Counter
+from collections.abc import Iterable, Iterator, Sequence
 from itertools import combinations
+from typing import TypeAlias, TypedDict, cast
 
 from .omega_qdc_certificate import digest
 
@@ -21,15 +23,30 @@ MAX_GATES = 50000
 MAX_PATHS = 4096
 MAX_PHASE_WORK = 3000000
 
+Gate: TypeAlias = tuple[str] | tuple[str, int] | tuple[str, int, int]
+Circuit: TypeAlias = tuple[Gate, ...]
+Terms: TypeAlias = dict[int, int]
+Pauli: TypeAlias = tuple[int, int, int]
 
-def indices(mask):
+
+class LinearSpec(TypedDict):
+    schema: str
+    mode: str
+    qubits: int
+    rows: list[int]
+    offset: int
+    phases: list[list[int]]
+    global_phase: int
+
+
+def indices(mask: int) -> Iterator[int]:
     while mask:
         part = mask & -mask
         yield part.bit_length() - 1
         mask ^= part
 
 
-def validate(n, gates):
+def validate(n: int, gates: object) -> Circuit:
     if (
         type(n) is not int
         or not 1 <= n <= MAX_WIDTH
@@ -37,7 +54,7 @@ def validate(n, gates):
         or len(gates) > MAX_GATES
     ):
         raise ValueError("circuit bounds")
-    out = []
+    out: list[Gate] = []
     for g in gates:
         if (
             not isinstance(g, (tuple, list))
@@ -51,19 +68,20 @@ def validate(n, gates):
             g[1:]
         ):
             raise ValueError("operands")
-        out.append(tuple(g))
+        # Gate arity and every operand have been checked above.
+        out.append(cast(Gate, tuple(g)))
     return tuple(out)
 
 
-def inverse(g):
+def inverse(g: Sequence[Gate]) -> Circuit:
     inv = {"S": "SDG", "SDG": "S", "T": "TDG", "TDG": "T"}
     return tuple(
-        (("G" + str(-int(op[1]) % 8)) if op.startswith("G") else inv.get(op, op), *q)
+        cast(Gate, (("G" + str(-int(op[1]) % 8)) if op.startswith("G") else inv.get(op, op), *q))
         for op, *q in reversed(g)
     )
 
 
-def _clifford_native(g):
+def _clifford_native(g: Iterable[Gate]) -> Iterator[Gate]:
     for op, *q in g:
         if op == "CZ":
             a, b = q
@@ -76,10 +94,10 @@ def _clifford_native(g):
             yield ("CX", b, a)
             yield ("CX", a, b)
         else:
-            yield (op, *q)
+            yield cast(Gate, (op, *q))
 
 
-def tableau(n, g):
+def tableau(n: int, g: object) -> tuple[Pauli, ...]:
     g = validate(n, g)
     if any(op not in CLIFFORD for op, *_ in g):
         raise ValueError("non-Clifford tableau")
@@ -122,7 +140,7 @@ def tableau(n, g):
     return tuple(rows)
 
 
-def _add(terms, mask, k, mod):
+def _add(terms: Terms, mask: int, k: int, mod: int) -> None:
     v = (terms.get(mask, 0) + k) % mod
     if v:
         terms[mask] = v
@@ -130,18 +148,18 @@ def _add(terms, mask, k, mod):
         del terms[mask]
 
 
-def _substitute(terms, pivot, expr, mod):
-    out = {}
+def _substitute(terms: Terms, pivot: int, expr: int, mod: int) -> Terms:
+    out: Terms = {}
     for mask, k in terms.items():
         _add(out, (mask ^ pivot ^ expr) if mask & pivot else mask, k, mod)
     return out
 
 
-def _parity_constraints(terms, active, eqs):
+def _parity_constraints(terms: Terms, active: int, eqs: Iterable[int]) -> tuple[Terms | None, int]:
     # mask bit 0 is affine constant; each equation parity(mask)=0.
-    eqs = list(eqs)
-    while eqs:
-        m = eqs.pop()
+    equations = list(eqs)
+    while equations:
+        m = equations.pop()
         v = m & ~1
         if not v:
             if m & 1:
@@ -151,11 +169,11 @@ def _parity_constraints(terms, active, eqs):
         expr = m ^ pivot
         active ^= pivot
         terms = _substitute(terms, pivot, expr, 4)
-        eqs = [(x ^ m) if x & pivot else x for x in eqs]
+        equations = [(x ^ m) if x & pivot else x for x in equations]
     return terms, active
 
 
-def clifford_zero_amplitude(n, g):
+def clifford_zero_amplitude(n: int, g: object) -> tuple[int, int] | None:
     """Return <0|U|0> = sqrt(2)^power * exp(i*pi*phase/4), or zero.
     H creates a Boolean path variable. All exponents are sum of affine parities
     modulo four; H's cross term 2xy = x+y-(x xor y). Gaussian elimination
@@ -165,7 +183,7 @@ def clifford_zero_amplitude(n, g):
     if any(op not in CLIFFORD for op, *_ in g):
         raise ValueError("non-Clifford sum")
     v = [0] * n
-    terms = {}
+    terms: Terms = {}
     h = 0
     global_phase = 0
     for op, *q in _clifford_native(g):
@@ -193,9 +211,10 @@ def clifford_zero_amplitude(n, g):
         else:
             _add(terms, v[a], {"S": 1, "SDG": 3, "Z": 2}[op], 4)
     terms.pop(0, None)
-    terms, active = _parity_constraints(terms, (1 << (h + 1)) - 2, v)
-    if terms is None:
+    constrained, active = _parity_constraints(terms, (1 << (h + 1)) - 2, v)
+    if constrained is None:
         return None
+    terms = constrained
     power = -h
     phase = global_phase
     while active:
@@ -206,7 +225,7 @@ def clifford_zero_amplitude(n, g):
         active ^= pivot
         c = 0
         L = 0
-        rest = {}
+        rest: Terms = {}
         for m, k in terms.items():
             if m & pivot:
                 m ^= pivot
@@ -241,7 +260,7 @@ def clifford_zero_amplitude(n, g):
     return (power, (phase + 2 * terms.get(1, 0)) % 8)
 
 
-def clifford_equal(n, source, candidate):
+def clifford_equal(n: int, source: object, candidate: object) -> dict[str, object]:
     a = validate(n, source)
     b = validate(n, candidate)
     if tableau(n, a) != tableau(n, b):
@@ -263,15 +282,15 @@ def clifford_equal(n, source, candidate):
     }
 
 
-def monomial_signature(n, g):
+def monomial_signature(n: int, g: object) -> tuple[tuple[int, ...], tuple[tuple[int, int], ...]]:
     g = validate(n, g)
     if any(op not in MONOMIAL for op, *_ in g):
         raise ValueError("nonmonomial gate")
     v = [1 << (i + 1) for i in range(n)]
-    terms = {}
+    terms: Terms = {}
     work = 0
 
-    def phase(mask, k):
+    def phase(mask: int, k: int) -> None:
         nonlocal work
         if mask & 1:
             _add(terms, 0, k, 8)
@@ -313,7 +332,7 @@ def monomial_signature(n, g):
     return tuple(v), tuple(sorted(terms.items()))
 
 
-def monomial_equal(n, source, candidate):
+def monomial_equal(n: int, source: object, candidate: object) -> dict[str, object]:
     a = validate(n, source)
     b = validate(n, candidate)
     sig = monomial_signature(n, a)
@@ -328,12 +347,12 @@ def monomial_equal(n, source, candidate):
     }
 
 
-def verify_segments(n, source, candidate, segments):
+def verify_segments(n: int, source: object, candidate: object, segments: object) -> dict[str, object]:
     """Check complete ordered coverage, not cherry-picked equivalent windows."""
     a = validate(n, source)
     b = validate(n, candidate)
     i = j = 0
-    proofs = []
+    proofs: list[dict[str, object]] = []
     if not isinstance(segments, (tuple, list)) or len(segments) > MAX_GATES:
         raise ValueError("segment bounds")
     for segment in segments:
@@ -349,7 +368,7 @@ def verify_segments(n, source, candidate, segments):
         s = a[i:x]
         t = b[j:y]
         if s == t:
-            method = {"method": "IDENTICAL_BYTES"}
+            method: dict[str, object] = {"method": "IDENTICAL_BYTES"}
         elif all(op in CLIFFORD for op, *_ in s + t):
             method = clifford_equal(n, s, t)
         elif all(op in MONOMIAL for op, *_ in s + t):
@@ -370,7 +389,7 @@ def verify_segments(n, source, candidate, segments):
     }
 
 
-def resources(n, g):
+def resources(n: int, g: object) -> dict[str, object]:
     g = validate(n, g)
     last = [0] * n
     c = Counter(x[0] for x in g)
@@ -390,7 +409,7 @@ def resources(n, g):
     }
 
 
-def normalize_linear(spec):
+def normalize_linear(spec: object) -> LinearSpec:
     if (
         not isinstance(spec, dict)
         or set(spec) != {"schema", "mode", "qubits", "rows", "offset", "phases", "global_phase"}
@@ -417,7 +436,7 @@ def normalize_linear(spec):
         or len(ph) > 4096
     ):
         raise ValueError("linear specification shape")
-    piv = {}
+    piv: dict[int, int] = {}
     for r in rows:
         while r:
             j = r.bit_length() - 1
@@ -438,13 +457,14 @@ def normalize_linear(spec):
             or not 0 <= p[1] <= 7
         ):
             raise ValueError("phase specification")
-    return {**spec, "rows": list(rows), "phases": [list(p) for p in ph]}
+    # The complete schema and all numeric field shapes were validated above.
+    return cast(LinearSpec, {**spec, "rows": list(rows), "phases": [list(p) for p in ph]})
 
 
-def verify_linear(spec, g):
+def verify_linear(spec: object, g: object) -> dict[str, object]:
     p = normalize_linear(spec)
     n = p["qubits"]
-    terms = {}
+    terms: Terms = {}
     work = 0
     _add(terms, 0, p["global_phase"], 8)
     for mask, k in p["phases"]:
@@ -473,7 +493,7 @@ def verify_linear(spec, g):
     }
 
 
-def _pullback_z(q, frame):
+def _pullback_z(q: int, frame: Sequence[Gate]) -> Pauli:
     """Signed C^dag Z_q C by conjugating a single Pauli, not a dense matrix."""
     x = 0
     z = 1 << q
@@ -511,7 +531,7 @@ def _pullback_z(q, frame):
     return x, z, s
 
 
-def mixed_equal(n, source, candidate):
+def mixed_equal(n: int, source: object, candidate: object) -> dict[str, object]:
     """Sufficient scalable exact Clifford+T equality test.
     Pull all T rotations of B^dag A to its input, preserving signed global
     phase. Cancel equal rotations across commuting Paulis. If residuals are
@@ -524,14 +544,14 @@ def mixed_equal(n, source, candidate):
     delta = a + inverse(b)
     if len(delta) > MAX_GATES:
         raise ValueError("comparison gate budget")
-    frame = []
-    rot = []
+    frame: list[Gate] = []
+    rot: list[Pauli] = []
     gp = 0
     work = 0
     scans = 0
     for op, *q in delta:
         if op not in ("T", "TDG"):
-            frame.append((op, *q))
+            frame.append(cast(Gate, (op, *q)))
             continue
         work += len(frame)
         if work > 2000000 or len(rot) > 4096:
@@ -560,7 +580,7 @@ def mixed_equal(n, source, candidate):
             rot.append((x, z, k))
     if any(x for x, z, k in rot):
         raise ValueError("non-diagonal residual Pauli rotations")
-    terms = {}
+    terms: Terms = {}
     _add(terms, 0, gp, 8)
     work = 0
     for _x, z, k in rot:
@@ -574,7 +594,7 @@ def mixed_equal(n, source, candidate):
             if c % 8:
                 for tt in combinations(bits, d):
                     _add(terms, sum(1 << j for j in tt), c, 8)
-    invdiag = []
+    invdiag: list[Gate] = []
     for mask, k in terms.items():
         qs = list(indices(mask))
         k = (-k) % 8
@@ -583,7 +603,7 @@ def mixed_equal(n, source, candidate):
         elif len(qs) == 1 and k in (2, 4, 6):
             invdiag.append(({2: "S", 4: "Z", 6: "SDG"}[k], qs[0]))
         elif len(qs) == 2 and k == 4:
-            invdiag.append(("CZ", *qs))
+            invdiag.append(("CZ", qs[0], qs[1]))
         else:
             raise ValueError("non-Clifford residual phase polynomial")
     p = clifford_equal(n, frame, invdiag)

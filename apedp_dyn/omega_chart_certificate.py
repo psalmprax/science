@@ -6,9 +6,11 @@ A chart transition must preserve the complete logical state in both
 representations, including phase. No trust in compiler cost claims.
 """
 
+from collections.abc import Mapping, Sequence
 from itertools import chain
+from typing import TypeAlias, TypedDict
 
-from .omega_virtual_certificate import ZERO, apply, evaluate, var
+from .omega_virtual_certificate import ZERO, Gate, Polynomial, RawGate, State, apply, evaluate, var
 
 ARITY = {
     "X": 1,
@@ -31,7 +33,41 @@ COSTED = {"CCX", "CCZ", "CSWAP"}
 CLASSICAL = {"BIT_STORE0", "BIT_STORE1", "BIT_INVERT", "PUSH_CONDITION", "POP_CONDITION"}
 
 
-def gate(g, n):
+Chart: TypeAlias = tuple[tuple[int, ...], dict[int, Polynomial], dict[int, int]]
+RawRelation: TypeAlias = tuple[int, Sequence[int]]
+
+
+class RawChart(TypedDict):
+    slots: Sequence[int]
+    relations: Sequence[RawRelation]
+
+
+class _ChartCounts(TypedDict):
+    source_costed: int
+    emitted_costed: int
+    entry_decode_costed: int | None
+    exit_decode_costed: int | None
+    pivots: int
+    nonlinear_steps: int
+
+
+class _ChartRequired(_ChartCounts):
+    width: int
+    source_steps: int
+    complete: bool
+    initial: RawChart
+    final: RawChart
+    operations: Sequence[RawGate]
+    trace: Sequence[tuple[str, int, int, RawChart | None]]
+    cuts: Sequence[tuple[int, int, RawChart]]
+
+
+class ChartCandidate(_ChartRequired, total=False):
+    random_base: int | None
+    reservoir: Sequence[Sequence[int | None]]
+
+
+def gate(g: RawGate, n: int) -> Gate:
     o, q, b, h = g
     if (
         o not in ARITY
@@ -49,7 +85,7 @@ def gate(g, n):
     return o, tuple(q), b, h
 
 
-def poly(raw, n):
+def poly(raw: Sequence[int], n: int) -> Polynomial:
     if (
         len(raw) > 1024
         or len(set(raw)) != len(raw)
@@ -58,8 +94,8 @@ def poly(raw, n):
         raise ValueError("polynomial")
 
     # Convert integer masks into independent sets without iterating all n.
-    def terms(m):
-        out = set()
+    def terms(m: int) -> frozenset[int]:
+        out: set[int] = set()
         while m:
             low = m & -m
             out.add(low.bit_length() - 1)
@@ -69,7 +105,7 @@ def poly(raw, n):
     return frozenset(terms(m) for m in raw)
 
 
-def chart(raw, n, width):
+def chart(raw: RawChart, n: int, width: int) -> Chart:
     slots = tuple(raw["slots"])
     rr = raw["relations"]
     if len(slots) != width or len(set(slots)) != len(slots) or len(rr) != n - width:
@@ -84,19 +120,19 @@ def chart(raw, n, width):
     return slots, p, {q: i for i, q in enumerate(slots)}
 
 
-def decode_cost(c):
+def decode_cost(c: Chart) -> int | None:
     p = c[1]
     if any(len(m) > 2 for f in p.values() for m in f):
         return None
     return sum(len(m) == 2 for f in p.values() for m in f)
 
 
-def check_affine_entry(n, rows, entry):
+def check_affine_entry(n: int, rows: Sequence[int], entry: Mapping[int, Sequence[int]]) -> int:
     """Independently prove graph equations belong to supplied affine span.
     This checks the implication from the supplied source equations, not the
     reachability proof for those equations (external to this certificate).
     """
-    basis = {}
+    basis: dict[int, set[int]] = {}
     for raw in rows:
         if type(raw) is not int or raw < 0 or raw.bit_length() > n + 1:
             raise ValueError("row")
@@ -114,9 +150,9 @@ def check_affine_entry(n, rows, entry):
             rest ^= basis[max(rest)]
         if not rest:
             raise ValueError("inconsistent equations")
-    for q, raw in entry.items():
+    for q, masks in entry.items():
         row = {q}
-        for m in raw:
+        for m in masks:
             if m == 0:
                 v = n
             elif m > 0 and m.bit_count() == 1:
@@ -131,7 +167,15 @@ def check_affine_entry(n, rows, entry):
     return len(entry)
 
 
-def verify_chart(n, initial, source, candidate, *, slots=None, boundaries=()):
+def verify_chart(
+    n: int,
+    initial: Mapping[int, Sequence[int]],
+    source: Sequence[RawGate],
+    candidate: ChartCandidate,
+    *,
+    slots: Sequence[int] | None = None,
+    boundaries: Sequence[int] = (),
+) -> dict[str, int | str | bool | None]:
     width = candidate["width"]
     k = candidate["source_steps"]
     if (
@@ -150,7 +194,7 @@ def verify_chart(n, initial, source, candidate, *, slots=None, boundaries=()):
             "slots": list(slots)
             if slots is not None
             else [q for q in range(n) if q not in initial],
-            "relations": [[q, p] for q, p in initial.items()],
+            "relations": [(q, p) for q, p in initial.items()],
         },
         n,
         width,
@@ -168,13 +212,13 @@ def verify_chart(n, initial, source, candidate, *, slots=None, boundaries=()):
     c = start
     pos = idx = depth = pivots = nonlinear = 0
     ops = candidate["operations"]
-    cuts = []
-    reservoir = []
+    cuts: list[tuple[int, int, Chart]] = []
+    reservoir: list[list[int | None]] = []
     wanted = set(boundaries)
     if 0 in wanted:
         cuts.append((0, 0, start))
 
-    def expr(c, q):
+    def expr(c: Chart, q: int) -> Polynomial:
         _s, p, loc = c
         if q in loc:
             return var(loc[q])
@@ -185,6 +229,7 @@ def verify_chart(n, initial, source, candidate, *, slots=None, boundaries=()):
             raise ValueError("trace boundary")
         nc = c if new is None else chart(new, n, width)
         chunk = [gate(g, width) for g in ops[pos:end]]
+        g: Gate | None
         if kind == "pivot":
             if (
                 depth
@@ -233,8 +278,8 @@ def verify_chart(n, initial, source, candidate, *, slots=None, boundaries=()):
                 if depth < 0:
                     raise ValueError("condition underflow")
         else:
-            ss = {}
-            ds = {}
+            ss: State = {}
+            ds: State = {}
             ps = pd = ZERO
             if g is not None:
                 o, q, b, h = g
@@ -257,12 +302,12 @@ def verify_chart(n, initial, source, candidate, *, slots=None, boundaries=()):
                 )
             changed.update(nc[2][q] for q in ss if q in nc[2])
             for j in changed:
-                q = nc[0][j]
-                if ds.get(j, var(j)) != ss.get(q, expr(c, q)):
+                logical = nc[0][j]
+                if ds.get(j, var(j)) != ss.get(logical, expr(c, logical)):
                     raise ValueError("materialized value mismatch")
-            for q, p in nc[1].items():
+            for logical, p in nc[1].items():
                 env = {v: ds.get(nc[2][v], var(nc[2][v])) for m in p for v in m}
-                if evaluate(p, env) != ss.get(q, expr(c, q)):
+                if evaluate(p, env) != ss.get(logical, expr(c, logical)):
                     raise ValueError("virtual value mismatch")
         c = nc
         pos = end
@@ -278,7 +323,7 @@ def verify_chart(n, initial, source, candidate, *, slots=None, boundaries=()):
         raise ValueError("checkpoint mismatch")
     if candidate.get("reservoir", []) != reservoir:
         raise ValueError("random reservoir manifest mismatch")
-    counts = {
+    counts: dict[str, int | None] = {
         "source_costed": sum(g[0] in COSTED for g in source[:k]),
         "emitted_costed": sum(g[0] in COSTED for g in ops),
         "entry_decode_costed": decode_cost(start),
@@ -286,7 +331,7 @@ def verify_chart(n, initial, source, candidate, *, slots=None, boundaries=()):
         "pivots": pivots,
         "nonlinear_steps": nonlinear,
     }
-    if any(candidate[key] != v for key, v in counts.items()):
+    if any(key not in candidate or candidate.get(key) != v for key, v in counts.items()):
         raise ValueError("cost/accounting mismatch")
     return {
         "status": "EXACT_ON_ENTRY_CHART",
@@ -299,17 +344,26 @@ def verify_chart(n, initial, source, candidate, *, slots=None, boundaries=()):
     }
 
 
-def verify_chart_chain(n, initial, regions, compiled, *, slots=None):
+def verify_chart_chain(
+    n: int,
+    initial: Mapping[int, Sequence[int]],
+    regions: Sequence[Sequence[RawGate]],
+    compiled: ChartCandidate,
+    *,
+    slots: Sequence[int] | None = None,
+) -> dict[str, int | str | bool | None]:
     """Verify contiguous source regions without a boundary decode."""
     cuts = []
-    src = []
+    src: list[RawGate] = []
     for r in regions:
         src.extend(r)
         cuts.append(len(src))
     return verify_chart(n, initial, src, compiled, slots=slots, boundaries=cuts)
 
 
-def verify_decoder(n, relations, ops):
+def verify_decoder(
+    n: int, relations: Mapping[int, Sequence[int]], ops: Sequence[RawGate]
+) -> dict[str, int | str]:
     """Exact full-width reconstruction with omitted targets initially zero.
     All materialized values and signed phase must be preserved. The check
     uses independent set polynomials, with no reliance on chosen factors.
@@ -336,7 +390,9 @@ def verify_decoder(n, relations, ops):
     }
 
 
-def verify_monomial(n, source, candidate):
+def verify_monomial(
+    n: int, source: Sequence[RawGate], candidate: Sequence[RawGate]
+) -> dict[str, int | str]:
     """Exact signed polynomial equivalence on *arbitrary* input values.
     Only the declared unguarded monomial gate set is accepted. No sampled
     syndrome assumption or constraint is used; supports large shear blocks.
@@ -344,8 +400,8 @@ def verify_monomial(n, source, candidate):
     if not 1 <= n <= 1024 or len(source) + len(candidate) > 200000:
         raise ValueError("independent proof bound")
 
-    def run(ops):
-        s = {}
+    def run(ops: Sequence[RawGate]) -> tuple[State, Polynomial]:
+        s: State = {}
         p = ZERO
         for raw in ops:
             z = gate(raw, n)

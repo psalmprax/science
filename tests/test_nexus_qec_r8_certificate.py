@@ -1,4 +1,5 @@
 """Adversarial checks for the independent nonbacktracking proof verifier."""
+
 import hashlib
 import json
 from pathlib import Path
@@ -19,19 +20,28 @@ def test_profile_arithmetic_and_mutation(tmp_path: Path) -> None:
         "0 0 2 1\n1 2 300000000\n"
         "1 0 2 1\n0\n"
     )
-    v.write_text(json.dumps({"scale":"100","values":["6","30","100"]}))
+    v.write_text(json.dumps({"scale": "100", "values": ["6", "30", "100"]}))
     receipt = {
-        "distance":3,"basis":"x","vertices":4,"edges":3,
-        "projected_detectors":2,"physical_qubits":17,"shortest_path":3,
-        "row_norm":300000000,"initial_weight":100000000,"classes":3,
-        "profiles":3,"quotient_sha256":hashlib.sha256(q.read_bytes()).hexdigest(),
-        "vector_sha256":hashlib.sha256(v.read_bytes()).hexdigest(),
-        "per_memory_upper":"3/500","union_10M":"1",
+        "distance": 3,
+        "basis": "x",
+        "vertices": 4,
+        "edges": 3,
+        "projected_detectors": 2,
+        "physical_qubits": 17,
+        "shortest_path": 3,
+        "row_norm": 300000000,
+        "initial_weight": 100000000,
+        "classes": 3,
+        "profiles": 3,
+        "quotient_sha256": hashlib.sha256(q.read_bytes()).hexdigest(),
+        "vector_sha256": hashlib.sha256(v.read_bytes()).hexdigest(),
+        "per_memory_upper": "3/500",
+        "union_10M": "1",
     }
     r.write_text(json.dumps(receipt))
-    assert verify_profile(q,v,r)["passed"] is True
-    v.write_text(json.dumps({"scale":"100","values":["5","30","100"]}))
-    receipt["vector_sha256"]=hashlib.sha256(v.read_bytes()).hexdigest()
+    assert verify_profile(q, v, r)["passed"] is True
+    v.write_text(json.dumps({"scale": "100", "values": ["5", "30", "100"]}))
+    receipt["vector_sha256"] = hashlib.sha256(v.read_bytes()).hexdigest()
     r.write_text(json.dumps(receipt))
-    with pytest.raises(ValueError,match="negative certificate slack"):
-        verify_profile(q,v,r)
+    with pytest.raises(ValueError, match="negative certificate slack"):
+        verify_profile(q, v, r)

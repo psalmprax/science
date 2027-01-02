@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -122,91 +122,91 @@ def _apply_transform(kind: str, x: np.ndarray, scale: float = 1.0) -> np.ndarray
         return _out
     if kind == "cub":
         _out = np.asarray(np.asarray(np.asarray(x * x * x)))
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "ssqrt":
         _out = np.sign(x) * np.sqrt(np.abs(x))
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "slog":
         _out = np.sign(x) * np.log1p(np.abs(x))
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "sat":
         ax = np.abs(x)
         _out = np.sign(x) * (ax / (1.0 + ax))
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "sat_sq":
         x2 = x * x
         _out = np.asarray(np.asarray(np.asarray(np.sign(x) * (x2 / (1.0 + x2)))))
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "sat_norm":
         s = scale if (scale > 1e-12 and np.isfinite(scale)) else 1.0
         ax = np.abs(x) / s
         _out = np.sign(x) * (ax / (1.0 + ax))
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "sat_sq_norm":
         s = scale if (scale > 1e-12 and np.isfinite(scale)) else 1.0
         u = (x / s) ** 2
         _out = np.sign(x) * (u / (1.0 + u))
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "inv":
         ax = np.abs(x)
         safe_x = np.where(ax < 1e-9, 1e-9, ax)
         _out = np.sign(x) / safe_x
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "inv_sq":
         x2 = x * x
         safe_x2 = np.where(x2 < 1e-18, 1e-18, x2)
         _out = 1.0 / safe_x2
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "lor_norm":
         s = scale if (scale > 1e-12 and np.isfinite(scale)) else 1.0
         u = (x / s) ** 2
         _out = 1.0 / (1.0 + u)
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "floor":
         _out = np.floor(x)
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "ceil":
         _out = np.ceil(x)
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "arrh":
         safe_x = np.where(np.abs(x) < 1e-12, 1e-12, np.abs(x))
         _out = np.exp(-np.clip(1.0 / safe_x, -50.0, 50.0))
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "bose":
         safe_x = np.where(np.abs(x) < 1e-12, 1e-12, x)
         _out = np.where(np.abs(x) < 1e-9, 1.0, safe_x / np.expm1(np.clip(safe_x, -50.0, 50.0)))
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "planck":
         safe_x = np.where(np.abs(x) < 1e-12, 1e-12, x)
         _out = np.where(np.abs(x) < 1e-9, 0.0, (safe_x**3) / np.expm1(np.clip(safe_x, -50.0, 50.0)))
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "expm1":
         _out = np.asarray(np.asarray(np.asarray(np.expm1(np.clip(x, -50.0, 50.0)))))
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "sin":
         _out = np.sin(x)
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "cos":
         _out = np.cos(x)
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "cos2":
         _out = np.cos(2.0 * x)
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "sin2":
         _out = np.sin(2.0 * x)
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "exp":
         _out = np.asarray(np.exp(np.clip(x, -60.0, 60.0)))
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "log":
         _out = np.log1p(np.abs(x))
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if kind == "diff":
         out = np.full_like(x, np.nan, dtype=float)
         if len(x) > 1:
             out[1:] = x[1:] - x[:-1]
         _out = out
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     raise ValueError(f"unknown algebraic transform kind: {kind}")
 
 
@@ -492,7 +492,7 @@ class RimeProposer(ProposerBase):
             """
             n = len(df)
             if n == 0:
-                return np.zeros(n)
+                return cast(np.ndarray, np.asarray(np.zeros(n)))
             _require_rime("score a frame")
             base: dict[str, np.ndarray] = {}
             for f in base_feats:

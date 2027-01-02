@@ -4,11 +4,14 @@ observed ancilla bits + optionally ideal terminal syndrome. Not a threshold.
 """
 
 from collections import defaultdict
+from collections.abc import Sequence
 
 from .omega_qdc_qec import symplectic
 
 
-def scalar(n, g, loc, wire, axis):
+def scalar(
+    n: int, g: Sequence[tuple[str, int] | tuple[str, int, int]], loc: int, wire: int, axis: int
+) -> tuple[int, int, int]:
     x = [0] * (n + 1)
     z = x.copy()
     bits = []
@@ -42,8 +45,15 @@ def scalar(n, g, loc, wire, axis):
     )
 
 
-def fault_ambiguity(n, checks, lx, lz, rows, terminal=True):
-    groups = defaultdict(set)
+def fault_ambiguity(
+    n: int,
+    checks: Sequence[int],
+    lx: int,
+    lz: int,
+    rows: Sequence[tuple[int, int, int]],
+    terminal: bool = True,
+) -> dict[str, int]:
+    groups: defaultdict[int | tuple[int, int], set[int]] = defaultdict(set)
     # Include no-fault record to detect undetectable single faults.
     groups[(0, 0) if terminal else 0].add(0)
     for x, z, b in rows:

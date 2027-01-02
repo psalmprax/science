@@ -3,10 +3,29 @@ All 2^d inputs represented as bitsets. HMR outcome symbols remain independent
 and phase is an exact GF(2)-linear combination of them. No compiler import.
 """
 
+from collections.abc import Sequence
+from typing import TypedDict
+
+from .omega_virtual_certificate import RawGate
+
+
+class _InverseRecipe(TypedDict):
+    degree: int
+    width: int
+    classical_bits: int
+    compute: Sequence[RawGate]
+    uncompute: Sequence[RawGate]
+    costed: int
+
+
+class InverseRecipe(_InverseRecipe, total=False):
+    kind: str
+
+
 MOD = {2: 7, 3: 11, 6: 67, 12: 4179}
 
 
-def product(a, b, d):
+def product(a: int, b: int, d: int) -> int:
     z = 0
     for i in range(d):
         if (b >> i) & 1:
@@ -16,7 +35,7 @@ def product(a, b, d):
     return z
 
 
-def inverse(a, d):
+def inverse(a: int, d: int) -> int:
     if not a:
         return 0
     u, v = a, MOD[d]
@@ -36,7 +55,7 @@ def inverse(a, d):
     return g
 
 
-def verify_tensor(d, terms):
+def verify_tensor(d: int, terms: Sequence[Sequence[int]]) -> dict[str, str | int]:
     if d not in MOD or any(not 0 < x < 1 << d for t in terms for x in t):
         raise ValueError("tensor bounds")
     for i in range(d):
@@ -59,7 +78,7 @@ def verify_tensor(d, terms):
     }
 
 
-def verify_inverse(recipe):
+def verify_inverse(recipe: InverseRecipe) -> dict[str, str | int]:
     d = recipe["degree"]
     w = recipe["width"]
     division = recipe.get("kind") == "division"
@@ -68,7 +87,7 @@ def verify_inverse(recipe):
     if d not in (3, 6, 12) or w < ni + d:
         raise ValueError("dimensions")
 
-    def column(j, k):
+    def column(j: int, k: int) -> int:
         # Exact byte pattern avoids building large integers bit by bit.
         n = 1 << k
         if n < 8:
@@ -98,12 +117,12 @@ def verify_inverse(recipe):
                 blocks[j].extend(v[j].to_bytes((1 << d) // 8, "little"))
         target = [int.from_bytes(b, "little") for b in blocks]
     q = x + [0] * (w - ni)
-    bits = {}
-    coeff = {}
-    outcomes = set()
+    bits: dict[int, frozenset[int]] = {}
+    coeff: dict[int, int] = {}
+    outcomes: set[int] = set()
     cost = 0
 
-    def run(ops):
+    def run(ops: Sequence[RawGate]) -> None:
         nonlocal cost
         for o, qq, b, h in ops:
             if len(set(qq)) != len(qq) or any(type(i) is not int or not 0 <= i < w for i in qq):
@@ -135,9 +154,22 @@ def verify_inverse(recipe):
                 and 0 <= b < recipe["classical_bits"]
             ):
                 bits[b] = frozenset()
-            elif o == "BIT_INVERT" and not qq and b in bits and h in bits:
+            elif (
+                o == "BIT_INVERT"
+                and not qq
+                and b is not None
+                and h is not None
+                and b in bits
+                and h in bits
+            ):
                 bits[b] ^= bits[h]
-            elif o in ("Z", "CZ") and len(qq) == (1 if o == "Z" else 2) and b is None and h in bits:
+            elif (
+                o in ("Z", "CZ")
+                and len(qq) == (1 if o == "Z" else 2)
+                and b is None
+                and h is not None
+                and h in bits
+            ):
                 val = q[qq[0]] if o == "Z" else q[qq[0]] & q[qq[1]]
                 for r in bits[h]:
                     coeff[r] ^= val

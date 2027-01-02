@@ -9,7 +9,7 @@ Emits standardized CandidateProposal instances conforming to ProposerBase.
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -94,7 +94,7 @@ class RegimeSwitchingProposer(ProposerBase):
 
         def compute_score(d: pd.DataFrame) -> np.ndarray:
             if not all(c in d.columns for c in feature_cols):
-                return np.zeros(len(d))
+                return cast(np.ndarray, np.asarray(np.zeros(len(d))))
             X_eval = d[feature_cols].to_numpy(dtype=float)
             if vol_col and vol_col in d.columns:
                 v_eval = d[vol_col].to_numpy(dtype=float)
@@ -110,7 +110,7 @@ class RegimeSwitchingProposer(ProposerBase):
             # warmup history or non-finite vol input) cannot be assigned a
             # regime honestly: score them NaN so callers mask them out.
             sig[~np.isfinite(v_eval)] = np.nan
-            return sig
+            return cast(np.ndarray, np.asarray(sig))
 
         cand = CandidateProposal(
             proposer_id=self.proposer_id,

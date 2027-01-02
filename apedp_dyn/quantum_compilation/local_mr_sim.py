@@ -140,7 +140,10 @@ class Field:
         nz = values != 0
         out[nz] = self._exp[(int(self._log[constant]) + self._log[values[nz]]) % (self.size - 1)]
         _out = out
-        return _out
+        value = np.asarray(_out)
+        if not isinstance(value, np.ndarray):
+            raise TypeError("expected a NumPy array result")
+        return value
 
     def div_constant(self, constant: int, values: np.ndarray) -> np.ndarray:
         values = np.asarray(values, dtype=np.int64)

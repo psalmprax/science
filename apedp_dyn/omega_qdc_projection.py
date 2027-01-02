@@ -4,18 +4,31 @@ Guarded classical actions are abstracted by shared/fresh symbolic coordinates.
 Only zero-start premises supplied by the prior full trace scan are assumed.
 """
 
+from collections.abc import Mapping, Sequence
+from typing import TypedDict
+
 from .omega_qdc_certificate import digest
-from .omega_qdc_measurement import ONE, ZERO, Algebra, _validate_events
+from .omega_qdc_measurement import ONE, ZERO, Algebra, Event, Polynomial, _validate_events
 
 
-def verify_dependencies(events, clean, proposals, initial_depth=0):
+class ProvedCheckpoint(TypedDict):
+    event: int
+    relations: Mapping[int, Sequence[int]]
+
+
+def verify_dependencies(
+    events: Sequence[Event],
+    clean: Mapping[int, Sequence[int]],
+    proposals: Mapping[int, Mapping[int, Sequence[int]]],
+    initial_depth: int = 0,
+) -> dict[str, object]:
     _validate_events(events)
     A = Algebra(64)
-    v = {}
+    v: dict[int, Polynomial] = {}
     depth = initial_depth
-    proved = []
+    proved: list[ProvedCheckpoint] = []
 
-    def val(q):
+    def val(q: int) -> Polynomial:
         if q not in v:
             v[q] = A.atom()
         return v[q]
@@ -30,7 +43,7 @@ def verify_dependencies(events, clean, proposals, initial_depth=0):
             for q, cs in rows.items():
                 if q < 840 or q in cs or len(set(cs)) != len(cs):
                     raise ValueError("projection shape")
-                z = set()
+                z: set[int] = set()
                 for x in cs:
                     z ^= val(x)
                 if z != val(q):

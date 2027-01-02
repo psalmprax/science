@@ -20,7 +20,7 @@ import json
 import logging
 import uuid
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -202,7 +202,7 @@ class InvariantTransferProposer(ProposerBase):
                 def _make_scorer(c_list: list[float], f_name: str) -> Any:
                     def compute_score(frame: pd.DataFrame) -> np.ndarray:
                         if f_name not in frame.columns:
-                            return np.zeros(len(frame))
+                            return cast(np.ndarray, np.asarray(np.zeros(len(frame))))
                         xv = frame[f_name].to_numpy(dtype=float)
                         out = np.zeros_like(xv)
                         x_pow = np.ones_like(xv)

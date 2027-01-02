@@ -272,9 +272,9 @@ def build_cross_asset_lead_lag_panel(
     lead_vol = pd.Series(lead_ret).rolling(w_roll, min_periods=5).std().ffill().to_numpy()
     lead_vol = np.maximum(lead_vol, 1e-4)
 
-    cross_median = np.median(rets_2d, axis=1)
-    cross_mean = np.mean(rets_2d, axis=1)
-    cross_std = np.std(rets_2d, axis=1)
+    cross_median: np.ndarray = np.asarray(np.median(rets_2d, axis=1))
+    cross_mean: np.ndarray = np.asarray(np.mean(rets_2d, axis=1))
+    cross_std: np.ndarray = np.asarray(np.std(rets_2d, axis=1))
     cross_std = np.maximum(cross_std, 1e-4)
 
     # Market Breadth: fraction of universe above 20-bar SMA

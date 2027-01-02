@@ -394,8 +394,8 @@ def _pade_scoring_fn(
         if _res:
             _out: np.ndarray = np.asarray(_a / (1.0 + _b * np.abs(base_d)))
             return _out
-        _out = np.asarray(_a * base_d / (1.0 + _b * np.abs(base_d)))
-        return _out
+        result: np.ndarray = np.asarray(_a * base_d / (1.0 + _b * np.abs(base_d)))
+        return result
     return fn
 
 
@@ -434,8 +434,8 @@ def _wrap_repaired(
         t = np.asarray(_fn(df), dtype=float)
         out = _c[0] * base + _c[1] * t + _c[2]
         out[~(np.isfinite(base) & np.isfinite(t))] = np.nan
-        _out = np.asarray(np.asarray(np.asarray(out)))
-        return _out
+        result: np.ndarray = np.asarray(out)
+        return result
 
     # Structural identity for cross-slice comparison (invariance ranking).
     # A repaired candidate's identity is the parent mechanism PLUS the term

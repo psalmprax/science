@@ -444,7 +444,10 @@ def compute_segment_boundaries(
 ) -> np.ndarray:
     """Compute segment boundaries according to the representation strategy."""
     if strategy == SegmentationStrategy.UNIFORM:
-        return np.linspace(m_min, m_max, num_segments + 1)
+        value = np.asarray(np.linspace(m_min, m_max, num_segments + 1))
+        if not isinstance(value, np.ndarray):
+            raise TypeError("expected a NumPy array result")
+        return value
 
     if strategy == SegmentationStrategy.CURVATURE_EQUALIZED:
         # f'''(M) proportional to M^(-7/2). Optimal interval step h(M) ~ M^(7/6).
@@ -458,11 +461,14 @@ def compute_segment_boundaries(
         t = np.linspace(0, 1, num_segments + 1)
         # Quadratic bias toward m_min
         warped = t**1.5
-        _out: np.ndarray = m_min + (m_max - m_min) * warped
+        _out = m_min + (m_max - m_min) * warped
         return _out
 
     # Default fallback: uniform
-    return np.linspace(m_min, m_max, num_segments + 1)
+    value = np.asarray(np.linspace(m_min, m_max, num_segments + 1))
+    if not isinstance(value, np.ndarray):
+        raise TypeError("expected a NumPy array result")
+    return value
 
 
 def _evaluate_piecewise_chebyshev_minimax(

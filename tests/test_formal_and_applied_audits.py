@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
-def test_lean_audit_is_current_and_reports_no_checked_file():
-    from scripts.audit_lean_formal_layer import OUT, build
+def test_lean_audit_is_current_and_checked_files_have_kernel_coverage():
+    from scripts.audit_lean_formal_layer import OUT, build, classify
 
     report = build()
     assert json.loads(OUT.read_text(encoding="utf-8")) == report
@@ -30,21 +31,28 @@ def test_lean_audit_is_current_and_reports_no_checked_file():
     assert {path for path in in_checked_tree if ".lake" not in path.parts} == kernel_audited
     assert report["totals"]["files"] == len(on_disk) - len(in_checked_tree)
     assert sum(report["classification"].values()) == report["totals"]["files"]
-    # No proof claim from lexical inspection, including the newer Omega sources.
-    import tomllib
-
-    from scripts.audit_lean_formal_layer import classify
-    source_complete = {
-        path.relative_to(ROOT).as_posix()
-        for path in on_disk if path not in in_checked_tree
+    # The historic transcription tree still has no checked files. The newer
+    # OMEGA project has a separate CI kernel build whose explicit target list
+    # must cover every static 'source_complete' file. Do not equate this static
+    # classification with a successful fresh kernel run.
+    config = (ROOT / "proofs" / "lakefile.toml").read_text(encoding="utf-8")
+    targets_match = re.search(r"^defaultTargets\s*=\s*(\[[^\n]+\])$", config, re.M)
+    assert targets_match is not None
+    targets = json.loads(targets_match.group(1))
+    assert len(targets) == len(set(targets)) and targets
+    omega_sources = set((ROOT / "proofs").glob("Omega*.lean"))
+    assert omega_sources == {ROOT / "proofs" / (name + ".lean") for name in targets}
+    eligible = {
+        path for path in on_disk if path not in in_checked_tree
         and classify(path.read_text(errors="ignore"))[0] == "source_complete"
     }
-    omega_targets = tomllib.loads((ROOT / "proofs/lakefile.toml").read_text())["defaultTargets"]
-    assert source_complete == {f"proofs/{name}.lean" for name in omega_targets}
-    assert report["classification"]["source_complete"] == len(source_complete)
+    assert eligible == omega_sources
+    assert report["classification"]["source_complete"] == len(eligible)
     assert classify("theorem invalid : False := by exact True.intro")[0] == "source_complete"
     assert report["classification"]["checked"] == 0
     assert report["checked_fraction"] == 0.0
+    workflow = (ROOT / ".github" / "workflows" / "omega-lean-kernel.yml").read_text()
+    assert "python proofs/check_all_omega_lean.py" in workflow
     assert report["totals"]["axioms"] > 0
     # Zero is the target, and this pin used to assert it -- but no committed tree
     # ever met it. `apedp_dyn/epistemic/lean_universal_bridge.py` still emits

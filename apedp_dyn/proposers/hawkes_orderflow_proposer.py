@@ -17,7 +17,7 @@ intensity on that frame and metadata records the score mode.
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -44,17 +44,17 @@ def _extract_timestamps(data: Any) -> np.ndarray:
         for col in ("timestamp", "t", "time"):
             if col in data.columns:
                 _out = np.sort(np.asarray(data[col].to_numpy(dtype=float)))
-                return _out
+                return cast(np.ndarray, np.asarray(_out))
         if isinstance(data.index, pd.DatetimeIndex):
             _out = np.sort(data.index.astype(np.int64).to_numpy() / 1e9)
-            return _out
+            return cast(np.ndarray, np.asarray(_out))
         _out = np.sort(np.asarray(data.index.to_numpy(dtype=float)))
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if isinstance(data, pd.Series):
         _out = np.sort(np.asarray(data.to_numpy(dtype=float)))
-        return _out
+        return cast(np.ndarray, np.asarray(_out))
     if isinstance(data, (np.ndarray, list, tuple)):
-        return np.sort(np.asarray(data, dtype=float))
+        return cast(np.ndarray, np.asarray(np.sort(np.asarray(data, dtype=float))))
     _out = np.array([], dtype=float)
     return _out
 
@@ -244,7 +244,7 @@ class HawkesOrderFlowProposer(ProposerBase):
                     _out: np.ndarray = (intens - fit_intens_mean) / fit_intens_std
                     return _out
                 _out = intens - fit_intens_mean
-                return _out
+                return cast(np.ndarray, np.asarray(_out))
             surge = (intens > tau_intensity).astype(float)
             # FLAW-09: an eval-frame collapse (e.g. a low-volatility interval
             # where the surge never binds) used to switch the scorer's return
@@ -256,7 +256,7 @@ class HawkesOrderFlowProposer(ProposerBase):
             # separate, deliberate path (binary_viable=False → the candidate
             # is declared CONTINUOUS_FACTOR above) and is untouched.
             _out = surge
-            return _out
+            return cast(np.ndarray, np.asarray(_out))
 
         cand = CandidateProposal(
             proposer_id=self.proposer_id,

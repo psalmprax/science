@@ -742,7 +742,7 @@ def embed_conformer_3d(
     d2: np.ndarray = dist_matrix**2
     row_means = d2.mean(axis=1, keepdims=True)
     col_means = d2.mean(axis=0, keepdims=True)
-    grand_mean = d2.mean()
+    grand_mean = float(d2.mean())
     gram = -0.5 * (d2 - row_means - col_means + grand_mean)
 
     eigvals, eigvecs = np.linalg.eigh(gram)

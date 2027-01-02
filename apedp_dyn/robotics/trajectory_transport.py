@@ -128,7 +128,10 @@ def goal_feedback_velocity_fn(
         offset = goal_xy - z[:2]
         rho = float(np.linalg.norm(offset))
         if rho < position_tolerance:
-            return np.zeros(3)
+            value = np.asarray(np.zeros(3))
+            if not isinstance(value, np.ndarray):
+                raise TypeError("expected a NumPy array result")
+            return value
         alpha = wrap_angle(np.arctan2(offset[1], offset[0]) - z[2])
         linear_velocity = min(linear_gain * rho * np.cos(alpha), max_linear_velocity)
         linear_velocity = max(linear_velocity, 0.0)

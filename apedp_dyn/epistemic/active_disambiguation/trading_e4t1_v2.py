@@ -97,7 +97,8 @@ def _train_blocks_no_leak(dates: Any, origin: str) -> np.ndarray:
     """
     tr = np.where((dates < origin).to_numpy())[0]
     origin_idx = int(np.searchsorted(dates.to_numpy(), np.datetime64(origin), side="left"))
-    return np.intersect1d(_blocks(len(dates)), tr[tr + 5 < origin_idx])
+    result: np.ndarray = np.intersect1d(_blocks(len(dates)), tr[tr + 5 < origin_idx])
+    return result
 
 
 def _design(panel: pd.DataFrame, asset: str, coefs: dict[str, np.ndarray],
@@ -139,7 +140,8 @@ def run_origin(panels: dict[str, pd.DataFrame], origin: str, policy: str, seed: 
     tv = btc["trailvol20"].to_numpy()
     tv_tr = tv[tr_blocks]
     tv_tr = tv_tr[np.isfinite(tv_tr)]
-    hi_cut, lo_cut = np.quantile(tv_tr, [2 / 3, 1 / 3])
+    cuts: np.ndarray = np.asarray(np.quantile(tv_tr, [2 / 3, 1 / 3]))
+    hi_cut, lo_cut = float(cuts[0]), float(cuts[1])
     vr_tr = btc["rankV"].to_numpy()[tr_blocks]
     vr_tr = vr_tr[np.isfinite(vr_tr)]
     vr_cut = np.quantile(vr_tr, 2 / 3)

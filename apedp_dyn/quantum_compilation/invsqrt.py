@@ -121,7 +121,10 @@ def full_domain_xs(contract: VerifierContract) -> np.ndarray:
     _, verifier = ensure_runtime(contract)
     n_p = int(contract.constants["N_P"])
     spec = verifier.ProblemSpecInvSqrt.for_n_p(n_p)
-    return np.arange(1, spec.max_x + 1, dtype=np.int64)
+    value = np.asarray(np.arange(1, spec.max_x + 1, dtype=np.int64))
+    if not isinstance(value, np.ndarray):
+        raise TypeError("expected a NumPy array result")
+    return value
 
 
 def subset_xs(max_x: int, *, prefix: int = 8192, stride: int = 37) -> np.ndarray:

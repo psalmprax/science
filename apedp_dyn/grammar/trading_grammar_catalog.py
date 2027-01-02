@@ -27,7 +27,6 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-# ─────────────────────────────────────────────────────────────────────────────
 # 1. Grammar Architecture Enums & Schema (Layers 0 - 4 + Metadata)
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -193,8 +192,8 @@ def safe_pow(x: np.ndarray | float, p: float) -> np.ndarray:
     if p % 1 == 0:
         _out: np.ndarray = np.asarray(np.asarray(np.asarray(np.power(x_arr, p))))
         return _out
-    _out = np.asarray(np.asarray(np.asarray(np.power(np.maximum(x_arr, 0.0), p))))
-    return _out
+    result: np.ndarray = np.asarray(np.power(np.maximum(x_arr, 0.0), p))
+    return result
 
 
 def exp_clamp(x: np.ndarray | float, min_val: float = -20.0, max_val: float = 20.0) -> np.ndarray:
@@ -519,7 +518,8 @@ def winsorize(x: np.ndarray, p_low: float = 0.01, p_high: float = 0.99) -> np.nd
     x = np.asarray(x, dtype=float)
     valid = np.isfinite(x)
     if not np.any(valid):
-        return x.copy()
+        result: np.ndarray = x.copy()
+        return result
     q_low = float(np.percentile(x[valid], p_low * 100.0))
     q_high = float(np.percentile(x[valid], p_high * 100.0))
     _out: np.ndarray = np.asarray(np.asarray(np.asarray(np.clip(x, q_low, q_high))))
@@ -538,10 +538,10 @@ def robust_zscore(x: np.ndarray, eps: float = 1e-12) -> np.ndarray:
     # Normal consistency factor 1.4826
     norm_mad = 1.4826 * mad
     if norm_mad < eps:
-        _out = np.zeros_like(x)
-        return _out
-    _out = (x - med) / norm_mad
-    return _out
+        zeros: np.ndarray = np.zeros_like(x)
+        return zeros
+    result: np.ndarray = (x - med) / norm_mad
+    return result
 
 
 # --- E. Logical and Interaction Operators (Spec §10.E) ---

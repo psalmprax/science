@@ -75,6 +75,12 @@ def _seal_certificate(
     )
 
 
+def _observation_tag(step_i: int, channel_id: str) -> tuple[float, float]:
+    """Stable numeric tag on the original 16-bit coordinate scale."""
+    digest = hashlib.blake2b(channel_id.encode("utf-8"), digest_size=2).digest()
+    return float(step_i), float(int.from_bytes(digest, "big"))
+
+
 def adjudicate_discovery(
     contract: DiscoveryProposalContract,
     fresh_observations: Sequence[FreshObservation],
@@ -187,9 +193,7 @@ def adjudicate_discovery(
             if p_best is None or p_riv is None:
                 continue
             eff_sd = obs.noise_sd + contract.bias_bound
-            # Preserve the original 16-bit coordinate scale without PYTHONHASHSEED.
-            tag = int.from_bytes(hashlib.blake2b(obs.channel_id.encode("utf-8"), digest_size=2).digest(), "big")
-            x_tag = (float(step_i), float(tag))
+            x_tag = _observation_tag(step_i, obs.channel_id)
             eproc.update_gaussian(
                 x_tag,
                 obs.value,

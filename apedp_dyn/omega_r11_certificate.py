@@ -2,11 +2,12 @@
 
 import math
 from collections import Counter
+from collections.abc import Iterable, Sequence
 
 from .omega_discovery_roadmap_certificate import verify_css
 
 
-def verify_chain(exponent, steps):
+def verify_chain(exponent: int, steps: Sequence[Sequence[int]]) -> dict[str, object]:
     if type(exponent) is not int or not 1 <= exponent <= 65535 or len(steps) > 64:
         raise ValueError("chain limits")
     values = [1]
@@ -31,19 +32,19 @@ def verify_chain(exponent, steps):
     }
 
 
-def css_failure_polynomial(n, x, z):
+def css_failure_polynomial(n: int, x: Sequence[int], z: Sequence[int]) -> dict[str, object]:
     """Exact minimum-weight iid X/Z decoding counts, not circuit-level noise."""
     info = verify_css(n, x, z)
 
-    def span(rows):
+    def span(rows: Iterable[int]) -> set[int]:
         out = {0}
         for v in rows:
             out |= {v ^ a for a in tuple(out)}
         return out
 
-    def axis(checks, stabilizers):
+    def axis(checks: Sequence[int], stabilizers: Iterable[int]) -> list[int]:
         stab = span(stabilizers)
-        leaders = {}
+        leaders: dict[int, int] = {}
         syndromes = {}
         for error in range(1 << n):
             syn = sum(((error & c).bit_count() % 2) << j for j, c in enumerate(checks))
@@ -51,7 +52,7 @@ def css_failure_polynomial(n, x, z):
             leader = leaders.get(syn)
             if leader is None or (error.bit_count(), error) < (leader.bit_count(), leader):
                 leaders[syn] = error
-        failure = Counter()
+        failure: Counter[int] = Counter()
         for error, syn in syndromes.items():
             if (error ^ leaders[syn]) not in stab:
                 failure[error.bit_count()] += 1
@@ -65,7 +66,7 @@ def css_failure_polynomial(n, x, z):
     }
 
 
-def failure_probability(counts, p):
+def failure_probability(counts: Sequence[int], p: float) -> float:
     n = len(counts) - 1
     if (
         n < 0
@@ -76,7 +77,7 @@ def failure_probability(counts, p):
     return sum(v * p**i * (1 - p) ** (n - i) for i, v in enumerate(counts))
 
 
-def independent_loss(y, pred):
+def independent_loss(y: Sequence[float], pred: Sequence[float]) -> float:
     if len(y) != len(pred) or not len(y):
         raise ValueError("evaluation size")
     dif = [float(a) - float(b) for a, b in zip(y, pred, strict=False)]

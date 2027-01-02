@@ -31,7 +31,7 @@ def oracle_genA(seed: int) -> tuple[np.ndarray, np.ndarray]:
 
 def gen_C(seed: int, n: int=3000, sig: float=0.01) -> np.ndarray:
     rng = np.random.RandomState(int(seed))
-    ret = np.zeros(n)
+    ret: np.ndarray = np.zeros(n)
     for t in range(10, n - 1):
         m = float(np.mean(ret[t - 9:t + 1]))
         ret[t + 1] = 0.5 * (1.0 if m > 0 else -1.0) * sig + rng.normal(0, sig)
@@ -71,10 +71,10 @@ def eval_fc(fc_fn: Callable[[np.ndarray], np.ndarray], genfn: Callable[[int], np
         ic, p, _ = ic_null(fc[:-1], ret[1:len(fc)], sd)
         ics.append(ic)
         ps.append(p)
-    ics = np.array(ics)
-    print(f"{label}: meanIC={np.mean(ics):+.4f} median-p={np.median(ps):.4f} "
+    ics_array: np.ndarray = np.array(ics)
+    print(f"{label}: meanIC={np.mean(ics_array):+.4f} median-p={np.median(ps):.4f} "
           f"n={len(ics)}")
-    return float(np.mean(ics)), float(np.median(ps))
+    return float(np.mean(ics_array)), float(np.median(ps))
 
 
 def run() -> None:
@@ -84,8 +84,8 @@ def run() -> None:
         p, r = oracle_genA(sd)
         ok = p != 0
         ics.append(float(np.corrcoef(p[ok], r[ok])[0, 1]))
-    ics = np.array(ics)
-    print(f"gen-A oracle (true-regime rule): meanIC={np.mean(ics):+.4f}")
+    ics_array: np.ndarray = np.array(ics)
+    print(f"gen-A oracle (true-regime rule): meanIC={np.mean(ics_array):+.4f}")
     print("gen-B oracle: 0.0000 by construction (symmetric, zero-mean)")
     print("== Step 2: harness calibration ==")
     _m1, p1 = eval_fc(control_genC, gen_C, range(70000, 70020),

@@ -3,10 +3,15 @@
 No proposer import. Bounded exact arithmetic; no change to the production referee.
 """
 
+from collections.abc import Iterable, Sequence
 from fractions import Fraction
+from typing import TypeAlias
+
+Polynomial: TypeAlias = dict[tuple[int, ...], Fraction]
+RawPolynomial: TypeAlias = Sequence[tuple[Sequence[int], object]]
 
 
-def _q(x):
+def _q(x: object) -> Fraction:
     if type(x) is int or isinstance(x, Fraction):
         y = Fraction(x)
         if max(y.numerator.bit_length(), y.denominator.bit_length()) <= 256:
@@ -14,13 +19,13 @@ def _q(x):
     raise ValueError("bounded exact rational")
 
 
-def verify_program(poly, tree, n):
+def verify_program(poly: RawPolynomial, tree: object, n: int) -> dict[str, str | int]:
     if type(n) is not int or not 1 <= n <= 4:
         raise ValueError("variables")
     zero = (0,) * n
     count = 0
 
-    def expand(t, depth=0):
+    def expand(t: object, depth: int = 0) -> Polynomial:
         nonlocal count
         count += 1
         if depth > 64 or count > 100000 or not isinstance(t, (list, tuple)) or not t:
@@ -30,41 +35,41 @@ def verify_program(poly, tree, n):
             c = _q(t[1])
             return {zero: c} if c else {}
         if op == "x" and len(t) == 2 and type(t[1]) is int and 0 <= t[1] < n:
-            e = list(zero)
-            e[t[1]] = 1
-            return {tuple(e): Fraction(1)}
+            powers = list(zero)
+            powers[t[1]] = 1
+            return {tuple(powers): Fraction(1)}
         if op not in ("+", "*") or len(t) != 3:
             raise ValueError("operator")
         a, b = expand(t[1], depth + 1), expand(t[2], depth + 1)
-        out = {}
+        out: Polynomial = {}
         if op == "+":
             out = dict(a)
             for e, c in b.items():
-                out[e] = out.get(e, 0) + c
+                out[e] = out.get(e, Fraction(0)) + c
         else:
             for e, c in a.items():
                 for f, d in b.items():
                     k = tuple(x + y for x, y in zip(e, f, strict=False))
                     if sum(k) > 4:
                         raise ValueError("degree")
-                    out[k] = out.get(k, 0) + c * d
+                    out[k] = out.get(k, Fraction(0)) + c * d
         return {k: v for k, v in out.items() if v}
 
-    target = {}
+    target: Polynomial = {}
     if len(poly) > 70:
         raise ValueError("polynomial size")
-    for e, c in poly:
-        e = tuple(e)
+    for raw_e, c in poly:
+        e = tuple(raw_e)
         if len(e) != n or any(type(x) is not int or x < 0 for x in e) or sum(e) > 4:
             raise ValueError("monomial")
-        target[e] = target.get(e, 0) + _q(c)
+        target[e] = target.get(e, Fraction(0)) + _q(c)
     target = {k: v for k, v in target.items() if v}
     if expand(tree) != target:
         raise ValueError("polynomial mismatch")
     return {"status": "EXACT_POLYNOMIAL_NORMAL_FORM", "terms": len(target), "variables": n}
 
 
-def verify_observations(poly, points, targets):
+def verify_observations(poly: RawPolynomial, points: Sequence[Sequence[object]], targets: Sequence[object]) -> dict[str, str | int]:
     if not points or len(points) != len(targets) or len(points) > 256:
         raise ValueError("observations")
     n = len(points[0])
@@ -91,21 +96,21 @@ def verify_observations(poly, points, targets):
     }
 
 
-def _product(v):
+def _product(v: Iterable[Fraction]) -> Fraction:
     r = Fraction(1)
     for x in v:
         r *= x
     return r
 
 
-def _span(rows):
+def _span(rows: Iterable[int]) -> set[int]:
     s = {0}
     for r in rows:
         s |= {x ^ r for x in tuple(s)}
     return s
 
 
-def verify_css(n, x, z):
+def verify_css(n: int, x: Sequence[int], z: Sequence[int]) -> dict[str, str | int]:
     """Exhaustive syndrome-zero logical weights of a small CSS code."""
     if type(n) is not int or not 3 <= n <= 10 or not x or not z or len(x) + len(z) >= n:
         raise ValueError("dimensions")

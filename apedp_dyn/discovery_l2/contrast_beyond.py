@@ -70,7 +70,7 @@ import itertools
 import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import sympy as sp
@@ -221,7 +221,7 @@ class _Contender:
     def _uncertainty(self, X: np.ndarray, pool: np.ndarray, sigma: float) -> np.ndarray:
         """The delta method: the standard deviation of the prediction that the fitted constants' uncertainty gives."""
         if len(self._theta) == 0:
-            return np.zeros(len(pool))
+            return cast(np.ndarray, np.asarray(np.zeros(len(pool))))
         unsure = np.full(len(pool), np.inf)
         if len(self._theta) > MAX_CONSTANTS:
             return unsure

@@ -109,7 +109,10 @@ class CoupledOdeProposer(ProposerBase):
             def make_score_fn(eq_info:Any=eq, active_terms:Any=active) -> Any:
                 def _scorer(eval_df: pd.DataFrame) -> np.ndarray:
                     if eq_info.state_variable not in eval_df.columns:
-                        return np.zeros(len(eval_df))
+                        value = np.asarray(np.zeros(len(eval_df)))
+                        if not isinstance(value, np.ndarray):
+                            raise TypeError("expected a NumPy array result")
+                        return value
                     missing = [v for term, _ in active_terms
                                for v in [(term=="1" and "1") or
                                          (term[:-2] if (term.endswith("^2") or term.endswith("^3"))

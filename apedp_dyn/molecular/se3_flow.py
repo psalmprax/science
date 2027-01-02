@@ -195,7 +195,10 @@ def random_rotation(rng: np.random.Generator) -> np.ndarray:
 
 def reflection_matrix() -> np.ndarray:
     """Householder reflection across the xy-plane (improper orthogonal transform)."""
-    return np.diag([1.0, 1.0, -1.0])
+    value = np.asarray(np.diag([1.0, 1.0, -1.0]))
+    if not isinstance(value, np.ndarray):
+        raise TypeError("expected a NumPy array result")
+    return value
 
 
 def center_of_mass(coords: np.ndarray) -> np.ndarray:

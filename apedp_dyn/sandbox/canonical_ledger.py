@@ -134,7 +134,7 @@ def run_ledger(syms: list[str], data: dict[str, pd.DataFrame],
         ok &= np.isfinite(np.asarray(raw["RV"], dtype=float))
         ok &= hurst_ok & np.isfinite(np.asarray(raw["MACD"], dtype=float)) \
             if "NL_HURST_ADAPT" in weights else ok
-        S = sum(weights[k] * comp[k] for k in weights)
+        S: np.ndarray = np.asarray(sum(weights[k] * comp[k] for k in weights))
         idx = np.arange(len(r))[eval_slice]
         st = 0.0
         for i in idx:

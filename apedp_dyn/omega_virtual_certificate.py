@@ -4,25 +4,43 @@ Check every source gate on the exact represented subspace, including phase
 and the post-state virtual equation; guard and measurement semantics retained.
 """
 
+from collections.abc import Mapping, Sequence
 from itertools import product
+from typing import TypeAlias, TypedDict
+
+Monomial: TypeAlias = frozenset[int]
+Polynomial: TypeAlias = frozenset[Monomial]
+State: TypeAlias = dict[int, Polynomial]
+RawGate: TypeAlias = tuple[str, Sequence[int], int | None, int | None]
+Gate: TypeAlias = tuple[str, tuple[int, ...], int | None, int | None]
 
 
-def xor(a, b):
+class VirtualCandidate(TypedDict):
+    omitted: int
+    width: int
+    physical_to_original: Sequence[int]
+    initial: Sequence[int]
+    operations: Sequence[RawGate]
+    trace: Sequence[tuple[int, Sequence[int] | None]]
+    final: Sequence[int]
+
+
+def xor(a: Polynomial, b: Polynomial) -> Polynomial:
     return a ^ b
 
 
-ONE = frozenset((frozenset(),))
-ZERO = frozenset()
+ONE: Polynomial = frozenset((frozenset(),))
+ZERO: Polynomial = frozenset()
 
 
-def var(q):
+def var(q: int) -> Polynomial:
     return frozenset((frozenset((q,)),))
 
 
-def mul(a, b):
+def mul(a: Polynomial, b: Polynomial) -> Polynomial:
     if len(a) * len(b) > 16384:
         raise ValueError("verification work cap")
-    r = set()
+    r: set[Monomial] = set()
     for x, y in product(a, b):
         m = x | y
         if m in r:
@@ -32,11 +50,11 @@ def mul(a, b):
     return frozenset(r)
 
 
-def poly(mask):
+def poly(mask: Sequence[int]) -> Polynomial:
     return frozenset(frozenset(i for i in range(m.bit_length()) if m >> i & 1) for m in mask)
 
 
-def evaluate(p, state):
+def evaluate(p: Polynomial, state: Mapping[int, Polynomial]) -> Polynomial:
     out = ZERO
     for m in p:
         v = ONE
@@ -46,7 +64,7 @@ def evaluate(p, state):
     return out
 
 
-def apply(g, state, phase):
+def apply(g: RawGate, state: State, phase: Polynomial) -> Polynomial:
     op, qs, _, _ = g
     xs = [state.get(q, var(q)) for q in qs]
     if op in ("X", "CX", "CCX"):
@@ -70,7 +88,9 @@ def apply(g, state, phase):
     return phase
 
 
-def verify_virtual(n, entry, source, candidate):
+def verify_virtual(
+    n: int, entry: Sequence[int], source: Sequence[RawGate], candidate: VirtualCandidate
+) -> dict[str, int | str]:
     u = candidate["omitted"]
     if type(n) is not int or type(u) is not int or not 0 <= u < n:
         raise ValueError("width/omitted")
@@ -83,7 +103,7 @@ def verify_virtual(n, entry, source, candidate):
     ):
         raise ValueError("interface mismatch")
 
-    def checked_poly(raw):
+    def checked_poly(raw: Sequence[int]) -> Polynomial:
         if (
             len(raw) > 4096
             or len(set(raw)) != len(raw)
@@ -110,7 +130,7 @@ def verify_virtual(n, entry, source, candidate):
         "POP_CONDITION": 0,
     }
 
-    def checked_gate(g, width):
+    def checked_gate(g: RawGate, width: int) -> Gate:
         o, qs, b, h = g
         if (
             o not in arity
@@ -132,7 +152,7 @@ def verify_virtual(n, entry, source, candidate):
     ops = candidate["operations"]
     nonlinear_steps = 0
 
-    def support(f):
+    def support(f: Polynomial) -> set[int]:
         return {q for m in f for q in m}
 
     if u in support(p):
@@ -169,7 +189,7 @@ def verify_virtual(n, entry, source, candidate):
             if (depth or guard is not None) and pp != p:
                 raise ValueError("inactive branch mismatch")
             src = {u: p}
-            dst = {}
+            dst: State = {}
             ps = apply(g, src, ZERO)
             pd = ZERO
             for z in chunk:

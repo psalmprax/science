@@ -77,6 +77,16 @@ class ChartTests(unittest.TestCase):
         self.assertEqual(r["status"], "INJECTIVE_ON_ENUMERATED_PANEL_ONLY")
         self.assertFalse(r["phase_certified"])
 
+    def test_unhashable_contexts_rejected(self):
+        for context in ([], ([],), {"mutable": "mapping"}):
+            with self.assertRaisesRegex(ValueError, "context must be immutable"):
+                verify_fixed_chart_context([(1, 0, context)])
+            with self.assertRaisesRegex(ValueError, "context must be immutable"):
+                verify_gauge_free_panel([(1, 0, 0, 1, 0, context)])
+        # Equal hashable context must remain a genuine collision witness.
+        result = verify_fixed_chart_context([(1, 0, ("x",)), (0, 1, ("x",))])
+        self.assertEqual(result["status"], "COLLISION")
+
     def test_invalid_images_rejected(self):
         for t in ((0, 0, 0), (1, 1, 1), (1, 0, 2)):
             with self.assertRaises(ValueError):

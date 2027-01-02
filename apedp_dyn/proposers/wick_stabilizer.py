@@ -1104,7 +1104,7 @@ def discover_wick_stabilizers(
     return wf, top
 
 
-class WickStabilizerProposer(ProposerBase):  # type: ignore[misc]
+class WickStabilizerProposer(ProposerBase):
     """Experimental ``ProposerBase`` emitting closed-form solutions of Wick nonlinear stabilizers."""
 
     def __init__(

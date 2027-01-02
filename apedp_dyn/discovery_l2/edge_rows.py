@@ -102,7 +102,7 @@ def edge_fold(law: str, names: Sequence[str], X: np.ndarray, y: np.ndarray, axis
               noise: str = "absolute") -> dict[str, Any]:
     """The test on one input's two edges: the p-value, with what it rests on."""
     X, y = np.asarray(X, dtype=float), np.asarray(y, dtype=float)
-    low, high = np.quantile(X[:, axis], [share, 1.0 - share])
+    low, high = (float(v) for v in np.asarray(np.quantile(X[:, axis], [share, 1.0 - share])))
     edge = (X[:, axis] < low) | (X[:, axis] > high)
     inside = ~edge
     value, gradient, start = _compiled(law, names)

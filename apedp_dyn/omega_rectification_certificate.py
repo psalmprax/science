@@ -1,9 +1,18 @@
 """Independent exact check of a bounded field-tensor repair receipt."""
 
-from apedp_dyn.omega_field_isotopy_certificate import verify
+from collections.abc import Sequence
+from typing import TypedDict
+
+from apedp_dyn.omega_field_isotopy_certificate import FieldIsotopy, Tensor, verify
 
 
-def verify_repair(observed, receipt, max_edits):
+class RepairReceipt(TypedDict):
+    status: str
+    edits: Sequence[tuple[int, int, int, int]]
+    certificate: FieldIsotopy
+
+
+def verify_repair(observed: Tensor, receipt: RepairReceipt, max_edits: int) -> dict[str, object]:
     if receipt.get("status") != "CANDIDATE_REPAIR" or max_edits < 0:
         raise ValueError("not a candidate")
     n = len(observed)

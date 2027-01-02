@@ -6,20 +6,50 @@ The output permutation is explicitly replayed. Full circuits need not be
 expanded to prove these bounded local identities.
 """
 
+from __future__ import annotations
+
 import hashlib
 import json
+from collections.abc import Sequence
 from functools import lru_cache
+from typing import TypeAlias, TypedDict, cast
 
-from .vqc_exact_oracle import DenseExact, check_gate
+from .vqc_exact_oracle import DenseExact, Gate, check_gate
+
+CanonicalGate: TypeAlias = tuple[str | int, ...]
 
 
-def digest(obj):
+class RewriteStep(TypedDict):
+    kind: str
+    indices: list[int]
+    replacement: Sequence[Gate]
+
+
+class RewriteReceipt(TypedDict):
+    schema: str
+    n: int
+    source: Sequence[Gate]
+    mapped: Sequence[Gate]
+    output_permutation: list[int]
+    steps: list[RewriteStep]
+    selected: Sequence[Gate]
+    source_id: str
+    candidate_id: str
+    truncated: bool
+
+
+class Component(TypedDict):
+    wires: Sequence[int]
+    gates: Sequence[Gate]
+
+
+def digest(obj: object) -> str:
     return hashlib.sha256(
         json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     ).hexdigest()
 
 
-def canonical(n, g):
+def canonical(n: int, g: Gate) -> CanonicalGate:
     op, w, _k = check_gate(n, g)
     if op in ("P8", "CNOT"):
         raise ValueError("use canonical primitive gates")
@@ -31,7 +61,7 @@ def canonical(n, g):
 
 
 @lru_cache(maxsize=16384)
-def _exact_equivalent(n, left, right):
+def _exact_equivalent(n: int, left: tuple[CanonicalGate, ...], right: tuple[CanonicalGate, ...]) -> bool:
     if n > 6:
         raise ValueError("local support bound")
     for x in range(1 << n):
@@ -42,20 +72,20 @@ def _exact_equivalent(n, left, right):
     return True
 
 
-def local_equivalent(a, b):
+def local_equivalent(a: Sequence[CanonicalGate], b: Sequence[CanonicalGate]) -> bool:
     # Normalize arbitrary wire names into a deterministic dense local support.
-    wires = sorted({q for g in (*a, *b) for q in g[1:]})
+    wires = sorted({q for g in (*a, *b) for q in cast(tuple[int, ...], g[1:])})
     if len(wires) > 6:
         raise ValueError("local support")
     remap = {q: i for i, q in enumerate(wires)}
 
-    def norm(gates):
-        return tuple((g[0], *(remap[q] for q in g[1:])) for g in gates)
+    def norm(gates: Sequence[CanonicalGate]) -> tuple[CanonicalGate, ...]:
+        return tuple((g[0], *(remap[q] for q in cast(tuple[int, ...], g[1:]))) for g in gates)
 
     return _exact_equivalent(len(wires), norm(a), norm(b))
 
 
-def verify_rewrite(receipt):
+def verify_rewrite(receipt: RewriteReceipt) -> dict[str, object]:
     if (
         set(receipt)
         != {
@@ -86,7 +116,8 @@ def verify_rewrite(receipt):
         raise ValueError("receipt cap")
     perm = list(range(n))
     mapped = []
-    for op, *w in source:
+    for gate in source:
+        op, w = gate[0], cast(tuple[int, ...], gate[1:])
         if op == "SWAP":
             a, b = w
             perm[a], perm[b] = perm[b], perm[a]
@@ -155,12 +186,14 @@ def verify_rewrite(receipt):
     }
 
 
-def verify_components(n, gates, components):
+def verify_components(
+    n: int, gates: Sequence[Gate], components: Sequence[Component | Sequence[int]]
+) -> dict[str, object]:
     """Prove disjoint tensor-product partition exactly, no hidden cross gates."""
     if type(n) is not int or not 1 <= n <= 256:
         raise ValueError("width")
     wire_to_comp = {}
-    rows = []
+    rows: list[list[CanonicalGate]] = []
     local_indices = []
     for i, c in enumerate(components):
         if isinstance(c, dict):

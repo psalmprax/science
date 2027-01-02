@@ -3,14 +3,17 @@ Syndrome/logical class convolution uses integers; a separate exhaustive error
 enumerator can cross-check selected small codes. No circuit-noise claim.
 """
 
+from collections.abc import Sequence
 from fractions import Fraction
 from itertools import product
 
 from .omega_qdc_certificate import digest
-from .omega_qdc_qec import symplectic, verify_code
+from .omega_qdc_qec import CodeCertificate, symplectic, verify_code
 
 
-def validate(n, checks, lx, lz, channel):
+def validate(
+    n: int, checks: Sequence[int], lx: int, lz: int, channel: Sequence[int]
+) -> CodeCertificate:
     d = verify_code(n, checks)
     if (
         d["k"] != 1
@@ -31,7 +34,9 @@ def validate(n, checks, lx, lz, channel):
     return d
 
 
-def syndrome_columns(n, checks, lx, lz):
+def syndrome_columns(
+    n: int, checks: Sequence[int], lx: int, lz: int
+) -> list[tuple[int, int, int, int]]:
     r = [*list(checks), lx, lz]
     cols = []
     for i in range(n):
@@ -41,7 +46,15 @@ def syndrome_columns(n, checks, lx, lz):
     return cols
 
 
-def verify_decoder(n, checks, lx, lz, channel, *, exhaustive=False):
+def verify_decoder(
+    n: int,
+    checks: Sequence[int],
+    lx: int,
+    lz: int,
+    channel: Sequence[int],
+    *,
+    exhaustive: bool = False,
+) -> dict[str, object]:
     d = validate(n, checks, lx, lz, channel)
     cols = syndrome_columns(n, checks, lx, lz)
     count = 1 << (len(checks) + 2)

@@ -201,7 +201,10 @@ def simulate(model: Any, t_span: tuple[float, float],
 
         def _u(t: float) -> np.ndarray:
             if not n_inputs:
-                return np.empty(0)
+                value = np.asarray(np.empty(0))
+                if not isinstance(value, np.ndarray):
+                    raise TypeError("expected a NumPy array result")
+                return value
             _out: np.ndarray = np.atleast_1d(np.asarray(u_of_t(t), dtype=float))
             return _out
 

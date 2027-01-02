@@ -1,0 +1,43 @@
+{
+  "FROZEN_PROTOCOL.md_sha256": "d6326ac1615c33a558e87f27f86570d300a75045516cc9365e834a208b68bc9f",
+  "FROZEN_SHA256.txt_sha256": "7c68d8fedd6162c39aa60ae30e45578f39658690b1303d0b5eeb8216fba8559b",
+  "HISTORICAL_PROTOCOL.md_sha256": "84a86caed7ef8a83f6210265503e98657460f2a90884aa80af094187b05208c8",
+  "base": "e91451cdddbc1e93c7d9daa8d994cc8b916709ef",
+  "independent_panel_sha256": "8e709dd85c2caf6856f28dad418d7a72b619b68ad7dd4c4114bb8de6440ae2fc",
+  "numeric_recheck.py_sha256": "d10dbff7252d46d1cfa47fb0b8d3371303fac46a625ee924428290613c48fbaa",
+  "records": {
+    "historical-r6.json.gz": {
+      "gzip_sha256": "e8a9c14544be8ebe4758968ed6ce23afa7e0aca1223a2af17ffe9f3e3e69250b",
+      "raw_bytes": 1066293,
+      "raw_sha256": "5d10cca0de2571f8e95a5167bff58f8865372fb7919319f8d7f8bd8b45dae7b0"
+    },
+    "independent-count-summary.json.gz": {
+      "gzip_sha256": "0f0ae6be16e525122816afc52628d078ff4bc966c8a5c982df9b3f37954e19c1",
+      "raw_bytes": 22344,
+      "raw_sha256": "939443e4f5ea24bdd60c032c87105e596db5d37d7bb2276794341dc555523d4d"
+    },
+    "independent-numeric-recheck.json.gz": {
+      "gzip_sha256": "2b74074b4df70f91f4a5e78dc710d25ff85073d70f90c36b27df248d25716bc1",
+      "raw_bytes": 28814,
+      "raw_sha256": "8ae8fb20c5c0abb6d18011d4764e9320feef94dba889cf2cf12ea6265dd68554"
+    },
+    "independent-panel.json.gz": {
+      "gzip_sha256": "e66264f68e0289a3a9d2673e2aa87bd5eca81af2a3c47f15401c4198f768aa6a",
+      "raw_bytes": 26393,
+      "raw_sha256": "8e709dd85c2caf6856f28dad418d7a72b619b68ad7dd4c4114bb8de6440ae2fc"
+    },
+    "independent-receipt.json.gz": {
+      "gzip_sha256": "0e0a4f263358a96132f924b82ff51f4228780288517b42c532a905501907dd20",
+      "raw_bytes": 467776,
+      "raw_sha256": "b03325a244d6c0e33ddc3f879b1202db8a7404d04f3659442f34d56ac79fb9db"
+    },
+    "known-development.json.gz": {
+      "gzip_sha256": "c805eb203212b58e7621f2eb1003c1cf1b2a6fc9ec11b7538b5493684886d77f",
+      "raw_bytes": 199808,
+      "raw_sha256": "a9b0040a717407dbb9e07f8816494029d80424f1c9d23749b3b5b03dc8a935ef"
+    }
+  },
+  "replay_historical.py_sha256": "228be9e705a05e04d10043125154b9a74cd678c0a8143e72e777c12babf3f62f",
+  "status": "experimental_rejected_as_successor",
+  "verify_independent.py_sha256": "82d3a66975d5438376c0050dfedebe8b14d20a75977c3d0f1a923631ef5a831d"
+}

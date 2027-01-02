@@ -2,25 +2,13 @@
 
 What is untested, and why it stayed that way
 --------------------------------------------
-``apedp/rust_bridge.py`` has eight ``if self.use_rust:`` branches -- one per
-kernel-backed method. Branch coverage put the module at 20 of 64 with all eight
-untaken, and they are untaken in *every* environment:
-
-- ``apedp_kernel`` is a native extension and is not built in this checkout
-  (``import apedp_kernel`` raises ``ModuleNotFoundError``), so ``_RUST_AVAILABLE``
-  is ``False`` and ``use_rust`` can never become ``True`` here;
-- ``.github/workflows/test.yml`` contains no ``cargo``, ``maturin`` or
-  ``rust`` step at all, so CI does not build it either;
-- ``tests/test_cross_implementation_conformance.py`` -- the suite that would
-  cover those branches, via differential fuzzing of Rust against Python --
-  skips on the missing module. Roughly seventeen skipped tests.
-
-So the only rust_bridge tests that actually run
-(``test_rust_bridge_fallback_safety.py``) cover the Python fallback, and the
-Rust half of the bridge is verified nowhere. That is the dangerous shape: the
-branch is a *dispatch* layer, where a wrong argument order or a wrong tuple
-unpack produces a plausible wrong number rather than a crash, and the code that
-would notice is skipped.
+``apedp/rust_bridge.py`` has eight ``if self.use_rust:`` branches. Native
+numerics are checked independently by `test_cross_implementation_conformance.py`
+when the Rust extension is installed. Current CI builds it and verifies its
+import; a contributor's checkout without the extension reports an explicit
+skip rather than claiming native execution. These fake-kernel dispatch tests
+remain useful in both environments because they isolate argument ordering,
+result conversion and fallback behavior from the compiled kernel.
 
 What these tests do instead
 --------------------------
@@ -37,6 +25,7 @@ exists so that gap is reported rather than forgotten.
 """
 from __future__ import annotations
 
+import runpy
 from pathlib import Path
 
 import numpy as np
@@ -248,10 +237,10 @@ class TestTheRemainingGapIsDeclared:
             "the Rust/Python conformance suite has been removed; if that was "
             "deliberate, the eight rust_bridge branches now have no differential "
             "coverage anywhere")
-        if is_rust_kernel_available():
-            return  # kernel present: the suite runs, nothing to declare
-
-        assert "apedp_kernel native extension not built" in conformance.read_text(), (
-            "the conformance suite is expected to skip here; if it was changed "
-            "to skip for another reason, say so in this file rather than "
-            "letting the reason go unstated")
+        guard = runpy.run_path(str(conformance))["requires_rust_kernel"].mark
+        assert guard.name == "skipif"
+        assert guard.args == (not is_rust_kernel_available(),)
+        assert guard.kwargs["reason"] == (
+            "apedp_kernel not built in this environment; "
+            "run: maturin develop --manifest-path rust/apedp-kernel/Cargo.toml"
+        )

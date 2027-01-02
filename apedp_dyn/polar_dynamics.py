@@ -3,10 +3,13 @@ Polar equations are diagnostics of the same wavefunction, not alternate
 physical dynamics or a quantum-circuit speed guarantee.
 """
 
+from collections.abc import Callable
+
 import numpy as np
+from numpy.typing import ArrayLike
 
 
-def decompose(psi, *, node_floor=1e-14):
+def decompose(psi: ArrayLike, *, node_floor: float = 1e-14) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     psi = np.asarray(psi, dtype=complex)
     r = np.abs(psi)
     active = r > node_floor
@@ -15,11 +18,14 @@ def decompose(psi, *, node_floor=1e-14):
     return r, phase, active
 
 
-def reconstruct(amplitude, phase):
-    return np.asarray(amplitude) * np.exp(1j * np.asarray(phase))
+def reconstruct(amplitude: ArrayLike, phase: ArrayLike) -> np.ndarray:
+    value = np.asarray(np.asarray(amplitude) * np.exp(1j * np.asarray(phase)))
+    if not isinstance(value, np.ndarray):
+        raise TypeError("expected a NumPy array result")
+    return value
 
 
-def polar_residual(x, t, psi_fn, *, mass=1.0, hbar=1.0, dt=1e-4, potential=None, node_floor=1e-8):
+def polar_residual(x: ArrayLike, t: float, psi_fn: Callable[[np.ndarray, float], np.ndarray], *, mass: float = 1.0, hbar: float = 1.0, dt: float = 1e-4, potential: Callable[[np.ndarray, float], float | np.ndarray] | None = None, node_floor: float = 1e-8) -> dict[str, float | int]:
     """1D interior Schrödinger/polar equation finite-difference residuals.
     Use phase derivatives through psi* derivatives to avoid branch wrapping.
     Nodes are marked invalid, never silently replaced by a physical force.

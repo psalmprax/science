@@ -18,7 +18,7 @@ import zipfile
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, TypeAlias
 
 import mpmath as mp
 import numpy as np
@@ -39,6 +39,14 @@ PINS = {
     "specifications/discovery_checks_v1.json": "60eabf58a23c9f2d366d45875e427999bb34c4086cb74107caf9dabd7bb220d0",
     "specifications/discovery_checks_additions_v1.json": "d6df5247fbc415bd9e30ad694b70e4c798dab63bde00cde604740da237bc7a50",
 }
+ExpressionNode: TypeAlias = (
+    tuple[Literal["number"], str, float]
+    | tuple[Literal["input"], int]
+    | tuple[Literal["binary"], type[ast.operator], "ExpressionNode", "ExpressionNode"]
+    | tuple[Literal["unary"], type[ast.unaryop], "ExpressionNode"]
+    | tuple[Literal["call"], str, "ExpressionNode"]
+)
+
 FUNCTIONS = {"sin", "cos", "exp", "log", "sqrt", "tanh"}
 BINARY = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 UNARY = {ast.UAdd: operator.pos, ast.USub: operator.neg}
@@ -78,10 +86,10 @@ class Expression:
             raise ValueError("expression node bound")
         self.root = self._convert(tree.body, expression, 0)
 
-    def _convert(self, node: ast.AST, expression: str, depth: int) -> tuple:
+    def _convert(self, node: ast.AST, expression: str, depth: int) -> ExpressionNode:
         if depth > 64:
             raise ValueError("expression depth bound")
-        if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+        if isinstance(node, ast.Constant) and type(node.value) in (int, float) and isinstance(node.value, (int, float)):
             token = ast.get_source_segment(expression, node)
             if token is None or not math.isfinite(float(node.value)):
                 raise ValueError("nonfinite constant")
@@ -97,21 +105,21 @@ class Expression:
         raise ValueError(f"unsupported expression node: {type(node).__name__}")
 
     @staticmethod
-    def _scalar(tree: tuple, row: tuple[float, ...], high: bool) -> Any:
-        kind = tree[0]
-        if kind == "number":
+    def _scalar(tree: ExpressionNode, row: tuple[float, ...], high: bool) -> Any:
+        if tree[0] == "number":
             out = mp.mpf(tree[1]) if high else tree[2]
-        elif kind == "input":
+        elif tree[0] == "input":
             out = row[tree[1]]
-        elif kind == "binary":
+        elif tree[0] == "binary":
             a = Expression._scalar(tree[2], row, high)
             b = Expression._scalar(tree[3], row, high)
             if tree[1] is ast.Pow:
                 out = mp.power(a,b) if high else math.pow(a,b)
             else:
                 out = BINARY[tree[1]](a,b)
-        elif kind == "unary":
-            out = UNARY[tree[1]](Expression._scalar(tree[2], row, high))
+        elif tree[0] == "unary":
+            val = Expression._scalar(tree[2], row, high)
+            out = -val if tree[1] is ast.USub else +val
         else:
             val = Expression._scalar(tree[2], row, high)
             out = getattr(mp if high else math, tree[1])(val)
@@ -127,7 +135,7 @@ class Expression:
         if len(row) != self.inputs or any(not math.isfinite(v) for v in row):
             return math.nan
         try:
-            return self._scalar(self.root, row, False)
+            return float(self._scalar(self.root, row, False))
         except (ArithmeticError, ValueError, TypeError):
             return math.nan
 
@@ -226,7 +234,7 @@ def exact_binomial_interval(k: int, n: int, alpha: float) -> tuple[float,float]:
 
 
 def high_crosscheck(truth: Expression, candidate: Expression, row: tuple[float,...]) -> dict[str,Any]:
-    out={"input":list(row)}
+    out: dict[str, Any]={"input":list(row)}
     for name,expr in (("truth",truth),("candidate",candidate)):
         direct=expr(row)
         high=expr.high(row)

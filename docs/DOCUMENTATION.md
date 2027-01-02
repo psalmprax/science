@@ -2354,6 +2354,8 @@ Status tags follow AGENTS.md §3 (`production`, `experimental`, `audit-only`, `d
 | [`apedp_dyn/pde/weak_form_2d.py`](../apedp_dyn/pde/weak_form_2d.py) | The weak form for a field `u(t, x, y)`: eleven divergence-form terms (reaction `u, u^2, u^3`; first derivatives of `u` and `u^2` in x and y; second derivatives of `u` and `u^2` in x and y), each integral computed as three one-dimensional correlations over all test-function windows at once. Terms are selected by backward elimination under an information criterion that counts overlapping windows as the non-overlapping ones they amount to (`select="evidence"`), which keeps small real terms the one-dimensional threshold rule drops (`select="threshold"`). Preregistered test on six simulated equations: [`PREREG-PDE-2D-2026-11`](../preregistration/PREREG-PDE-2D-2026-11.md) (`scripts/run_prereg_pde_2d.py`, worlds in `scripts/pde_2d_worlds.py`). Tests: `tests/test_pde_weak_form_2d.py` **Result (run once, all four expectations held):** the exact set of terms in 117 of 120 runs (90 of 90 at noise up to 5 %; 27 of 30 at 10 %), median coefficient error 0.26 %, no false term in any run; the threshold rule 112 of 120 ([result](../preregistration/RESULT-PDE-2D-2026-11.md)). Simulated periodic fields only. | `experimental` |
 | [`apedp_dyn/pde/proposer.py`](../apedp_dyn/pde/proposer.py) | PdeProposer contract for development-data-only candidate emission. | `production` |
 | [`apedp_dyn/pde/referee.py`](../apedp_dyn/pde/referee.py) | PdeReferee contract for holdout adjudication of continuous PDE candidates. Since 2026-12-09 ([`DECISION_MEMORY.md`](DECISION_MEMORY.md) D-54): computes real holdout diagnostics (collinearity, sub-window drift, stencil SNR, lag-1 residual whiteness `|rho_1|`), enforces anti-loosening module-local defaults (`0.95`/`0.40`/`0.50`, not in `canonical_preregistered_spec_v1.json`) and lag-1 whiteness rejection, checks thermodynamic arrow-of-time stability (blocking unstabilized backward-heat `-u_xx` and positive `+u_xxxx` UV blowup while permitting stabilized 4th-order Kuramoto-Sivashinsky/Cahn-Hilliard PDEs), and wires optional `FullLineageExperimentLedger` holdout burning. | `production` |
+| [`apedp_dyn/pde/periodic_ns.py`](../apedp_dyn/pde/periodic_ns.py) | Experimental, manufactured smooth periodic incompressible vector/pressure PDE discovery path: fixed NS normalization, viscosity fitted from development observations, distinct sealed held-out controls and symbolic/Fourier independent momentum, divergence, pressure-Poisson, energy and reference-field checks. Rejects unresolved signals and malformed input. Public `discover_periodic_ns` and `PdeReferee.adjudicate_periodic_incompressible`; existing scalar API unchanged. See [OPENAI_MATH_PDE_TRANSFER.md](OPENAI_MATH_PDE_TRANSFER.md). | `experimental` |
+| [`tests/test_abstract_invariant_controls.py`](../tests/test_abstract_invariant_controls.py) | Exact rational symplectic and missing-kick negative controls; discrete finite-cutoff limit-order counterexample; independent analytic oscillator check of incumbent SciPy LSODA entrypoint. No integrator replacement. | `audit-only` |
 | [`apedp_dyn/market/assets.py`](../apedp_dyn/market/assets.py) | Historical market loaders with strictly causal feature generation. | `production` |
 | [`archive/unused_modules_2026-11-25/apedp_dyn/market/fetch_crypto_orderflow.py`](../archive/unused_modules_2026-11-25/apedp_dyn/market/fetch_crypto_orderflow.py) | Binance daily taker buy/sell order-flow fetch utility (network-dependent ingestion). **Archived 2026-11-25**: named by no test, imported by nothing, mentioned nowhere else; moved out of the package by the owner's decision. | `experimental` |
 | [`apedp_dyn/market/regimes.py`](../apedp_dyn/market/regimes.py) | Market-regime taxonomy with causal statistical classification. | `production` |
@@ -4134,6 +4136,9 @@ or authorize a physical fault-tolerant deployment.
 - `apedp_dyn/vqc_rewrite_verifier.py` — audit-only: local cyclotomic unitary equivalence and output-permutation proof checking.
 - `apedp_dyn/discovery_l2/contrast_beyond_multi_confirm.py` — experimental: rejected independent-confirmation development arm; never in force.
 - `apedp_dyn/discovery_l2/numerical_quarantine_route.py` — experimental: candidate-local nonfinite numeric screen and fail-closed wrapper; historical error root cause remains unverified.
+- `apedp_dyn/nexus_hardware_r11.py` — Independent finite combinatorial schedule, interval coverage and conservative truncated-channel arithmetic checks. Does not establish physical calibration or general device reliability.
+- `apedp_dyn/nexus_qec_r10_hardware.py` — Independent exact rational arithmetic checker for finite independent fault-location bounds and supplied census; circuit signatures and physical channel coverage must be verified separately.
+- `apedp_dyn/nexus_qec_r8_certificate.py` — Independent standard-library arithmetic certificate checker for supplied max-profile inequalities, resource counts and rational bounds; not a full physical graph reconstruction.
 - `apedp_dyn/axiom_ir_schedule.py` — experimental independent signed-ANF checker for clean finite schedules, source order, placement and resource accounting. The trusted input is the full reference job list. Dynamic measurement and external live wires are outside its scope.
 - `apedp_dyn/independent_equation_audit.py` — audit-only: closed scalar AST interpretation, audit of fixed disclosed R18 H4 candidate equations on new finite inside/wider draws, independent high-precision spot replay, fixed-law Gaussian tests and exact binomial bounds. See [R27 plan](R27_INDEPENDENT_EQUATION_AUDIT_PLAN.md); not a promotion route or physical validation.
 - `apedp_dyn/independent_parameter_audit.py` — audit-only: split calibration and exact conditional linear-span predictive covariance, independent fixed-vs-fitted controls; not a full nonlinear uncertainty or original-law admission claim.
@@ -4147,3 +4152,61 @@ or authorize a physical fault-tolerant deployment.
 
 ### AXIOM-QPU R14 (audit-only)
 `apedp_dyn/nexus_qwp_r14.py` independently replays bounded exact classical delta journals, validates compiled binary linear maps using symbolic basis masks, and computes small signed syndrome marginals by rational XOR convolution. It is not a new referee gate, does not alter the canonical specification, and does not claim verification of arbitrary quantum unitary circuits.
+
+### Experimental train-only shape and projected geometry proposals
+
+[`apedp_dyn/discovery_l2/shape_candidates.py`](../apedp_dyn/discovery_l2/shape_candidates.py) adds a bounded elementary-function
+candidate library and a two-coordinate ridge/separable geometry candidate
+library. The linear amplitude coefficients are projected out during bounded
+nonlinear least squares. Only input/response training rows are consumed. These
+are opt-in candidate generators; the production discovery path and its
+thresholds remain unchanged. The experimental H4 runner keeps its existing
+four external readings. No promotion or physical law discovery is claimed.
+Reproduce development runs with `scripts/eval_shape_candidates.py`, with
+`--projected` selecting the two-input arm. The subsequent
+[`apedp_dyn/discovery_l2/soft_disagreement.py`](../apedp_dyn/discovery_l2/soft_disagreement.py) module adds an opt-in rank-only measurement policy
+that prefers measurable disagreement before ambiguous domain-only splits.
+It retains the existing four-reading budget and all H4 admission checks;
+see `docs/SHAPE_DISCOVERY_DEVELOPMENT.md` for the scoped results and limits.
+
+### Experimental joint-coordinate ridge proposer
+
+[`apedp_dyn/discovery_l2/ridge_geometry.py`](../apedp_dyn/discovery_l2/ridge_geometry.py) is an additional opt-in two-input
+candidate generator using a small fixed library of joint coordinate
+invariants and smooth nonlinear responses. It uses only training rows and
+adds at most two candidates to the existing R5 candidate pool; the
+unchanged four-reading H4/finite-first policy decides whether to report.
+The independent supplied challenge runner is `scripts/eval_ridge_challenge.py`.
+This experimental module has not been installed in any production route.
+
+### Separate finite active-query/identifiability diagnostic
+
+[`apedp_dyn/discovery_l2/finite_query_certificate.py`](../apedp_dyn/discovery_l2/finite_query_certificate.py) computes an exact
+minimax query-tree depth over at most sixteen finite hypotheses and
+thirty-two finite queries with closed rational response intervals.
+`scripts/eval_query_budget.py` runs separately labelled 4/8/12-reading
+curves on a fixed candidate pool and a privileged truth-incumbent
+diagnostic oracle. Larger reading budgets and known-truth oracle results
+are not production discovery scores; original max-four routes remain intact.
+
+### Experimental open-family symbolic proposal search
+
+[`apedp_dyn/discovery_l2/open_family_candidates.py`](../apedp_dyn/discovery_l2/open_family_candidates.py) extends the bounded
+proposal interface using a deterministic compositional real-expression
+grammar, root-diverse beam, internal train-only validation, linear
+projection and nonlinear unary composition. It emits at most four
+additional candidates; `scripts/eval_open_family_challenge.py` compares
+them with the unchanged four-reading H4/R5/R6 gates. This is exploratory
+and not installed in the production route.
+
+### Experimental sparse implicit rational candidate geometry
+
+[`apedp_dyn/discovery_l2/sparse_rational_candidates.py`](../apedp_dyn/discovery_l2/sparse_rational_candidates.py) fits normalized
+polynomial numerator/denominator supports via a homogeneous pilot,
+variable-projected numerator and sparse support search on an internal
+training split. It emits bounded additional candidates with exact rational
+representation certificates, **not** known-law proof. Inferred decimal
+coefficients retain the original confirmation gate's uncertainty model.
+`scripts/eval_rational_challenge.py` compares the experimental R8 pool
+with H4/R5/R6 under the unchanged four-reading cap. No production route
+uses these opt-in proposals.

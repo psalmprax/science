@@ -151,7 +151,10 @@ def _smooth(profile: np.ndarray, window: int) -> np.ndarray:
     if window == 1 or profile.size < window:
         return profile
     kernel = np.ones(window, dtype=np.float64) / window
-    return np.convolve(profile, kernel, mode="same")
+    value = np.asarray(np.convolve(profile, kernel, mode="same"))
+    if not isinstance(value, np.ndarray):
+        raise TypeError("expected a NumPy array result")
+    return value
 
 
 def derive_region_masks(

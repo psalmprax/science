@@ -33,6 +33,14 @@ from apedp_dyn.epistemic.high_dim_pde import (
     evaluate_point_cloud_pde_frozen_oos,
 )
 from apedp_dyn.pde.data import PdePointCloudData
+from apedp_dyn.pde.periodic_ns import (
+    PeriodicNsAdjudication,
+    PeriodicNsCandidate,
+    PeriodicNsObservation,
+    _finite_real,
+    _hash_velocities,
+    adjudicate_periodic_ns,
+)
 
 DEFAULT_PDE_MIN_HOLDOUT_R2 = 0.95
 DEFAULT_PDE_MIN_PREDICTIVE_R2 = 0.40
@@ -485,3 +493,53 @@ class PdeReferee:
         self._finalize_ledger(active_ledger, candidate_id, adj)
         return adj
 
+
+    def adjudicate_periodic_incompressible(
+        self,
+        result: PeriodicNsCandidate,
+        development: PeriodicNsObservation,
+        holdout: PeriodicNsObservation,
+        *,
+        experiment_ledger: FullLineageExperimentLedger | None = None,
+        candidate_id: str | None = None,
+        dataset_id: str | None = None,
+        slice_identifier: str | None = None,
+    ) -> PeriodicNsAdjudication:
+        """Admit only scoped manufactured vector/pressure PDE observations.
+
+        This independent path is deliberately distinct from the scalar R²
+        taxonomy: passing sampled manufactured identities is not an unrestricted
+        causal-law proof. Reused/relabelled observations fail before scoring.
+        An optional existing lineage ledger retains the same holdout burn rules.
+        """
+        if not isinstance(result, PeriodicNsCandidate) or not isinstance(development, PeriodicNsObservation) or not isinstance(holdout, PeriodicNsObservation):
+            return PeriodicNsAdjudication(False, "typed development/candidate/holdout required", {}, {})
+        if not all(_finite_real(x) for x in (result.viscosity, result.advection, result.pressure)):
+            return PeriodicNsAdjudication(False, "invalid candidate coefficients", {}, {})
+        if result.training_velocity_hashes != _hash_velocities(development):
+            return PeriodicNsAdjudication(False, "development provenance mismatch", {}, {})
+        same_control = (
+            development.family, development.wave, development.amplitudes, development.reference_viscosity
+        ) == (holdout.family, holdout.wave, holdout.amplitudes, holdout.reference_viscosity)
+        if same_control:
+            dev_times = [development.center_time + j * development.dt for j in range(-2, 3)]
+            hold_times = [holdout.center_time + j * holdout.dt for j in range(-2, 3)]
+            if any(abs(a-b) <= math.ulp(max(abs(a), abs(b))) * 4 for a in dev_times for b in hold_times):
+                return PeriodicNsAdjudication(False, "development/holdout times overlap across grid resolutions", {}, {})
+        ledger = experiment_ledger if experiment_ledger is not None else self._experiment_ledger
+        # Bind the burn to observed velocity independently of pressure gauge
+        # and pressure revisions; changing pressure must not revive the same
+        # failed held-out velocity. Pressure is still checked in adjudication.
+        observations = holdout.velocity.reshape(5, -1)
+        ledger = self._begin_ledger_exposure(ledger, candidate_id, dataset_id, slice_identifier,
+                                             result.formula, observations)
+        adj = adjudicate_periodic_ns(result, holdout)
+        if ledger is not None and candidate_id is not None:
+            ledger.update_lifecycle_state(
+                candidate_id=candidate_id,
+                new_state=(CandidateLifecycleState.CONFIRMED_VALID if adj.accepted
+                           else CandidateLifecycleState.CONFIRMATION_REJECTED),
+                rejection_reason=None if adj.accepted else adj.reason,
+                metrics=adj.residuals,
+            )
+        return adj

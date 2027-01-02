@@ -50,7 +50,7 @@ class _Coordinate:
 def _robust_center_scale(values: np.ndarray) -> tuple[float, float] | None:
     """Median and IQR scale; fall back to standard deviation for degenerate IQR."""
     center = float(np.median(values))
-    q25, q75 = np.quantile(values, [0.25, 0.75])
+    q25, q75 = (float(v) for v in np.asarray(np.quantile(values, [0.25, 0.75])))
     scale = float(q75 - q25)
     magnitude = float(max(float(np.max(np.abs(values))), abs(center), float(np.finfo(float).tiny)))
     resolution_floor = 64.0 * np.finfo(float).eps * magnitude
@@ -100,7 +100,7 @@ def _profile_score(
         return 0.0
     x = (x - x_location[0]) / x_location[1]
     y = (y - y_location[0]) / y_location[1]
-    low, high = np.quantile(y, [0.01, 0.99])
+    low, high = (float(v) for v in np.asarray(np.quantile(y, [0.01, 0.99])))
     y = np.clip(y, low, high)
     total = float(np.sum((y - float(np.mean(y))) ** 2))
     if total <= 1e-18:

@@ -1161,7 +1161,8 @@ def liquidity_weighted_quintile_momentum(
         p_t = past_sim[t, ok]
         h_t = hold_sim[t, ok]
         w_t = liq[t, ok]
-        q20, q80 = np.quantile(p_t, [0.20, 0.80])
+        cutoffs: np.ndarray = np.asarray(np.quantile(p_t, [0.20, 0.80]))
+        q20, q80 = cutoffs[0], cutoffs[1]
         top = p_t >= q80
         bot = p_t <= q20
         w_top = float(w_t[top].sum())
@@ -1464,8 +1465,8 @@ def interval(samples: np.ndarray, level: float = LEVEL) -> tuple[float, float]:
     finite = samples[np.isfinite(samples)]
     if finite.size < 0.9 * samples.size or finite.size == 0:
         return float("nan"), float("nan")
-    low, high = np.quantile(finite, [level / 2.0, 1.0 - level / 2.0])
-    return float(low), float(high)
+    bounds: np.ndarray = np.asarray(np.quantile(finite, [level / 2.0, 1.0 - level / 2.0]))
+    return float(bounds[0]), float(bounds[1])
 
 
 def stretched(estimate: float, low: float, high: float, factor: float) -> tuple[float, float]:

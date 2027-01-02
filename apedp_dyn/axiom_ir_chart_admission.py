@@ -7,7 +7,23 @@ information. Those are explicit interface conditions.
 """
 
 
-def chart(x, y, h=12):
+from collections.abc import Hashable, Iterable
+from typing import TypeAlias
+
+_ContextKey: TypeAlias = tuple[int, int, Hashable]
+
+
+def _require_hashable(*contexts: Hashable) -> None:
+    # Exercise actual container-key semantics: a tuple containing an unhashable
+    # object passes an isinstance(Hashable) check but is not a valid key.
+    try:
+        for context in contexts:
+            _ = {context}
+    except TypeError as exc:
+        raise ValueError("context must be immutable") from exc
+
+
+def chart(x: int, y: int, h: int = 12) -> tuple[int, int, int]:
     if type(h) is not int or not 1 <= h <= 24:
         raise ValueError("half width")
     q = 1 << h
@@ -16,7 +32,7 @@ def chart(x, y, h=12):
     return (x, y, 0) if x else (y, x, 1)
 
 
-def inverse(u, v, g, h=12):
+def inverse(u: int, v: int, g: int, h: int = 12) -> tuple[int, int]:
     q = 1 << h
     if (
         any(type(t) is not int for t in (u, v, g))
@@ -30,7 +46,7 @@ def inverse(u, v, g, h=12):
     return (v, u) if g else (u, v)
 
 
-def cardinality_bound(h=12):
+def cardinality_bound(h: int = 12) -> dict[str, str | int | bool]:
     """Minimum retained state for *all* nonzero pairs, normalized low half."""
     if type(h) is not int or not 1 <= h <= 24:
         raise ValueError("half width")
@@ -56,21 +72,20 @@ def cardinality_bound(h=12):
     }
 
 
-def verify_fixed_chart_context(rows, *, h=12):
+def verify_fixed_chart_context(
+    rows: Iterable[_ContextKey], *, h: int = 12
+) -> dict[str, object]:
     """Finite exact collision screen: known input pair and *retained* context.
 
     Each row is (x,y,context). Context must be immutable/hashable, explicitly
     supplied and preserved by the candidate, not an ephemeral scratch or
     unverified claim. Report witnesses within the enumerated panel only.
     """
-    seen = {}
-    inputs = set()
-    collisions = []
+    seen: dict[_ContextKey, _ContextKey] = {}
+    inputs: set[_ContextKey] = set()
+    collisions: list[tuple[_ContextKey, _ContextKey, _ContextKey]] = []
     for x, y, c in rows:
-        try:
-            frozenset((c,))  # Verify hashability without using a hash as a seed.
-        except TypeError as e:
-            raise ValueError("context must be immutable") from e
+        _require_hashable(c)
         inp = x, y, c
         if inp in inputs:
             raise ValueError("duplicate input")
@@ -90,7 +105,7 @@ def verify_fixed_chart_context(rows, *, h=12):
     }
 
 
-def hmr_drop_counterexample(x, h=12):
+def hmr_drop_counterexample(x: int, h: int = 12) -> dict[str, object]:
     """Exact branchwise obstruction: HMR on tag cannot resolve ambiguity.
 
     The two basis states have identical normalized pair and opposite chart
@@ -114,7 +129,9 @@ def hmr_drop_counterexample(x, h=12):
     }
 
 
-def verify_gauge_free_panel(rows, *, h=12):
+def verify_gauge_free_panel(
+    rows: Iterable[tuple[int, int, Hashable, int, int, Hashable]], *, h: int = 12
+) -> dict[str, object]:
     """Falsify arbitrary candidate encoding on explicit basis panels.
 
     Each row is (input_low,input_high,retained_context,encoded_low,
@@ -125,16 +142,12 @@ def verify_gauge_free_panel(rows, *, h=12):
     if type(h) is not int or not 1 <= h <= 24:
         raise ValueError("half width")
     q = 1 << h
-    seen = {}
-    inp = set()
-    bad = []
+    seen: dict[_ContextKey, _ContextKey] = {}
+    inp: set[_ContextKey] = set()
+    bad: list[dict[str, object]] = []
     for x, y, c, u, v, cv in rows:
         chart(x, y, h)  # strict input bounds
-        try:
-            frozenset((c,))  # Verify hashability without using a hash as a seed.
-            frozenset((cv,))
-        except TypeError as e:
-            raise ValueError("context must be immutable") from e
+        _require_hashable(c, cv)
         i = x, y, c
         if i in inp:
             raise ValueError("duplicate input")

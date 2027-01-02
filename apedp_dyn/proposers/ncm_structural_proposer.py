@@ -29,6 +29,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from enum import Enum
+from typing import cast
 
 import numpy as np
 import pandas as pd
@@ -142,7 +143,7 @@ class NCMStructuralProposer(ProposerBase):
             def score(frame: pd.DataFrame) -> np.ndarray:
                 """The fitted rational-hill prediction on a frame, zero where it cannot apply."""
                 if any(c not in frame.columns for c in columns) or len(frame) < 2:
-                    return np.zeros(len(frame))
+                    return cast(np.ndarray, np.asarray(np.zeros(len(frame))))
                 matrix = np.nan_to_num(frame[list(columns)].to_numpy(dtype=float))
                 prediction: np.ndarray = ((matrix @ coefs + intercept)
                                           / (1.0 + 0.1 * np.mean(np.abs(matrix), axis=1)))
@@ -194,7 +195,7 @@ class NCMStructuralProposer(ProposerBase):
             # consistent with how the fit design was built).
             def _compute_score_oscillator(frame: pd.DataFrame) -> np.ndarray:
                 if feature_names[0] not in frame.columns or len(frame) < 2:
-                    return np.zeros(len(frame))
+                    return cast(np.ndarray, np.asarray(np.zeros(len(frame))))
                 x0 = np.nan_to_num(frame[feature_names[0]].to_numpy(dtype=float))
                 dx = np.gradient(x0)
                 _out: np.ndarray = np.column_stack([x0, dx]) @ pruned_coef
@@ -244,7 +245,7 @@ class NCMStructuralProposer(ProposerBase):
             # frame's own spatial-temporal gradients (frame-local design).
             def _compute_score_pde(frame: pd.DataFrame) -> np.ndarray:
                 if any(c not in frame.columns for c in feature_names) or len(frame) < 2:
-                    return np.zeros(len(frame))
+                    return cast(np.ndarray, np.asarray(np.zeros(len(frame))))
                 xf = np.nan_to_num(frame[list(feature_names)].to_numpy(dtype=float))
                 g1 = np.gradient(xf, axis=0)
                 g2 = np.gradient(g1, axis=0)
@@ -296,7 +297,7 @@ class NCMStructuralProposer(ProposerBase):
             # CyclicHarmonicRegime prediction: [sin(ome t), cos(ome t), x] @ coefs.
             def _compute_score_harmonic(frame: pd.DataFrame) -> np.ndarray:
                 if feature_names[0] not in frame.columns:
-                    return np.zeros(len(frame))
+                    return cast(np.ndarray, np.asarray(np.zeros(len(frame))))
                 n_frame = max(len(frame), 1)
                 t_frame = np.linspace(0.0, 4.0 * np.pi, n_frame)
                 xf = np.nan_to_num(frame[feature_names[0]].to_numpy(dtype=float))

@@ -90,3 +90,63 @@ def test_minimum_panel_and_fault_accounting():
     assert accounting.repetition_error(0.1) == pytest.approx(0.028)
     assert models.validate_dissipative([0] * 10)
     assert not models.validate_dissipative([1] + [0] * 9)
+
+
+def test_typed_chart_preserves_signed_state_and_reconstruction() -> None:
+    raw = {"slots": [0], "relations": [(1, [])]}
+    source = [("X", (0,), None, None)]
+    candidate = {
+        "width": 1,
+        "source_steps": 1,
+        "complete": True,
+        "initial": raw,
+        "final": raw,
+        "operations": source,
+        "trace": [("gate", 0, 1, None)],
+        "cuts": [],
+        "source_costed": 0,
+        "emitted_costed": 0,
+        "entry_decode_costed": 0,
+        "exit_decode_costed": 0,
+        "pivots": 0,
+        "nonlinear_steps": 0,
+    }
+    assert chart.verify_chart(2, {1: []}, source, candidate)["complete"] is True
+    virtual_candidate = {
+        "omitted": 1,
+        "width": 1,
+        "physical_to_original": [0],
+        "initial": [],
+        "operations": source,
+        "trace": [(1, None)],
+        "final": [],
+    }
+    assert virtual.verify_virtual(2, [], source, virtual_candidate)["status"] == "EXACT_ON_ENTRY_RELATION"
+    assert chart.verify_decoder(2, {1: [1]}, [("CX", (0, 1), None, None)])["costed"] == 0
+    assert chart.verify_monomial(2, source + source, [])["status"] == "EXACT_ARBITRARY_INPUT"
+    with pytest.raises(ValueError, match="phase mismatch"):
+        chart.verify_chart(2, {1: []}, source, {**candidate, "operations": [("Z", (0,), None, None)]})
+
+
+def test_typed_chart_requires_explicit_nullable_cost_fields() -> None:
+    raw = {"slots": [0, 1, 2], "relations": [(3, [0b111])]}
+    candidate = {
+        "width": 3,
+        "source_steps": 0,
+        "complete": True,
+        "initial": raw,
+        "final": raw,
+        "operations": [],
+        "trace": [],
+        "cuts": [],
+        "source_costed": 0,
+        "emitted_costed": 0,
+        "entry_decode_costed": None,
+        "exit_decode_costed": None,
+        "pivots": 0,
+        "nonlinear_steps": 0,
+    }
+    assert chart.verify_chart(4, {3: [0b111]}, [], candidate)["exit_decode_costed"] is None
+    missing = {key: value for key, value in candidate.items() if key != "exit_decode_costed"}
+    with pytest.raises(ValueError, match="cost/accounting mismatch"):
+        chart.verify_chart(4, {3: [0b111]}, [], missing)

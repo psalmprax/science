@@ -52,7 +52,7 @@ def slice_plan(box: Mapping[str, tuple[float, float]], base: Mapping[str, float]
     for i, name in enumerate(names):
         lo, hi = box[name]
         values = np.sort(rng.uniform(lo, hi, rows))
-        pts = np.tile([point[n] for n in names], (rows, 1)).astype(float)
+        pts: np.ndarray = np.tile([point[n] for n in names], (rows, 1)).astype(float)
         pts[:, i] = values
         plan.append(Slice(name, pts, names))
     return plan

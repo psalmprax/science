@@ -3,10 +3,44 @@ The false branch is identity; active branch proof must return identical
 representation. Reject any gap, extra physical slot or unproved join.
 """
 
-from .omega_chart_certificate import COSTED, chart, gate, verify_chart
+from collections.abc import Mapping, Sequence
+from typing import TypedDict
+
+from .omega_chart_certificate import COSTED, ChartCandidate, RawChart, chart, gate, verify_chart
+from .omega_virtual_certificate import RawGate
 
 
-def verify_packets(n, initial, source, candidate, *, slots=None):
+class Packet(TypedDict):
+    start: int
+    end: int
+    proof: ChartCandidate
+    kind: str
+
+
+class _PacketRequired(TypedDict):
+    width: int
+    initial: RawChart
+    final: RawChart
+    complete: bool
+    source_steps: int
+    source_costed: int
+    costed: int
+    packets: Sequence[Packet]
+    operations: Sequence[RawGate]
+
+
+class PacketCandidate(_PacketRequired, total=False):
+    random_base: int | None
+
+
+def verify_packets(
+    n: int,
+    initial: Mapping[int, Sequence[int]],
+    source: Sequence[RawGate],
+    candidate: PacketCandidate,
+    *,
+    slots: Sequence[int] | None = None,
+) -> dict[str, object]:
     w = candidate["width"]
     start = chart(candidate["initial"], n, w)
     expected = chart(
@@ -14,7 +48,7 @@ def verify_packets(n, initial, source, candidate, *, slots=None):
             "slots": list(slots)
             if slots is not None
             else [q for q in range(n) if q not in initial],
-            "relations": [[q, p] for q, p in initial.items()],
+            "relations": list(initial.items()),
         },
         n,
         w,
@@ -23,7 +57,7 @@ def verify_packets(n, initial, source, candidate, *, slots=None):
         raise ValueError("initial packet chart")
     c = start
     pos = 0
-    ops = []
+    ops: list[RawGate] = []
     checks = []
     seen = set()
     rb = candidate.get("random_base")
@@ -50,13 +84,13 @@ def verify_packets(n, initial, source, candidate, *, slots=None):
                 raise ValueError("guard imbalance")
             sub = source[a + 1 : b - 1]
             off = a + 1
-            chunk = [source[a]] + r["operations"] + [source[b - 1]]
+            chunk = [source[a], *r["operations"], source[b - 1]]
         elif p["kind"] == "plain":
             if any(g[0] in ("PUSH_CONDITION", "POP_CONDITION") for g in source[a:b]):
                 raise ValueError("plain packet")
             sub = source[a:b]
             off = a
-            chunk = r["operations"]
+            chunk = list(r["operations"])
         else:
             raise ValueError("kind")
         if r["source_steps"] != len(sub) or r.get("random_base") != (

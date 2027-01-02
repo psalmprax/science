@@ -26,6 +26,7 @@ from apedp_dyn.independent_equation_audit import (
     PANEL_ROWS,
     AuditConfig,
     Expression,
+    ExpressionNode,
     clean_number,
     digest,
     gaussian_cutoff,
@@ -49,7 +50,7 @@ FUNCS={"sin":np.sin,"cos":np.cos,"exp":np.exp,"log":np.log,"sqrt":np.sqrt,"tanh"
 OPS={ast.Add:np.add,ast.Sub:np.subtract,ast.Mult:np.multiply,ast.Div:np.divide,ast.Pow:np.power}
 
 
-def _decimal_nodes(node: tuple, found: dict[str,float], exponent: bool=False) -> None:
+def _decimal_nodes(node: ExpressionNode, found: dict[str,float], exponent: bool=False) -> None:
     if node[0]=="number":
         token=node[1]
         if not exponent and ("." in token or "e" in token.lower()):
@@ -57,11 +58,11 @@ def _decimal_nodes(node: tuple, found: dict[str,float], exponent: bool=False) ->
     elif node[0]=="binary":
         _decimal_nodes(node[2],found,exponent)
         _decimal_nodes(node[3],found,exponent or node[1] is ast.Pow)
-    elif node[0] in ("call","unary"):
+    elif node[0] == "call" or node[0] == "unary":
         _decimal_nodes(node[2],found,exponent)
 
 
-def _terms(node: tuple, sign: int=1) -> list[tuple[int,tuple]]:
+def _terms(node: ExpressionNode, sign: int=1) -> list[tuple[int, ExpressionNode]]:
     if node[0]=="binary" and node[1] in (ast.Add, ast.Sub):
         return _terms(node[2],sign)+_terms(node[3],sign if node[1] is ast.Add else -sign)
     if node[0]=="unary":
@@ -69,21 +70,23 @@ def _terms(node: tuple, sign: int=1) -> list[tuple[int,tuple]]:
     return [(sign,node)]
 
 
-def _vec(node: tuple, x: np.ndarray, params: dict[str,float], exponent: bool=False) -> np.ndarray:
-    kind=node[0]
-    if kind=="number":
+def _vec(node: ExpressionNode, x: np.ndarray, params: dict[str,float], exponent: bool=False) -> np.ndarray:
+    if node[0]=="number":
         return np.full(len(x),node[2] if exponent else params.get(node[1],node[2]))
-    if kind=="input":
+    if node[0]=="input":
         return x[:,node[1]]
-    if kind=="binary":
+    if node[0]=="binary":
         out=OPS[node[1]](_vec(node[2],x,params,exponent),_vec(node[3],x,params,exponent or node[1] is ast.Pow))
-    elif kind=="unary":
+    elif node[0]=="unary":
         out=_vec(node[2],x,params,exponent)
         if node[1] is ast.USub:
             out=-out
     else:
         out=FUNCS[node[1]](_vec(node[2],x,params,exponent))
-    return np.where(np.isfinite(out),out,np.nan)
+    value = np.asarray(np.where(np.isfinite(out),out,np.nan))
+    if not isinstance(value, np.ndarray):
+        raise TypeError("expected a NumPy array result")
+    return value
 
 
 class FrozenShape:
@@ -104,7 +107,10 @@ class FrozenShape:
 
     def design(self, x: np.ndarray, p: dict[str,float]) -> np.ndarray:
         with np.errstate(all="ignore"):
-            return np.column_stack([sign*_vec(t,x,p) for sign,t in self.terms])
+            value = np.asarray(np.column_stack([sign*_vec(t,x,p) for sign,t in self.terms]))
+            if not isinstance(value, np.ndarray):
+                raise TypeError("expected a NumPy array result")
+            return value
 
     def learn(self, x: np.ndarray, y: np.ndarray, sigma: float) -> tuple[dict[str,float],dict[str,Any]]:
         """Bounded decimal refit on the first calibration only."""
@@ -118,7 +124,10 @@ class FrozenShape:
             with np.errstate(all="ignore"):
                 r=(pred-y)/sigma
             # Invalid candidate trial is not silently discarded or accepted.
-            return np.where(np.isfinite(r),np.clip(r,-1e8,1e8),1e8)
+            value = np.asarray(np.where(np.isfinite(r),np.clip(r,-1e8,1e8),1e8))
+            if not isinstance(value, np.ndarray):
+                raise TypeError("expected a NumPy array result")
+            return value
         if len(keys)==0:
             return self.params,{"status":"FROZEN_NO_DECIMALS","parameters":0,"nfev":0}
         r0=residual(np.zeros(len(keys)))
@@ -215,7 +224,10 @@ def rng_for(problem_key: str, draw: str) -> np.random.Generator:
 
 
 def _clean(truth: Expression, x: np.ndarray) -> np.ndarray:
-    return np.fromiter((truth(tuple(map(float,row))) for row in x),float,count=len(x))
+    value = np.asarray(np.fromiter((truth(tuple(map(float,row))) for row in x),float,count=len(x)))
+    if not isinstance(value, np.ndarray):
+        raise TypeError("expected a NumPy array result")
+    return value
 
 
 def new_calibration(truth: Expression, key: str, inputs: int, sigma: float, tag: str) -> tuple[np.ndarray,np.ndarray]:
@@ -249,22 +261,23 @@ def evaluate_holdout(candidate: FrozenShape, arms: dict[str,Any], x: np.ndarray,
     original_cutoff=gaussian_cutoff(len(x),fixed_alpha)
     original=candidate.evaluate(x,candidate.params)
     baseline=fixed_score(original,y,sigma)
-    out={"eligible":len(x),"cutoff":cutoff,"original_cutoff":original_cutoff,"original_score":clean_number(baseline),
+    arm_results: dict[str, dict[str, Any]] = {}
+    out: dict[str, Any]={"eligible":len(x),"cutoff":cutoff,"original_cutoff":original_cutoff,"original_score":clean_number(baseline),
          "original_rejected":bool(not math.isfinite(baseline) or baseline>original_cutoff),"original_clean_r2":clean_r2(original,clean),
-         "truth_control_rejected":bool(fixed_score(clean,y,sigma)>cutoff),"offset_control_rejected":bool(fixed_score(clean+8*sigma,y,sigma)>cutoff),"arms":{}}
+         "truth_control_rejected":bool(fixed_score(clean,y,sigma)>cutoff),"offset_control_rejected":bool(fixed_score(clean+8*sigma,y,sigma)>cutoff),"arms":arm_results}
     for k,item in arms.items():
         if "refusal" in item:
-            out["arms"][k]={"status":"REFUSED","reason":item["refusal"]}
+            arm_results[k]={"status":"REFUSED","reason":item["refusal"]}
             continue
         try:
             value=covariance_score(candidate.design(x,item["params"]),y,item["fit"],sigma)
             predicted=value.pop("predictions")
             r2=clean_r2(predicted,clean)
-            out["arms"][k]={"status":"TESTED",**value,"covariance_rejected":bool(value["score"]>cutoff),
+            arm_results[k]={"status":"TESTED",**value,"covariance_rejected":bool(value["score"]>cutoff),
                             "naive_rejected":bool(value["naive_score"]>cutoff),"clean_r2":r2,
                             "clean_accurate":r2 is not None and r2>=cfg.accuracy}
         except (ValueError,ArithmeticError,np.linalg.LinAlgError) as exc:
-            out["arms"][k]={"status":"REFUSED","reason":str(exc)}
+            arm_results[k]={"status":"REFUSED","reason":str(exc)}
     return out
 
 
@@ -319,7 +332,7 @@ def summary(rows: list[dict[str,Any]], old: dict[str,Any]) -> dict[str,Any]:
         tables[arm+"/"+score]=[{"old_label":k,"new_status":v,"count":n} for (k,v),n in sorted(counts.items())]
     diagnostics={}
     for arm in ("linear_original_shape","shape_then_linear"):
-        count=Counter()
+        count: Counter[tuple[str, str]]=Counter()
         for r in rows:
             pp=[p["arms"][arm] for p in r["panels"] if p.get("testable")]
             if len(pp)!=4 or any(p["status"]!="TESTED" for p in pp):
@@ -347,7 +360,10 @@ def old_receipt(root: Path) -> dict[str,Any]:
     raw=gzip.decompress(payload)
     if digest(raw)!=R27_RAW_SHA:
         raise ValueError("R27 raw receipt digest mismatch")
-    return json.loads(raw)
+    decoded = json.loads(raw)
+    if not isinstance(decoded, dict):
+        raise ValueError("R27 receipt must be an object")
+    return decoded
 
 
 def run(root: Path) -> dict[str,Any]:

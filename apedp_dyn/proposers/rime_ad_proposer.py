@@ -34,7 +34,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -749,7 +749,7 @@ class RimeAdProposer(ProposerBase):
                 # substring matching: fail honest with NaN so downstream
                 # finite-masks drop the candidate instead of scoring garbage.
                 _out = np.full_like(xv, np.nan)
-                return _out
+                return cast(np.ndarray, np.asarray(_out))
 
         return CandidateProposal(
             proposer_id=self.proposer_id,
@@ -779,7 +779,7 @@ class RimeAdProposer(ProposerBase):
                 return _out
             except Exception:  # noqa: BLE001 - deliberate catch-all: best-effort probe path reports or skips the failure, never crashes
                 _out = np.full_like(xv, np.nan)
-                return _out
+                return cast(np.ndarray, np.asarray(_out))
 
         return CandidateProposal(
             proposer_id=self.proposer_id,

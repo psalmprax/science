@@ -246,14 +246,12 @@ class RustKernelBridge:
             1D float64 array of evaluated predictions.
         """
         data_f64 = [np.ascontiguousarray(d, dtype=np.float64) for d in data]
-
         kernel: _RustKernel | ModuleType = apedp_kernel
         if self.use_rust:
             try:
                 compiled = self._kernel_compile(kernel, expr_str, list(variable_names))
                 rust_out = kernel.evaluate_batch(compiled, data_f64)
                 self._tally(_KERNEL_PATH_RUST)
-
                 if self.dual_validate:
                     py_out = self._fallback_eval(expr_str, variable_names, data_f64)
                     diff = np.max(np.abs(rust_out - py_out))
@@ -261,13 +259,11 @@ class RustKernelBridge:
                         logger.warning(
                             "Dual-validation divergence for '%s': max diff = %e", expr_str, diff
                         )
-
                 return rust_out
             except Exception as e:  # noqa: BLE001 - best-effort probe must not crash
                 logger.debug("Rust kernel eval failed for '%s' (%s), falling back to Python.", expr_str, e)
                 self._tally(_KERNEL_PATH_FALLBACK)
                 return self._fallback_eval(expr_str, variable_names, data_f64)
-
         self._tally(_KERNEL_PATH_FALLBACK)
         return self._fallback_eval(expr_str, variable_names, data_f64)
 
@@ -279,7 +275,6 @@ class RustKernelBridge:
         """Computes MSE, MAE, R^2, and max residual with Rust first-line."""
         yt = np.ascontiguousarray(y_true, dtype=np.float64)
         yp = np.ascontiguousarray(y_pred, dtype=np.float64)
-
         if self.use_rust:
             try:
                 mse, mae, r2, max_res, has_nan = cast(Any, apedp_kernel).compute_metrics(yt, yp)
@@ -294,7 +289,6 @@ class RustKernelBridge:
                 }
             except Exception as e:  # noqa: BLE001 - best-effort probe must not crash
                 logger.debug("Rust compute_metrics failed (%s), falling back to Python.", e)
-
         self._tally(_KERNEL_PATH_FALLBACK)
         metrics = self._fallback_metrics(yt, yp)
         metrics["kernel_path"] = _KERNEL_PATH_FALLBACK
@@ -310,7 +304,6 @@ class RustKernelBridge:
         """Scores multiple candidate expressions in parallel across CPU cores using Rayon."""
         target_f64 = np.ascontiguousarray(target, dtype=np.float64)
         data_f64 = [np.ascontiguousarray(d, dtype=np.float64) for d in data]
-
         if self.use_rust:
             try:
                 compiled_list = []
@@ -337,7 +330,6 @@ class RustKernelBridge:
                         # singularity_probing.py for the _unverified() shape
                         # used where a check does decide something.
                         logger.debug("Skipping uncompilable candidate %r", expr_str, exc_info=True)
-
                 if compiled_list:
                     raw_scores = cast(Any, apedp_kernel).score_candidates_parallel(
                         compiled_list, data_f64, target_f64
@@ -355,7 +347,6 @@ class RustKernelBridge:
                             "has_nan_or_inf": has_nan,
                             "kernel_path": _KERNEL_PATH_RUST,
                         }
-
                     results = []
                     for idx, expr_str in enumerate(candidate_exprs):
                         if idx in score_map:
@@ -411,7 +402,6 @@ class RustKernelBridge:
                 }
             except Exception as e:  # noqa: BLE001 - best-effort probe must not crash
                 logger.debug("Rust probe_singularity failed (%s), falling back to Python.", e)
-
         self._tally(_KERNEL_PATH_FALLBACK)
         probe = self._fallback_singularity_probe(expr_str, variable_names, domain_bounds, num_grid_points)
         probe["kernel_path"] = _KERNEL_PATH_FALLBACK
@@ -443,7 +433,6 @@ class RustKernelBridge:
                 }
             except Exception as e:  # noqa: BLE001 - best-effort probe must not crash
                 logger.debug("Rust compute_matrix_conditioning failed (%s), falling back.", e)
-
         self._tally(_KERNEL_PATH_FALLBACK)
         cond_rep = self._fallback_conditioning(col_slices, rcond_threshold)
         cond_rep["kernel_path"] = _KERNEL_PATH_FALLBACK
@@ -458,7 +447,6 @@ class RustKernelBridge:
         """Solves linear parameter least squares min_c ||A c - y||^2 + lambda ||c||^2 via QR."""
         col_slices = [np.ascontiguousarray(c, dtype=np.float64) for c in basis_cols]
         target_f64 = np.ascontiguousarray(target, dtype=np.float64)
-
         if self.use_rust:
             try:
                 coeffs, mse, mae, r2, cond, is_well = cast(Any, apedp_kernel).solve_linear_coefficients(
@@ -476,7 +464,6 @@ class RustKernelBridge:
                 }
             except Exception as e:  # noqa: BLE001 - best-effort probe must not crash
                 logger.debug("Rust solve_linear_coefficients failed (%s), falling back.", e)
-
         self._tally(_KERNEL_PATH_FALLBACK)
         linear = self._fallback_linear_solver(col_slices, target_f64, lambda_reg)
         linear["kernel_path"] = _KERNEL_PATH_FALLBACK
@@ -505,7 +492,6 @@ class RustKernelBridge:
                 }
             except Exception as e:  # noqa: BLE001 - best-effort probe must not crash
                 logger.debug("Rust evaluate_precision_boundary failed (%s), falling back.", e)
-
         self._tally(_KERNEL_PATH_FALLBACK)
         boundary = self._fallback_precision_boundary(separation_delta, condition_number, precision_bits)
         boundary["kernel_path"] = _KERNEL_PATH_FALLBACK
@@ -535,7 +521,6 @@ class RustKernelBridge:
         """Runs high-throughput parallel multi-island evolutionary search in Rust."""
         data_f64 = [np.ascontiguousarray(d, dtype=np.float64) for d in data]
         target_f64 = np.ascontiguousarray(target, dtype=np.float64)
-
         if self.use_rust and native_search_enforced() and not hasattr(apedp_kernel, "evolve_native"):
             from apedp_dyn.native_search import NativeSearchUnavailableError
 
@@ -828,7 +813,10 @@ class RustKernelBridge:
             bottom = plane[y1, x0] * (1.0 - wx) + plane[y1, x1] * wx
             warped[ch] = top * (1.0 - wy) + bottom * wy
         _out = warped[0] if is_2d else warped
-        return _out
+        value = np.asarray(_out)
+        if not isinstance(value, np.ndarray):
+            raise TypeError("expected a NumPy array result")
+        return value
 
     def video_optical_flow_divergence(
         self,
@@ -875,7 +863,10 @@ class RustKernelBridge:
         dvx_dx = np.gradient(vx_arr, dx, axis=1)
         dvy_dy = np.gradient(vy_arr, dy, axis=0)
         _out = dvx_dx + dvy_dy
-        return _out
+        value = np.asarray(_out)
+        if not isinstance(value, np.ndarray):
+            raise TypeError("expected a NumPy array result")
+        return value
 
     def video_disocclusion_mask(
         self,
@@ -908,7 +899,10 @@ class RustKernelBridge:
 
         self._tally(_KERNEL_PATH_FALLBACK)
         _out = np.clip(np.maximum(0.0, div_arr - divergence_threshold), 0.0, 1.0)
-        return _out
+        value = np.asarray(_out)
+        if not isinstance(value, np.ndarray):
+            raise TypeError("expected a NumPy array result")
+        return value
 
     # ------------------ Fallback Pure-Python Implementations ------------------
 
@@ -978,14 +972,20 @@ class RustKernelBridge:
             res = func(*(env[name] for name in argnames))
             if np.isscalar(res):
                 _out = np.full(shape, float(cast(Any, res)), dtype=np.float64)
-                return _out
+                value = np.asarray(_out)
+                if not isinstance(value, np.ndarray):
+                    raise TypeError("expected a NumPy array result")
+                return value
             arr = np.asarray(res, dtype=np.float64)
             # ``lambdify`` broadcasts constants; broadcast to the caller's shape
             # so downstream ``invalid_mask`` arithmetic stays aligned.
             if arr.shape != shape:
                 arr = np.broadcast_to(arr, shape)
             _out = np.ascontiguousarray(arr)
-            return _out
+            value = np.asarray(_out)
+            if not isinstance(value, np.ndarray):
+                raise TypeError("expected a NumPy array result")
+            return value
         except Exception:  # noqa: BLE001 - best-effort probe must not crash
             _out = nan_result()
             return _out

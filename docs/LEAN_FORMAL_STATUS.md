@@ -22,7 +22,7 @@ claims and the report disagree.
 
 ## What this means
 
-The static census certifies zero files. The 12 source-complete Omega modules are covered by the dedicated kernel workflow; their lexical class alone is no proof. The separate lean_checked/ kernel and axiom audit remains unchanged. In the historical audited pattern a property is
+The static census certifies zero files. The 12 source-complete Omega modules are covered by the dedicated [kernel workflow](https://github.com/psalmprax/science/actions/runs/52814768069), which completed the pinned Lean build (25 jobs) and explicit per-target verification on `c21bfb37d480104425bac447fd7571a894779f3b`; their lexical class alone is no proof. The separate lean_checked/ kernel and axiom audit remains unchanged. In the historical audited pattern a property is
 declared as an `axiom` and then "proved" by rewriting with that same axiom:
 
 ```lean

@@ -16,6 +16,7 @@ from apedp_dyn.independent_equation_audit import (
     PANEL_ROWS,
     AuditConfig,
     Expression,
+    ExpressionNode,
     digest,
     load_cases,
     load_config,
@@ -40,7 +41,7 @@ def rng_for(key: str, tag: str) -> np.random.Generator:
     return np.random.default_rng(seed(TAG,key,tag))
 
 
-def _non_global_shape_tokens(node: tuple, found: dict[str,float]) -> None:
+def _non_global_shape_tokens(node: ExpressionNode, found: dict[str,float]) -> None:
     # Strip literal outer scales only. Other occurrences of the same token
     # inside shape remain tied and optimizable. No function/term is added.
     if node[0]=="number":
@@ -76,7 +77,10 @@ def variable_project(shape: FrozenShape,x: np.ndarray,y: np.ndarray,sigma: float
         try:
             fit=fit_linear(b,y,sigma)
             r=(b@fit.coef-y)/sigma
-            return np.where(np.isfinite(r),np.clip(r,-1e8,1e8),1e8)
+            value = np.asarray(np.where(np.isfinite(r),np.clip(r,-1e8,1e8),1e8))
+            if not isinstance(value, np.ndarray):
+                raise TypeError("expected a NumPy array result")
+            return value
         except (ValueError,ArithmeticError,np.linalg.LinAlgError):
             return np.full(len(y),1e8)
     q0=np.zeros(len(keys))
@@ -104,7 +108,7 @@ def calibration(truth:Expression,key:str,inputs:int,sigma:float,tag:str,cfg:Audi
     receipt={"inside":n_inside,"wider":0,"wider_attempted":0,"wider_refused":0}
     if broad:
         cap=cfg.cap*np.max(np.abs(clean))
-        selected=[]
+        selected: list[np.ndarray]=[]
         vals=[]
         need=CAL_ROWS-n_inside
         while len(selected)<need:
@@ -180,7 +184,7 @@ def summarize(rows:list[dict[str,Any]])->dict[str,Any]:
         tables[arm+"/"+score]=[{"old_label":k,"new_status":v,"count":n} for (k,v),n in sorted(counts.items())]
     diagnostics={}
     for arm in arms:
-        count=Counter()
+        count: Counter[tuple[str, str]]=Counter()
         for r in rows:
             pp=[p["arms"][arm] for p in r["panels"] if p.get("testable")]
             if len(pp)!=4 or any(p["status"]!="TESTED" for p in pp):

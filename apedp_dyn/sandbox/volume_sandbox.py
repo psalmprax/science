@@ -113,7 +113,8 @@ def trailing_rank(x: np.ndarray, window: int = 252) -> np.ndarray:
 
 def frozen_ols(Xtr: np.ndarray, ytr: np.ndarray) -> np.ndarray:
     w, *_ = np.linalg.lstsq(np.column_stack([np.ones(len(Xtr)), Xtr]), ytr, rcond=None)
-    return np.asarray(w)
+    result: np.ndarray = np.asarray(w)
+    return result
 
 
 def oos_r2(w: np.ndarray, Xte: np.ndarray, yte: np.ndarray) -> float:

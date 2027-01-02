@@ -169,8 +169,8 @@ def build_depth3_panel(
     lead_vol = pd.Series(lead_ret).rolling(w_roll, min_periods=5).std().ffill().to_numpy()
     lead_vol = np.maximum(lead_vol, 1e-4)
 
-    cross_mean = np.mean(rets_2d[:T_valid, :], axis=1)
-    cross_std = np.std(rets_2d[:T_valid, :], axis=1)
+    cross_mean: np.ndarray = np.asarray(np.mean(rets_2d[:T_valid, :], axis=1))
+    cross_std: np.ndarray = np.asarray(np.std(rets_2d[:T_valid, :], axis=1))
     cross_std = np.maximum(cross_std, 1e-4)
     disp_norm = (rets_2d[:T_valid, :] - cross_mean[:, None]) / cross_std[:, None]
 

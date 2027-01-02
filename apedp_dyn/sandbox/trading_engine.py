@@ -27,7 +27,7 @@ def generate_price_series(n_points: int=200, momentum: float=0.05, noise_sigma: 
         mom = -abs(momentum)
     else:
         mom = 0.0
-    prices = np.zeros(n_points)
+    prices: np.ndarray = np.zeros(n_points)
     prices[0] = 100.0
     for t in range(1, n_points):
         prices[t] = prices[t-1] * (1 + mom) + rng.normal(0, noise_sigma)

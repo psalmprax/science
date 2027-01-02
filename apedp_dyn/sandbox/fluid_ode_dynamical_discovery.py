@@ -208,15 +208,15 @@ def build_unified_feature_panel(
     lead_vol = pd.Series(lead_ret).rolling(w_roll, min_periods=5).std().ffill().to_numpy()
     lead_vol = np.maximum(lead_vol, 1e-4)
 
-    cross_median = np.median(rets_2d, axis=1)
-    cross_mean = np.mean(rets_2d, axis=1)
-    cross_std = np.std(rets_2d, axis=1)
+    cross_median: np.ndarray = np.asarray(np.median(rets_2d, axis=1))
+    cross_mean: np.ndarray = np.asarray(np.mean(rets_2d, axis=1))
+    cross_std: np.ndarray = np.asarray(np.std(rets_2d, axis=1))
     cross_std = np.maximum(cross_std, 1e-4)
 
     # Forward return target (strictly aligned to forward cross-median, zero contemporaneous leakage)
     fwd_rets_2d = np.roll(rets_2d, -step, axis=0)
     fwd_rets_2d[-step:, :] = 0.0
-    fwd_cross_median = np.median(fwd_rets_2d, axis=1)
+    fwd_cross_median: np.ndarray = np.asarray(np.median(fwd_rets_2d, axis=1))
     fwd_excess_target = np.mean(fwd_rets_2d - fwd_cross_median[:, None], axis=1)
 
     all_lead_spill = []

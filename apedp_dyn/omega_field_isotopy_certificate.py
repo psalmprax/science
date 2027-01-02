@@ -1,7 +1,33 @@
 """Independent basis-pair and irreducibility proof. No search-engine import."""
 
+from collections.abc import Iterable, Sequence
+from typing import TypedDict
 
-def rem(a, b):
+Tensor = Sequence[Sequence[int]]
+
+
+class FieldIsotopy(TypedDict):
+    degree: int
+    polynomial: int
+    left_to_poly: Sequence[int]
+    right_to_poly: Sequence[int]
+    poly_to_out: Sequence[int]
+
+
+class IsotopyReceipt(TypedDict):
+    status: str
+    degree: int
+    basis_pairs: int
+    irreducible_polynomial: int
+
+
+class TermsReceipt(TypedDict):
+    status: str
+    basis_pairs: int
+    rank: int
+
+
+def rem(a: int, b: int) -> int:
     if not b:
         raise ValueError("zero polynomial")
     while a.bit_length() >= b.bit_length():
@@ -9,13 +35,13 @@ def rem(a, b):
     return a
 
 
-def gcd(a, b):
+def gcd(a: int, b: int) -> int:
     while b:
         a, b = b, rem(a, b)
     return a
 
 
-def product(a, b, p):
+def product(a: int, b: int, p: int) -> int:
     z = 0
     for i in range(b.bit_length()):
         if b >> i & 1:
@@ -23,7 +49,7 @@ def product(a, b, p):
     return rem(z, p)
 
 
-def apply(cols, x):
+def apply(cols: Iterable[int], x: int) -> int:
     z = 0
     for i, c in enumerate(cols):
         if x >> i & 1:
@@ -31,8 +57,8 @@ def apply(cols, x):
     return z
 
 
-def rank(cols):
-    b = {}
+def rank(cols: Iterable[int]) -> int:
+    b: dict[int, int] = {}
     for x in cols:
         while x:
             k = x.bit_length() - 1
@@ -44,7 +70,7 @@ def rank(cols):
     return len(b)
 
 
-def verify(T, c):
+def verify(T: Tensor, c: FieldIsotopy) -> IsotopyReceipt:
     n = len(T)
     p = c["polynomial"]
     if c["degree"] != n or p.bit_length() != n + 1 or not p & 1:
@@ -56,7 +82,7 @@ def verify(T, c):
             raise ValueError("reducible")
     if x != 2:
         raise ValueError("Frobenius")
-    a, b, o = (c[k] for k in ("left_to_poly", "right_to_poly", "poly_to_out"))
+    a, b, o = c["left_to_poly"], c["right_to_poly"], c["poly_to_out"]
     if any(len(v) != n or any(not 0 <= x < 1 << n for x in v) or rank(v) != n for v in (a, b, o)):
         raise ValueError("basis")
     for i in range(n):
@@ -71,7 +97,7 @@ def verify(T, c):
     }
 
 
-def verify_terms(T, terms):
+def verify_terms(T: Tensor, terms: Sequence[Sequence[int]]) -> TermsReceipt:
     n = len(T)
     if any(len(t) != 3 or any(not 0 < x < 1 << n for x in t) for t in terms):
         raise ValueError("term")

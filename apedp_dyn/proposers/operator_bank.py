@@ -90,7 +90,7 @@ def _checked(entry: Any) -> BankedLaw:
         raise ValueError("a bank entry's terms are not terms of the weak form")
     if len(coefficients) != len(terms) or not all(math.isfinite(c) for c in (*coefficients, *domain)):
         raise ValueError("a bank entry's numbers are not finite")
-    return BankedLaw(str(entry["formula"]), str(entry["input_name"]), terms, coefficients, domain,
+    return BankedLaw(str(entry["formula"]), str(entry["input_name"]), tuple((t[0], t[1]) for t in terms), coefficients, domain,
                      str(entry["candidate_id"]), str(entry["admitted_at"]))
 
 

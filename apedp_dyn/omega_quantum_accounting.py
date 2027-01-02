@@ -1,11 +1,12 @@
 """Bounded civilian quantum accounting proxies, separate from decoder score."""
 
 import itertools
+from typing import TypedDict
 
 import numpy as np
 
 
-def repetition_error(p, channel="X"):
+def repetition_error(p: float, channel: str = "X") -> float:
     """Exact 3-bit error syndrome toy: protects bit flips, not arbitrary noise."""
     if not 0 <= p <= 1 or channel not in ("X", "Z"):
         raise ValueError("channel")
@@ -18,7 +19,16 @@ def repetition_error(p, channel="X"):
     return result
 
 
-def spectral_sum_rule():
+class SpectralReceipt(TypedDict):
+    dimension: int
+    weight_sum: float
+    expected_weight: float
+    first_moment: float
+    direct_first_moment: float
+    max_residual: float
+
+
+def spectral_sum_rule() -> SpectralReceipt:
     """Exact small Hermitian spectral reference, not a quantum-device run."""
     X = np.array([[0, 1], [1, 0]], float)
     Z = np.diag([1.0, -1.0])
@@ -40,7 +50,7 @@ def spectral_sum_rule():
     }
 
 
-def run():
+def run() -> dict[str, object]:
     noise = []
     for p in (0.001, 0.01, 0.05, 0.1):
         a, b = repetition_error(p, "X"), repetition_error(p, "Z")

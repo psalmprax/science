@@ -11,10 +11,11 @@ The general Vandermonde lemma is documented mathematically, not asserted
 as a machine-proved theorem over all fields.
 """
 
+from collections.abc import Iterable, Sequence
 from math import comb
 
 
-def support_coefficients(m, t):
+def support_coefficients(m: int, t: int) -> list[int]:
     if not 1 <= t <= m:
         raise ValueError("bad support contract")
     c = [0] * (t + 1)
@@ -23,7 +24,7 @@ def support_coefficients(m, t):
     return c
 
 
-def verify_multiplicity(m, t, c):
+def verify_multiplicity(m: int, t: int, c: Sequence[int]) -> list[int]:
     if len(c) != t + 1 or c[0] != 0 or any(v not in (0, 1) for v in c):
         raise ValueError("bad coefficient certificate")
     rows = [sum(c[k] * comb(m - w, k - w) for k in range(w, t + 1)) for w in range(1, t + 1)]
@@ -32,7 +33,7 @@ def verify_multiplicity(m, t, c):
     return rows
 
 
-def verify_elimination(columns, width, ops):
+def verify_elimination(columns: Iterable[int], width: int, ops: Iterable[tuple[str, int, int]]) -> bool:
     """Checker applies emitted row operations to supplied columns (bit vectors)."""
     vals = list(columns)
     for op, a, b in ops:

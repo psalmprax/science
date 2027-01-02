@@ -59,7 +59,8 @@ def _silhouette(dist: np.ndarray, labels: np.ndarray) -> np.ndarray:
     groups, inverse = np.unique(labels, return_inverse=True)
     k = len(groups)
     if k < 2:
-        return np.zeros(n)
+        result: np.ndarray = np.zeros(n)
+        return result
     onehot = np.zeros((n, k))
     onehot[np.arange(n), inverse] = 1.0
     counts = onehot.sum(axis=0)
@@ -93,7 +94,8 @@ def cluster_labels(returns: np.ndarray, *, method: str = "average", max_k: int |
     r = np.asarray(returns, dtype=float)
     n = r.shape[1]
     if n < 3:
-        return np.arange(n)
+        singletons: np.ndarray = np.arange(n)
+        return singletons
     dist = distance(_corr(r))
     top = min(max_k or n - 1, n - 1)
     best_q, best = -float("inf"), np.arange(n)
@@ -118,7 +120,8 @@ def cluster_labels(returns: np.ndarray, *, method: str = "average", max_k: int |
     else:
         raise ValueError(f"unknown method {method!r}")
     if _silhouette(dist, best).mean() <= 0:
-        return np.arange(n)
+        singletons = np.arange(n)
+        return singletons
     # A cluster whose members barely move together is chance: among many independent trials some pairs
     # correlate at a few times 1/sqrt(T). Such a cluster is split back into single trials.
     floor = (4.0 / math.sqrt(r.shape[0])) if min_corr is None else min_corr

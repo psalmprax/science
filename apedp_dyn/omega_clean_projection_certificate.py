@@ -2,11 +2,12 @@
 Not a Lean kernel receipt or a proof of global circuit width.
 """
 
+from collections.abc import Callable
 from itertools import product
 
 
-def certify():
-    checks = {
+def certify() -> dict[str, object]:
+    checks: dict[str, tuple[int, Callable[..., bool]]] = {
         "clean_control": (1, lambda x: (x ^ 0) == x),
         "equal_swap": (1, lambda x: (x ^ x) == 0),
         "guarded_cleanup": (2, lambda g, x: (x ^ (g & x)) == (x & (1 ^ g))),

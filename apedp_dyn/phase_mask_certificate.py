@@ -1,7 +1,10 @@
 """Independent classical GF(2) symbolic interpreter for parity controls."""
 
 
-def lower_parity(lines, mask_width, temp):
+from collections.abc import Iterable
+
+
+def lower_parity(lines: Iterable[str], mask_width: int, temp: int) -> tuple[list[str], int]:
     out = []
     expr = None
     macros = 0

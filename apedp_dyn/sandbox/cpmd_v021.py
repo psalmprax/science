@@ -104,7 +104,8 @@ def mse_form(nm: str, paths: list[tuple[np.ndarray, np.ndarray, np.ndarray]]) ->
         fc = grammar_fc(nm, f1[:-1], f2[:-1], sig[:len(f1) - 1])
         ok = np.isfinite(fc) & np.isfinite(r)
         ms.append(float(np.mean((fc[ok] - r[ok]) ** 2)))
-    return np.asarray(ms, dtype=float)
+    result: np.ndarray = np.asarray(ms, dtype=float)
+    return result
 
 
 def referee(rows: list[tuple[str, float, float]], paths: list[tuple[np.ndarray, np.ndarray, np.ndarray]]) -> tuple[str, list[tuple[str, float, float]]]:

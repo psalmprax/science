@@ -1,12 +1,28 @@
 """Independent exhaustive verification of finite experiment panels."""
 
+from collections.abc import Iterable, Sequence
 from itertools import combinations
+from typing import TypedDict
 
 
-def verify_panel(hypotheses, probes, result):
+class Probe(TypedDict):
+    intervals: dict[str, tuple[float, float]]
+    cost: float
+
+
+class Panel(TypedDict):
+    cost: float
+    selected: list[int]
+    unseparable: list[tuple[str, str]]
+    distinguished: int
+
+
+def verify_panel(
+    hypotheses: Sequence[str], probes: Sequence[Probe], result: Panel
+) -> dict[str, str | int | float]:
     ps = list(combinations(hypotheses, 2))
 
-    def separates(subset):
+    def separates(subset: Iterable[int]) -> set[tuple[str, str]]:
         return {
             p
             for p in ps
@@ -26,7 +42,8 @@ def verify_panel(hypotheses, probes, result):
                 if winner is None or x < winner:
                     winner = x
     if (
-        winner != (result["cost"], tuple(result["selected"]))
+        winner is None
+        or winner != (result["cost"], tuple(result["selected"]))
         or set(map(tuple, result["unseparable"])) != set(ps) - target
         or result["distinguished"] != len(target)
     ):

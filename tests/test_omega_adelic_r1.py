@@ -1,9 +1,14 @@
 import pytest
 
 from apedp_dyn.omega_adelic_arithmetic import (
+    SquareChain,
     check_places,
     lattice_flag,
     rank_obstruction,
+    verify_definition,
+    verify_dynamics,
+    verify_short_basis,
+    verify_square_chain,
     verify_support,
     verify_witt,
 )
@@ -49,3 +54,50 @@ def test_checkpoint_nonlinear():
         projection(ev, clean, {1: {840: [[0], [1]]}})
     with pytest.raises(ValueError):
         projection(ev, {}, {1: {840: [[0, 1]]}})
+
+
+def test_exact_gf4_square_chain_uses_typed_records():
+    certificate: SquareChain = {
+        "polynomial": 7,
+        "normal": {
+            "columns": [2, 3],
+            "generator": 2,
+            "from_normal": [(0, 1), (1, 0)],
+            "to_normal": [(1, 0), (0, 1)],
+        },
+        "exponents": [1],
+        "cycle_shift": 1,
+        "poly_stages": [(1, 0)],
+        "poly_fused": [(1, 0)],
+    }
+    assert verify_square_chain(certificate)["roundtrip"] is True
+    certificate["poly_fused"] = []
+    with pytest.raises(ValueError, match="round trip"):
+        verify_square_chain(certificate)
+
+
+def test_typed_lattice_and_definition_receipts():
+    assert verify_definition(3, [0, 1, 2, 2], [1, 0])["terms"] == [0, 1]
+    with pytest.raises(ValueError, match="symbolic definition"):
+        verify_definition(3, [0, 1, 2, 2], [1, 2])
+    old = [[2, 1], [1, 0]]
+    reduced = {"basis": [[1, 0], [0, 1]], "transform": [[0, 1], [1, -2]]}
+    assert verify_short_basis(old, reduced)["after_squared_norms"] == [1, 1]
+    reduced["transform"][1][1] = -1
+    with pytest.raises(ValueError, match="basis transform"):
+        verify_short_basis(old, reduced)
+
+
+def test_integer_dynamics_gauge_and_paths():
+    certificate = {
+        "matrix": [[2, 0], [0, 3]],
+        "gauge": [[0, 1], [1, 0]],
+        "transformed": [[3, 0], [0, 2]],
+        "inverse": [[0, 1], [1, 0]],
+        "original_path": [[1, 1], [2, 3], [4, 9]],
+        "transformed_path": [[1, 1], [3, 2], [9, 4]],
+    }
+    assert verify_dynamics(certificate, [2, 3, 5])["steps"] == 2
+    certificate["transformed_path"][2] = [9, 5]
+    with pytest.raises(ValueError, match="trajectory mismatch"):
+        verify_dynamics(certificate, [2, 3, 5])

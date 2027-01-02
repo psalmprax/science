@@ -766,3 +766,22 @@ def test_the_recycling_cost_outweighs_the_qubit_gain():
     assert gain_scaled < TARGET_GAIN_FACTOR
     assert (PEAK_QUBITS_SOURCED / PEAK_QUBITS_REFERENCE) ** 2 > 1 / ratio
 
+
+
+def test_lazy_decoder_subclasses_keep_actual_runtime_inheritance(monkeypatch):
+    """The type-only decoder contract must never replace the actual lazy base."""
+    from types import SimpleNamespace
+
+    from apedp_dyn.quantum_compilation import dqi_gluzdov_v6 as dqi
+
+    class FakeReferenceDecoder:
+        pass
+
+    reference = SimpleNamespace(ProosAndZalkaDecoder=FakeReferenceDecoder)
+    monkeypatch.setattr(dqi, "_load_reference_decoder", lambda: reference)
+    flag = dqi._recycled_flag_decoder_class()
+    degree = dqi._recycled_degree_decoder_class()
+    assert flag.__bases__ == (FakeReferenceDecoder,)
+    assert degree.__bases__ == (flag,)
+    assert dqi._recycled_flag_decoder_class() is flag
+    assert dqi._recycled_degree_decoder_class() is degree
