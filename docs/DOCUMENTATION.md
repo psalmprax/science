@@ -4198,3 +4198,15 @@ projection and nonlinear unary composition. It emits at most four
 additional candidates; `scripts/eval_open_family_challenge.py` compares
 them with the unchanged four-reading H4/R5/R6 gates. This is exploratory
 and not installed in the production route.
+
+### Experimental sparse implicit rational candidate geometry
+
+`apedp_dyn.discovery_l2.sparse_rational_candidates` fits normalized
+polynomial numerator/denominator supports via a homogeneous pilot,
+variable-projected numerator and sparse support search on an internal
+training split. It emits bounded additional candidates with exact rational
+representation certificates, **not** known-law proof. Inferred decimal
+coefficients retain the original confirmation gate's uncertainty model.
+`scripts/eval_rational_challenge.py` compares the experimental R8 pool
+with H4/R5/R6 under the unchanged four-reading cap. No production route
+uses these opt-in proposals.
