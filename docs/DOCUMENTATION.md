@@ -4178,3 +4178,13 @@ adds at most two candidates to the existing R5 candidate pool; the
 unchanged four-reading H4/finite-first policy decides whether to report.
 The independent supplied challenge runner is `scripts/eval_ridge_challenge.py`.
 This experimental module has not been installed in any production route.
+
+### Separate finite active-query/identifiability diagnostic
+
+`apedp_dyn.discovery_l2.finite_query_certificate` computes an exact
+minimax query-tree depth over at most sixteen finite hypotheses and
+thirty-two finite queries with closed rational response intervals.
+`scripts/eval_query_budget.py` runs separately labelled 4/8/12-reading
+curves on a fixed candidate pool and a privileged truth-incumbent
+diagnostic oracle. Larger reading budgets and known-truth oracle results
+are not production discovery scores; original max-four routes remain intact.
