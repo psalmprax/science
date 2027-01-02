@@ -4168,3 +4168,13 @@ Reproduce development runs with `scripts/eval_shape_candidates.py`, with
 that prefers measurable disagreement before ambiguous domain-only splits.
 It retains the existing four-reading budget and all H4 admission checks;
 see `docs/SHAPE_DISCOVERY_DEVELOPMENT.md` for the scoped results and limits.
+
+### Experimental joint-coordinate ridge proposer
+
+`apedp_dyn.discovery_l2.ridge_geometry` is an additional opt-in two-input
+candidate generator using a small fixed library of joint coordinate
+invariants and smooth nonlinear responses. It uses only training rows and
+adds at most two candidates to the existing R5 candidate pool; the
+unchanged four-reading H4/finite-first policy decides whether to report.
+The independent supplied challenge runner is `scripts/eval_ridge_challenge.py`.
+This experimental module has not been installed in any production route.
