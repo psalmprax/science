@@ -31,7 +31,7 @@ import numpy as np
 
 def weak_system(
     t: np.ndarray, X: np.ndarray, library: Callable[[np.ndarray], np.ndarray],
-    *, window: int = 201, stride: int = 10, order: int = 4,
+    *, window: int = 201, stride: int = 10, order: int = 4, moment_corrected: bool = False,
 ) -> tuple[np.ndarray, np.ndarray]:
     """The weak-form regression ``G w = b`` for uniformly sampled states ``X`` (n, d).
 
@@ -41,19 +41,32 @@ def weak_system(
     """
     t = np.asarray(t, dtype=float)
     X = np.asarray(X, dtype=float)
+    if t.ndim != 1 or not np.isfinite(t).all() or not np.isfinite(X).all():
+        raise ValueError("finite observations and a time vector required")
+    if stride < 1 or order < 1:
+        raise ValueError("positive stride and order required")
     if X.ndim != 2 or len(t) != len(X):
         raise ValueError("X must be (n, d) with one row per time")
     if window % 2 == 0 or window < 5 or window > len(t):
         raise ValueError("window must be odd, at least 5 and at most the series length")
     steps = np.diff(t)
     dt = float(steps.mean())
-    if not np.allclose(steps, dt, rtol=1e-6, atol=0.0):
+    if dt <= 0 or not np.allclose(steps, dt, rtol=1e-6, atol=0.0):
         raise ValueError("the weak form here needs uniformly sampled times")
     s = np.linspace(-1.0, 1.0, window)
     half_span = 0.5 * (window - 1) * dt
     phi = (1.0 - s ** 2) ** order
     dphi = -2.0 * order * s * (1.0 - s ** 2) ** (order - 1) / half_span
+    if moment_corrected:
+        # Minimum-norm correction matching integration by parts on cubics.
+        powers = np.vander(s, 4, increasing=True).T
+        targets = np.array([0.0] + [
+            -k * np.dot(phi, s ** (k - 1)) / half_span for k in range(1, 4)
+        ])
+        dphi += np.linalg.lstsq(powers, targets - powers @ dphi, rcond=None)[0]
     theta = np.asarray(library(X), dtype=float)
+    if theta.ndim != 2 or len(theta) != len(t) or not np.isfinite(theta).all():
+        raise ValueError("library must return finite rows aligned with time")
     starts = np.arange(0, len(t) - window + 1, stride)
     G = np.empty((len(starts), theta.shape[1]))
     b = np.empty((len(starts), X.shape[1]))
