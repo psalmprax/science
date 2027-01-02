@@ -4155,7 +4155,7 @@ or authorize a physical fault-tolerant deployment.
 
 ### Experimental train-only shape and projected geometry proposals
 
-`apedp_dyn.discovery_l2.shape_candidates` adds a bounded elementary-function
+[`apedp_dyn/discovery_l2/shape_candidates.py`](../apedp_dyn/discovery_l2/shape_candidates.py) adds a bounded elementary-function
 candidate library and a two-coordinate ridge/separable geometry candidate
 library. The linear amplitude coefficients are projected out during bounded
 nonlinear least squares. Only input/response training rows are consumed. These
@@ -4164,14 +4164,14 @@ thresholds remain unchanged. The experimental H4 runner keeps its existing
 four external readings. No promotion or physical law discovery is claimed.
 Reproduce development runs with `scripts/eval_shape_candidates.py`, with
 `--projected` selecting the two-input arm. The subsequent
-`soft_disagreement` module adds an opt-in rank-only measurement policy
+[`apedp_dyn/discovery_l2/soft_disagreement.py`](../apedp_dyn/discovery_l2/soft_disagreement.py) module adds an opt-in rank-only measurement policy
 that prefers measurable disagreement before ambiguous domain-only splits.
 It retains the existing four-reading budget and all H4 admission checks;
 see `docs/SHAPE_DISCOVERY_DEVELOPMENT.md` for the scoped results and limits.
 
 ### Experimental joint-coordinate ridge proposer
 
-`apedp_dyn.discovery_l2.ridge_geometry` is an additional opt-in two-input
+[`apedp_dyn/discovery_l2/ridge_geometry.py`](../apedp_dyn/discovery_l2/ridge_geometry.py) is an additional opt-in two-input
 candidate generator using a small fixed library of joint coordinate
 invariants and smooth nonlinear responses. It uses only training rows and
 adds at most two candidates to the existing R5 candidate pool; the
@@ -4181,7 +4181,7 @@ This experimental module has not been installed in any production route.
 
 ### Separate finite active-query/identifiability diagnostic
 
-`apedp_dyn.discovery_l2.finite_query_certificate` computes an exact
+[`apedp_dyn/discovery_l2/finite_query_certificate.py`](../apedp_dyn/discovery_l2/finite_query_certificate.py) computes an exact
 minimax query-tree depth over at most sixteen finite hypotheses and
 thirty-two finite queries with closed rational response intervals.
 `scripts/eval_query_budget.py` runs separately labelled 4/8/12-reading
@@ -4191,7 +4191,7 @@ are not production discovery scores; original max-four routes remain intact.
 
 ### Experimental open-family symbolic proposal search
 
-`apedp_dyn.discovery_l2.open_family_candidates` extends the bounded
+[`apedp_dyn/discovery_l2/open_family_candidates.py`](../apedp_dyn/discovery_l2/open_family_candidates.py) extends the bounded
 proposal interface using a deterministic compositional real-expression
 grammar, root-diverse beam, internal train-only validation, linear
 projection and nonlinear unary composition. It emits at most four
@@ -4201,7 +4201,7 @@ and not installed in the production route.
 
 ### Experimental sparse implicit rational candidate geometry
 
-`apedp_dyn.discovery_l2.sparse_rational_candidates` fits normalized
+[`apedp_dyn/discovery_l2/sparse_rational_candidates.py`](../apedp_dyn/discovery_l2/sparse_rational_candidates.py) fits normalized
 polynomial numerator/denominator supports via a homogeneous pilot,
 variable-projected numerator and sparse support search on an internal
 training split. It emits bounded additional candidates with exact rational
