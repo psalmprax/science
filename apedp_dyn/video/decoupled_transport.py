@@ -33,7 +33,7 @@ compressible potential gradient ($\mathbf{v}_\theta = \nabla^\perp \psi_\theta +
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Protocol, cast
 
 import numpy as np
 import torch
@@ -49,6 +49,10 @@ try:
 except ImportError:
     apedp_kernel = None
     _RUST_AVAILABLE = False
+
+
+class _BackwardLoss(Protocol):
+    def backward(self) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -553,7 +557,7 @@ def train_neural_transport_model(
             + torch.mean(torch.abs(vy[:, 1:, :] - vy[:, :-1, :]))
         )
         loss = recon_loss + tv_weight * tv_loss
-        loss.backward()
+        cast(_BackwardLoss, loss).backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
         opt.step()
         losses.append(float(loss.item()))

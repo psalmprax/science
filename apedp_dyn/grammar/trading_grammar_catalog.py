@@ -27,7 +27,6 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-# ─────────────────────────────────────────────────────────────────────────────
 # 1. Grammar Architecture Enums & Schema (Layers 0 - 4 + Metadata)
 # ─────────────────────────────────────────────────────────────────────────────
 

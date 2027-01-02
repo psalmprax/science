@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import cast
 
 import numpy as np
 
@@ -110,8 +111,7 @@ class PhysicalSteeringController:
         d2y = (np.roll(field_3d, -1, axis=-2) - 2.0 * field_3d + np.roll(field_3d, 1, axis=-2)) / dy_sq
         lap = d2x + d2y
         out_3d = field_3d + (dt * nu_val * lap)
-        _out = np.asarray(out_3d.reshape(orig_shape))
-        return _out
+        return cast(np.ndarray, np.asarray(out_3d.reshape(orig_shape)))
 
     def apply_camera_transform(
         self,

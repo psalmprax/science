@@ -49,7 +49,7 @@ import importlib
 import json
 import pathlib
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any, TypeAlias, cast
 
 import numpy as np
 
@@ -232,11 +232,9 @@ class GF2FieldModel:
             self.prim_poly = polys.get(degree, 0x1053)
         else:
             self.prim_poly = prim_poly
-
         self.primitive_element = 2
         self.exp_table: np.ndarray = np.zeros(self.order * 2, dtype=np.int64)
         self.log_table: np.ndarray = np.zeros(1 << degree, dtype=np.int64)
-
         x = 1
         for i in range(self.order):
             self.exp_table[i] = x
@@ -364,16 +362,13 @@ class GluzdovV6Decoder:
         """
         gf = self.py_field
         n = self.config.n
-
         r_prev = [0] * (n + 1)
         r_prev[n] = 1  # x^n
         r_curr = list(syndromes)
         t_prev = [0]
         t_curr = [1]
-
         step_count = 0
         recycled_invariants = []
-
         while _poly_deg(r_curr) >= n // 2:
             step_count += 1
             deg_A = _poly_deg(r_prev)
@@ -388,16 +383,13 @@ class GluzdovV6Decoder:
                 "deg_a_implicit": deg_a_implicit,
                 "deg_b_implicit": deg_b_implicit,
             })
-
             q, r_next = _poly_divmod(r_prev, r_curr, gf)
             t_next = _poly_add(t_prev, _poly_mul(q, t_curr, gf))
             r_prev, r_curr = r_curr, r_next
             t_prev, t_curr = t_curr, t_next
-
         scale = t_curr[0] if len(t_curr) and t_curr[0] != 0 else 1
         sigma = [gf.div(c, scale) for c in t_curr]
         omega = [gf.div(c, scale) for c in r_curr]
-
         return sigma, omega, {
             "steps": step_count,
             "final_deg_sigma": _poly_deg(sigma),
@@ -413,7 +405,6 @@ class GluzdovV6Decoder:
         gf = self.py_field
         errors: dict[int, int] = {}
         order = gf.order
-
         for j in range(self.config.m):
             alpha_inv = gf.pow(gf.primitive_element, (-j) % order)
 
@@ -423,7 +414,6 @@ class GluzdovV6Decoder:
             for c in sigma:
                 sig_val ^= gf.mul(c, cur)
                 cur = gf.mul(cur, alpha_inv)
-
             if sig_val == 0:
                 # Found error location at codeword position j
                 # Formal derivative sigma'(alpha^-j) over GF(2)
@@ -441,12 +431,10 @@ class GluzdovV6Decoder:
                 for c in omega:
                     om_val ^= gf.mul(c, cur)
                     cur = gf.mul(cur, alpha_inv)
-
                 if sig_p != 0:
                     e_val = gf.div(om_val, sig_p)
                     if e_val != 0:
                         errors[j] = e_val
-
         return errors
 
     def simulate_error_vector(
@@ -499,7 +487,6 @@ class GluzdovV6Decoder:
         """
         if km is None:
             raise RuntimeError("Kickmix is required to build physical circuits")
-
         reference = _load_reference_decoder()
         decoder = reference.ProosAndZalkaDecoder(len(syndromes), km.GF2Field(self.config.degree))
         decoder.build_syndrome_decoding_mbuc(
@@ -1485,7 +1472,20 @@ def model_recycled_n_a_substitution(n: int = DEFAULT_N, rounds: int = DEFAULT_N_
 
 
 
-def _recycled_flag_decoder_class() -> Any:
+if TYPE_CHECKING:
+    class _ReferenceDecoder:
+        """Static contract for the lazily loaded competition decoder."""
+        n_syndromes: int
+        field: Any
+
+        def __init__(self, n_syndromes: int, field: Any) -> None: ...
+        def build_syndrome_decoding_mbuc(self, builder: Any, *, syndromes: Any, error_mbuc: Any, n_iters: Any) -> None: ...
+        def _initial_shift_loop(self, builder: Any, reg_a: Any, n_A: Any, *, is_adjoint: bool) -> None: ...
+        def _synchronized_eea(self, *args: Any, **kwargs: Any) -> None: ...
+        def _chien_search_and_forney_mbuc(self, builder: Any, reg_b: Any, error_mbuc: Any, n_b: Any, n_B: Any) -> None: ...
+
+
+def _recycled_flag_decoder_class() -> type[_ReferenceDecoder]:
     """The reference decoder with `_update_flag` reading `n_A` instead of `n_a`.
 
     Built lazily because it subclasses vendored reference code that is only importable with
@@ -1494,11 +1494,15 @@ def _recycled_flag_decoder_class() -> Any:
     DR = _load_reference_decoder()
     cached = getattr(DR, "_RECYCLED_FLAG_DECODER", None)
     if cached is not None:
-        return cached
+        return cast("type[_ReferenceDecoder]", cached)
 
-    # The reference decoder arrives from the competition bundle at runtime, so mypy
-    # sees an ``Any`` base here; the type is unknowable until that module is loaded.
-    class RecycledUpdateFlagDecoder(DR.ProosAndZalkaDecoder):
+    # Runtime inheritance remains from the original vendored class.
+    if TYPE_CHECKING:
+        _FlagBase: TypeAlias = _ReferenceDecoder
+    else:
+        _FlagBase = DR.ProosAndZalkaDecoder
+
+    class RecycledUpdateFlagDecoder(_FlagBase):
         """`n_a == n_b` read as `n_A == n + 1 - n_b`, using the cursor the pass already runs.
 
         The value is produced at the read instead of carried, which is the whole substitution:
@@ -1514,12 +1518,10 @@ def _recycled_flag_decoder_class() -> Any:
             with builder.mark("update_flag_recycled"):
                 c0, c1, c2, c3 = ctrl
                 aux = builder.alloc_qubits(1)[0]
-
                 builder.flip_if_less_than(n_A, n_B, target=aux, control=c0)
                 builder.flip_if_equal(n_q, 0, target=flag, control=aux)
                 builder.flip_if_less_than(n_A, n_B, target=aux, control=c0)
                 builder.flip_if_equal(n_A, n_B, target=flag, control=c0)
-
                 builder.flip_if_equal(n_A, n_B, target=flag, control=c1)
                 builder.cx(c1, flag)
                 builder.flip_if_equal(n_B, 1, target=aux, control=c1)
@@ -1527,7 +1529,6 @@ def _recycled_flag_decoder_class() -> Any:
                 builder.flip_if_equal(reg_b[m - 2], 0, target=flag, control=aux)
                 builder.cx(c1, aux)
                 builder.flip_if_equal(n_B, 1, target=aux, control=c1)
-
                 builder.cx(c2, flag)
                 builder.flip_if_equal(n_b, 0, target=aux, control=c2)
                 builder.cx(c2, aux)
@@ -1537,12 +1538,9 @@ def _recycled_flag_decoder_class() -> Any:
                 builder.iadd(1, target=n_b)
                 self._flip_if_derived_equal(builder, DR, n_A, n_b, n, lim_b, flag, c2)
                 builder.isub(1, target=n_b)
-
                 self._flip_if_derived_equal(builder, DR, n_A, n_b, n, lim_b, flag, c3)
                 builder.flip_if_equal(n_q, 1, target=flag, control=c3)
-
                 builder.free(aux)
-
         @staticmethod
         def _flip_if_derived_equal(builder: Any, DR: Any, n_A: Any, n_b: Any, n: Any, lim_b: Any, flag: Any, control: Any) -> None:
             """`flag ^= control and (n_A == n + 1 - n_b)`, the derived form of `n_a == n_b`."""
@@ -1609,7 +1607,8 @@ def build_candidate_with_recycled_flag_body(*, n_iters: int = DEFAULT_N_ITERS) -
         builder, syndromes=syndromes, error_mbuc=error_masks, n_iters=n_iters
     )
     recycled = builder.finish_circuit()
-    toffolis = lambda circuit: int(circuit.operation_statistics().num_toffoli_like)  # noqa: E731
+    def toffolis(circuit: Any) -> int:
+        return int(circuit.operation_statistics().num_toffoli_like)
     return {
         "n_iters": n_iters,
         "reference_peak_qubits": int(reference.num_qubits),
@@ -1652,7 +1651,7 @@ class _MirroredCursor:
         return self._cursor.match_qubit
 
 
-def _recycled_degree_decoder_class() -> Any:
+def _recycled_degree_decoder_class() -> type[_ReferenceDecoder]:
     """The reference decoder with `n_a` removed: three readers derive it, the driver drops it.
 
     Every qubit `n_a` occupied is gone, so this is the build that can actually move the peak.
@@ -1662,9 +1661,14 @@ def _recycled_degree_decoder_class() -> Any:
     DR = _load_reference_decoder()
     cached = getattr(DR, "_RECYCLED_DEGREE_DECODER", None)
     if cached is not None:
-        return cached
+        return cast("type[_ReferenceDecoder]", cached)
 
-    class RecycledDegreeDecoder(_recycled_flag_decoder_class()):
+    if TYPE_CHECKING:
+        _DegreeBase: TypeAlias = _ReferenceDecoder
+    else:
+        _DegreeBase = _recycled_flag_decoder_class()
+
+    class RecycledDegreeDecoder(_DegreeBase):
         """No `n_a` register at all; `_update_flag` is inherited from the one-body prototype."""
 
         def build_syndrome_decoding_mbuc(self, builder: Any, *, syndromes: Any, error_mbuc: Any, n_iters: Any) -> None:
@@ -1676,10 +1680,8 @@ def _recycled_degree_decoder_class() -> Any:
             if any(len(s) != degree for s in syndromes):
                 raise ValueError(f"Every syndrome register must have length {degree}.")
             m = n + 3
-
             reg_a = [builder.alloc_qubits(degree) if i < 3 else syndromes[i - 3] for i in range(m)]
             reg_b = [builder.alloc_qubits(degree) for _ in range(m)]
-
             logm = m.bit_length() + 1
             n_A = builder.alloc_qubits(logm)
             n_B = builder.alloc_qubits(logm)
@@ -1710,11 +1712,9 @@ def _recycled_degree_decoder_class() -> Any:
                                        is_adjoint=True)
             with builder.mark("uncompute_initial_shift"):
                 self._initial_shift_loop(builder, reg_a, n_A, is_adjoint=True)
-
             builder.gf2_iadd(n + 1, target=n_B)
             builder.gf2_iadd(n, target=n_A)
             builder.x(init_ones)
-
             for reg in (halting_counter, counter, flag, n_q, n_b, n_B, n_A, *reg_a[:3], *reg_b):
                 builder.free(reg)
 
@@ -1752,7 +1752,6 @@ def _recycled_degree_decoder_class() -> Any:
                     lim_a = min(m - 2, it // 2 + 1)
                     lim_A = m - 2
                     order = range(m) if is_adjoint else range(m - 1, -1, -1)
-
                     with (
                         builder.unary_iteration(n_q, control=c0_hc) as eq_i,
                         builder.unary_iteration(n_q, control=c3_hc) as eq_ip1,
@@ -1873,7 +1872,8 @@ def build_candidate_with_recycled_degrees(*, n_iters: int = DEFAULT_N_ITERS) -> 
         builder, syndromes=syndromes, error_mbuc=error_masks, n_iters=n_iters
     )
     recycled = builder.finish_circuit()
-    toffolis = lambda circuit: int(circuit.operation_statistics().num_toffoli_like)  # noqa: E731
+    def toffolis(circuit: Any) -> int:
+        return int(circuit.operation_statistics().num_toffoli_like)
     reference_peak = int(reference.num_qubits)
     recycled_peak = int(recycled.num_qubits)
     return {

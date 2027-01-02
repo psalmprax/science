@@ -460,11 +460,9 @@ class WSPLayer:
         if not exact:
             diagnostics["rejection_reason"] = "input decomposition is not exact"
             return decomp, diagnostics
-
         if self.config.weight_scheme == "uniform":
             diagnostics.update({"accepted": True, "uniform_exact": True})
             return decomp, diagnostics
-
         elif self.config.weight_scheme == "importance":
             new_decomp, diag = self._prune_by_importance(
                 decomp, tensor, sparsity_target=self.config.sparsity_target
@@ -472,7 +470,6 @@ class WSPLayer:
             diagnostics.update(diag)
             diagnostics["accepted"] = True
             return new_decomp, diagnostics
-
         elif self.config.weight_scheme == "llm_tuned":
             try:
                 candidate, transform_diag = self._apply_llm_transformations(

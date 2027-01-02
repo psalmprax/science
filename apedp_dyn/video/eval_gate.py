@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 
@@ -81,11 +81,9 @@ def _grayscale(frame: np.ndarray) -> np.ndarray:
         return _out
     if frame.ndim == 3 and frame.shape[0] == 3:
         # (3, H, W) RGB -> ITU-R BT.601 luma
-        _out = np.asarray(np.asarray(np.asarray((0.299 * frame[0] + 0.587 * frame[1] + 0.114 * frame[2]).astype(np.float64))))
-        return _out
+        return cast(np.ndarray, np.asarray(np.asarray(np.asarray((0.299 * frame[0] + 0.587 * frame[1] + 0.114 * frame[2]).astype(np.float64)))))
     if frame.ndim == 3 and frame.shape[-1] == 3:
-        _out = (0.299 * frame[..., 0] + 0.587 * frame[..., 1] + 0.114 * frame[..., 2]).astype(np.float64)
-        return _out
+        return cast(np.ndarray, (0.299 * frame[..., 0] + 0.587 * frame[..., 1] + 0.114 * frame[..., 2]).astype(np.float64))
     raise ValueError(f"Unsupported frame shape {frame.shape}")
 
 

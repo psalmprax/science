@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from types import ModuleType
+from typing import cast
 
 import numpy as np
 
@@ -93,8 +94,7 @@ class JetFlowStepper:
 
         z_probe = z + h_eff * v_current
         v_probe = velocity_fn(z_probe, t_probe)
-        _out = np.asarray((v_probe - v_current) / h_eff)
-        return _out
+        return cast(np.ndarray, np.asarray((v_probe - v_current) / h_eff))
 
     def step(
         self,

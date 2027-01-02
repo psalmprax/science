@@ -24,6 +24,7 @@ It fixes the coefficient estimate, not term selection.
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import cast
 
 import numpy as np
 
@@ -91,7 +92,7 @@ def identify(
 def term_column(term: str, series: dict[str, np.ndarray]) -> np.ndarray:
     """A library term in the coupled-system kernel's encoding: ``1``, ``a``, ``a^2``, ``a^3``, ``a*b``."""
     if term == "1":
-        return np.ones(len(next(iter(series.values()))))
+        return cast(np.ndarray, np.ones(len(next(iter(series.values())))))
     if "*" in term:
         left, right = term.split("*", 1)
         product: np.ndarray = series[left] * series[right]
